@@ -6,6 +6,7 @@ import {
   type ServerMessage,
 } from "@xom/protocol";
 import { MAX_CLIENT_FRAME_BYTES } from "@xom/protocol/codec";
+import type { EmoteKey } from "@xom/world-view/emote";
 import { api } from "#src/lib/api/endpoints.ts";
 import { AckQueue, isAckable } from "#src/lib/world/ack-queue.ts";
 import { reconnectDelay } from "#src/lib/world/backoff.ts";
@@ -99,6 +100,10 @@ export class WorldClient {
     return this.send({ type: "avatar:move", tick, dx, dy });
   }
 
+  emote(emoteKey: EmoteKey): boolean {
+    return this.send({ type: "emote:send", emoteKey });
+  }
+
   setPresence(state: ClientPresenceState): boolean {
     return this.send({ type: "presence:set", state });
   }
@@ -113,7 +118,9 @@ export class WorldClient {
     text: string,
     mentions: readonly string[] = [],
     mentionAll = false,
+    fileId?: string,
   ): string | null {
+    if (fileId && (!this.joined || this.ws?.readyState !== WebSocket.OPEN)) return null;
     const clientMsgId = crypto.randomUUID();
     const msg = {
       type: "chat:send" as const,
@@ -122,6 +129,7 @@ export class WorldClient {
       text,
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
       ...(mentionAll ? { mentionAll: true } : {}),
+      ...(fileId ? { fileId } : {}),
     };
     if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return null;
     this.send(msg);

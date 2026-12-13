@@ -1,7 +1,13 @@
 import { can, FILES } from "@xom/core/rules";
 import { fileContentDisposition, isFileContentType } from "@xom/core/rules/files";
 import { schema } from "@xom/db";
-import type { DownloadUrl, FILE_SOURCES, FileDto, FileQuota } from "@xom/protocol";
+import {
+  CHAT_IMAGE_CONTENT_TYPES,
+  type DownloadUrl,
+  type FILE_SOURCES,
+  type FileDto,
+  type FileQuota,
+} from "@xom/protocol";
 import { and, desc, eq, gt, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
 import {
   FILE_NOT_FOUND,
@@ -112,6 +118,22 @@ async function viewableFile(deps: Pick<Deps, "db">, actorId: string, fileId: str
 
 export async function getFile(deps: Pick<Deps, "db">, actorId: string, fileId: string): Promise<FileDto> {
   return toFileDto(deps, await viewableFile(deps, actorId, fileId));
+}
+
+export async function getChatImage(
+  deps: Pick<Deps, "db" | "objectStore">,
+  actorId: string,
+  fileId: string,
+): Promise<DownloadUrl> {
+  const file = await viewableFile(deps, actorId, fileId);
+  if (file.source !== "chat" || !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(file.mime))
+    throw notFound(FILE_NOT_FOUND);
+  const signed = await deps.objectStore.presignGet(file.objectKey, {
+    contentType: file.mime,
+    contentDisposition: "inline",
+    ttlSeconds: GET_TTL_SECONDS,
+  });
+  return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
 }
 
 export async function getFileDownload(

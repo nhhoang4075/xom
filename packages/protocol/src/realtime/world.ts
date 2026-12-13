@@ -261,11 +261,27 @@ export const PresenceChanged = defineMessage(
 export const EmoteSend = defineMessage(
   "emote:send",
   { emoteKey: EmoteKey },
-  { direction: "c2s", summary: "Show an emote above the avatar.", rate: { max: 3, perMs: 3000 } },
+  { direction: "c2s", summary: "Show an emote above the avatar.", rate: { max: 1, perMs: 1000 } },
 );
 
 export const EmoteShown = defineMessage(
   "emote:shown",
   { userId: Id, emoteKey: EmoteKey, t: EpochMs },
   { direction: "s2c", summary: "An avatar just showed an emote.", audience: "the whole space" },
+);
+
+export const MapPingSend = defineMessage(
+  "map_ping:send",
+  { x: Px, y: Px },
+  { direction: "c2s", summary: "Mark a point in your current room.", rate: perSecond(1) },
+);
+
+export const MapPingShown = defineMessage(
+  "map_ping:shown",
+  { x: Px, y: Px, zoneId: Id, t: EpochMs, expiresAt: EpochMs },
+  {
+    direction: "s2c",
+    summary: "A temporary question-mark map ping.",
+    audience: "joined occupants of the room",
+  },
 );

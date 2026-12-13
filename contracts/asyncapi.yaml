@@ -77,6 +77,10 @@ channels:
         $ref: "#/components/messages/EmoteSend"
       EmoteShown:
         $ref: "#/components/messages/EmoteShown"
+      MapPingSend:
+        $ref: "#/components/messages/MapPingSend"
+      MapPingShown:
+        $ref: "#/components/messages/MapPingShown"
       FocusStart:
         $ref: "#/components/messages/FocusStart"
       FocusStop:
@@ -141,8 +145,16 @@ channels:
         $ref: "#/components/messages/TableTennisLeave"
       TableTennisRematch:
         $ref: "#/components/messages/TableTennisRematch"
+      TableTennisWatch:
+        $ref: "#/components/messages/TableTennisWatch"
+      TableTennisUnwatch:
+        $ref: "#/components/messages/TableTennisUnwatch"
       TableTennisState:
         $ref: "#/components/messages/TableTennisState"
+      TableTennisSpectatorState:
+        $ref: "#/components/messages/TableTennisSpectatorState"
+      TableTennisWatchEnded:
+        $ref: "#/components/messages/TableTennisWatchEnded"
       ZoneEntered:
         $ref: "#/components/messages/ZoneEntered"
       ZoneLeft:
@@ -295,6 +307,7 @@ operations:
       - $ref: "#/channels/world/messages/CameraView"
       - $ref: "#/channels/world/messages/PresenceSet"
       - $ref: "#/channels/world/messages/EmoteSend"
+      - $ref: "#/channels/world/messages/MapPingSend"
       - $ref: "#/channels/world/messages/FocusStart"
       - $ref: "#/channels/world/messages/FocusStop"
       - $ref: "#/channels/world/messages/FocusConfirm"
@@ -309,6 +322,8 @@ operations:
       - $ref: "#/channels/world/messages/TableTennisSwing"
       - $ref: "#/channels/world/messages/TableTennisLeave"
       - $ref: "#/channels/world/messages/TableTennisRematch"
+      - $ref: "#/channels/world/messages/TableTennisWatch"
+      - $ref: "#/channels/world/messages/TableTennisUnwatch"
       - $ref: "#/channels/world/messages/ZoneLock"
       - $ref: "#/channels/world/messages/ZoneUnlock"
       - $ref: "#/channels/world/messages/ZoneKnock"
@@ -337,6 +352,7 @@ operations:
       - $ref: "#/channels/world/messages/AvatarLookChanged"
       - $ref: "#/channels/world/messages/PresenceChanged"
       - $ref: "#/channels/world/messages/EmoteShown"
+      - $ref: "#/channels/world/messages/MapPingShown"
       - $ref: "#/channels/world/messages/FocusStarted"
       - $ref: "#/channels/world/messages/FocusCheck"
       - $ref: "#/channels/world/messages/FocusEnded"
@@ -356,6 +372,8 @@ operations:
       - $ref: "#/channels/world/messages/ThanksGiven"
       - $ref: "#/channels/world/messages/NotificationCreated"
       - $ref: "#/channels/world/messages/TableTennisState"
+      - $ref: "#/channels/world/messages/TableTennisSpectatorState"
+      - $ref: "#/channels/world/messages/TableTennisWatchEnded"
       - $ref: "#/channels/world/messages/ZoneEntered"
       - $ref: "#/channels/world/messages/ZoneLeft"
       - $ref: "#/channels/world/messages/ZoneBlocked"
@@ -1139,7 +1157,6 @@ components:
             - dm
         text:
           type: string
-          minLength: 1
           maxLength: 2000
         mentions:
           maxItems: 10
@@ -1163,7 +1180,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      description: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -1282,6 +1299,7 @@ components:
         - $ref: "#/components/schemas/CameraViewMessage"
         - $ref: "#/components/schemas/PresenceSetMessage"
         - $ref: "#/components/schemas/EmoteSendMessage"
+        - $ref: "#/components/schemas/MapPingSendMessage"
         - $ref: "#/components/schemas/ZoneLockMessage"
         - $ref: "#/components/schemas/ZoneUnlockMessage"
         - $ref: "#/components/schemas/ZoneKnockMessage"
@@ -1303,6 +1321,8 @@ components:
         - $ref: "#/components/schemas/TableTennisSwingMessage"
         - $ref: "#/components/schemas/TableTennisLeaveMessage"
         - $ref: "#/components/schemas/TableTennisRematchMessage"
+        - $ref: "#/components/schemas/TableTennisWatchMessage"
+        - $ref: "#/components/schemas/TableTennisUnwatchMessage"
         - $ref: "#/components/schemas/RecorderRequestMessage"
         - $ref: "#/components/schemas/RecorderConsentMessage"
         - $ref: "#/components/schemas/RecorderStopMessage"
@@ -2047,6 +2067,11 @@ components:
             - text
             - video
         volume:
+          type: integer
+          minimum: 0
+          maximum: 100
+        radioVolume:
+          default: 40
           type: integer
           minimum: 0
           maximum: 100
@@ -3240,7 +3265,7 @@ components:
         amount:
           type: integer
           exclusiveMinimum: 0
-          maximum: 100000
+          maximum: 9007199254740991
       required:
         - amount
     GatheringEndedBusEvent:
@@ -4789,6 +4814,59 @@ components:
         - itemKey
         - variant
       description: "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
+    MapPingSendMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:send
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+      required:
+        - type
+        - x
+        - "y"
+      description: Mark a point in your current room.
+    MapPingShownMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:shown
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - x
+        - "y"
+        - zoneId
+        - t
+        - expiresAt
+      description: A temporary question-mark map ping.
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -6515,6 +6593,38 @@ components:
         - spaceItemId
         - userItemId
         - createdAt
+    PurchaseRadioDiscRequest:
+      type: object
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        confirmedPrice:
+          type: integer
+          minimum: 1
+          maximum: 500
+      required:
+        - spaceId
+        - discId
+        - confirmedPrice
+      additionalProperties: false
+    PurchaseRadioDiscResponse:
+      type: object
+      properties:
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        alreadyOwned:
+          type: boolean
+      required:
+        - discId
+        - alreadyOwned
     PurchaseResult:
       oneOf:
         - type: object
@@ -6734,6 +6844,59 @@ components:
         - completed
         - t
       description: Quest/build progress changed. Coalesced to at most once every 5 seconds per quest (proposed).
+    RadioDisc:
+      type: object
+      properties:
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          type: string
+        artist:
+          type: string
+        price:
+          type: integer
+          minimum: 1
+          maximum: 500
+        previewDurationMs:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 20000
+        owned:
+          type: boolean
+      required:
+        - discId
+        - title
+        - artist
+        - price
+        - previewDurationMs
+        - owned
+    RadioDiscAudio:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - url
+        - expiresAt
+    RadioDiscCatalog:
+      type: object
+      properties:
+        canPurchase:
+          type: boolean
+        discs:
+          type: array
+          items:
+            $ref: "#/components/schemas/RadioDisc"
+      required:
+        - canPurchase
+        - discs
     ReactionAddedBusEvent:
       type: object
       properties:
@@ -7742,6 +7905,7 @@ components:
         - $ref: "#/components/schemas/AvatarLookChangedMessage"
         - $ref: "#/components/schemas/PresenceChangedMessage"
         - $ref: "#/components/schemas/EmoteShownMessage"
+        - $ref: "#/components/schemas/MapPingShownMessage"
         - $ref: "#/components/schemas/ZoneEnteredMessage"
         - $ref: "#/components/schemas/ZoneLeftMessage"
         - $ref: "#/components/schemas/ZoneBlockedMessage"
@@ -7775,6 +7939,8 @@ components:
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
         - $ref: "#/components/schemas/TableTennisStateMessage"
+        - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
+        - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -8586,6 +8752,168 @@ components:
       enum:
         - north
         - south
+    TableTennisSpectatorStateMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:spectator_state
+        match:
+          type: object
+          properties:
+            matchId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            tableKey:
+              type: string
+              maxLength: 64
+              pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            phase:
+              type: string
+              enum:
+                - serve
+                - playing
+                - paused
+                - result
+            north:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            south:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 7
+                swingSeq:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+              required:
+                - x
+                - score
+                - swingSeq
+                - name
+            ball:
+              type: object
+              properties:
+                x:
+                  type: number
+                  minimum: 0
+                  maximum: 1000
+                "y":
+                  type: number
+                  minimum: 0
+                  maximum: 1600
+                z:
+                  type: number
+                  minimum: 0
+                spin:
+                  type: number
+                  minimum: -1
+                  maximum: 1
+              required:
+                - x
+                - "y"
+                - z
+                - spin
+            rally:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            lastShot:
+              anyOf:
+                - type: string
+                  enum:
+                    - normal
+                    - smash
+                    - spin
+                - type: "null"
+            lastBounce:
+              anyOf:
+                - type: object
+                  properties:
+                    x:
+                      type: number
+                      minimum: 0
+                      maximum: 1000
+                    "y":
+                      type: number
+                      minimum: 0
+                      maximum: 1600
+                    seq:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                    - x
+                    - "y"
+                    - seq
+                - type: "null"
+            serving:
+              $ref: "#/components/schemas/TableTennisSeat"
+            winner:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            departed:
+              anyOf:
+                - $ref: "#/components/schemas/TableTennisSeat"
+                - type: "null"
+            deadline:
+              anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: "null"
+          required:
+            - matchId
+            - tableKey
+            - phase
+            - north
+            - south
+            - ball
+            - rally
+            - lastShot
+            - lastBounce
+            - serving
+            - winner
+            - departed
+            - deadline
+      required:
+        - type
+        - match
+      description: A full read-only snapshot on admission and each subsequent table tennis update.
     TableTennisStateMessage:
       type: object
       properties:
@@ -8619,6 +8947,48 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisUnwatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:unwatch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Stop watching this table without leaving a player seat.
+    TableTennisWatchEndedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch_ended
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Clear the spectator view when the subscription to this table ends.
+    TableTennisWatchMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:watch
+        tableKey:
+          type: string
+          maxLength: 64
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKey
+      description: Watch an ongoing table tennis match in the joined space without taking a seat.
     Template:
       type: object
       properties:
@@ -10634,7 +11004,7 @@ components:
     ChatSend:
       name: chat:send
       title: chat:send
-      summary: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      summary: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatSendMessage"
@@ -11182,8 +11552,8 @@ components:
             emoteKey: wave
       x-xom-direction: c2s
       x-xom-rate:
-        max: 3
-        perMs: 3000
+        max: 1
+        perMs: 1000
     EmoteShown:
       name: emote:shown
       title: emote:shown
@@ -11198,6 +11568,39 @@ components:
             emoteKey: wave
             t: 1792224000000
       description: "Recipients: the whole space."
+      x-xom-direction: s2c
+    MapPingSend:
+      name: map_ping:send
+      title: map_ping:send
+      summary: Mark a point in your current room.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/MapPingSendMessage"
+      examples:
+        - payload:
+            type: map_ping:send
+            x: 180
+            "y": 220
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 1
+        perMs: 1000
+    MapPingShown:
+      name: map_ping:shown
+      title: map_ping:shown
+      summary: A temporary question-mark map ping.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/MapPingShownMessage"
+      examples:
+        - payload:
+            type: map_ping:shown
+            x: 180
+            "y": 220
+            zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+            t: 1792224000000
+            expiresAt: 1792224003000
+      description: "Recipients: joined occupants of the room."
       x-xom-direction: s2c
     FocusStart:
       name: focus:start
@@ -11736,6 +12139,34 @@ components:
       x-xom-direction: c2s
       x-xom-rate:
         *x-xom-rate
+    TableTennisWatch:
+      name: table_tennis:watch
+      title: table_tennis:watch
+      summary: Watch an ongoing table tennis match in the joined space without taking a seat.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisWatchMessage"
+      examples:
+        - payload:
+            type: table_tennis:watch
+            tableKey: pantry-table-tennis
+      x-xom-direction: c2s
+      x-xom-rate:
+        *x-xom-rate
+    TableTennisUnwatch:
+      name: table_tennis:unwatch
+      title: table_tennis:unwatch
+      summary: Stop watching this table without leaving a player seat.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisUnwatchMessage"
+      examples:
+        - payload:
+            type: table_tennis:unwatch
+            tableKey: pantry-table-tennis
+      x-xom-direction: c2s
+      x-xom-rate:
+        *x-xom-rate
     TableTennisState:
       name: table_tennis:state
       title: table_tennis:state
@@ -11771,6 +12202,60 @@ components:
               departed: null
               deadline: 1792224120000
       description: "Recipients: the seated players."
+      x-xom-direction: s2c
+    TableTennisSpectatorState:
+      name: table_tennis:spectator_state
+      title: table_tennis:spectator_state
+      summary: A full read-only snapshot on admission and each subsequent table tennis update.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
+      examples:
+        - payload:
+            type: table_tennis:spectator_state
+            match:
+              matchId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a13
+              tableKey: pantry-table-tennis
+              phase: playing
+              north:
+                name: An
+                x: 400
+                score: 2
+                swingSeq: 1
+              south:
+                name: Minh
+                x: 600
+                score: 3
+                swingSeq: 2
+              ball:
+                x: 530
+                "y": 900
+                z: 80
+                spin: 0.4
+              rally: 3
+              lastShot: spin
+              lastBounce:
+                x: 500
+                "y": 850
+                seq: 3
+              serving: south
+              winner: null
+              departed: null
+              deadline: null
+      description: "Recipients: authorized spectators of this table in the joined space."
+      x-xom-direction: s2c
+    TableTennisWatchEnded:
+      name: table_tennis:watch_ended
+      title: table_tennis:watch_ended
+      summary: Clear the spectator view when the subscription to this table ends.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisWatchEndedMessage"
+      examples:
+        - payload:
+            type: table_tennis:watch_ended
+            tableKey: pantry-table-tennis
+      description: "Recipients: the connection that stopped watching."
       x-xom-direction: s2c
     ZoneEntered:
       name: zone:entered
@@ -12823,7 +13308,9 @@ components:
               delta: 8
               reason: focus
               ledgerEntryId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0c
-      x-xom-producer: worker
+      x-xom-producer:
+        - api
+        - worker
     QuestProgressedBusEvent:
       name: quest.progressed
       title: quest.progressed

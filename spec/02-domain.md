@@ -219,12 +219,14 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 |---|---|
 | Who buys from the fund | Owner/Admin, items ≤ 500 Xu, direct purchase |
 | Items > 500 Xu | Must go through a vote (§3.9), even for the Owner |
-| The fund may only be spent on | The xóm's items (`space_items`), recorder fees, construction projects. No withdrawal to a personal wallet |
+| The fund may only be spent on | The xóm's items (`space_items`), recorder fees, construction projects, premium radio discs. No withdrawal to a personal wallet |
 | A personal wallet may only be spent on | Wearables (`user_items`), contributing to the fund |
 | Checks before buying (`checkPurchase`) | the item exists and is on sale → xóm level ≥ `minSpaceLevel` → a `zoneOnly` item must be placed in a zone → an item slot is free → `perSpace`/`perZone` limits → number of whiteboards for the level → enough in the fund (equal to the price can still buy) |
 | One transaction | Lock the fund wallet `FOR UPDATE` → write the `purchase` ledger entry → subtract the balance → create `space_items` → commit → emit `item.purchased` |
 | Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → `purchase:{key}`; resending the same key returns the old result |
 | Recorder | 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
+
+**Premium radio discs (F-ECO-10).** The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Once playlist support is wired, adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
 
 ### 3.9 Voting
 
@@ -537,6 +539,7 @@ Keys follow the contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 | `videoReceive` | `auto` · `data_saver` · `audio_only` | `auto` |
 | `screenShareMode` | `text` · `video` | `text` |
 | `volume` | 0–100 | 80 |
+| `radioVolume` | 0–100 | 40 |
 | `lastZoomLevel` | `near` · `mid` · `far` | `near` |
 | `panels` | `sidebarOpen`, last `sidebarTab` | the UI default |
 
@@ -548,7 +551,7 @@ Not yet in the contract, to be added when building the matching feature:
 | `skipPrejoin` | bool | `false` | device check screen (S9) |
 | `noiseSuppression` | bool | `true` | device check screen (S9) |
 | image background (`image:<key>` alongside `backgroundBlur`) | | | virtual background with an image |
-| separate volumes for radio and effects (40, 60) | 0–100 | | radio, sound effects |
+| effects volume | 0–100 | 60 | sound effects |
 
 ### 6.4 Default notification matrix (`notify[type][channel]`)
 
@@ -592,7 +595,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | wall | 1 | 2 | 0 | ✅ | 2/zone | P0 |
 | `cabinet` | Tủ tài liệu | `cabinet` | not sold | 2×1 | floor | 1 | 3 | 0 | ✅ (cannot be deleted) | 1/space | P0 |
 | `calendar` | Tấm lịch | `calendar` | not sold | 1×1 | wall | 1 | 2 | 0 | ✅ (cannot be deleted) | 1/space | P1 |
-| `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | | 1/zone | P1 |
+| `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | ✅ (`team_office` coffee corner) | 1/zone | P1 |
 | `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
 | `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
 | `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
@@ -609,6 +612,14 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 - A new area (1,000–2,000 Xu) is **not** an item in the catalog: its price and goals are in the xóm template (construction project, §4.7).
 - Changing wall/floor colours (level 2) is a xóm level perk, not an item.
 - `itemKey` is stable forever; to drop an item set `retired: true`, do not delete the row.
+
+**Radio stations.** A radio plays the station in its `stationKey` as one looping playlist: the tracks play in order, then start again. Every listener seeks to (estimated server time − `startedAt`) modulo the playlist length, using the duration listed for each track. Audio files are served under hashed file names (`/audio/radio/{first 16 hex of the SHA-256}.mp3`) with no directory listing, and are only played in the app, never offered as a download. The built-in station is bundled with the web app in its static audio directory.
+
+| stationKey | Track | Author | Length | Source | License |
+|---|---|---|---|---|---|
+| `coffee_lofi` | Chill Lofi | ZephiraMusic | 2:17 | https://pixabay.com/music/lofi-chill-lofi-585360/ | Pixabay Content License, https://pixabay.com/service/license-summary/ |
+
+**Private xóm playlists (#322).** The bundled track remains first and is not removable. Validated private tracks from the same xóm follow in the Owner/Admin order, shared by every radio in that xóm. Current Owner, Admin and Member may read the playlist and listen; only Owner/Admin can add, reorder or remove private tracks. Guests and non-members cannot access uploaded tracks. The Owner/Admin who uploads confirms the right to use the track. The radio panel offers a title field when adding a track, drag-to-reorder and removal; errors use Vietnamese with diacritics. Automatic copyright takedown is deferred. These uploads do not count toward the cabinet quota (see 05 and 06).
 
 ## 8. Mapping to pure functions
 
@@ -646,3 +657,5 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.2 | 12/12/2026 | §2.1–2.2: Owner/Admin may target a locked zone with `zone:unlock` from outside; the message without `zoneId` still targets the sender's current zone (coordinator decided, see `_decisions.md`) |
 | 1.3 | 12/12/2026 | §4.3: a locked zone with remaining occupants unlocks when none of them may unlock; the empty-zone reason remains `emptied` (project owner decided, see `_decisions.md`) |
 | 1.4 | 12/12/2026 | Permission table: `file.restore` (Owner/Admin) for the restore rule already in §4.9 (approved by the project owner, see `_decisions.md`) |
+| 1.5 | 13/12/2026 | §7: private xóm radio playlists and management permissions (#322; see `_decisions.md`) |
+| 1.6 | 13/12/2026 | §3.8: premium radio discs bought with the xóm fund (F-ECO-10, #429; project owner approved, see `_decisions.md`) |

@@ -1,0 +1,37 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.marker {
+  position: absolute;
+  display: grid;
+  width: var(--xom-size-control-md);
+  height: var(--xom-size-control-md);
+  transform: translate(-50%, -50%);
+  place-items: center;
+  box-sizing: border-box;
+  border: 2px solid var(--xom-color-surface);
+  border-radius: var(--xom-radius-full);
+  color: var(--xom-color-surface);
+  background: var(--xom-color-text);
+  font-weight: 800;
+}
+
+.hint {
+  position: absolute;
+  right: max(var(--xom-space-2), env(safe-area-inset-right));
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  left: max(var(--xom-space-2), env(safe-area-inset-left));
+  width: max-content;
+  max-width: min(32rem, 90%);
+  margin-inline: auto;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+  color: var(--xom-color-text);
+  background: var(--xom-color-surface);
+  text-align: center;
+}

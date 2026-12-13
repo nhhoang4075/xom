@@ -73,6 +73,8 @@ export const FileDto = named(
   }),
 );
 export type FileDto = z.output<typeof FileDto>;
+export const CHAT_IMAGE_CONTENT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;
+
 export const CreateFileRequest = named(
   "CreateFileRequest",
   z.object({
@@ -494,6 +496,18 @@ export const activityEndpoints = [
     params: FileParams,
     response: DownloadUrl,
     notes: "Records file_opens, publishes file.opened.",
+  }),
+  defineEndpoint({
+    operationId: "getChatImage",
+    method: "GET",
+    path: "/files/:fileId/chat-image",
+    tag: tagF,
+    summary: "Short-lived inline URL for a chat image",
+    auth: "user",
+    permission: "can view the cabinet that holds the chat image",
+    params: FileParams,
+    response: DownloadUrl,
+    notes: "Does not record a file open or publish file.opened.",
   }),
   defineEndpoint({
     operationId: "pinFile",

@@ -6,10 +6,12 @@ import { schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol";
 import { and, eq, inArray } from "drizzle-orm";
 import {
+  canAttachChatImage,
   completeFile,
   createFile,
   deleteFile,
   FILE_CLEANUP_BATCH,
+  getChatImage,
   getFile,
   getFileDownload,
   getFileQuota,
@@ -132,7 +134,7 @@ describe("createFile", () => {
     expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("b.pdf", 1)))).toBe("quota_exceeded");
   });
 
-  test("a guest cannot upload, a shelf and chat source are refused, a stranger of a private xóm gets 404", async () => {
+  test("a guest cannot upload, shelves and non-image chat files are refused, a stranger of a private xóm gets 404", async () => {
     const { spaceId, guestId, memberId, strangerId } = await seed();
     expect(await codeOf(createFile(deps, guestId, spaceId, pdfRequest()))).toBe("forbidden");
     const zoneId = Bun.randomUUIDv7();
@@ -140,7 +142,7 @@ describe("createFile", () => {
       "validation_failed",
     );
     expect(await codeOf(createFile(deps, memberId, spaceId, { ...pdfRequest(), source: "chat" }))).toBe(
-      "validation_failed",
+      "file_type_not_allowed",
     );
     expect(await codeOf(createFile(deps, strangerId, spaceId, pdfRequest()))).toBe("not_found");
   });
@@ -445,4 +447,31 @@ describe("purgeExpiredFiles", () => {
     expect((await purgeExpiredFiles(deps)).trashed).toBeGreaterThanOrEqual(ids.length);
     expect(await deps.db.select().from(schema.files).where(inArray(schema.files.id, ids))).toEqual([]);
   });
+});
+
+test("chat uploads must be verified before attachment and previews do not count as opens", async () => {
+  const { spaceId, memberId, otherId, strangerId } = await seed();
+  const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
+  const { d, events } = capture();
+  const { fileId } = await createFile(d, memberId, spaceId, {
+    name: "clip.png",
+    contentType: "image/png",
+    sizeBytes: png.length,
+    zoneId: null,
+    folder: "Ignored",
+    source: "chat",
+  });
+  expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(false);
+  expect(await codeOf(getChatImage(d, otherId, fileId))).toBe("not_found");
+  putObject(`spaces/${spaceId}/files/${fileId}`, png);
+  expect(await completeFile(d, memberId, fileId)).toMatchObject({ source: "chat", folder: "Từ chat" });
+  expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(true);
+  expect(await canAttachChatImage(d, spaceId, otherId, fileId)).toBe(false);
+  expect(await canAttachChatImage(d, Bun.randomUUIDv7(), memberId, fileId)).toBe(false);
+  expect(await codeOf(getChatImage(d, strangerId, fileId))).toBe("not_found");
+  expect((await getChatImage(d, otherId, fileId)).url).toContain(fileId);
+  expect(events.map((event) => event.type)).toEqual(["file.added"]);
+  await deleteFile(d, memberId, fileId);
+  expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(false);
+  expect(await codeOf(getChatImage(d, otherId, fileId))).toBe("not_found");
 });

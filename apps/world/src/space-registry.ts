@@ -4,17 +4,26 @@ import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
-import { loadSpaceMap, loadZoneHistory, type QueuedFact } from "@xom/services";
+import type { TableTennisMatch } from "@xom/protocol/realtime";
+import {
+  loadCoffeeRadio,
+  loadSpaceMap,
+  loadZoneHistory,
+  type QueuedFact,
+  readSpaceLevel,
+} from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
 import type { Logger } from "./logger.ts";
+import { TableTennisSpectators } from "./table-tennis-spectators.ts";
 
 export const SPACE_DISPOSE_GRACE_MS = 60_000;
 
 export interface SpaceRuntime {
   spaceId: string;
   sim: SpaceSim;
+  spectators: TableTennisSpectators;
   conns: Map<string, Conn>;
   known: Set<string>;
   persistedZoneIds: Set<string>;
@@ -88,6 +97,16 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       }
       return;
     }
+    if (out.to.kind === "users" && msg.type === "space:snapshot") {
+      for (const id of out.to.userIds) {
+        const c = rt.conns.get(id);
+        if (!c) continue;
+        c.spaceLevel = Math.max(c.spaceLevel, msg.spaceLevel);
+        const bytes = encode({ ...msg, spaceLevel: c.spaceLevel });
+        if (bytes) sendBytes(c, bytes);
+      }
+      return;
+    }
     const bytes = encode(msg);
     if (!bytes) return;
     if (msg.type === "rhythm:state" && zoneRhythmStore) {
@@ -112,7 +131,14 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       }
     }
     if (out.to.kind === "space") {
-      for (const c of rt.conns.values()) if (c.userId !== out.to.except) sendBytes(c, bytes);
+      for (const c of rt.conns.values()) {
+        if (c.userId === out.to.except) continue;
+        if (msg.type === "space:level_changed") {
+          if (msg.spaceLevel <= c.spaceLevel) continue;
+          c.spaceLevel = msg.spaceLevel;
+        }
+        sendBytes(c, bytes);
+      }
       return;
     }
     if (
@@ -134,9 +160,14 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const emit = (rt: SpaceRuntime, res: SimResult, at: number, replyTo?: Conn) => {
+    let lastMatch: TableTennisMatch | undefined;
     for (const o of res.out) {
       route(rt, o, at, replyTo);
       const m = o.message;
+      if (m.type === "table_tennis:state" && m.match && m.match !== lastMatch) {
+        lastMatch = m.match;
+        rt.spectators.update(m.match);
+      }
       if (m.type === "message:acked" && o.to.kind === "users" && o.to.userIds[0])
         dedup.set(o.to.userIds[0], m, at);
     }
@@ -163,8 +194,19 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
-    const { data, persistedZoneIds } = await loadSpaceMap({ db }, spaceId);
-    const sim = new SpaceSim({ spaceId, map: data, newId, random });
+    const [{ data, persistedZoneIds }, coffeeRadio, spaceLevel] = await Promise.all([
+      loadSpaceMap({ db }, spaceId),
+      loadCoffeeRadio({ db }, spaceId),
+      readSpaceLevel({ db }, spaceId),
+    ]);
+    const sim = new SpaceSim({
+      spaceId,
+      map: data,
+      newId,
+      random,
+      spaceItems: coffeeRadio ? [coffeeRadio] : [],
+      spaceLevel,
+    });
     const t = now();
     if (zoneRhythmStore) {
       try {
@@ -191,6 +233,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     const rt: SpaceRuntime = {
       spaceId,
       sim,
+      spectators: new TableTennisSpectators(encode, sendBytes),
       conns: new Map(),
       known: new Set(),
       persistedZoneIds,
