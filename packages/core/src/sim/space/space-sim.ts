@@ -14,6 +14,7 @@ import { seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
 import { entryVerdict } from "#src/sim/zone/zone-entry.ts";
 import { answerKnock, cancelKnock, knock, pendingKnockUserIds } from "#src/sim/zone/zone-knock.ts";
 import { lockZone, unlockZone } from "#src/sim/zone/zone-lock.ts";
+import { endMeetup, seedMeetups, startMeetup } from "#src/sim/zone/zone-meetups.ts";
 import { occupantsOf } from "#src/sim/zone/zone-occupants.ts";
 import { configureZone, unlockArea } from "#src/sim/zone/zone-settings.ts";
 import { emptyResult } from "./sim-replies.ts";
@@ -23,6 +24,7 @@ import {
   type DoorAvatar,
   type InputStats,
   type JoinParams,
+  type LiveMeetup,
   type Look,
   type MoveInput,
   type Msg,
@@ -87,7 +89,8 @@ export class SpaceSim {
       random: opts.random,
       spaceLevel: opts.spaceLevel ?? 1,
       spaceItems: opts.spaceItems ?? [],
-      activeMeetups: opts.activeMeetups ?? [],
+      activeMeetups: [],
+      meetupAccess: new Map(),
       tickNo: 0,
       lastTickAt: null,
       avatars: new Map(),
@@ -109,6 +112,7 @@ export class SpaceSim {
       ],
       doorHooks: opts.doorHooks,
     };
+    seedMeetups(this.state, opts.liveMeetups ?? []);
   }
 
   get currentTick(): number {
@@ -244,6 +248,17 @@ export class SpaceSim {
     now: number,
   ): SimResult {
     return configureZone(this.state, zoneId, patch, now);
+  }
+  startMeetup(live: LiveMeetup, now: number): SimResult {
+    return startMeetup(this.state, live, now);
+  }
+
+  endMeetup(meetupId: string, now: number): SimResult {
+    return endMeetup(this.state, meetupId, now);
+  }
+
+  liveMeetupIds(): string[] {
+    return [...this.state.meetupAccess.keys()];
   }
 
   unlockArea(areaKey: string, questId: string | null, now: number): SimResult {

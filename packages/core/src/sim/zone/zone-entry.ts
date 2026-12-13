@@ -1,8 +1,9 @@
 import { decideZoneEntry } from "#src/rules/zone.ts";
 import { canStand, type EntryVerdict, type StandContext } from "#src/sim/movement.ts";
 import type { SimState, Subject } from "#src/sim/space/sim-types.ts";
+import { meetupGuestOf } from "./zone-meetups.ts";
 
-export type ZoneEntryState = Pick<SimState, "map" | "zones">;
+export type ZoneEntryState = Pick<SimState, "map" | "zones" | "meetupAccess">;
 
 export function standContext(state: ZoneEntryState, av: Subject, now: number): StandContext {
   return {
@@ -32,14 +33,15 @@ export function canStandAt(
 export function entryDecision(state: ZoneEntryState, av: Subject, zoneId: string, now: number) {
   const z = state.zones.get(zoneId);
   if (!z) throw new Error(`unknown zone ${zoneId}`);
+  const meetup = meetupGuestOf(state, zoneId, av.userId);
   return decideZoneEntry({
     role: av.role,
     privacy: z.privacy,
     hasZoneAccess: av.zoneAccess.has(zoneId),
     locked: z.locked,
     admitted: av.zoneId !== zoneId && hasPass(av, zoneId, now),
-    liveInvitedOnlyMeetup: false,
-    isLiveMeetupInvitee: false,
+    liveInvitedOnlyMeetup: meetup.invitedOnly,
+    isLiveMeetupInvitee: meetup.isGuest,
   });
 }
 

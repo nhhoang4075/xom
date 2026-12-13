@@ -1314,3 +1314,130 @@ describe("permissions changed mid-session", () => {
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
 });
+
+describe("live meetups", () => {
+  const meetup = (
+    over: Partial<{ invitedOnly: boolean; guestIds: string[]; zoneId: string | null }> = {},
+  ) => ({
+    meetup: {
+      meetupId: uid(700),
+      title: "Họp sprint",
+      zoneId: over.zoneId === undefined ? TEST_ZONE_MEETING : over.zoneId,
+      hostId: AN,
+      startsAt: T0,
+      endsAt: T0 + 60 * 60_000,
+    },
+    reservesZone: true,
+    invitedOnly: over.invitedOnly ?? false,
+    guestIds: over.guestIds ?? [AN],
+  });
+
+  test("start and end: meetup:started / meetup:ended to the whole space, zone state and snapshot follow", () => {
+    const h = new Harness();
+    h.join(MINH);
+    const started = h.sim.startMeetup(meetup(), h.now);
+    expect(ofType(started.out, "meetup:started")[0]).toMatchObject({
+      to: { kind: "space" },
+      message: { meetup: { meetupId: uid(700), zoneId: TEST_ZONE_MEETING } },
+    });
+    const snap = h.sim.snapshot(MINH, h.now);
+    expect(snap.activeMeetups.map((m) => m.meetupId)).toEqual([uid(700)]);
+    expect(snap.zones.find((z) => z.zoneId === TEST_ZONE_MEETING)?.activeMeetupId).toBe(uid(700));
+    expect(ofType(h.sim.startMeetup(meetup(), h.now).out, "meetup:started")).toHaveLength(0);
+
+    const ended = h.sim.endMeetup(uid(700), h.now);
+    expect(ofType(ended.out, "meetup:ended")[0]?.message).toMatchObject({
+      meetupId: uid(700),
+      zoneId: TEST_ZONE_MEETING,
+    });
+    const after = h.sim.snapshot(MINH, h.now);
+    expect(after.activeMeetups).toEqual([]);
+    expect(h.sim.endMeetup(uid(700), h.now).out).toEqual([]);
+  });
+
+  test("a private event's zone is a wall for non-invitees, reason reserved, no knock", () => {
+    const h = new Harness();
+    h.join(MINH, { tx: 12, ty: 3 });
+    h.sim.startMeetup(meetup({ invitedOnly: true }), h.now);
+    const r = h.hold(MINH, 1, 0, 30);
+    expect(h.pos(MINH).zoneId).toBeNull();
+    expect(ofType(r.out, "zone:blocked")[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      reason: "reserved",
+      canKnock: false,
+    });
+  });
+
+  test("invitees go straight through a locked door, entering as meetup_guest", () => {
+    const h = new Harness();
+    h.join(LAN, { tx: 16, ty: 4 });
+    h.sim.lockZone(LAN, "lock-meetup-aaaa", h.now);
+    h.join(MINH, { tx: 12, ty: 3 });
+    h.sim.startMeetup(meetup({ invitedOnly: true, guestIds: [AN, MINH] }), h.now);
+    const r = h.hold(MINH, 1, 0, 20);
+    expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
+    expect(ofType(r.out, "zone:entered")[0]?.message.via).toBe("meetup_guest");
+    expect(r.facts.find((f) => f.kind === "zone_entered")).toMatchObject({
+      userId: MINH,
+      via: "meetup_guest",
+    });
+  });
+
+  test("Owner/Admin may enter a private event's zone", () => {
+    const h = new Harness();
+    h.join(BO, { tx: 12, ty: 3 }, "admin");
+    h.sim.startMeetup(meetup({ invitedOnly: true }), h.now);
+    h.hold(BO, 1, 0, 20);
+    expect(h.pos(BO).zoneId).toBe(TEST_ZONE_MEETING);
+  });
+
+  test("an event for every member does not block anyone", () => {
+    const h = new Harness();
+    h.join(MINH, { tx: 12, ty: 3 });
+    h.sim.startMeetup(meetup({ invitedOnly: false }), h.now);
+    h.hold(MINH, 1, 0, 20);
+    expect(h.pos(MINH).zoneId).toBe(TEST_ZONE_MEETING);
+  });
+
+  test("presence activity in_meetup inside the hosting zone while it is live", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 16, ty: 4 });
+    h.tick();
+    h.sim.startMeetup(meetup(), h.now);
+    expect(ofType(h.tick().out, "presence:changed")[0]?.message).toMatchObject({
+      userId: AN,
+      presence: { activity: "in_meetup" },
+    });
+    h.hold(AN, -1, 0, 60);
+    expect(h.pos(AN).zoneId).toBeNull();
+    const back = h.hold(AN, 1, 0, 60);
+    expect(h.pos(AN).zoneId).toBe(TEST_ZONE_MEETING);
+    expect(ofType(back.out, "presence:changed").at(-1)?.message.presence.activity).toBe("in_meetup");
+    h.sim.endMeetup(uid(700), h.now);
+    expect(ofType(h.tick().out, "presence:changed")[0]?.message.presence.activity).toBeNull();
+  });
+
+  test("seeded at creation, as after a world restart", () => {
+    const sim = new SpaceSim({
+      spaceId: uid(900),
+      map: TEST_MAP_DATA,
+      newId: () => uid(901),
+      random: () => 0.5,
+      liveMeetups: [meetup({ invitedOnly: true })],
+    });
+    sim.join(
+      {
+        userId: MINH,
+        handle: "minh",
+        displayName: "Minh",
+        look,
+        role: "member",
+        zoneAccess: [],
+        savedPosition: null,
+      },
+      T0,
+    );
+    const snap = sim.snapshot(MINH, T0);
+    expect(snap.activeMeetups.map((m) => m.meetupId)).toEqual([uid(700)]);
+  });
+});

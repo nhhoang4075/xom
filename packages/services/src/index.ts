@@ -6,6 +6,8 @@ export * from "#src/auth/logout.ts";
 export * from "#src/auth/magic-link.ts";
 export * from "#src/auth/redirect-path.ts";
 export * from "#src/auth/refresh-tokens.ts";
+export * from "#src/calendar/live-meetups.ts";
+export * from "#src/calendar/meetup-clock.ts";
 export * from "#src/calendar/meetups.ts";
 export * from "#src/chat/chat-history.ts";
 export * from "#src/collab/board-access.ts";

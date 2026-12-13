@@ -18,6 +18,7 @@ import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
 import { createMediaRemovals } from "./media-removals.ts";
+import { createMeetupSync, MEETUP_EVENT_TYPES } from "./meetup-sync.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
@@ -402,11 +403,12 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
+    const onMeetup = createMeetupSync({ db, log, now, runtimes });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
         consumer: config.instance,
-        types: ["member.left", "zone.configured", "look.changed", "wallet.changed"],
+        types: ["member.left", "zone.configured", "look.changed", "wallet.changed", ...MEETUP_EVENT_TYPES],
       },
       async (busEvent) => {
         if (busEvent.type === "wallet.changed") {
@@ -414,6 +416,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           return;
         }
         onMemberLeft(busEvent);
+        await onMeetup(busEvent);
         await onZoneSettings(busEvent);
         await onZoneConfigured(busEvent);
         await onLookChanged(busEvent);

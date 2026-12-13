@@ -21,6 +21,21 @@ export type ChatMessage = Msg<"chat:message">["chatMessage"];
 export type Look = Msg<"avatar:joined">["avatar"]["look"];
 export type Dir = Msg<"avatar:joined">["avatar"]["dir"];
 export type EntryVia = Msg<"zone:entered">["via"];
+export type MeetupBrief = Msg<"space:snapshot">["activeMeetups"][number];
+
+export interface LiveMeetup {
+  meetup: MeetupBrief;
+  reservesZone: boolean;
+  invitedOnly: boolean;
+  guestIds: readonly string[];
+}
+
+export interface MeetupAccess {
+  zoneId: string | null;
+  reservesZone: boolean;
+  invitedOnly: boolean;
+  guestIds: ReadonlySet<string>;
+}
 
 export type Target = { kind: "space"; except?: string } | { kind: "users"; userIds: readonly string[] };
 
@@ -46,7 +61,7 @@ export interface SpaceSimOptions {
   random: () => number;
   spaceLevel?: 1 | 2 | 3 | 4;
   spaceItems?: Msg<"space:snapshot">["spaceItems"];
-  activeMeetups?: Msg<"space:snapshot">["activeMeetups"];
+  liveMeetups?: readonly LiveMeetup[];
   doorGates?: readonly DoorGate<DoorAvatar>[];
   doorHooks?: DoorHooks;
 }
@@ -126,9 +141,9 @@ export interface KnockRec extends Knock {
 
 export type Reject = { code: ErrorCode; detail?: string; retryAfterMs?: number };
 
-export type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
+export type SpawnParams = Pick<JoinParams, "userId" | "role" | "zoneAccess" | "savedPosition">;
 
-export type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
+export type Subject = Pick<Avatar, "userId" | "role" | "zoneId" | "zoneAccess" | "passes">;
 
 export type DoorAvatar = Pick<
   Avatar,
@@ -142,7 +157,8 @@ export interface SimState {
   readonly random: () => number;
   readonly spaceLevel: 1 | 2 | 3 | 4;
   readonly spaceItems: Msg<"space:snapshot">["spaceItems"];
-  readonly activeMeetups: Msg<"space:snapshot">["activeMeetups"];
+  activeMeetups: MeetupBrief[];
+  readonly meetupAccess: Map<string, MeetupAccess>;
   tickNo: number;
   lastTickAt: number | null;
   readonly avatars: Map<string, Avatar>;
