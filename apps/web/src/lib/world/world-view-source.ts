@@ -24,7 +24,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           isSelf: a.shortId === model.selfShortId,
           look: a.look,
           walking: moving,
-          presence: a.presence,
+          presence: a.presence.state,
           zoneId: a.zoneId,
           bubble: bubbleOf(model.bubbles.get(a.userId)),
         };

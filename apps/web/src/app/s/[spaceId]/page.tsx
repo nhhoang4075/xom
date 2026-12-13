@@ -275,6 +275,7 @@ export default function SpacePage() {
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
         }
+        const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const change = model.apply(msg, performance.now());
         mediaSession.handleMessage(msg);
         if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
@@ -339,7 +340,11 @@ export default function SpacePage() {
             client.send({ type: "table_tennis:leave", matchId: pendingTableTennisLeave.current });
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
-          const resend = presenceToResend(idlePresenceRef.current?.current, model.self?.presence);
+          const tracker = idlePresenceRef.current;
+          if (firstSnapshot && msg.self.resumed && model.self?.presence.state === "busy") {
+            tracker?.setManual("busy", Date.now());
+          }
+          const resend = presenceToResend(tracker?.current, model.self?.presence.state);
           if (resend) clientRef.current?.setPresence(resend);
         }
         if (change === "state") {
@@ -627,7 +632,18 @@ export default function SpacePage() {
               />
             ) : null
           }
-          trailing={<AccountCluster me={me} />}
+          trailing={
+            <AccountCluster
+              me={me}
+              presence={status === "open" ? model.self?.presence : undefined}
+              onSetPresence={(state) => {
+                const tracker = idlePresenceRef.current;
+                if (!tracker || tracker.current === state) return;
+                tracker.setManual(state, Date.now());
+                clientRef.current?.setPresence(state);
+              }}
+            />
+          }
           notices={
             <>
               <MediaErrorNotice />
