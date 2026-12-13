@@ -135,6 +135,10 @@ export class WorldScene extends Phaser.Scene {
     cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
+  preloadLook(look: Parameters<AvatarSprites["preload"]>[0]): void {
+    this.avatars?.preload(look);
+  }
+
   zoomStep(direction: ZoomDirection): void {
     this.stepZoom(direction);
   }

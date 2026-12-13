@@ -76,6 +76,10 @@ export class AvatarSprites {
     this.offlineTint = tint(colors.presence.offline);
   }
 
+  preload(look: AvatarSnapshot["look"]): void {
+    this.looks.textureFor(lookKey(look), look);
+  }
+
   selfSprite(): Phaser.GameObjects.Sprite | undefined {
     return this.self !== undefined ? this.entries.get(this.self)?.sprite : undefined;
   }

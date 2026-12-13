@@ -525,6 +525,7 @@ export default function SpacePage() {
             model={model}
             spaceName={space?.name}
             templateKey={space?.templateKey}
+            myLook={me?.look}
             canvasRef={canvasRef}
             viewRef={viewRef}
           />
