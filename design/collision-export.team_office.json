@@ -6096,6 +6096,33 @@
     ]
    },
    "interact": []
+  },
+  {
+   "key": "radio",
+   "virtual": true,
+   "function": null,
+   "builtin": true,
+   "sortY": 0,
+   "sortYAuto": true,
+   "at": {
+    "x": 128,
+    "y": 896
+   },
+   "pieces": [
+    {
+     "f": "../../design/radio/radio-a-boombox.png",
+     "sx": 0,
+     "sy": 0,
+     "w": 16,
+     "h": 16,
+     "dx": 0,
+     "dy": 0
+    }
+   ],
+   "colliders": {
+    "default": []
+   },
+   "interact": []
   }
  ],
  "surfaces": [

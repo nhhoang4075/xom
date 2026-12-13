@@ -18,7 +18,7 @@ const STEPS: { name: string; cmd: string[] }[] = [
   { name: "maps:build", cmd: ["bun", "run", "maps:build"] },
 ];
 
-const KEPT_FIELDS = ["tableTennisKey", "trigger"] as const;
+const KEPT_FIELDS = ["tableTennisKey", "trigger", "virtual"] as const;
 
 type SavedItem = { key?: unknown; at?: { x?: unknown; y?: unknown } } & Record<string, unknown>;
 

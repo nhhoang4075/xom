@@ -28,7 +28,7 @@ test("radio distance applies only to an avatar on the ground in the same zone", 
   expect(coffeeRadioDistance(radio, { ...avatar, elevation: 1 })).toBe(Infinity);
 });
 
-test("a drawn reach on the radio table replaces the two tile circle while the radio is at home", () => {
+test("a drawn reach on the radio item replaces the two tile circle while the radio is at home", () => {
   const center = coffeeRadioPosition(radio);
   if (!center) throw new Error("Missing position");
   const avatar = { x: center.x + 40, y: center.y + 1, zoneId, elevation: 0 };
