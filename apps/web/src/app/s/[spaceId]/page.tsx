@@ -632,7 +632,13 @@ export default function SpacePage() {
             </>
           }
           minimap={
-            <Minimap model={model} templateKey={space?.templateKey} viewRef={viewRef} active={!hudHidden} />
+            <Minimap
+              model={model}
+              templateKey={space?.templateKey}
+              viewRef={viewRef}
+              active={!hudHidden}
+              walkEnabled={status === "open" && !loading && !tableTennis}
+            />
           }
           dock={
             <Dock

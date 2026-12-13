@@ -1,5 +1,5 @@
 import { type MapData, TILE_PX } from "@xom/core/sim";
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 import styles from "./map-preview.module.css";
 
 const ZONE_TONES = ["blue", "violet", "gold", "green", "aqua", "rose"] as const;
@@ -9,6 +9,7 @@ export type MapPreviewProps = {
   height: number;
   size?: "thumb" | "hero" | "mini";
   children?: ReactNode;
+  svgRef?: Ref<SVGSVGElement>;
 };
 
 function floorPath(map: MapData): string {
@@ -29,7 +30,7 @@ function floorPath(map: MapData): string {
   return runs.join("");
 }
 
-export function MapPreview({ map, height, size = "thumb", children }: MapPreviewProps) {
+export function MapPreview({ map, height, size = "thumb", children, svgRef }: MapPreviewProps) {
   let minX = map.width;
   let minY = map.height;
   let maxX = -1;
@@ -57,6 +58,7 @@ export function MapPreview({ map, height, size = "thumb", children }: MapPreview
   return (
     <div className={styles.frame} data-size={size} style={{ height }} aria-hidden="true">
       <svg
+        ref={svgRef}
         className={styles.svg}
         viewBox={`${originX} ${originY} ${width} ${tall}`}
         preserveAspectRatio="xMidYMid meet"
