@@ -1,5 +1,7 @@
 import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
+import { focusCheckPending, type Rhythm } from "#src/rules/focus.ts";
+import { can } from "#src/rules/permissions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
@@ -7,6 +9,13 @@ import { setLook } from "#src/sim/avatar/avatar-look.ts";
 import { setActivity, setPresence } from "#src/sim/avatar/avatar-presence.ts";
 import { unstuck as unstuckAvatar } from "#src/sim/avatar/avatar-unstuck.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
+import {
+  confirmFocusCheck,
+  replaceFocusSession,
+  startFocusSession,
+  stopFocusSession,
+  transferFocusTracker,
+} from "#src/sim/focus/sim-focus.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
 import { TableTennis } from "#src/sim/table-tennis/table-tennis.ts";
 import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
@@ -15,6 +24,14 @@ import { entryVerdict } from "#src/sim/zone/zone-entry.ts";
 import { answerKnock, cancelKnock, knock, pendingKnockUserIds } from "#src/sim/zone/zone-knock.ts";
 import { lockZone, unlockZone } from "#src/sim/zone/zone-lock.ts";
 import { occupantsOf } from "#src/sim/zone/zone-occupants.ts";
+import {
+  joinZoneRhythm,
+  leaveZoneRhythm,
+  restoreZoneRhythm,
+  startZoneRhythm,
+  stopZoneRhythm,
+  type ZoneRhythmKind,
+} from "#src/sim/zone/zone-rhythm.ts";
 import { configureZone, unlockArea } from "#src/sim/zone/zone-settings.ts";
 import { emptyResult } from "./sim-replies.ts";
 import {
@@ -101,6 +118,8 @@ export class SpaceSim {
       chatSentAt: new Map(),
       unstuckAt: new Map(),
       dirtyPresence: new Set(),
+      focusTrackers: new Map(),
+      zoneRhythms: new Map(),
       doorGates: [
         ...builtInDoorGates<DoorAvatar>(this.map, (av, zoneId, now) =>
           entryVerdict(this.state, av, zoneId, now),
@@ -194,6 +213,20 @@ export class SpaceSim {
         return this.answerKnock(userId, msg, now);
       case "chat:send":
         return this.sendChat(userId, msg, now);
+      case "focus:start":
+        return this.startFocus(userId, msg, now);
+      case "focus:stop":
+        return this.stopFocus(userId, msg.clientMsgId, now);
+      case "focus:confirm":
+        return this.confirmFocus(userId, msg, now);
+      case "rhythm:start":
+        return this.startRhythm(userId, msg, now);
+      case "rhythm:stop":
+        return this.stopRhythm(userId, msg.clientMsgId, now);
+      case "rhythm:join":
+        return this.joinRhythm(userId, msg.clientMsgId, now);
+      case "rhythm:leave":
+        return this.leaveRhythm(userId, msg.clientMsgId, now);
       case "space:leave":
         return this.leave(userId, now);
       case "table_tennis:join": {
@@ -322,5 +355,101 @@ export class SpaceSim {
     mentionZonePrivacy?: ZonePrivacy,
   ): SimResult {
     return sendChat(this.state, userId, m, now, mentionMembers, mentionZonePrivacy);
+  }
+
+  hasActiveFocus(userId: string): boolean {
+    return this.state.focusTrackers.has(userId);
+  }
+
+  activeFocusSessionId(userId: string): string | undefined {
+    return this.state.focusTrackers.get(userId)?.focusSessionId;
+  }
+
+  isPendingFocusCheck(userId: string, focusSessionId: string, checkId: string): boolean {
+    const tracker = this.state.focusTrackers.get(userId);
+    return Boolean(
+      tracker &&
+        tracker.focusSessionId === focusSessionId &&
+        focusCheckPending(tracker.state) &&
+        tracker.pendingCheckId === checkId,
+    );
+  }
+
+  hasAnyActiveFocus(): boolean {
+    return this.state.focusTrackers.size > 0;
+  }
+
+  transferFocusTo(target: SpaceSim, userId: string, now: number) {
+    return transferFocusTracker(this.state, target.state, userId, now);
+  }
+
+  canStartFocus(userId: string): boolean {
+    const av = this.state.avatars.get(userId);
+    return Boolean(av && !av.isVisitor);
+  }
+
+  canJoinRhythm(userId: string): boolean {
+    const av = this.state.avatars.get(userId);
+    return Boolean(av && !av.isVisitor && av.zoneId && this.state.zoneRhythms.has(av.zoneId));
+  }
+
+  canStartRhythm(userId: string): boolean {
+    const av = this.state.avatars.get(userId);
+    if (!av?.zoneId || this.state.zoneRhythms.has(av.zoneId)) return false;
+    return can(av.role, "zone.rhythm_start", { inZone: true, isVisitor: av.isVisitor });
+  }
+
+  restoreRhythm(
+    value: {
+      zoneId: string;
+      rhythm: ZoneRhythmKind;
+      startedAt: number;
+      startedBy: string;
+      ttlMs: number | null;
+    },
+    now: number,
+  ): void {
+    restoreZoneRhythm(this.state, value, now);
+  }
+
+  zoneRhythmEmptySince(zoneId: string): number | null {
+    return this.state.zoneRhythms.get(zoneId)?.emptySince ?? null;
+  }
+
+  startFocus(
+    userId: string,
+    m: { clientMsgId: string; rhythm: Rhythm; label?: string },
+    now: number,
+    sameConnection = false,
+  ): SimResult {
+    return startFocusSession(this.state, userId, m, now, sameConnection);
+  }
+
+  stopFocus(userId: string, clientMsgId: string, now: number): SimResult {
+    return stopFocusSession(this.state, userId, clientMsgId, now);
+  }
+
+  confirmFocus(userId: string, m: { focusSessionId: string; checkId: string }, now: number): SimResult {
+    return confirmFocusCheck(this.state, userId, m, now);
+  }
+
+  replaceFocus(userId: string, now: number): SimResult {
+    return replaceFocusSession(this.state, userId, now);
+  }
+
+  startRhythm(userId: string, m: { clientMsgId: string; rhythm: ZoneRhythmKind }, now: number): SimResult {
+    return startZoneRhythm(this.state, userId, m, now);
+  }
+
+  stopRhythm(userId: string, clientMsgId: string, now: number): SimResult {
+    return stopZoneRhythm(this.state, userId, clientMsgId, now);
+  }
+
+  joinRhythm(userId: string, clientMsgId: string, now: number): SimResult {
+    return joinZoneRhythm(this.state, userId, clientMsgId, now);
+  }
+
+  leaveRhythm(userId: string, clientMsgId: string, now: number): SimResult {
+    return leaveZoneRhythm(this.state, userId, clientMsgId, now);
   }
 }

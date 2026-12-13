@@ -3,8 +3,10 @@ import { applyBufferedInput } from "#src/sim/avatar/avatar-inputs.ts";
 import { type LifecycleState, removeAvatar } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { type StepState, stepAvatar } from "#src/sim/avatar/avatar-step.ts";
 import { syncDoors } from "#src/sim/door/door-sync.ts";
+import { advanceFocus } from "#src/sim/focus/sim-focus.ts";
 import { cancelFarKnocks, expireKnocks } from "#src/sim/zone/zone-knock.ts";
 import { syncZone, unlockZonesWithoutUnlockers } from "#src/sim/zone/zone-occupancy.ts";
+import { advanceZoneRhythms } from "#src/sim/zone/zone-rhythm.ts";
 import { emptyResult } from "./sim-replies.ts";
 import type { Dir, Msg, SimResult, SimState } from "./sim-types.ts";
 
@@ -30,6 +32,8 @@ export function runTick(state: TickState, now: number): SimResult {
   for (const av of state.avatars.values()) syncZone(state, av, now, r);
   unlockZonesWithoutUnlockers(state, now, r);
   cancelFarKnocks(state, now, r);
+  advanceFocus(state, now, r);
+  advanceZoneRhythms(state, now, r);
 
   for (const userId of state.dirtyPresence) {
     const av = state.avatars.get(userId);

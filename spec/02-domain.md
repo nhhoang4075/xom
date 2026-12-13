@@ -274,7 +274,7 @@ Daily caps; diminishing returns after 3 hours; count limits per reason; idempote
 
 | Rule | Value |
 |---|---|
-| Concurrent sessions | 1/user across the whole system; starting a new session makes the old one `replaced` |
+| Concurrent sessions | 1/user across the whole system. Starting again on the same connection returns `focus_active`. Starting from another connection ends the old session with `replaced`. |
 | Check-in | 60 minutes after the last confirmation (starting a session is also a confirmation). Answered by key, button, or push notification |
 | No answer | 10 minutes → ends at the **last confirmation**; the part before it is kept as is |
 | Disconnection | Wait 2 minutes (proposed). Reconnected in time: continues as if never lost. Not in time: ends at the time of disconnection (*if a check-in answer is pending, at the last confirmation) |

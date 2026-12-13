@@ -88,6 +88,27 @@ export function testEventBusContract(name: string, makeBus: () => EventBus, dead
       }
     });
 
+    test("deduplicates retry envelopes with a stable caller key", async () => {
+      const bus = makeBus();
+      const got: string[] = [];
+      const first = focusEnded();
+      const retry = { ...first, busEventId: Bun.randomUUIDv7(), t: first.t + 1 };
+      const deduplicationKey = `focus-confirm:${Bun.randomUUIDv7()}:${Bun.randomUUIDv7()}`;
+
+      await bus.publish(first, { deduplicate: true, deduplicationKey });
+      await bus.publish(retry, { deduplicate: true, deduplicationKey });
+      const h = await bus.subscribe(
+        { group: "worker", consumer: "worker-1" },
+        async (event) => void got.push(event.busEventId),
+      );
+      try {
+        await until(() => got.length === 1, "one stable-key event delivered");
+        expect(got).toEqual([first.busEventId]);
+      } finally {
+        await h.stop();
+      }
+    });
+
     test("two groups (worker, world) each receive every event", async () => {
       const bus = makeBus();
       const worker: string[] = [];

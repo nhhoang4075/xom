@@ -14,6 +14,7 @@ import {
   randomIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
+import type { BusEvent } from "@xom/protocol";
 import {
   completeIdempotency,
   DEFAULT_CONFIG,
@@ -165,6 +166,50 @@ async function login(email: string) {
 }
 
 describe("api over HTTP", () => {
+  test("focus checks from push notifications require the session owner and publish a confirmation", async () => {
+    const owner = await login("focus-confirm-owner@ex.vn");
+    const other = await login("focus-confirm-other@ex.vn");
+    const userId = owner.auth.user.userId as string;
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "focus-confirm-space" },
+      json: { name: "Xóm tập trung", templateKey: "team_office", visibility: "private" },
+    });
+    expect(created.status).toBe(201);
+    const focusSessionId = deps.ids.uuid();
+    const checkId = deps.ids.uuid();
+    await deps.db.insert(schema.focusSessions).values({
+      id: focusSessionId,
+      userId,
+      spaceId: created.body.spaceId,
+    });
+    const received: BusEvent[] = [];
+    const sub = await deps.eventBus.subscribe(
+      { group: "api-focus-confirm", consumer: "api-test", types: ["focus.confirmed"] },
+      async (event) => {
+        received.push(event);
+      },
+    );
+    try {
+      const input = { method: "POST", json: { focusSessionId, checkId } };
+      const path = "/me/focus-confirmations";
+      expect((await client()(path, input)).status).toBe(401);
+      expect(await other.http(path, input)).toMatchObject({
+        status: 404,
+        body: { error: { message: "Focus session not found." } },
+      });
+      expect((await owner.http(path, { ...input, json: { focusSessionId } })).status).toBe(400);
+      expect(await owner.http(path, input)).toMatchObject({ status: 204, body: null });
+      expect(await owner.http(path, input)).toMatchObject({ status: 204, body: null });
+      expect(received).toMatchObject([
+        { type: "focus.confirmed", data: { focusSessionId, checkId, userId } },
+      ]);
+      expect(received).toHaveLength(1);
+    } finally {
+      await sub.stop();
+    }
+  });
+
   test("F-ADM-01/03: templates, discovery, join and open zones follow the approved scope", async () => {
     const owner = await login("discovery-owner@ex.vn");
     const member = await login("discovery-member@ex.vn");

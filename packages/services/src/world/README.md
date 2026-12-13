@@ -13,6 +13,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 | `space-map.ts` | `loadSpaceMap`, `loadZoneSettings`, `SpaceMap` | Loads the map of a space and matches its zones with the `zones` table. |
 | `facts.ts` | `writeFactBatch`, `QueuedFact` | Writes a batch of simulation facts in one transaction. Both entry and exit facts keep the same visit ID on retry. |
 | `zone-visits.ts` | `openZoneVisit`, `touchOpenZoneVisits`, `closeZoneVisit`, `closeStaleZoneVisits`, `listPendingZoneLeftEvents`, `markZoneLeftEventsPublished` | Zone visits and pending `zone.left` BusEvents. |
+| `focus-sessions.ts` | `openFocusSession`, `updateFocusRhythm`, `confirmFocusSession`, `closeFocusSession`, `touchOpenFocusSessions`, `closeStaleFocusSessions` | Persists the session's rhythm segments and last-seen time. Recovery and replacement return closed sessions so world can emit `focus.ended`. |
 | `chat-messages.ts` | `loadZoneHistory`, `insertChatRows`, `ChatMessage`, `chatRow` | Chat rows and zone history. |
 | `dm.ts` | `checkDm`, `DmVerdict` | Direct-message permission. |
 
@@ -51,7 +52,7 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 - `closeStaleZoneVisits` runs at startup: every visit still open from a world that crashed is closed with `left_at = GREATEST(entered_at, last_seen_at)`, the last time the world confirmed it. It returns how many rows it closed.
 - Closing a visit sets `left_bus_pending` in the same write as `left_at`. `listPendingZoneLeftEvents` reads committed visits whose exit still needs publishing, using the stored visit ID as the BusEvent ID and the stored visit times. `markZoneLeftEventsPublished` clears the flag on visits confirmed by the EventBus.
 - TODO(spec/06): the spec says "of the space this process is responsible for". Today there is one world process for all spaces, so every open visit is closed. This changes when the world splits spaces between processes.
-- TODO: also close `focus_sessions` (`end_reason = 'disconnected'`) once the world manages focus sessions.
+- `closeStaleFocusSessions` runs at startup and closes any `focus_sessions` left open by a previous run with `end_reason = 'disconnected'`.
 
 ## Chat
 

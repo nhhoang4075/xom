@@ -13,6 +13,7 @@ import {
   listMyLedger,
   listMySpaces,
   type ServiceConfig,
+  submitFocusConfirmation,
   updateMe,
   updateMyLook,
   updateUserSettings,
@@ -109,6 +110,17 @@ export class MeController {
   @Get("me/wallets")
   async myWallets(@AuthUserId() userId: string) {
     return contract("getMyWallets").response(await getMyWallets({ db: this.db, clock: this.clock }, userId));
+  }
+
+  @Post("me/focus-confirmations")
+  @HttpCode(204)
+  async confirmFocus(@Req() req: Request, @AuthUserId() userId: string): Promise<void> {
+    const body = contract("confirmFocus").body(req.body);
+    await submitFocusConfirmation(
+      { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+      userId,
+      body,
+    );
   }
 
   @Get("me/ledger")

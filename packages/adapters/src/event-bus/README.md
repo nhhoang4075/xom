@@ -12,7 +12,7 @@ Purpose: publish domain events and deliver each one to every consumer group at l
 ## Shared behaviour
 
 - `publish` encodes the event with `toStreamFields` from `@xom/protocol/bus`, which validates it. An invalid event throws and nothing is published.
-- `publish(event, { deduplicate: true })` appends an event with a stable `busEventId` once during the retention window. Use it when retrying publication after a durable write. Consumer delivery remains at least once.
+- `publish(event, { deduplicate: true })` appends an event once during the retention window, using `busEventId` by default. Set `deduplicationKey` when retried envelopes have new event IDs but represent the same action. Use deduplication when retrying publication after a durable write. Consumer delivery remains at least once.
 - Handlers receive a copy parsed with `parseStreamFields`, never the publisher's object.
 - Each group sees every event. Consumers in the same group share the events, so each event goes to one consumer at a time, and each consumer handles its events in order.
 - A group created later also sees the events still kept in the stream, as with `XGROUP CREATE ... 0`. Events published before a worker starts are not lost.

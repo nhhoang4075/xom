@@ -1,3 +1,4 @@
+import type { FocusRhythmSegment } from "@xom/core/rules/focus";
 import { sql } from "drizzle-orm";
 import {
   bigint,
@@ -32,9 +33,12 @@ export const focusSessions = pgTable(
       .references(() => spaces.id, { onDelete: "cascade" }),
     zoneId: uuid("zone_id"),
     rhythm: rhythmEnum("rhythm").notNull().default("free"),
+    rhythmSegments: jsonb<readonly FocusRhythmSegment[]>("rhythm_segments"),
     startedAt: tstz("started_at").notNull().defaultNow(),
+    lastSeenAt: tstz("last_seen_at"),
     lastConfirmedAt: tstz("last_confirmed_at").notNull().defaultNow(),
     endedAt: tstz("ended_at"),
+    endedBusPending: boolean("ended_bus_pending").notNull().default(false),
     endReason: focusEndReasonEnum("end_reason"),
     focusedSeconds: integer("focused_seconds"),
     cameraFocusSeconds: integer("camera_focus_seconds"),
@@ -44,12 +48,17 @@ export const focusSessions = pgTable(
     uniqueIndex("focus_sessions_one_open_per_user").on(t.userId).where(sql`${t.endedAt} IS NULL`),
     index("focus_sessions_user_time_idx").on(t.userId, t.startedAt.desc().nullsFirst()),
     index("focus_sessions_space_time_idx").on(t.spaceId, t.startedAt),
+    index("focus_sessions_ended_bus_pending_idx").on(t.endedAt, t.id).where(sql`${t.endedBusPending}`),
     foreignKey({
       name: "focus_sessions_zone_same_space_fk",
       columns: [t.zoneId, t.spaceId],
       foreignColumns: [zones.id, zones.spaceId],
     }).onDelete("cascade"),
     check("focus_sessions_end_pair", sql`(${t.endedAt} IS NULL) = (${t.endReason} IS NULL)`),
+    check(
+      "focus_sessions_ended_bus_pending_closed",
+      sql`NOT ${t.endedBusPending} OR ${t.endedAt} IS NOT NULL`,
+    ),
     check("focus_sessions_time_order", sql`${t.endedAt} IS NULL OR ${t.endedAt} >= ${t.startedAt}`),
     check("focus_sessions_confirmed_order", sql`${t.lastConfirmedAt} >= ${t.startedAt}`),
     check("focus_sessions_seconds", sql`${t.focusedSeconds} IS NULL OR ${t.focusedSeconds} >= 0`),

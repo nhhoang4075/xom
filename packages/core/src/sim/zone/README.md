@@ -14,3 +14,4 @@ Purpose: Zones inside a space: who may enter, occupancy, locks, knocks, chat, ac
 | `zone-lock.ts` | Lock and unlock a zone | Permissions come from `rules/permissions.ts`. Members unlock their current zone; Owner/Admin may target a locked zone from outside. Manual unlock cancels the pending knocks. |
 | `zone-knock.ts` | Knock, cancel, answer, expiry | The knock goes to the zone occupants and the knocker. An accepted knock grants a pass; expired passes are pruned for avatars outside that zone. |
 | `zone-chat.ts` | Chat send, zone history, rate limit | Rate limit history survives leaving while it is still inside the sustained window. |
+| `zone-rhythm.ts` | Shared zone rhythm (`25_5`, `50_10`) | Handles `rhythm:start`/`stop`/`join`/`leave`, starts or updates participants' focus sessions on the shared cycle, broadcasts `rhythm:state`, retains an empty zone's rhythm for the Redis 10-minute TTL, and updates phase transitions on tick. |

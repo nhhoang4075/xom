@@ -1,0 +1,3 @@
+ALTER TABLE "focus_sessions" ADD COLUMN "ended_bus_pending" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "focus_sessions_ended_bus_pending_idx" ON "focus_sessions" USING btree ("ended_at","id") WHERE "focus_sessions"."ended_bus_pending";--> statement-breakpoint
+ALTER TABLE "focus_sessions" ADD CONSTRAINT "focus_sessions_ended_bus_pending_closed" CHECK (NOT "focus_sessions"."ended_bus_pending" OR "focus_sessions"."ended_at" IS NOT NULL);

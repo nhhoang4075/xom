@@ -2,18 +2,29 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { UserTopic } from "@xom/core/ports/user-topic";
+import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
-import { AppError, closeStaleZoneVisits, touchOpenZoneVisits, verifyConnectionToken } from "@xom/services";
+import {
+  AppError,
+  closeStaleFocusSessions,
+  closeStaleZoneVisits,
+  listPendingFocusEndEvents,
+  markFocusEndEventPublished,
+  touchOpenFocusSessions,
+  touchOpenZoneVisits,
+  verifyConnectionToken,
+} from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
 import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
+import { emitFocusBusEvents } from "./focus-bus.ts";
 import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
@@ -54,6 +65,7 @@ export interface WorldOptions {
   media: MediaProvider;
   userTopic: UserTopic;
   bus?: EventBus;
+  zoneRhythmStore?: ZoneRhythmStore;
   newId?: () => string;
   random?: () => number;
   logger?: Logger;
@@ -78,6 +90,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const log = opts.logger ?? consoleLogger;
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
+  const sleep = opts.sleep ?? Bun.sleep;
+  const retrySleep = opts.retrySleep ?? Bun.sleep;
   const now = () => clock.now().getTime();
 
   const writer = new FactWriter(db, log);
@@ -90,6 +104,19 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const closed = await closeStaleZoneVisits({ db });
   if (closed > 0) log.warn(`closed ${closed} stale zone_visits left open by a previous run`);
+  const closedFocus = await closeStaleFocusSessions({ db });
+  if (closedFocus.length > 0) {
+    log.warn(`closed ${closedFocus.length} stale focus_sessions left open by a previous run`);
+  }
+  const pendingFocusEndEvents = await listPendingFocusEndEvents({ db });
+  await emitFocusBusEvents(
+    opts.bus,
+    newId,
+    log,
+    pendingFocusEndEvents,
+    { clock, retrySleep, random },
+    (focusSessionId) => markFocusEndEventPublished({ db }, focusSessionId),
+  );
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -138,8 +165,6 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     } catch {}
   };
 
-  const sleep = opts.sleep ?? Bun.sleep;
-  const retrySleep = opts.retrySleep ?? Bun.sleep;
   const mediaRemovals = createMediaRemovals({ media, log, clock, random, sleep, retrySleep });
   const mediaGrants = createMediaGrants({ clock, media, log, sendTo, removals: mediaRemovals });
   const runtimes = createSpaceRuntimes({
@@ -151,12 +176,17 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     writer,
     dedup,
     userTopic,
+    zoneRhythmStore: opts.zoneRhythmStore,
+    userConns,
     sendBytes,
     encode,
     onOutgoing: mediaGrants.notify,
   });
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
+    await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
+      markFocusEndEventPublished({ db }, focusSessionId),
+    );
     mediaGrants.revokeAfterVisitClosed(
       written,
       (spaceId, zoneId, userId) =>
@@ -367,9 +397,19 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const spaceIds = [...runtimes.ready.keys()];
     if (spaceIds.length === 0) return;
     try {
-      await touchOpenZoneVisits({ db }, { spaceIds, at: clock.now() });
+      const at = clock.now();
+      const sessionIds = [...runtimes.ready.values()].flatMap((rt) =>
+        [...rt.conns.keys()].flatMap((userId) => {
+          const id = rt.sim.activeFocusSessionId(userId);
+          return id ? [id] : [];
+        }),
+      );
+      await Promise.all([
+        touchOpenZoneVisits({ db }, { spaceIds, at }),
+        touchOpenFocusSessions({ db }, { sessionIds, at }),
+      ]);
     } catch (err) {
-      log.error("zone visit touch failed", err);
+      log.error("activity touch failed", err);
     }
   };
 
@@ -406,11 +446,38 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
         consumer: config.instance,
-        types: ["member.left", "zone.configured", "look.changed", "wallet.changed"],
+        types: ["focus.confirmed", "member.left", "zone.configured", "look.changed", "wallet.changed"],
       },
       async (busEvent) => {
         if (busEvent.type === "wallet.changed") {
           await walletSync.handle(busEvent);
+          return;
+        }
+        if (busEvent.type === "focus.confirmed") {
+          const owner = [...runtimes.ready.values()].find((runtime) =>
+            runtime.sim.hasActiveFocus(busEvent.data.userId),
+          );
+          if (
+            !owner?.sim.isPendingFocusCheck(
+              busEvent.data.userId,
+              busEvent.data.focusSessionId,
+              busEvent.data.checkId,
+            )
+          ) {
+            log.info(
+              `ignored focus.confirmed: focusSessionId=${busEvent.data.focusSessionId} checkId=${busEvent.data.checkId}`,
+            );
+            return;
+          }
+          runtimes.emit(
+            owner,
+            owner.sim.confirmFocus(
+              busEvent.data.userId,
+              { focusSessionId: busEvent.data.focusSessionId, checkId: busEvent.data.checkId },
+              busEvent.t,
+            ),
+            busEvent.t,
+          );
           return;
         }
         onMemberLeft(busEvent);

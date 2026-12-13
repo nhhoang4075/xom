@@ -7,6 +7,7 @@ Purpose: one `ioredis` client per process, shared by the event bus, user topic, 
 | File | Provides |
 | --- | --- |
 | `client.ts` | `RedisClient` (the `ioredis` type), `createRedisClient(url)`, and `SharedRedis` (lazy singleton with `close()`). |
+| `zone-rhythm-store.ts` | `RedisZoneRhythmStore` | Reads, writes and expires the `rhythm:{zoneId}` hashes per spec/06 §5. |
 
 ## Rules
 

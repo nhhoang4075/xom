@@ -176,6 +176,20 @@
       "when": 1797147097106,
       "tag": "0024_recordings",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797150272508,
+      "tag": "0025_focus_session_rhythm_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797150278606,
+      "tag": "0026_focus_ended_bus_pending",
+      "breakpoints": true
     }
   ]
 }
