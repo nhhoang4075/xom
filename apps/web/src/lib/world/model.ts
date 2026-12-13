@@ -71,7 +71,7 @@ export interface AvatarView {
   shortId: number;
   handle: string;
   displayName: string;
-  presence: string;
+  presence: Avatar["presence"];
   zoneId: string | null;
   dir: Dir;
   moving: boolean;
@@ -200,7 +200,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     shortId: av.shortId,
     handle: av.handle,
     displayName: av.displayName,
-    presence: av.presence.state,
+    presence: av.presence,
     zoneId: av.zoneId,
     dir: av.dir,
     moving: av.moving,
@@ -538,7 +538,7 @@ export class WorldModel {
       }
       case "presence:changed": {
         const a = this.byUser(msg.userId);
-        if (a) a.presence = msg.presence.state;
+        if (a) a.presence = msg.presence;
         return "state";
       }
       case "map_ping:shown":
