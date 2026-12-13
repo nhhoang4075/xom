@@ -1143,6 +1143,14 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the chat, 13/12/2026.
 - **Reason:** LiveKit Cloud limits an egress output file to 3 hours by default (#340); 2 hours leaves margin and keeps one MP4 per recording.
 
+## Recorder provider limit (project owner nhhoang4075 decided 13/12/2026)
+
+- **Original:** the egress outcomes were only `complete` and `failed`, and the end reasons had no value for an early stop by LiveKit. A recording that LiveKit ended with `LIMIT_REACHED` could only be reported as failed, so a playable file would be lost.
+- **Decided:** when LiveKit ends a recording early with `LIMIT_REACHED` and the MP4 is playable, it stays a normal `ready` recording that members can view and download for 30 days; REC turns off and the client says it stopped because the provider limit was reached. `limit_reached` is added to `EGRESS_OUTCOMES` (api to World) and to `RECORDING_END_REASONS` (`recording.stopped`, `recorder:state`, `recordings.end_reason`, migration `0033_recording_limit_reached`). The two-hour stop by World keeps `time_limit`, and the 0 to 7,200,000 ms duration check is unchanged.
+- **Who:** project owner on #340, 13/12/2026 ([comment](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7669747073)).
+- **Reason:** LiveKit Cloud's default file limit is 3 hours, above the 2-hour cap, but if it still stops early the file is usable and should not be hidden.
+- **Pending owner approval:** how to keep a successful file that runs slightly past 2 hours because of stop latency (proposal in #397).
+
 ## Side panel: one width for every panel (project owner decided 13/12/2026)
 
 - **Original:** `spec/10-ui.md` side panel width 360, 480 for documents and shop; code used 360 (320 between 1024 and 1279) and 480 for the document cabinet.

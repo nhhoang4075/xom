@@ -84,7 +84,7 @@ export const RecorderStateMsg = defineMessage(
   {
     direction: "s2c",
     summary:
-      "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended.",
+      "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early).",
     audience: "the whole space",
   },
 );

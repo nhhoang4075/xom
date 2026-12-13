@@ -13113,6 +13113,7 @@ components:
                 - emptied
                 - time_limit
                 - failed
+                - limit_reached
             - type: "null"
         t:
           type: integer
@@ -13125,7 +13126,7 @@ components:
         - recording
         - reason
         - t
-      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early)."
     RecorderStopMessage:
       type: object
       properties:
@@ -13238,6 +13239,7 @@ components:
               enum:
                 - complete
                 - failed
+                - limit_reached
             sizeBytes:
               anyOf:
                 - type: integer
@@ -13263,7 +13265,7 @@ components:
         - t
         - spaceId
         - data
-      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
     RecordingStartedBusEvent:
       type: object
       properties:
@@ -13362,6 +13364,7 @@ components:
                 - emptied
                 - time_limit
                 - failed
+                - limit_reached
             byUserId:
               anyOf:
                 - type: string
@@ -13380,7 +13383,7 @@ components:
         - t
         - spaceId
         - data
-      description: A running recording stopped; the egress keeps uploading until egress_ended.
+      description: A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.
     RectShape:
       type: object
       properties:

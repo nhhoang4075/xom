@@ -49,7 +49,8 @@
           "type": "string",
           "enum": [
             "complete",
-            "failed"
+            "failed",
+            "limit_reached"
           ]
         },
         "sizeBytes": {
@@ -94,5 +95,5 @@
     "spaceId",
     "data"
   ],
-  "description": "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+  "description": "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
 }
