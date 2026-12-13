@@ -28,10 +28,17 @@ export interface ZoneSnapshot {
   locked: boolean;
 }
 
+export interface RadioSnapshot {
+  tx: number;
+  ty: number;
+  playing: boolean;
+}
+
 export interface WorldViewSource {
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;
+  radio(): RadioSnapshot | null;
   path(): readonly { x: number; y: number }[];
 }
 

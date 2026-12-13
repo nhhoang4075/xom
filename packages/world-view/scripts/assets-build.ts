@@ -22,6 +22,7 @@ import { bakeAvatarSheets } from "./bake-avatar-sheets.ts";
 import { bakeItemSheet } from "./bake-item-sheet.ts";
 import { compositeOver } from "./composite-pixel.ts";
 import { findAssetsDir } from "./find-assets-dir.ts";
+import { scalePng } from "./scale-png.ts";
 
 const map = teamOfficeJson as unknown as RenderMap;
 const repoRoot = join(import.meta.dir, "../../..");
@@ -136,6 +137,11 @@ for (const kind of map.itemKinds) {
   writeFileSync(target, PNG.sync.write(bakeItemSheet(kind, loadSheet)));
 }
 console.log(`${map.itemKinds.length} item sheets in ${join(outDir, map.mapKey, "items")}`);
+
+const radioTarget = join(outDir, map.mapKey, "radio.png");
+const radioArt = PNG.sync.read(readFileSync(join(import.meta.dir, "../art/radio.png")));
+writeFileSync(radioTarget, PNG.sync.write(scalePng(radioArt, ART_SCALE)));
+console.log(`radio sheet ${radioTarget}`);
 
 const avatarSource = join(assetsDir, "avatars");
 const avatarOut = join(outDir, "avatars");

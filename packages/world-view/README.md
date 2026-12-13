@@ -24,7 +24,7 @@ Spec: `spec/12-world.md`, `spec/13-avatar.md`, `spec/_decisions.md` (entry of 02
 | Command | Effect |
 |---|---|
 | `bun run maps:build` | Writes `src/maps/team-office.render.json` from the design files |
-| `bun run assets:build` | Writes tilesets, item sheets and avatar sheets to `apps/web/public/world/` from the private art |
+| `bun run assets:build` | Writes tilesets, item sheets, the radio sheet (`art/radio.png`, own art, 9 frames: off then 8 music frames) and avatar sheets to `apps/web/public/world/` from the private art |
 | `bun test packages/world-view` | Runs the unit tests |
 
 ## How the render data is built
