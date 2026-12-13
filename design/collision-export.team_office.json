@@ -5857,9 +5857,9 @@
    "interact": []
   },
   {
-   "key": "item_33",
    "tableTennisKey": "pantry-table-tennis",
    "trigger": "press",
+   "key": "item_33",
    "function": null,
    "builtin": true,
    "sortY": 32,
@@ -6099,14 +6099,13 @@
   },
   {
    "key": "radio",
-   "virtual": true,
    "function": null,
    "builtin": true,
    "sortY": 0,
    "sortYAuto": true,
    "at": {
     "x": 128,
-    "y": 864
+    "y": 854
    },
    "pieces": [
     {
@@ -6115,15 +6114,23 @@
      "sy": 0,
      "w": 16,
      "h": 16,
+     "z": 1,
      "dx": 0,
-     "dy": 10,
-     "z": 1
+     "dy": 0
     }
    ],
    "colliders": {
     "default": []
    },
-   "interact": []
+   "interact": [
+    {
+     "type": "circle",
+     "x": 16,
+     "y": 8,
+     "r": 64
+    }
+   ],
+   "virtual": true
   }
  ],
  "surfaces": [

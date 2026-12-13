@@ -246,11 +246,11 @@ describe("buildTeamOfficeItems", () => {
 });
 
 describe("virtual radio item of the design export", () => {
-  test("sits on its home tile and is lifted by the same amount the game draws", () => {
+  test("sits on its home tile, lifted by the same amount the game draws", () => {
     const radio = exported.items.find((item) => item.key === "radio");
     const art = spaceItemArtOf("radio");
     expect(radio?.virtual).toBe(true);
-    expect([radio?.at.x, radio?.at.y]).toEqual([4 * 32, (26 + 1) * 32]);
-    expect(radio?.pieces[0]?.dy).toBe(art?.liftPx);
+    expect(radio?.at.x).toBe(4 * 32);
+    expect(radio?.at.y).toBe((26 + 1) * 32 - (art?.liftPx ?? 0));
   });
 });

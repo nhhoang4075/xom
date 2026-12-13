@@ -2436,6 +2436,25 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       },
       interact: [],
     },
+    {
+      key: "radio",
+      at: {
+        x: 128,
+        y: 854,
+      },
+      colliders: {
+        default: [],
+      },
+      interact: [
+        {
+          type: "circle",
+          x: 16,
+          y: 8,
+          r: 64,
+        },
+      ],
+      templateObjectKey: "pantry-radio",
+    },
   ],
   builtinItems: [
     {
