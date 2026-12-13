@@ -411,6 +411,38 @@ describe("SpaceSim shared zone rhythm (spec/04 §10, spec/02 §4.2)", () => {
     });
   });
 
+  test("the rhythm stops as soon as the last person leaves the zone", () => {
+    const sim = makeSim();
+    joinInMeeting(sim, AN, "member");
+    sim.handle(AN, { type: "rhythm:start", clientMsgId: "empty-start-01", rhythm: "25_5" }, T0);
+
+    const left = sim.leave(AN, T0 + 60_000);
+    expect(left.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      type: "rhythm:state",
+      zoneId: TEST_ZONE_MEETING,
+      zoneRhythm: null,
+    });
+
+    joinInMeeting(sim, MINH, "member");
+    expect(
+      sim.snapshot(MINH, T0 + 61_000).zones.find((z) => z.zoneId === TEST_ZONE_MEETING)?.zoneRhythm ?? null,
+    ).toBeNull();
+  });
+
+  test("a restored rhythm stops when the zone empties again, without waiting for the TTL", () => {
+    const sim = makeSim();
+    sim.restoreRhythm(
+      { zoneId: TEST_ZONE_MEETING, rhythm: "25_5", startedAt: T0, startedBy: AN, ttlMs: 10 * 60_000 },
+      T0 + 60_000,
+    );
+    joinInMeeting(sim, MINH, "member");
+    const left = sim.leave(MINH, T0 + 2 * 60_000);
+    expect(left.out.find((o) => o.message.type === "rhythm:state")?.message).toMatchObject({
+      type: "rhythm:state",
+      zoneRhythm: null,
+    });
+  });
+
   test("joining a rhythm changes an active focus session in place; leaving changes it to free", () => {
     const sim = makeSim();
     joinInMeeting(sim, AN, "member");

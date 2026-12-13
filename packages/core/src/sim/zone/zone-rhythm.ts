@@ -176,20 +176,14 @@ export function onExitZoneRhythm(
   if (!zr) return;
   const removed = zr.participants.delete(userId);
   if (removed) syncFocusZoneRhythm(state, userId, now, r);
-  const emptyZone = (state.occupants.get(zoneId)?.size ?? 0) === 0;
-  if (
-    zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: 1 }) ||
-    (!emptyZone && zr.participants.size === 0)
-  ) {
+  if (zoneRhythmShouldStop({ startedAt: zr.startedAt, now, participantsInZone: zr.participants.size })) {
     const former = [...zr.participants];
     state.zoneRhythms.delete(zoneId);
     for (const uid of former) syncFocusZoneRhythm(state, uid, now, r);
     broadcastRhythm(state, zoneId, now, r);
     return;
   }
-  if (emptyZone) zr.emptySince ??= now;
   if (removed) broadcastRhythm(state, zoneId, now, r);
-  else if (emptyZone) broadcastRhythm(state, zoneId, now, r);
 }
 
 export function onEnterZoneRhythm(state: ZoneRhythmState, zoneId: string, now: number, r: SimResult): void {
