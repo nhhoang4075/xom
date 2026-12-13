@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import styles from "./hud-frame.module.css";
-import type { PanelId } from "./side-panel-state.ts";
 
 export function HudFrame({
   start,
@@ -12,7 +11,6 @@ export function HudFrame({
   panel,
   overlay,
   panelOpen,
-  panelId,
   band,
   boardOpen = false,
   boardSidebar = false,
@@ -27,7 +25,6 @@ export function HudFrame({
   panel: ReactNode;
   overlay: ReactNode;
   panelOpen: boolean;
-  panelId?: PanelId | null;
   band: boolean;
   boardOpen?: boolean;
   boardSidebar?: boolean;
@@ -37,7 +34,6 @@ export function HudFrame({
     <div
       className={styles.frame}
       data-panel={panelOpen || undefined}
-      data-wide-panel={panelId === "cabinet" || undefined}
       data-band={band || undefined}
       data-board={boardOpen || undefined}
       data-board-sidebar={boardSidebar || undefined}

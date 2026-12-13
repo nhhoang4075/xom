@@ -4,6 +4,7 @@ import type { FileDto } from "@xom/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { UploadStageError, uploadFailureMessage } from "#src/lib/files/upload-failure.ts";
 import {
   aggregateUploadProgress,
   FILE_SIZE_ERROR,
@@ -14,6 +15,7 @@ import {
 } from "#src/lib/files/validate-upload.ts";
 
 const MAX_CONCURRENT_UPLOADS = 3;
+const MAPPED_STATUSES = new Set([403, 409, 413, 415, 429]);
 const UPLOAD_FAILURE = "Tải lên không thành công. Thử lại";
 
 export type FileUploadStatus =
@@ -63,7 +65,11 @@ function uploadError(reason: unknown): { message: string; retryable: boolean } {
     if (error.status === 403) {
       return { message: "Bạn không có quyền tải lên", retryable: false };
     }
-    return { message: UPLOAD_FAILURE, retryable: false };
+    return { message: UPLOAD_FAILURE, retryable: true };
+  }
+
+  if (reason instanceof UploadStageError) {
+    return { message: uploadFailureMessage(reason.stage, reason.status), retryable: true };
   }
 
   return { message: UPLOAD_FAILURE, retryable: true };
@@ -98,12 +104,12 @@ function putFile(
         onProgress(job.file.size, job.file.size);
         resolve();
       } else {
-        reject(new Error("upload_put_failed"));
+        reject(new UploadStageError("put", xhr.status));
       }
     });
     xhr.addEventListener("error", () => {
       job.xhr = null;
-      reject(new Error("upload_put_failed"));
+      reject(new UploadStageError("put", 0));
     });
     xhr.addEventListener("timeout", () => {
       job.xhr = null;
@@ -168,7 +174,13 @@ export function useFileUpload(spaceId: string, onUploaded?: UploadCallback) {
         });
         if (job.cancelled) return;
         updateUpload(id, { status: "completing", progressPercent: 100 });
-        completedFile = await api.completeFile(ticket.fileId);
+        try {
+          completedFile = await api.completeFile(ticket.fileId);
+        } catch (reason) {
+          if (reason instanceof ApiError && !MAPPED_STATUSES.has(reason.status))
+            throw new UploadStageError("complete", reason.status);
+          throw reason;
+        }
       } catch (reason) {
         if (job.cancelled) return;
         const failure = uploadError(reason);

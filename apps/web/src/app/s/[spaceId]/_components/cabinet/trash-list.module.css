@@ -3,12 +3,14 @@
   flex-direction: column;
   gap: var(--xom-space-2);
   min-height: 0;
+  padding-bottom: var(--xom-space-3);
 }
 
 .retention,
 .status,
 .error {
   margin: 0;
+  padding: 0 var(--xom-space-4);
   font-size: var(--xom-text-sm);
   line-height: var(--xom-text-sm-lh);
 }
@@ -44,7 +46,7 @@
   flex-direction: column;
   gap: var(--xom-space-1);
   margin: 0;
-  padding: 0;
+  padding: 0 var(--xom-space-2);
   list-style: none;
 }
 

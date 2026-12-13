@@ -325,9 +325,9 @@ describe("HUD styles", () => {
     expect(frameCss).toContain("gap: var(--xom-size-hud-gap);");
   });
 
-  test("the panel is 360 wide, 320 between 1024 and 1279, and a bottom sheet below 768", () => {
-    expect(frameCss).toContain("width: var(--xom-size-panel-width);");
-    expect(frameCss).toMatch(/@media \(min-width: 1024px\) and \(max-width: 1279px\) \{[^@]*320px/);
+  test("the panel is 420 wide, 360 between 1024 and 1279, and a bottom sheet below 768", () => {
+    expect(frameCss).toContain("width: var(--xom-size-side-panel-width);");
+    expect(frameCss).toMatch(/@media \(min-width: 1024px\) and \(max-width: 1279px\) \{[^@]*360px/);
     expect(frameCss).toMatch(/@media \(max-width: 767px\) \{[^@]*top: auto;/);
   });
 

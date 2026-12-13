@@ -19,6 +19,7 @@ export function CabinetPanel({
   visible,
   refreshKey,
   toolbar,
+  queue,
   rowActions,
   view,
   tabs,
@@ -28,6 +29,7 @@ export function CabinetPanel({
   visible: boolean;
   refreshKey: number;
   toolbar?: ReactNode;
+  queue?: ReactNode;
   rowActions?: (file: FileDto) => ReactNode;
   view?: ReactNode;
   tabs?: ReactNode;
@@ -87,6 +89,16 @@ export function CabinetPanel({
         {tabs ? <div className={styles.tabs}>{tabs}</div> : null}
         {view === undefined ? (
           <>
+            <Field
+              className={styles.search}
+              label="Tìm theo tên"
+              hideLabel
+              type="search"
+              placeholder="Tìm theo tên"
+              maxLength={100}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
             <div className={styles.folderToolbar}>
               <Select
                 className={styles.folderSelect}
@@ -98,29 +110,9 @@ export function CabinetPanel({
               />
               {canUpload && toolbar ? <div className={styles.toolbar}>{toolbar}</div> : null}
             </div>
-            <Field
-              className={styles.search}
-              label="Tìm theo tên"
-              hideLabel
-              type="search"
-              placeholder="Tìm theo tên"
-              maxLength={100}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+            {canUpload && queue ? <div className={styles.queue}>{queue}</div> : null}
           </>
         ) : null}
-        <div className={styles.quota} aria-live="polite">
-          {quota ? (
-            <span>
-              {formatFileSize(quota.usedBytes)} / {formatFileSize(quota.maxBytes)}
-            </span>
-          ) : quotaLoading ? (
-            <span>Đang tải dung lượng…</span>
-          ) : (
-            <span>{quotaError ?? "Không tải được dung lượng."}</span>
-          )}
-        </div>
       </div>
       {view !== undefined ? (
         <div className={styles.scroll}>{view}</div>
@@ -168,6 +160,17 @@ export function CabinetPanel({
           </div>
         </>
       )}
+      <div className={styles.quota} aria-live="polite">
+        {quota ? (
+          <span>
+            {formatFileSize(quota.usedBytes)} / {formatFileSize(quota.maxBytes)}
+          </span>
+        ) : quotaLoading ? (
+          <span>Đang tải dung lượng…</span>
+        ) : (
+          <span>{quotaError ?? "Không tải được dung lượng."}</span>
+        )}
+      </div>
     </section>
   );
 }

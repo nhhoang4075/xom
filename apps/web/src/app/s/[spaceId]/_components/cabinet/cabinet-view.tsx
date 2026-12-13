@@ -9,7 +9,7 @@ import { CabinetDropZone } from "./cabinet-drop-zone.tsx";
 import { CabinetPanel } from "./cabinet-panel.tsx";
 import { FileRowActions } from "./file-row-actions.tsx";
 import { TrashList } from "./trash-list.tsx";
-import { UploadButton } from "./upload-button.tsx";
+import { UploadButton, UploadQueue } from "./upload-button.tsx";
 
 export function CabinetView({
   spaceId,
@@ -37,9 +37,8 @@ export function CabinetView({
       canUpload={canUpload}
       visible={visible}
       refreshKey={refreshKey + localKey}
-      toolbar={
-        <UploadButton spaceId={spaceId} onUploaded={() => setLocalKey((n) => n + 1)} upload={upload} />
-      }
+      toolbar={<UploadButton upload={upload} />}
+      queue={<UploadQueue upload={upload} />}
       rowActions={(file) => (
         <FileRowActions
           file={file}
