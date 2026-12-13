@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { vapidPublicKeyBytes, webPushStatus, webPushSupport } from "#src/lib/push/web-push.ts";
+import {
+  pushNeedsSubscription,
+  vapidPublicKeyBytes,
+  webPushStatus,
+  webPushSupport,
+} from "#src/lib/push/web-push.ts";
 
 describe("Web Push helpers", () => {
   test("converts a URL-safe VAPID public key to bytes", () => {
@@ -50,5 +55,14 @@ describe("Web Push helpers", () => {
     expect(webPushStatus({ support: "available", permission: "default", hasSubscription: false })).toBe(
       "not-subscribed",
     );
+  });
+
+  test("asks this browser to subscribe only when a push kind is on and it is not subscribed", () => {
+    expect(pushNeedsSubscription({ status: "not-subscribed", anyPushKindOn: true })).toBe(true);
+    expect(pushNeedsSubscription({ status: "not-subscribed", anyPushKindOn: false })).toBe(false);
+    expect(pushNeedsSubscription({ status: "subscribed", anyPushKindOn: true })).toBe(false);
+    expect(pushNeedsSubscription({ status: "permission-denied", anyPushKindOn: true })).toBe(false);
+    expect(pushNeedsSubscription({ status: "checking", anyPushKindOn: true })).toBe(false);
+    expect(pushNeedsSubscription({ status: "unsupported", anyPushKindOn: true })).toBe(false);
   });
 });
