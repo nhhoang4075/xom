@@ -162,7 +162,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `table_tennis:swing` | `matchId, spin` | 8/second | | §10a |
 | `table_tennis:leave`, `table_tennis:rematch` | `matchId` | 4/second each | | §10a |
 | `table_tennis:watch`, `table_tennis:unwatch` | `tableKey` | 4/second each | | §10a |
-| `chat:send` | `clientMsgId, channel, text, mentions?, mentionAll?, toUserId?, fileId?` | 5/10 seconds | ✓ | §9 |
+| `chat:send` | `clientMsgId, channel, text, mentions?, mentionAll?, toUserId?, fileId?, chatImageId?` | 5/10 seconds | ✓ | §9 |
 | `focus:start` | `clientMsgId, rhythm, label?` | 2/5 seconds | ✓ | §10 |
 | `focus:stop` | `clientMsgId` | 2/5 seconds | ✓ | §10 |
 | `focus:confirm` | `focusSessionId, checkId` | 1/second | | §10 |
@@ -288,8 +288,10 @@ The server also removes the participant itself, so access does not depend on the
 - `mentionAll` is an optional boolean that defaults to `false`. Only the Owner or Admin of the space may set it to `true` in a space or zone channel; other roles get `forbidden`. A `dm` with `mentionAll: true` gets `validation_failed`. In a space channel, `@all` means every member of the space; in a zone channel, it means everyone standing in that zone according to the server position. The worker creates notifications from `chat.sent` for this audience and follows existing notification settings. `RtChatMessage`, `chat:history` and REST `ChatMessageDto` carry `mentionAll`.
 - World writes `chat_messages`, emits `chat.sent` without content but with validated `mentions` and `mentionAll`, and acks with `refId = chatMessageId`.
 - `toUserId` is forbidden for channels other than `dm`. A DM blocked by `UserSettings.privacy.dmFrom` → `forbidden`.
-- Attached files: upload first over REST with `source: chat` (saved into the cabinet, folder "Từ chat" (From chat)), then send `fileId`. For now only images (`image/png`, `image/jpeg`, `image/webp`, `image/gif`) whose upload has been checked can be attached, and only in the `space` channel; `zone` and `dm` with `fileId` get `unavailable` (images in rooms and DMs wait for #434). Any other file (not the sender's own checked chat image in this xóm, or a sender without permission to upload) gets `forbidden`.
-- `text` is trimmed and at most 2000 characters. It may be empty only when an image is attached in the `space` channel; otherwise an empty `text` gets `validation_failed`. Clients show the image through `GET /v1/files/:fileId/chat-image`, which does not count as opening the file.
+- Checked PNG, JPEG, WebP or GIF images can be attached with an optional caption. Text-only messages still require nonempty text after trimming. In `space`, upload over REST with `source: chat` and use `fileId`; the file stays in the cabinet folder "Từ chat" (From chat).
+- In `zone` and `dm`, attach a verified private `chatImageId` instead of the cabinet `fileId`. Only one accepted message can claim each image. World binds it to the actual send-time audience: the room's recipients according to World for `zone`, or the sender and the intended peer for `dm`. If the sender changes room or DM peer, the earlier upload cannot be attached to the new audience. Normal chat restrictions still apply.
+- Realtime and history carry the opaque image reference, never an object key, bytes or signed URL. Each inline URL lasts five minutes and requires both the send-time audience and current permission to read the parent message, including room history, private-zone or DM rules. A deleted message never produces a new URL. Inline rendering does not record an open.
+- `text` is trimmed and at most 2000 characters. It may be empty only when the matching image field is present and verification succeeds. For Xóm images, keep `GET /v1/files/:fileId/chat-image`. For private images, use `GET /v1/chat-messages/:chatMessageId/image`.
 - Bubbles: `space`/`zone` messages show for 4 seconds above the avatar's head, hidden at the overview level (the client does it itself from `chat:message`).
 - Deleting a message: REST → `chat:removed`.
 
@@ -448,3 +450,4 @@ Minh (outside)          world                    An (in the zone)
 | 27 | 13/12/2026 | §13 defines recoverable publication for manual fund wallet changes and fund level increases (project owner approved, see `_decisions.md`) |
 | 28 | 13/12/2026 | §9: `chat:send` can attach a checked image in the `space` channel with an empty `text`; `zone` and `dm` attachments stay `unavailable` (#433, project owner approved, see `_decisions.md`) |
 | 29 | 13/12/2026 | §7: add an ephemeral room-scoped map ping (issue #401, project owner approved, see `_decisions.md`). Additive messages, no protocol version bump. |
+| 30 | 14/12/2026 | §9 defines private Room and DM images, with one message, fixed send-time audience and current read authorization (owner decided in #434) |

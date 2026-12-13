@@ -1285,3 +1285,10 @@ Issue #297 (F-COL-07).
 - **Decided:** a separate one-shot mode shows a question mark at a point in the sender's room, for joined occupants only. Display for three seconds, at most one per second per sender. Preserve normal movement and zoom, and omit sound and persistence in this version.
 - **Who:** project owner nhhoang4075, 13/12/2026: approved the design in the #421 review and chose the UI name "Ping bản đồ" in the project chat ("Làm, dùng Ping bản đồ").
 - **Reason:** warn nearby people without starting a walk, targeting a person, or exposing activity outside the room.
+
+## Private images follow Room and DM messages (project owner decided 14/12/2026, #434)
+
+- **Original:** checked images worked only in the Xóm channel and used the cabinet. Room and DM attachments were unavailable.
+- **Decided:** verified private R2 images do not enter the cabinet or open counters. Bind each to one accepted message and its send-time audience. Recheck current read authorization for every five-minute inline URL. Room retention is 180 days, DM retention ends when either account is deleted, and message deletion stops new URLs immediately and purges the object after 30 days.
+- **Who:** [Nguyễn Huy Hoàng on #434](https://github.com/nhhoang4075/xom/issues/434#issuecomment-7677000157).
+- **Reason:** keep private images within the intended message audience instead of exposing them as xóm-wide documents.
