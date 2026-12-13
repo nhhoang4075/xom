@@ -23,6 +23,7 @@ export function CabinetPanel({
   queue,
   rowActions,
   view,
+  showView = false,
   tabs,
 }: {
   spaceId: string;
@@ -33,6 +34,7 @@ export function CabinetPanel({
   queue?: ReactNode;
   rowActions?: (file: FileDto) => ReactNode;
   view?: ReactNode;
+  showView?: boolean;
   tabs?: ReactNode;
 }) {
   const [search, setSearch] = useState("");
@@ -88,7 +90,7 @@ export function CabinetPanel({
     <section className={styles.panel} aria-label="Tủ tài liệu">
       <div className={styles.controls}>
         {tabs ? <div className={styles.tabs}>{tabs}</div> : null}
-        {view === undefined ? (
+        {showView ? null : (
           <>
             <Field
               className={styles.search}
@@ -113,52 +115,53 @@ export function CabinetPanel({
             </div>
             {canUpload && queue ? <div className={styles.queue}>{queue}</div> : null}
           </>
-        ) : null}
+        )}
       </div>
-      {view !== undefined ? (
-        <div className={styles.scroll}>{view}</div>
-      ) : (
-        <>
-          {error ? (
-            <div className={styles.error} role="alert">
-              <p>{error}</p>
-              <Button size="sm" onClick={() => void refresh()}>
-                Thử lại
+      {view === undefined ? null : (
+        <div className={styles.scroll} hidden={!showView}>
+          {view}
+        </div>
+      )}
+      <div className={styles.files} hidden={showView}>
+        {error ? (
+          <div className={styles.error} role="alert">
+            <p>{error}</p>
+            <Button size="sm" onClick={() => void refresh()}>
+              Thử lại
+            </Button>
+          </div>
+        ) : null}
+        <div className={styles.scroll}>
+          {loading && files.length === 0 && !error ? (
+            <FileListSkeleton />
+          ) : visibleFiles.length === 0 && !error ? (
+            <EmptyState
+              className={styles.empty}
+              illustration={<Icon icon={Archive} size={24} />}
+              message={
+                files.length === 0 && !query
+                  ? "Tủ tài liệu còn trống"
+                  : query
+                    ? "Không tìm thấy tài liệu phù hợp."
+                    : "Không có tài liệu trong thư mục này."
+              }
+            />
+          ) : (
+            <ul className={styles.list}>
+              {visibleFiles.map((file) => (
+                <CabinetFileRow key={file.fileId} file={file} actions={rowActions?.(file)} />
+              ))}
+            </ul>
+          )}
+          {hasMore && !error ? (
+            <div className={styles.loadMore}>
+              <Button variant="secondary" loading={loading} onClick={() => void loadMore()}>
+                Tải thêm
               </Button>
             </div>
           ) : null}
-          <div className={styles.scroll}>
-            {loading && files.length === 0 && !error ? (
-              <FileListSkeleton />
-            ) : visibleFiles.length === 0 && !error ? (
-              <EmptyState
-                className={styles.empty}
-                illustration={<Icon icon={Archive} size={24} />}
-                message={
-                  files.length === 0 && !query
-                    ? "Tủ tài liệu còn trống"
-                    : query
-                      ? "Không tìm thấy tài liệu phù hợp."
-                      : "Không có tài liệu trong thư mục này."
-                }
-              />
-            ) : (
-              <ul className={styles.list}>
-                {visibleFiles.map((file) => (
-                  <CabinetFileRow key={file.fileId} file={file} actions={rowActions?.(file)} />
-                ))}
-              </ul>
-            )}
-            {hasMore && !error ? (
-              <div className={styles.loadMore}>
-                <Button variant="secondary" loading={loading} onClick={() => void loadMore()}>
-                  Tải thêm
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        </>
-      )}
+        </div>
+      </div>
       <div className={styles.quota}>
         {quota ? (
           <QuotaBar quota={quota} />

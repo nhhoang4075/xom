@@ -76,6 +76,18 @@
   margin: 0;
 }
 
+.files {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.files[hidden],
+.scroll[hidden] {
+  display: none;
+}
+
 .scroll {
   flex: 1;
   min-height: 0;

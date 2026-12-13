@@ -1,8 +1,8 @@
 "use client";
 
 import type { FileDto, Space } from "@xom/protocol";
-import { Button, Icon } from "@xom/ui";
-import { FileText, RotateCcw } from "lucide-react";
+import { Button, EmptyState, Icon } from "@xom/ui";
+import { RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useFileActions } from "#src/hooks/use-file-actions.ts";
 import { ApiError } from "#src/lib/api/client.ts";
@@ -17,36 +17,26 @@ function loadErrorMessage(error: unknown): string {
   return "Không tải được thùng rác";
 }
 
-export function TrashList({ spaceId }: { spaceId: string }) {
-  const [spaceAccess, setSpaceAccess] = useState<{ spaceId: string; role: Space["myRole"] } | undefined>(
-    undefined,
-  );
-  const role = spaceAccess?.spaceId === spaceId ? spaceAccess.role : undefined;
+export function TrashList({
+  spaceId,
+  role,
+  visible,
+  onRestored,
+}: {
+  spaceId: string;
+  role: Space["myRole"];
+  visible: boolean;
+  onRestored: () => void;
+}) {
+  const allowed = canSeeFileTrash(role);
   const [files, setFiles] = useState<FileDto[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    setFiles([]);
-    setCursor(null);
-    api.space(spaceId).then(
-      (space) => {
-        if (active) setSpaceAccess({ spaceId, role: space.myRole });
-      },
-      (reason: unknown) => {
-        if (active) setError(loadErrorMessage(reason));
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [spaceId]);
-
   const refresh = useCallback(async () => {
-    if (!canSeeFileTrash(role ?? null)) return;
+    if (!allowed) return;
     setLoading(true);
     setError(null);
     try {
@@ -56,19 +46,24 @@ export function TrashList({ spaceId }: { spaceId: string }) {
     } catch (reason) {
       setError(loadErrorMessage(reason));
     } finally {
+      setLoaded(true);
       setLoading(false);
     }
-  }, [role, spaceId]);
+  }, [allowed, spaceId]);
 
   useEffect(() => {
-    if (role === undefined || !canSeeFileTrash(role)) return;
-    void refresh();
-  }, [refresh, role]);
+    if (visible) void refresh();
+  }, [refresh, visible]);
 
-  const actions = useFileActions({ onChanged: refresh });
+  const actions = useFileActions({
+    onChanged: async () => {
+      onRestored();
+      await refresh();
+    },
+  });
 
   const loadMore = useCallback(async () => {
-    if (!cursor || loading || !canSeeFileTrash(role ?? null)) return;
+    if (!cursor || loading || !allowed) return;
     setLoading(true);
     setError(null);
     try {
@@ -80,11 +75,9 @@ export function TrashList({ spaceId }: { spaceId: string }) {
     } finally {
       setLoading(false);
     }
-  }, [cursor, loading, role, spaceId]);
+  }, [allowed, cursor, loading, spaceId]);
 
-  if (role === undefined && !error) return <FileListSkeleton />;
-
-  if (role !== undefined && !canSeeFileTrash(role)) {
+  if (!allowed) {
     return (
       <p className={styles.error} role="alert">
         Bạn không có quyền
@@ -99,12 +92,13 @@ export function TrashList({ spaceId }: { spaceId: string }) {
           {error}
         </p>
       ) : null}
-      {loading && files.length === 0 && !error ? <FileListSkeleton /> : null}
-      {!loading && files.length === 0 && !error ? (
-        <div className={styles.empty}>
-          <Icon icon={FileText} size={24} />
-          <p>Thùng rác trống</p>
-        </div>
+      {!loaded && !error ? <FileListSkeleton /> : null}
+      {loaded && files.length === 0 && !error ? (
+        <EmptyState
+          className={styles.empty}
+          illustration={<Icon icon={Trash2} size={24} />}
+          message="Thùng rác trống"
+        />
       ) : null}
       {files.length > 0 ? (
         <ul className={styles.list}>
