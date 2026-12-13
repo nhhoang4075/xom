@@ -4,12 +4,17 @@ import type {
   MediaTokenOptions,
   SignedMediaToken,
 } from "@xom/core/ports/media";
-import { AccessToken, RoomServiceClient, TwirpError } from "livekit-server-sdk";
+import { AccessToken, RoomServiceClient, TrackSource, TwirpError } from "livekit-server-sdk";
 
 export interface LiveKitOptions {
   url: string;
   apiKey: string;
   apiSecret: string;
+}
+
+function publishSources(screenShare: boolean): TrackSource[] {
+  const sources = [TrackSource.CAMERA, TrackSource.MICROPHONE];
+  return screenShare ? [...sources, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO] : sources;
 }
 
 const isNotFound = (error: unknown): boolean => error instanceof TwirpError && error.code === "not_found";
@@ -54,6 +59,7 @@ export class LiveKitMediaProvider implements MediaProvider {
       canSubscribe: true,
       canPublish: o.canPublish,
       canPublishData: o.canPublish,
+      ...(o.canPublish ? { canPublishSources: publishSources(o.canPublishScreenShare) } : {}),
     });
     return { url: this.options.url, token: await at.toJwt() };
   }
