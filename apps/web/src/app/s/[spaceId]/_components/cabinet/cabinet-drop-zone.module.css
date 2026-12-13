@@ -1,0 +1,37 @@
+.root {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--xom-color-accent);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  visibility: hidden;
+}
+
+.root[data-dragging] .overlay {
+  opacity: 1;
+  visibility: visible;
+}
+
+.overlayLabel {
+  padding: var(--xom-space-4);
+  font-size: var(--xom-text-lg);
+  font-weight: var(--xom-font-weight-semibold);
+  text-align: center;
+}

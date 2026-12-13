@@ -10,11 +10,13 @@ export function SidePanel({
   onClose,
   chat,
   people,
+  cabinet,
 }: {
   open: PanelId | null;
   onClose: () => void;
   chat: ReactNode;
   people: ReactNode;
+  cabinet?: ReactNode;
 }) {
   return (
     <aside
@@ -34,6 +36,9 @@ export function SidePanel({
       </div>
       <div className={styles.body} hidden={open !== "people"}>
         {people}
+      </div>
+      <div className={styles.body} hidden={open !== "cabinet"}>
+        {cabinet ?? null}
       </div>
     </aside>
   );
