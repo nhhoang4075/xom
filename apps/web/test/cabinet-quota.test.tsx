@@ -25,6 +25,6 @@ test("shows used and limit as text and as a meter", () => {
     <QuotaBar quota={{ usedBytes: 2 * MB, maxBytes: GB, shelfFileCount: null, shelfCapacity: null }} />,
   );
   expect(html).toContain("2 MB / 1 GB");
-  expect(html).toContain("<meter");
+  expect(html).toContain('role="meter"');
   expect(html).toContain('aria-valuetext="2 MB / 1 GB"');
 });
