@@ -128,7 +128,7 @@ describe("loadRecorderItem", () => {
     expect(await loadRecorderItem(deps, { ...s, userId: s.ownerId, at: T0 })).toBeNull();
   });
 
-  test("a member is the host only for a live, not cancelled event of that zone they host", async () => {
+  test("a member is the host only for a live, nonrecurring, uncancelled event of that zone they host", async () => {
     const s = await setup("host");
     const host = await makeUser(deps.db, "host");
     const meetup = (over: Partial<typeof schema.meetups.$inferInsert>) =>
@@ -149,6 +149,7 @@ describe("loadRecorderItem", () => {
     await meetup({ cancelledAt: T0 });
     await meetup({ hostId: s.ownerId });
     await meetup({ zoneId: null });
+    await meetup({ rrule: "FREQ=WEEKLY" });
     expect((await ask())?.isLiveMeetupHost).toBe(false);
 
     await meetup({});

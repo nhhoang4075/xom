@@ -68,9 +68,9 @@ The client side of this flow (prediction, the lead controller that decides how f
 
 - Spec: `spec/04-realtime.md` §11a. `SpaceSim` (`packages/core/src/sim/recorder`) keeps the consent state and the newcomer gate; `space-registry.ts` hands its `RecordingFact`s to `zone-recorder.ts` instead of the `FactWriter`. `shutdown` runs one more tick after everyone left so a running recording is stopped with `emptied` before the process exits.
 - The `Recorder` comes from `createRecorder(process.env)` in `main.ts` (LiveKit Egress writing to R2 with `LIVEKIT_*` and `OBJECT_STORE=r2`, or the fake with `OBJECT_STORE=disk`). `startWorld` without a `recorder` rejects `recorder:request` with `unavailable`.
-- A member counts as hosting an event only through the stored start and end of a meetup in that zone; recurring events are not expanded (`packages/services/src/media/README.md`).
+- A member counts as hosting an event only during an uncancelled, nonrecurring meetup they host in that zone (`packages/services/src/media/README.md`).
 - Not built: the fund check and charge of `spec/02` §3 (project owner decision, spec/04 §11a).
-- `recording.egress_ended` with outcome `complete` for a row that is still `recording` is ignored and logged: the spec says nothing about it.
+- `recording.egress_ended` with outcome `complete` for a row that is still `recording` is ignored and logged (spec/04 §11a).
 
 ## Known gaps
 

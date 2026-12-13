@@ -47,6 +47,7 @@ export async function loadRecorderItem(
         eq(meetups.zoneId, item.zoneId),
         eq(meetups.hostId, v.userId),
         isNull(meetups.cancelledAt),
+        isNull(meetups.rrule),
         lte(meetups.startsAt, v.at),
         gt(meetups.endsAt, v.at),
       ),

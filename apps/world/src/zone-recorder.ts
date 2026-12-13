@@ -34,14 +34,12 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
   const queue = createSerialQueue();
   const abandoned = new Set<string>();
 
-  const stopEgress = async (egressId: string): Promise<boolean> => {
-    let lastError: unknown;
+  const stopEgress = async (recordingId: string, egressId: string): Promise<void> => {
     for (let attempt = 0; attempt < STOP_ATTEMPTS; attempt++) {
       try {
         await recorder.stop(egressId);
-        return true;
-      } catch (error) {
-        lastError = error;
+        return;
+      } catch {
         if (attempt + 1 < STOP_ATTEMPTS)
           await retry.retrySleep(
             fullJitterDelay(attempt, {
@@ -52,8 +50,9 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
           );
       }
     }
-    log.error(`failed to stop egress ${egressId} after ${STOP_ATTEMPTS} attempts`, lastError);
-    return false;
+    log.error(
+      `Recorder.stop failed after ${STOP_ATTEMPTS} attempts for recording ${recordingId}, egress ${egressId}. Check whether egress is still running and inspect the MP4 for partial output.`,
+    );
   };
 
   const abandon = (rt: SpaceRuntime, recordingId: string) => {
@@ -123,7 +122,7 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
       if (!marked) throw new Error("recording row is no longer pending");
     } catch (error) {
       log.error(`failed to store the start of recording ${fact.recordingId}`, error);
-      await stopEgress(egressId);
+      await stopEgress(fact.recordingId, egressId);
       return failStart(rt, fact.recordingId);
     }
     runtimes.emit(
@@ -145,7 +144,7 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     rt: SpaceRuntime,
     fact: Extract<RecordingFact, { kind: "recording_stop_requested" }>,
   ) => {
-    await stopEgress(fact.egressId);
+    await stopEgress(fact.recordingId, fact.egressId);
     const endedAt = now();
     let reason: Parameters<typeof rt.sim.finishRecording>[1] = fact.reason;
     let applied = false;
@@ -198,7 +197,7 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
         await cancelPendingRecording({ db }, { id: rec.id, reason: "expired" });
         continue;
       }
-      if (rec.egressId) await stopEgress(rec.egressId);
+      if (rec.egressId) await stopEgress(rec.id, rec.egressId);
       const endedAt = now();
       const stopped = await markRecordingStopped(
         { db },

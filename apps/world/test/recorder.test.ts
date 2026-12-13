@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import {
   ConsoleMailer,
   DiskObjectStore,
@@ -38,6 +38,7 @@ const { users, spaceMembers, zones, items, spaceItems, recordings, meetups } = s
 
 let deps: Deps;
 let world: WorldServer;
+let recorder: FakeRecorder;
 let close: () => Promise<void>;
 const clock = new FakeClock(new Date("2026-12-13T03:00:00.000Z"));
 const quiet = { info() {}, warn() {}, error() {} };
@@ -59,6 +60,7 @@ beforeAll(async () => {
     secret: "world-test-object-secret-123456",
     clock,
   });
+  recorder = new FakeRecorder(objectStore);
   deps = {
     db: c.db,
     clock,
@@ -95,7 +97,7 @@ beforeAll(async () => {
     clock,
     media: new FakeMediaProvider(),
     presenceStore: new MemoryPresenceStore(clock),
-    recorder: new FakeRecorder(objectStore),
+    recorder,
     userTopic: new MemoryUserTopic(),
     bus: eventBus,
     timers: false,
@@ -351,6 +353,29 @@ describe("recorder (spec/04 §11a)", () => {
       durationMs: 90_000,
       endReason: "stopped",
     });
+  });
+
+  test("three failed stops clear REC and log cleanup identifiers without provider errors", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: true });
+    await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
+    const egressId = (await rowOf(recordingId))?.egressId;
+    if (!egressId) throw new Error("Missing egress id");
+    const stop = spyOn(recorder, "stop").mockRejectedValue(new Error("fixture-secret"));
+    const errors = spyOn(quiet, "error");
+    try {
+      O.send({ type: "recorder:stop", clientMsgId: cid(), spaceItemId: env.recorderId });
+      await A.waitFor("recorder:state", (m) => m.recording === null && m.reason === "stopped");
+      expect(stop).toHaveBeenCalledTimes(3);
+      expect(await rowOf(recordingId)).toMatchObject({ status: "processing", endReason: "stopped" });
+      expect(errors).toHaveBeenCalledWith(expect.stringContaining(recordingId));
+      expect(errors).toHaveBeenCalledWith(expect.stringContaining(egressId));
+      expect(errors.mock.calls.flat().map(String).join(" ")).not.toContain("fixture-secret");
+    } finally {
+      errors.mockRestore();
+      stop.mockRestore();
+    }
   });
 
   test("one refusal cancels the request", async () => {

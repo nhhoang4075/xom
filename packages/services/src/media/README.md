@@ -16,7 +16,7 @@ Purpose: sign the MediaToken (a LiveKit token for one user into one media room) 
 ## Zone recordings
 
 - Every write is conditional on the current status, so a repeated or late call changes nothing and returns `false` (or `ignored`). `pending` becomes `recording` (`started_at`, `egress_id`), `cancelled` (`end_reason` `declined`, `expired` or `emptied`) or `failed`; a row that never started keeps `ended_at` empty (spec/06). `recording` becomes `processing` with `ended_at` and the end reason (`stopped`, `emptied`, `time_limit`).
-- `loadRecorderItem` returns the zone of a placed (not stored) item whose catalog `function` is `recorder`, and whether the user hosts a meetup of that zone that is live now (not cancelled, `starts_at <= now < ends_at`). The stored start and end of the event are used; occurrences of recurring events are not expanded because the repository has no recurrence code yet.
+- `loadRecorderItem` returns the zone of a placed (not stored) item whose catalog `function` is `recorder`, and whether the user hosts a meetup of that zone that is live now (not cancelled, `starts_at <= now < ends_at`). Only nonrecurring events qualify (`rrule IS NULL`, spec/04 §11a).
 - `finishRecordingEgress` applies a `recording.egress_ended` report. `complete` or `limit_reached` without size or duration, or with a duration over 2 hours (the column limit), is `failed`. On a `processing` row the stop reason stays and the file becomes `ready` or `failed`. `limit_reached` or `failed` on a row that is still `recording` ends it now (`endedByProvider`): `ready` with `end_reason = limit_reached`, or `failed` with `end_reason = failed`. `complete` on a row that is still `recording` is ignored.
 
 ## Rules
