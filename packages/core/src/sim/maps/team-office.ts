@@ -7,7 +7,7 @@ import { colliderShapes, type PlacedShape, placeShape, placeShapes } from "#src/
 const PRESS_ITEMS: Readonly<Record<string, InteractableFunction>> = {
   item_09: "whiteboard",
   item_17: "recorder",
-  item_12: "shelf",
+  item_12: "cabinet",
 };
 
 const zoneId = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;

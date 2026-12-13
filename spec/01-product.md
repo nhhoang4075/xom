@@ -14,7 +14,7 @@ Xóm is a 2D virtual space in the browser where a group (class, club, team, grou
 | **An**, year 3 student | A group of 4–6 friends who sit doing homework and chatting every evening | Get in fast, see friends online, a whiteboard, sit and focus together | A whole 2-hour session without switching apps; comes back every evening for the pair streak, the garden, the group's construction projects |
 | **Vy**, club president | A workshop for 30–40 people every month, split into discussion groups then brought back together | A stage, a small room for each group, an event calendar, reminders to members | Splitting into groups without creating more calls; ≥ 5 people arrive on time |
 | **Thầy Hùng** (teacher Hùng), lecturer | Online office hours for students | A private room with access permission, locking the room during a private conversation, screen sharing | Students drop by with questions without an appointment; the next one waits with "Xin vào" (Ask to enter) instead of barging in |
-| **Team Minh**, 6 people on a project | A student startup/capstone team working remotely | A room for the daily stand-up, a quiet working corner, a project document shelf, recurring meetings | The 15-minute meeting starts on time; project documents sit in the right room; everyone sees who is focusing |
+| **Team Minh**, 6 people on a project | A student startup/capstone team working remotely | A room for the daily stand-up, a quiet working corner, a shared document cabinet, recurring meetings | The 15-minute meeting starts on time; project documents sit in one cabinet; everyone sees who is focusing |
 
 ## 3. Goals and metrics
 
@@ -89,7 +89,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-WLD-06 | P0 | **Naming rooms**: each xóm gives each zone its own name (default from the template) | Only Owner/Admin can change; name 1–40 characters, unique within the xóm; the new name shows to everyone ≤ 2 s. The name does **not** change with events | F-ADM-02 | |
 | F-WLD-07 | P0 | **Room lock**: people in an open zone press lock when meeting | A padlock appears on the map at every zoom level ≤ 1 s; people without an accepted request or event pass, including Owner/Admin, are stopped at the boundary; people inside can move within the zone but must unlock before leaving; the lock opens by itself ≤ 2 s after the last person leaves the zone; a private zone has no lock button | F-WLD-05 | |
 | F-WLD-08 | P0 | **Ask to enter**: a person outside a locked room presses "Xin vào" (Ask to enter), a person inside accepts/declines | Everyone in the zone receives the request ≤ 1 s; nobody answers within 60 s → it expires; once accepted there are 60 s to step in; invitees of an ongoing event may walk straight in; Owner/Admin follow the same ask-to-enter flow as everyone else | F-WLD-07 | |
-| F-WLD-09 | P0 | Interactive items: stand next to one, press E to open (whiteboard, note, cabinet, shelf, calendar…) | The hint "Nhấn E" (Press E) appears within ≤ 1 tile; the overlay opens ≤ 500 ms, video keeps running in a corner | F-COL-01 | B6 |
+| F-WLD-09 | P0 | Interactive items: stand next to one, press E to open (whiteboard, note, cabinet, calendar…) | The hint "Nhấn E" (Press E) appears within ≤ 1 tile; the overlay opens ≤ 500 ms, video keeps running in a corner | F-COL-01 | B6 |
 | F-WLD-10 | P0 | Overview: 3 zoom levels near/mid/overview; in overview you see who is where, zones in a meeting "🎥 4", padlocks, event signs | Every avatar of the space is received at every zoom level; zoom changes at 60 FPS; audio always follows the avatar position, not the camera | F-WLD-03 | (revises QĐ-4) |
 | F-WLD-11 | P0 | Areas open gradually: an area not yet open is covered by a "công trường" (construction site) + a progress bar, a wall blocks the door | Even a modified client cannot walk into a locked area (the world blocks it); area opens → everyone sees fireworks together ≤ 2 s | F-GAM-03 | |
 | F-WLD-12 | P1 | Emotes above the avatar's head: 👋 ❤️ 😂 ✋ 🎉 👏 | Shown for 3 s; at most 1 emote/s per person; xóm level 2 opens the xóm's own emote set | | B8 |
@@ -146,11 +146,11 @@ The "Old code" column points to PRD v1 (A1…E5).
 | Code | Priority | Feature | Acceptance criteria | Depends on |
 |---|---|---|---|---|
 | F-FIL-01 | P0 | The xóm's document cabinet (in the lobby from the start): folders, upload, download, search by name | Every member can view and upload; 25 MB/file, 1 GB/xóm (level 3+: 3 GB); only PDF, images, docx/pptx/xlsx, txt/md, zip, checking both extension and magic bytes; the cabinet cannot be deleted/sold | F-WLD-09 |
-| F-FIL-02 | P0 | Room document shelf: bought with the fund (150 Xu), the zone's own files, stepping into the zone the shelf appears by itself in the side bar | The side bar appears ≤ 1 s after entering the zone, folds away on leaving; whoever can enter the zone can view; level 1: 20 files | F-ECO-04 |
-| F-FIL-03 | P1 | Shelf upgrades: level 2 (300 Xu) 60 files + pin 3 files on the wall; level 3 (600 Xu) unlimited + project a PDF on the projector and view pages together | Everyone in the zone sees the same page ≤ 1 s when the presenter turns it | F-FIL-02, F-MED-07 |
+| F-FIL-02 | — | **Dropped** (13/12/2026): room document shelf. Every file is in the document cabinet (F-FIL-01) | — | — |
+| F-FIL-03 | — | **Dropped** (13/12/2026): shelf upgrades, pins on the wall, projecting a PDF from the shelf | — | — |
 | F-FIL-04 | P0 | Deletion: the uploader deletes their file, Owner/Admin delete any file; soft delete for 30 days | A deleted file disappears from the list at once; can be restored within 30 days (Owner/Admin) | F-FIL-01 |
 | F-FIL-05 | P1 | Reporting files; Owner/Admin hide immediately | 3 reports from 3 different people hide it automatically pending review (proposed) | F-ADM-05 |
-| F-FIL-06 | P1 | Shelf sprite with 4 states by fill level | The state changes ≤ 2 s after a file is added/deleted | F-FIL-02 |
+| F-FIL-06 | — | **Dropped** (13/12/2026): shelf sprite with 4 states | — | — |
 | F-FIL-07 | P2 | Virus scan after upload (port `FileScanner`) | The upload flow does not change; an infected file hides itself | F-FIL-01 |
 
 ### 4.7 Calendar (CAL)
@@ -280,7 +280,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | MED | 01, 02, 03 | 04 background blur, 06 quality, 12 muting other people |
 | COL | 01 whiteboard | 02 notes |
 | CHT | 01, 02, 03, 04 | — |
-| FIL | 01 document cabinet, 04 deletion | 02 room shelf |
+| FIL | 01 document cabinet, 04 deletion | — |
 | FOC | 01, 02 | — |
 | ECO | — | 01–04 and 06 (wallet, rewards, fund, shop, fund ledger) scheduled in phases A–C below; 05 voting later |
 | GAM | — | 01 xóm level and 02 gatherings scheduled in phases A–B below; 03 construction projects later |
@@ -332,9 +332,9 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | S0 · Foundations | 1–2 | Bun monorepo, Railway + Cloudflare + LiveKit Cloud, first contract, first Tiled map in Phaser 4, trying Excalidraw + Yjs | (infrastructure), F-WLD-01 (prototype) |
 | S1 · Walking around | 3–4 | Sign-in, profile, creating a xóm, walking together | F-ACC-01, F-ACC-03, F-ACC-09, F-SOC-01, F-ADM-01, F-WLD-01, 02, 03, 04, 17, F-MED-03 |
 | S2 · Meeting each other | 5–6 | Proximity, zones, room lock, chat; k6 for the world | F-MED-01, 02, 04, 06, 12, F-WLD-05, 06, 07, 08, 10, F-CHT-01, 02, 03, 04, F-ADM-02, 03 → **M1 (internal alpha)** |
-| S3 · Doing things together + core economy | 7–8 | Whiteboard, notes, document cabinet, focus sessions, wallet/ledger, rewards, shop | F-COL-01, 02, F-WLD-09, F-FIL-01, 02, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
+| S3 · Doing things together + core economy | 7–8 | Whiteboard, notes, document cabinet, focus sessions, wallet/ledger, rewards, shop | F-COL-01, 02, F-WLD-09, F-FIL-01, 04, F-FOC-01, 02, F-ECO-01–06, F-GAM-02 |
 | S4 · Building together + social | 9–10 | Xóm levels, areas, construction projects, feed | F-GAM-01, 03, F-WLD-11, F-SOC-02, 03, 04, F-ACC-02, 05, F-ACC-11 → **M2 (beta)**: all P0 done |
-| S5 · Beta, balancing | 11–12 | Calendar, shared rhythm, streak, garden, functional items, notifications; measure real Xu, tune prices | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-03, 05, 06, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |
+| S5 · Beta, balancing | 11–12 | Calendar, shared rhythm, streak, garden, functional items, notifications; measure real Xu, tune prices | F-CAL-01–06, F-FOC-03, 04, F-GAM-04, 06, 08, 09, 10, F-MED-05, 07, F-NTF-01, 02, F-SOC-05, 10, 11, F-ADM-04, 05, 08, F-CHT-05, 06, F-FIL-05, F-ACC-04, 06, 07, 08, 10, F-ECO-07, 08, 09, F-WLD-12, 13, 14, 15, F-COL-03, 04 |
 | S6 · Finishing | 13–14 | Remaining P1, P2 if there is time, load test with 200 people, demo | P2: F-SOC-06, 07, F-GAM-07, 11, 12, 13, F-MED-08–11, F-CAL-07, 08, F-COL-05, 06, F-ADM-06, 07, F-SOC-08, 09, F-WLD-16, F-FOC-05, F-NTF-03, F-FIL-07 → **M3** |
 
 Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all P0.
@@ -374,3 +374,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.11 | 08/12/2026 | F-COL-01 and S0: the whiteboard is drawn with Excalidraw instead of tldraw (decided by the project owner, see `_decisions.md`) |
 | 0.12 | 10/12/2026 | §4.15: the economy (F-ECO-01–04, 06, F-GAM-01, 02) is scheduled in phases A–C after the v1 core loop; voting and construction projects stay later (decided by the project owner, see `_decisions.md`) |
 | 0.13 | 12/12/2026 | F-WLD-18: server-selected unstuck action to a free lobby spawn (requested by the project owner, see `_decisions.md`) |
+| 0.14 | 13/12/2026 | F-FIL-02, 03, 06 dropped: no room document shelf, every file is in the document cabinet (decided by the project owner, see `_decisions.md`) |

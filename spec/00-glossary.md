@@ -50,7 +50,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `Area` | khu | A part of the map that unlocks gradually. Tiled group layer `area:<key>`; state in `space_areas`. An area not yet opened is covered by a **công trường** (construction site) picture | chunk, expansion, region |
 | `Elevation` | độ cao | The height an avatar stands at on the map, an integer with 0 = ground (`12-world.md` §3.2). Not the xóm level | level, floor, layer |
 | `Stairs` | cầu thang | The only way from one elevation to another; map data | ramp, ladder |
-| `Zone` | **phòng** | A bounded region on the map. People standing in the same zone hear each other, share a chat, see a shared shelf. Tiled object `zone:<key>`; each space gives the zone its own `name` ("Phòng Giải tích") | room, region, "khu" (area) |
+| `Zone` | **phòng** | A bounded region on the map. People standing in the same zone hear each other, share a chat. Tiled object `zone:<key>`; each space gives the zone its own `name` ("Phòng Giải tích") | room, region, "khu" (area) |
 | `ZonePrivacy` | công khai / riêng tư | `open`: any member can enter. `private`: only people in `zone_access` | |
 | `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: people without an accepted request or event pass, including Owner/Admin, must ask to enter. A person inside must unlock before leaving. Owner/Admin can unlock from outside by targeting the zone with `zone:unlock`; without a target, the sender unlocks the zone they occupy. Unlocks by itself with `emptied` when the last person leaves, or with `no_unlocker` when people remain but none can unlock | lock (bare), private (that is a long-term setting) |
 | `Knock` | **xin vào** | A request to enter a locked zone; someone inside the zone accepts or declines | join request, "gõ cửa" (knock on the door) (in code) |
@@ -94,14 +94,14 @@ Bare words that are easy to misread are banned. Always be explicit:
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `Item` | món | A row in the catalog, with a static `itemKey`. `kind`: `furniture` (placed in a space) or `wearable` (worn by an avatar) | product, asset (for an item) |
-| `ItemFunction` | công dụng | A `furniture` item with a function: `whiteboard`, `note_board`, `calendar`, `cabinet`, `shelf`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Without a `function` it is decoration | |
+| `ItemFunction` | công dụng | A `furniture` item with a function: `whiteboard`, `note_board`, `calendar`, `cabinet`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Without a `function` it is decoration | |
 | `SpaceItem` | đồ vật | An item placed on the map of a space. Includes both the items that come with the template (`builtin: true`) and bought items | map object, prop, object, placement |
 | `TableTennisTable` | bàn bóng bàn | A built-in map item whose stable object key identifies it within a space. | |
 | `TableTennisMatch` | trận bóng bàn | A casual two-person match. A seat is one end of the table (`north` or `south`). | |
 | `ItemPlacement` | — | Where an item is placed: `floor` (on the floor) or `wall` (hung on a wall; the footprint is the floor row next to the foot of the wall) | |
 | `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states (v1 only has `open`). A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
 | `interact` | vùng tương tác | The list of non-blocking shapes of a `SpaceItem`; in v1 they are only drawn, stored and used to let a door open by itself when someone comes near | trigger (for the region), hotspot |
-| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for the `interact` shapes: `auto` (takes effect when the character's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. `auto` runs for doors; `press` runs for the whiteboards, camera and a bookshelf of `team_office` (key **E**) | |
+| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for the `interact` shapes: `auto` (takes effect when the character's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. `auto` runs for doors; `press` runs for the whiteboards, camera and the meeting room A bookshelf of `team_office`, which opens the document cabinet (key **E**) | |
 | `sortY` | đường sắp xếp | The depth line of a `SpaceItem` (like Godot's `y_sort_origin`); absent means it is computed from the lowest visible bottom | depthY, zIndex (for this) |
 | `stored` / `storedAt` | **kho xóm** | A SpaceItem taken off the map and not yet placed again (`tx`, `ty` null). Built-in items (`builtin`) cannot be stored | inventory, "kho" (storage, bare) |
 | `UserItem` | đồ của tôi | A `wearable` item that the user owns | inventory item |
@@ -159,8 +159,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `WhiteboardLibrary` | thư viện hình | The Excalidraw Library of a xóm: one list of `LibraryItem` (reusable shapes) shared by every Board of that xóm, stored by api in `whiteboard_libraries` and replaced as a whole with a `version` check. Not a Yjs document | library (bare, it is also the Excalidraw word), shapes list |
 | `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
-| `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds the shared files of the space (`files.zone_id IS NULL`) | drive, library |
-| `Shelf` | **kệ tài liệu** | SpaceItem `function: 'shelf'`, can be bought and upgraded, holds the files of one zone | |
+| `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space; in `team_office` the meeting room A bookshelf also opens it | drive, library, "tủ sách" (bookshelf), "kệ tài liệu" (room shelf, removed 13/12/2026) |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |

@@ -4,7 +4,7 @@ import { buildTeamOfficeMap } from "#src/sim/maps/team-office.ts";
 
 const rectItem = (key: string, x: number, w = 100): MapInteractable => ({
   interactableKey: key,
-  function: "shelf",
+  function: "cabinet",
   shapes: [{ type: "rect", x, y: 0, w, h: 100 }],
 });
 
@@ -29,11 +29,11 @@ describe("nearbyInteractables", () => {
 describe("team_office interactables", () => {
   const map = createMap(buildTeamOfficeMap());
 
-  test("two whiteboards, one camera, one bookshelf and one table tennis table", () => {
+  test("two whiteboards, one camera, one document cabinet and one table tennis table", () => {
     const count = (fn: string) => map.interactables.filter((i) => i.function === fn).length;
     expect(count("whiteboard")).toBe(2);
     expect(count("recorder")).toBe(1);
-    expect(count("shelf")).toBe(1);
+    expect(count("cabinet")).toBe(1);
     expect(count("table_tennis")).toBe(1);
     expect(map.interactables).toHaveLength(5);
   });

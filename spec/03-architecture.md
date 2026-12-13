@@ -100,7 +100,7 @@ Temporary state lives in Redis, written by world: presence, room lock (`zonelock
 **Entering a zone**
 1. The client sends `avatar:move`. World (`SpaceSim`) sees the avatar step across the zone boundary.
 2. A `private` zone where the user is not in `zone_access`, or a locked zone: world treats the boundary as a wall and sends `zone:blocked` with the reason (the client shows the **Xin vào** (Ask to enter) button if it is locked).
-3. Allowed in: world writes `zone_visits`, emits `zone.entered`, sends `zone:entered` with the shared rhythm state and the shelf summary, then sends the zone channel's `chat:history` separately; signs a `MediaToken` for `zone-{zoneId}` (sharing the function of `packages/services` with api) and sends `media:granted`.
+3. Allowed in: world writes `zone_visits`, emits `zone.entered`, sends `zone:entered` with the shared rhythm state, then sends the zone channel's `chat:history` separately; signs a `MediaToken` for `zone-{zoneId}` (sharing the function of `packages/services` with api) and sends `media:granted`.
 
 **Room lock and asking to enter**
 1. A person in the zone sends `zone:lock`. World writes Redis, emits `zone:locked` to the whole space (so the map shows the padlock).
@@ -119,7 +119,7 @@ Temporary state lives in Redis, written by world: presence, room lock (`zonelock
 2. api calls `purchaseItem`: lock the fund wallet, write the ledger, subtract the balance, create `space_items`, commit.
 3. api emits `item.purchased`; world sends `item:placed` to the whole space.
 
-**Uploading a file to a shelf or the cabinet**
+**Uploading a file to the cabinet**
 1. `POST /v1/spaces/:spaceId/files` → api checks permission, capacity, type → returns a presigned PUT URL (5 minutes).
 2. The browser PUTs straight to R2. Calls `POST /v1/files/:fileId/complete` → api checks the real size, writes `files`, emits `file.added` → world sends `files:changed`.
 

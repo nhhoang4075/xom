@@ -112,7 +112,7 @@ The world is soft and slightly neutral so the UI (minimal dark/light background)
 ### 2.4 Level of detail
 
 - 16 px art tiles: at most 3–4 shades per material, no pixel-by-pixel grain detail.
-- Functional items (whiteboard, shelf, calendar, projector) must be recognisable at 24 px/tile: clear shapes, their own accent colour.
+- Functional items (whiteboard, cabinet, calendar, projector) must be recognisable at 24 px/tile: clear shapes, their own accent colour.
 - Decoration items may be more detailed because they need not be recognised from afar.
 
 ## 3. Sizes, grid, snapping
@@ -215,7 +215,7 @@ Per `_decisions.md` section "World collision and interaction areas" (04/11/2026)
 
 - Collision belongs to the **item (`SpaceItem`)**, not to each picture piece. An item consists of one or more picture pieces (a meeting table can be several pieces) and carries `collider[]` (blocks the way) and `interact[]` (interaction areas, do not block).
 - Each shape is a rectangle (`rect`: x, y, w, h), a polygon (`poly`: points) or a circle (`circle`: x, y is the centre, r is the radius; project owner decided 30/11/2026), in **world px** (32 px/tile), coordinates measured from the **bottom-left** corner of the item. An empty `collider` means it can be walked through (rugs, wall-hung items).
-- Classification uses the existing fields: `function` (`null` = decoration) and `builtin`. Collision shapes do not depend on the class. Each item has a `trigger` mode for its `interact` shapes (project owner decided 02/12/2026): `auto` (default) takes effect while the character's feet are inside the area; `press` takes effect while the character's feet are inside the area **and** the player presses the interact key (needs a new realtime message, not there yet). In v1 `auto` runs for doors. `press` runs on the client for the `team_office` whiteboards, camera and meeting room A bookshelf (project owner decided 08/12/2026): the HUD hint beside the character lists the items whose `interact` area holds the feet (at most 3, nearest first) and the key **E** (or a click on a row) interacts. What each item does is a later feature; there is no realtime message for it yet, and `press` doors still do not run.
+- Classification uses the existing fields: `function` (`null` = decoration) and `builtin`. Collision shapes do not depend on the class. Each item has a `trigger` mode for its `interact` shapes (project owner decided 02/12/2026): `auto` (default) takes effect while the character's feet are inside the area; `press` takes effect while the character's feet are inside the area **and** the player presses the interact key (needs a new realtime message, not there yet). In v1 `auto` runs for doors. `press` runs on the client for the `team_office` whiteboards, camera and meeting room A bookshelf (project owner decided 08/12/2026); the bookshelf has `function` `cabinet` and opens the Tủ tài liệu panel (project owner decided 13/12/2026): the HUD hint beside the character lists the items whose `interact` area holds the feet (at most 3, nearest first) and the key **E** (or a click on a row) interacts. A whiteboard opens its board and the bookshelf opens the document cabinet; the camera's action is a later feature, there is no realtime message for any of them, and `press` doors still do not run.
 - **Godot-style occlusion order** (project owner decided 30/11/2026): each item has a **sort line** (`sortY`, equivalent to Godot's `y_sort_origin`), in the same coordinate system as the shapes, measured from the bottom left of the item. If not set by hand it is computed from the lowest visible bottom of the pieces. A character whose feet are above this line is behind the item, below it is in front. `z` is only a coarse layer, compared first; there is no "standing beside draws the character on top" rule.
 - **Collision by state** (project owner decided 30/11/2026): `collider` is a map from state name → list of shapes, always with `default`. A state without its own shapes uses `default`; only items whose states differ declare more (v1: doors have `open`). State names other than `default` must be registered in one place in code.
 - **Walls by sprite type** (project owner decided 30/11/2026): each wall tile is a special item; tiles with identical images are the same type and share the collision shape and `sortY` (like a TileSet). The wall type key is computed from the image, a human-readable name is optional.
@@ -248,7 +248,7 @@ Per `_decisions.md` section "World collision and interaction areas" (04/11/2026)
 | `name` | string kebab-case | Stable key within the template, for example `lobby-cabinet`. The server creates `space_items` by this key |
 | property `item` | string | `itemKey` in `packages/core/src/catalog/items.ts`, an item with `builtin: true` (`cabinet`, `calendar`, `whiteboard`, `note_board`) |
 | property `dir` | `down` \| `left` \| `right` \| `up` | Placement direction, default `down` |
-| property `zone` | string | Key of the owning zone (required for `shelf`, `whiteboard` in a zone) |
+| property `zone` | string | Key of the owning zone (required for a `whiteboard` in a zone) |
 | position | point | Bottom-left corner of the footprint, tile-snapped |
 
 Built-in items required in every template: `cabinet` (document cabinet) and `calendar` (calendar board) in the lobby; at least one `whiteboard` (space level 1 = 1 whiteboard). Only items with `builtin: true` in `items.ts` (`whiteboard`, `note_board`, `cabinet`, `calendar`) may be placed in the `items` layer; other fixed decorations use the `decor` layer.
@@ -334,7 +334,6 @@ Map indicators are drawn with vector text/icons (not pixel art) at a fixed scree
 | `fame_board` | fame_board | 2 × 1 | wall | 2 × 2 | `down` | text supplied by the server, drawn with Text |
 | `projector` | projector | 3 × 1 | wall | 3 × 2 screen on the wall + small projector at the footprint | `down` | off · projecting (screen share texture onto the screen) |
 | `cabinet` | cabinet | 2 × 1 | floor | 2 × 2 | `down` | closed · open (someone is viewing) |
-| `shelf` | shelf | 2 × 1 | floor | 2 × 3 | `down` | 4 states, section 7.2 |
 | `radio` | radio | 1 × 1 | floor | 1 × 1 | `down` | off · on (musical notes flying) |
 | `recorder` | recorder | 1 × 1 | floor | 1 × 2 | 4 directions | waiting · REC (red light blinking) |
 | `mascot_cat` | mascot | 1 × 1, walk-through | floor | 1 × 1, walks by itself | 4 directions | sleeping · sitting · strolling · happy (proposed by number of people online: ≤ 1 · 2–4 · 5–9 · ≥ 10) |
@@ -351,24 +350,13 @@ Map indicators are drawn with vector text/icons (not pixel art) at a fixed scree
 - Item sprites: 16 px/tile art, anchor point at the **bottom left of the footprint**. States are horizontal frames in one spritesheet `<item-key-kebab>.png` (for example `mascot-cat.png`), column = state, row = direction (order `DIRS`). Doors specifically: the columns are the animation frames, from frame 0 (`default`) to frame `open`; an opening door runs forward from frame 0 to frame `open`, a closing door runs backward to frame 0, a change midway continues from the current frame in the new direction, 12 frames per second by default (project owner decided 02/12/2026).
 - Direction: only items with several directions can be rotated (`left`/`right` may be flipped horizontally if the item is symmetric). No free rotation.
 
-### 7.2 Document shelf: 4 states (proposed)
-
-| Frame | Condition | Picture |
-|---|---|---|
-| 0 empty | 0 files | Empty wooden shelf |
-| 1 a few books | 1 – 49% of capacity (level 3 computed on 60) | 2–3 folders |
-| 2 full | ≥ 50% | Packed with folders |
-| 3 full and lit | Level 3 shelf and ≥ 30 files | Packed + faint yellow glow (painted on, no filter needed) |
-
-Pinning 3 files on the wall (level 2 shelf): 3 small sheets of paper on the zone's north wall face, above the shelf.
-
 ### 7.3 Item placement rules (checked by the server in `packages/core`)
 
 1. The footprint lies entirely on floor tiles of the root layers or an **opened** area, not overlapping blocking tiles, not overlapping another item's footprint.
 2. Does not block doors: placing on `door:*` tiles, `gate` tiles and the 1 tile directly before/after each door is forbidden.
 3. Does not cut paths: after placing, BFS from spawn still reaches every `door:` (using `grid.json` + existing collision shapes).
 4. A `placement: 'wall'` item can be placed only when the whole footprint row is against the foot of a north wall (the tile directly above is a wall face); not overlapping other hung items or `wall-decor`.
-5. `zoneOnly` items (`shelf`, `projector`, `recorder`) must lie entirely inside a zone (assign `zoneId`); quantity limited by `limit` in `items.ts`.
+5. `zoneOnly` items (`projector`, `recorder`) must lie entirely inside a zone (assign `zoneId`); quantity limited by `limit` in `items.ts`.
 6. The number of placement slots by space level (12 · 24 · 40 · …) counts the total footprint of bought items, not counting built-in items.
 
 ## 8. Space templates (Template)
@@ -477,6 +465,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 03/12/2026 | §5: at the same `y`, a wall tile beats characters and items (plus 0.05), so a character does not jump in front of a wall when the feet touch the sort line (see `_decisions.md`). |
 | 03/12/2026 | §4.3a: doors carry `areaKey` and `zoneKey` ready in the map data, inferred once by the data generator tool, instead of guessing from geometry at run time; the door picture takes its state from the gates (see `_decisions.md`). |
 | 08/12/2026 | §4.3a: `press` triggers run for the whiteboards, camera and meeting room A bookshelf, with the interact key E and a HUD hint (see `_decisions.md`). |
+| 13/12/2026 | §4.3a: the meeting room A bookshelf has `function` `cabinet` and opens the document cabinet; §7 the `shelf` item and its sprite states are removed (see `_decisions.md`). |
 | 03/12/2026 | §4.6, §8.1: area names follow the decision of 03/11/2026; §8.4: the `cozy_house` whiteboard is in the living room; §10: three look layers (approved by the project owner, see `_decisions.md`) |
 | 03/12/2026 | §4.6: the map data `gate` of an area covers the door tiles and the walkable tiles next to them in the wall line, derived by the data generator (see `_decisions.md`). |
 | 07/12/2026 | §3.1: the camera never zooms out below 0.5; the 0.375 and 0.25 presets are removed (see `_decisions.md`). |
