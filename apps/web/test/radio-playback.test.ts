@@ -47,6 +47,6 @@ test("every radio track has credits and a real file at its hashed path", async (
   expect(coffee.map(({ title, author }) => ({ title, author }))).toEqual([
     { title: "Chill Lofi", author: "ZephiraMusic" },
   ]);
-  expect(stationTracks(COFFEE_STATION)).toEqual(coffee);
+  expect(stationTracks(COFFEE_STATION)).toEqual([...coffee]);
   expect(stationTracks("missing")).toEqual([]);
 });
