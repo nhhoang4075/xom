@@ -17,6 +17,7 @@ Purpose: the Drizzle definitions of every table, Postgres enum and shared column
 | `social.ts` | Follows, posts, comments, reactions, notifications. |
 | `moderation.ts` | Reports, space bans, push subscriptions. |
 | `media.ts` | Recordings of the recorder (F-MED-11). |
+| `radio.ts` | Private radio uploads, playlist order and the verified duration for each track. |
 | `index.ts` | Re-exports the files above. |
 
 ## Column helpers

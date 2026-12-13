@@ -205,6 +205,7 @@ describe("migrations", () => {
       "files",
       "file_opens",
       "recordings",
+      "radio_tracks",
       "chat_messages",
       "reports",
       "space_bans",
