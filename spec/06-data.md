@@ -72,7 +72,7 @@ A `whiteboard` `SpaceItem` shows one `BoardPage` at a time through `space_items.
 
 | Table | Purpose | Main columns | Writer |
 |---|---|---|---|
-| `radio_tracks` | Private uploads and playlist order per xóm | `id`, `space_id`, `title`, `object_key`, `mime_type`, `size_bytes`, `duration_ms` (null until verified), `position`, `uploaded_by`, `created_at`, `deleted_at` | api; worker cleanup per §3 |
+| `radio_tracks` | Private uploads and playlist order per xóm | `id`, `space_id`, `title`, `object_key`, `mime_type`, `size_bytes`, `duration_ms` (null until verified), `position` (1 to 20, set only on verified tracks that are not deleted, unique per xóm and checked at commit), `uploaded_by`, `created_at`, `deleted_at` | api; worker cleanup per §3 |
 
 A track becomes visible to listeners only after server verification at complete; deleted tracks are hidden. Only the verified duration is persisted. The 20-upload limit applies per xóm, not per placed radio, and cabinet quota does not apply. The bundled track is not stored in this table.
 
@@ -320,3 +320,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.23 (13/12/2026): gathering checks back off on initial read failures and expire before Redis cap receipts (see `_decisions.md`).
 - v0.24 (13/12/2026): private `radio_tracks`, R2 path and ownership rules (#322, approved by the project owner; schema migration ships with implementation).
 - v0.25 (13/12/2026): Phase B adds API-owned `wallet_changes`, ordered `wallets.pending_space_levels` published by worker, and a reason-filtered fund total backfill (`0030_phase_b_fund`, project owner approved, see `_decisions.md`).
+- v0.26 (13/12/2026): `radio_tracks.position` is unique per xóm, deferred to commit, and cleared on soft delete (`0031_radio_tracks`; project owner decided, see `_decisions.md`).

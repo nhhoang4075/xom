@@ -21,6 +21,8 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | `posts.test.ts` | `canReadPost`: the author always reads their own post. |
 | `progression.test.ts` | `userLevel`: threshold 50 x n x (n - 1). |
 | `space-timezone.test.ts` | Spec/02 §6.5 values: a change at 10:00 in Ho Chi Minh City takes effect at 00:00 the next day there; 25- and 23-hour days in New York; one change per day; asking again for the chosen value is free. |
+| `radio-audio.test.ts` | MP3 frame duration, MP4 movie duration, and bounds checks. |
+| `radio-playlist.test.ts` | Playhead preservation, removal and looping behavior. |
 | `purchase.test.ts` | `vote`: a purchase over 500 needs a vote. |
 | `quest.test.ts` | Space quest: only people with contribution above 0 take part. |
 | `recorder.test.ts` | F-MED-11 recording permissions, changing occupants, newcomer consent, expiry and automatic stop. |
