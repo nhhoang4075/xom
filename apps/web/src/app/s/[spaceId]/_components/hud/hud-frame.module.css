@@ -17,7 +17,7 @@
 }
 
 .frame[data-panel] {
-  --panel-shift: calc(var(--xom-size-panel-width) + var(--edge));
+  --panel-shift: calc(var(--xom-size-side-panel-width) + var(--edge));
 }
 
 .frame[data-hidden] :is(.start, .strip, .trailing, .minimap) {
@@ -52,10 +52,6 @@
   left: calc(2 * var(--edge) + var(--start-width) - var(--xom-space-1));
   max-width: calc(100% - var(--panel-shift) - 3 * var(--edge) - var(--start-width) - 140px);
   transform: none;
-}
-
-.frame[data-wide-panel] {
-  --panel-shift: calc(var(--xom-size-panel-width-wide) + var(--edge));
 }
 
 .trailing {
@@ -126,28 +122,20 @@
   right: var(--edge);
   bottom: calc(var(--edge) + 48px + var(--xom-size-hud-gap));
   z-index: var(--xom-z-panel);
-  width: var(--xom-size-panel-width);
+  width: var(--xom-size-side-panel-width);
 }
 
-.frame[data-wide-panel] .panel {
-  width: var(--xom-size-panel-width-wide);
+.frame[data-board] .panel {
+  top: var(--top);
 }
 
 @media (min-width: 1024px) and (max-width: 1279px) {
   .frame[data-panel] {
-    --panel-shift: calc(320px + var(--edge));
+    --panel-shift: calc(360px + var(--edge));
   }
 
   .panel {
-    width: 320px;
-  }
-
-  .frame[data-wide-panel] {
-    --panel-shift: calc(var(--xom-size-panel-width-wide) + var(--edge));
-  }
-
-  .frame[data-wide-panel] .panel {
-    width: var(--xom-size-panel-width-wide);
+    width: 360px;
   }
 }
 
@@ -198,10 +186,6 @@
     width: auto;
     height: min(500px, 72dvh);
     z-index: var(--xom-z-overlay);
-  }
-
-  .frame[data-wide-panel] .panel {
-    width: auto;
   }
 }
 

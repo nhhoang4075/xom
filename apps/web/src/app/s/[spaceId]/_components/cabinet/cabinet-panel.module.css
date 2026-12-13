@@ -9,8 +9,8 @@
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--xom-space-2);
-  padding: 0 var(--xom-space-4) var(--xom-space-3);
+  gap: var(--xom-space-3);
+  padding: var(--xom-space-1) var(--xom-space-4) var(--xom-space-3);
 }
 
 .tabs {
@@ -41,7 +41,16 @@
   width: 100%;
 }
 
+.queue {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .quota {
+  flex: none;
+  padding: var(--xom-space-3) var(--xom-space-4);
+  border-top: 1px solid var(--xom-color-border);
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-xs);
   line-height: var(--xom-text-xs-lh);
