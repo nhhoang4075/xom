@@ -617,6 +617,8 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 |---|---|---|---|---|---|
 | `coffee_lofi` | Chill Lofi | ZephiraMusic | 2:17 | https://pixabay.com/music/lofi-chill-lofi-585360/ | Pixabay Content License, https://pixabay.com/service/license-summary/ |
 
+**Private xóm playlists (#322).** The bundled track remains first and is not removable. Validated private tracks from the same xóm follow in the Owner/Admin order, shared by every radio in that xóm. Current Owner, Admin and Member may read the playlist and listen; only Owner/Admin can add, reorder or remove private tracks. Guests and non-members cannot access uploaded tracks. The Owner/Admin who uploads confirms the right to use the track. The radio panel offers a title field when adding a track, drag-to-reorder and removal; errors use Vietnamese with diacritics. Automatic copyright takedown is deferred. These uploads do not count toward the cabinet quota (see 05 and 06).
+
 ## 8. Mapping to pure functions
 
 | Rule | Function/constant (`packages/core/src`) |
@@ -653,3 +655,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.2 | 12/12/2026 | §2.1–2.2: Owner/Admin may target a locked zone with `zone:unlock` from outside; the message without `zoneId` still targets the sender's current zone (coordinator decided, see `_decisions.md`) |
 | 1.3 | 12/12/2026 | §4.3: a locked zone with remaining occupants unlocks when none of them may unlock; the empty-zone reason remains `emptied` (project owner decided, see `_decisions.md`) |
 | 1.4 | 12/12/2026 | Permission table: `file.restore` (Owner/Admin) for the restore rule already in §4.9 (approved by the project owner, see `_decisions.md`) |
+| 1.5 | 13/12/2026 | §7: private xóm radio playlists and management permissions (#322; see `_decisions.md`) |
