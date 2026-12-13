@@ -170,6 +170,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
+| `ChatImage` | ảnh trong tin nhắn | Verified private Room or DM image (`chatImageId`) bound to one `ChatMessage` and its send-time audience; never a cabinet `File` | |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |
 | `mentionAll` | nhắc tất cả (@all) | Whether a ChatMessage mentions everyone who can see it; only Owner/Admin may use it in space or zone channels | |
 | `Post` | bài đăng | A post on the feed; `kind`: `text` or `recap` | status, story |
@@ -247,7 +248,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
-| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
+| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages`, `chat_images`, `chat_message_images` | |
 | Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 

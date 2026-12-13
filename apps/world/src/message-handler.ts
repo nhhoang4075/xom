@@ -5,6 +5,7 @@ import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
 import {
   canAttachChatImage,
   checkDm,
+  currentMembers,
   loadMemberProfile,
   loadMentionMembers,
   loadZoneSettings,
@@ -106,9 +107,29 @@ export function createMessageHandler({
 
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
     if (msg.type === "map_ping:send") return mapPing.handle(conn, rt, msg, now());
+    if (msg.type === "table_tennis:unwatch") return rt.spectators.stop(conn, msg.tableKey);
+    if (msg.type === "table_tennis:watch") {
+      const members = await currentMembers({ db }, rt.spaceId, [conn.userId]);
+      if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      if (!members.has(conn.userId)) {
+        rt.spectators.stop(conn);
+        return reject(conn, msg.type, "forbidden");
+      }
+      for (const other of runtimes.ready.values()) {
+        if (other.sim.hasTableTennisSeat(conn.userId)) return reject(conn, msg.type, "conflict");
+      }
+      const error = rt.spectators.watch(conn, msg.tableKey);
+      if (error) reject(conn, msg.type, error);
+      return;
+    }
+    if (msg.type.startsWith("table_tennis:") && rt.spectators.has(conn)) return;
     if (msg.type === "table_tennis:join") {
       for (const other of runtimes.ready.values()) {
-        if (other !== rt && other.sim.hasTableTennisSeat(conn.userId))
+        const peer = other.conns.get(conn.userId);
+        if (
+          other !== rt &&
+          (other.sim.hasTableTennisSeat(conn.userId) || (peer && other.spectators.has(peer)))
+        )
           return reject(conn, msg.type, "conflict");
       }
     }
@@ -279,6 +300,7 @@ export function createMessageHandler({
     if (msg.type === "camera:view") return;
     if (msg.type === "space:leave") {
       const t = now();
+      rt.spectators.stop(conn);
       conn.leftExplicitly = true;
       runtimes.emit(rt, rt.sim.leave(conn.userId, t), t);
       await presenceWriter.remove(conn);

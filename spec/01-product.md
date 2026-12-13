@@ -137,7 +137,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-CHT-02 | P0 | Room (zone) channel: people standing in the zone according to the server position | The client does not send `zoneId`; on entering a zone you see the 50 latest messages from the last 24 hours; private zone: people without permission cannot read the history | F-WLD-05 | D1 |
 | F-CHT-03 | P0 | Direct messages (DM) between two people, independent of position | Messaging works when the other person is in another xóm; respects the "who can DM me" setting and blocks | F-ACC-06 | D1 |
 | F-CHT-04 | P0 | Xóm/room message bubbles above the avatar's head | Shown for 4 s; hidden at the overview level; can be turned off in account settings | F-ACC-04 | |
-| F-CHT-05 | P1 | Sending files in chat, saved automatically into the document cabinet folder "Từ chat" (From chat) | Follows the limits of F-FIL-01; DM: the file is stored privately for the two people (proposed) | F-FIL-01 | |
+| F-CHT-05 | P1 | Pick or paste checked images in Xóm, Room and DM chat, with an optional caption | Xóm images use the cabinet folder "Từ chat" (From chat). Room and DM images use private R2, one message and its send-time audience. Recheck message access before issuing a five-minute URL. Follow 06 §8 retention; private previews do not count as file opens. | F-CHT-02, F-CHT-03, F-FIL-01 | |
 | F-CHT-06 | P1 | Edit/delete your own messages; Owner/Admin delete other people's messages | Editing within 15 minutes; a deleted message shows "Tin đã bị xoá" (Message deleted) | F-ADM-05 | |
 | — | — | Dropped: "people nearby" chat | | | D1 (part) |
 
