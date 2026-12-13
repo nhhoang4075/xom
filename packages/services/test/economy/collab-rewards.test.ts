@@ -1,8 +1,9 @@
-import { expect, test } from "bun:test";
-import { MemoryRewardCapStore } from "@xom/adapters";
-import { MINUTE_MS, rewardIdempotencyKey } from "@xom/core/rules";
+import { expect, spyOn, test } from "bun:test";
+import { FakeClock, MemoryRewardCapStore } from "@xom/adapters";
+import { DAY_MS, MINUTE_MS, rewardIdempotencyKey } from "@xom/core/rules";
 import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
+import { and, eq } from "drizzle-orm";
 import {
   publishPendingCollabContributions,
   rewardCollabContribution,
@@ -113,4 +114,103 @@ test("the twentieth saved edit qualifies across batches only in the gathering's 
     [`${key}:user`, 4],
     [`${key}:xp`, 5],
   ]);
+});
+
+test("contributors who leave or become guests recover receipts without admitting fresh guest rewards", async () => {
+  const { db } = deps;
+  const [ownerId, formerMemberId, demotedMemberId, guestId] = await Promise.all([
+    makeUser(db, "collab_owner"),
+    makeUser(db, "collab_former"),
+    makeUser(db, "collab_demoted"),
+    makeUser(db, "collab_guest"),
+  ]);
+  const spaceId = await makeSpace(db, ownerId);
+  await db.insert(schema.spaceMembers).values([
+    { spaceId, userId: formerMemberId, role: "member" },
+    { spaceId, userId: demotedMemberId, role: "member" },
+    { spaceId, userId: guestId, role: "guest" },
+  ]);
+  const zoneId = Bun.randomUUIDv7();
+  await db
+    .insert(schema.zones)
+    .values({ id: zoneId, spaceId, zoneKey: "collab-recovery", name: "Gathering" });
+  const recoveryClock = new FakeClock(clock.now());
+  const endedAt = recoveryClock.now().getTime() - 3 * MINUTE_MS;
+  const startedAt = endedAt - 35 * MINUTE_MS;
+  const gathering = { gatheringId: Bun.randomUUIDv7(), spaceId, zoneId, startedAt, endedAt };
+  await db.insert(schema.gatherings).values({
+    id: gathering.gatheringId,
+    spaceId,
+    zoneId,
+    startedAt: new Date(startedAt),
+    endedAt: new Date(endedAt),
+    peakMembers: 3,
+  });
+
+  const collabDocName = boardDocName(spaceId, Bun.randomUUIDv7());
+  await db
+    .insert(schema.collabDocs)
+    .values({ name: collabDocName, spaceId, kind: "board", yjsState: Uint8Array.of(1) });
+  const contributions = [formerMemberId, demotedMemberId, guestId].map((userId) => ({
+    spaceId,
+    zoneId,
+    userId,
+    sourceBusEventId: Bun.randomUUIDv7(),
+  }));
+  await db.insert(schema.collabRewardUpdates).values(
+    contributions.flatMap(({ userId, sourceBusEventId }) =>
+      Array.from({ length: 20 }, () => ({
+        collabDocName,
+        spaceId,
+        zoneId,
+        userId,
+        updatedAt: new Date(endedAt - MINUTE_MS),
+        busEventId: sourceBusEventId,
+      })),
+    ),
+  );
+
+  const capStore = new MemoryRewardCapStore(recoveryClock);
+  const engineDeps = { ...deps, clock: recoveryClock, capStore };
+  const reserve = spyOn(capStore, "reserve");
+  const [formerContribution, demotedContribution, guestContribution] = contributions;
+  if (!formerContribution || !demotedContribution || !guestContribution)
+    throw new Error("Contributors missing");
+  const interrupted = spyOn(db, "transaction");
+  try {
+    for (const contribution of [formerContribution, demotedContribution]) {
+      interrupted.mockRejectedValueOnce(new Error("ledger transaction interrupted"));
+      await expect(rewardCollabContribution(engineDeps, contribution)).rejects.toThrow(
+        "ledger transaction interrupted",
+      );
+    }
+  } finally {
+    interrupted.mockRestore();
+  }
+  await db
+    .delete(schema.spaceMembers)
+    .where(and(eq(schema.spaceMembers.spaceId, spaceId), eq(schema.spaceMembers.userId, formerMemberId)));
+  await db
+    .update(schema.spaceMembers)
+    .set({ role: "guest" })
+    .where(and(eq(schema.spaceMembers.spaceId, spaceId), eq(schema.spaceMembers.userId, demotedMemberId)));
+  const rewardKey = (userId: string) =>
+    rewardIdempotencyKey("collab_contribution", gathering.gatheringId, userId);
+  await rewardCollabContribution(engineDeps, guestContribution);
+  expect(reserve).toHaveBeenCalledTimes(2);
+  expect(await capStore.readReceipt(`cap:${rewardKey(guestId)}:receipt`)).toBeNull();
+
+  recoveryClock.set(new Date(endedAt + 5 * DAY_MS));
+  expect(await rewardGatheringContributions(engineDeps, gathering)).toBeUndefined();
+  expect(await rewardGatheringContributions(engineDeps, gathering)).toBeUndefined();
+  expect(reserve).toHaveBeenCalledTimes(2);
+  const entries = await db
+    .select()
+    .from(schema.ledgerEntries)
+    .where(eq(schema.ledgerEntries.refId, gathering.gatheringId));
+  expect(entries.map(({ idempotencyKey }) => idempotencyKey).sort()).toEqual(
+    [formerMemberId, demotedMemberId]
+      .flatMap((id) => ["user", "fund", "xp"].map((suffix) => `${rewardKey(id)}:${suffix}`))
+      .sort(),
+  );
 });

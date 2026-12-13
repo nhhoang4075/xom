@@ -1,6 +1,6 @@
 import { COLLAB_CONTRIBUTION_MIN_UPDATES, REWARD_RULES, rewardIdempotencyKey } from "@xom/core/rules";
 import { schema } from "@xom/db";
-import { and, countDistinct, eq, gte, isNotNull, lte, ne } from "drizzle-orm";
+import { and, countDistinct, eq, gte, isNotNull, lte } from "drizzle-orm";
 import {
   applyCappedReward,
   GATHERING_CHECK_WINDOW_MS,
@@ -26,9 +26,9 @@ async function rewardContributions(
   contributorId?: string,
 ): Promise<"expired" | undefined> {
   const contributors = await deps.db
-    .select({ userId: collabRewardUpdates.userId })
+    .select({ userId: collabRewardUpdates.userId, role: spaceMembers.role })
     .from(collabRewardUpdates)
-    .innerJoin(
+    .leftJoin(
       spaceMembers,
       and(
         eq(spaceMembers.spaceId, collabRewardUpdates.spaceId),
@@ -41,15 +41,15 @@ async function rewardContributions(
         eq(collabRewardUpdates.zoneId, gathering.zoneId),
         gte(collabRewardUpdates.updatedAt, new Date(gathering.startedAt)),
         lte(collabRewardUpdates.updatedAt, new Date(gathering.endedAt)),
-        ne(spaceMembers.role, "guest"),
         contributorId ? eq(collabRewardUpdates.userId, contributorId) : undefined,
       ),
     )
-    .groupBy(collabRewardUpdates.userId)
+    .groupBy(collabRewardUpdates.userId, spaceMembers.role)
     .having(gte(countDistinct(collabRewardUpdates.id), COLLAB_CONTRIBUTION_MIN_UPDATES));
 
   let expired = false;
-  for (const { userId } of contributors) {
+  for (const { userId, role } of contributors) {
+    const recoveryOnly = role === null || role === "guest";
     const result = await applyCappedReward(deps, {
       userId,
       spaceId: gathering.spaceId,
@@ -59,10 +59,11 @@ async function rewardContributions(
       sourceBusEventId,
       atMs: gathering.endedAt,
       expiresAtMs,
+      recoveryOnly,
       refKind: "gathering",
       refId: gathering.gatheringId,
     });
-    if (result.expired) expired = true;
+    if (result.expired && !recoveryOnly) expired = true;
   }
   if (expired) return "expired";
 }

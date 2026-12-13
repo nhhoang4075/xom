@@ -209,25 +209,23 @@ export async function closeEndedGatherings(
       input.expiresAtMs ?? Infinity,
       gathering.endedAt + GATHERING_CHECK_WINDOW_MS,
     );
-    if (deps.clock.now().getTime() < expiresAtMs) {
-      await deps.eventBus.publish(
-        {
-          busEventId: row.id,
-          type: "gathering.ended",
-          v: 1,
-          t: row.createdAt.getTime(),
-          spaceId,
-          data: {
-            gatheringId: row.id,
-            zoneId,
-            memberIds: memberIds.toSorted(),
-            startedAt: gathering.startedAt,
-            endedAt: gathering.endedAt,
-          },
+    await deps.eventBus.publish(
+      {
+        busEventId: row.id,
+        type: "gathering.ended",
+        v: 1,
+        t: row.createdAt.getTime(),
+        spaceId,
+        data: {
+          gatheringId: row.id,
+          zoneId,
+          memberIds: memberIds.toSorted(),
+          startedAt: gathering.startedAt,
+          endedAt: gathering.endedAt,
         },
-        { deduplicate: true },
-      );
-    }
+      },
+      { deduplicate: true },
+    );
     const rewardedUserIds: string[] = [];
     for (const userId of memberIds) {
       const result = await applyCappedReward(deps, {

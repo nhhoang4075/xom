@@ -38,6 +38,7 @@ export interface ApplyCappedRewardInput {
   sourceBusEventId: string;
   atMs: number;
   expiresAtMs?: number;
+  recoveryOnly?: boolean;
   refKind?: string;
   refId?: string;
 }
@@ -187,7 +188,7 @@ export async function applyCappedReward(
   let replayed = Boolean(reward);
   if (!reward) {
     const receipt = { key: `cap:${idempotencyKey}:receipt`, ttlSeconds: REWARD_RETENTION_SECONDS };
-    const reservation = await reserveReward(deps, input, receipt);
+    const reservation = input.recoveryOnly ? null : await reserveReward(deps, input, receipt);
     const coins = reservation?.coins ?? (await deps.capStore.readReceipt(receipt.key));
     if (coins === null) return expiredReward();
     if (coins === 0) {

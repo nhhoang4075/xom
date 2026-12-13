@@ -40,6 +40,39 @@ async function setupReward() {
   return { userId, capStore, eventBus, clock, engineDeps: { ...deps, clock, capStore, eventBus } };
 }
 
+async function setupGatheringCheck() {
+  const reward = await setupReward();
+  const { db } = reward.engineDeps;
+  const spaceId = await makeSpace(db, reward.userId);
+  const memberIds = await Promise.all([makeUser(db, "recoverymember"), makeUser(db, "recoverymember")]);
+  await db
+    .insert(schema.spaceMembers)
+    .values(memberIds.map((userId) => ({ spaceId, userId, role: "member" as const })));
+  const zoneId = Bun.randomUUIDv7();
+  await db
+    .insert(schema.zones)
+    .values({ id: zoneId, spaceId, zoneKey: "gathering-recovery", name: "Gathering" });
+  const [visit] = await db
+    .insert(schema.zoneVisits)
+    .values(
+      [reward.userId, ...memberIds].map((userId) => ({
+        spaceId,
+        zoneId,
+        userId,
+        enteredAt: new Date(atMs - 35 * MINUTE_MS),
+        lastSeenAt: date,
+        leftAt: date,
+      })),
+    )
+    .returning({ id: schema.zoneVisits.id });
+  if (!visit) throw new Error("Gathering visit missing");
+  const logger: Logger = { info() {}, warn() {}, error() {} };
+  const checkDeps = { ...reward.engineDeps, logger };
+  await recordGatheringCheck(checkDeps, visit.id, atMs);
+  reward.clock.set(new Date(gatheringCheckDueAt(atMs)));
+  return { ...reward, checkDeps, spaceId, zoneId, zoneVisitId: visit.id, memberIds, logger };
+}
+
 function gatheringReward(userId: string, spaceId: string | null = null): ApplyCappedRewardInput {
   return {
     userId,
@@ -210,35 +243,12 @@ describe("reward recovery", () => {
     ["recovers the reserved reward after the deadline", 0, 15],
     ["abandons an expired receipt", 4 * DAY_MS, 0],
   ] as const)("a pending gathering check %s", async (_case, timePastDeadline, receiptAmount) => {
-    const { userId, capStore, clock, engineDeps } = await setupReward();
-    const { db } = engineDeps;
-    const spaceId = await makeSpace(db, userId);
-    const memberIds = await Promise.all([makeUser(db, "recoverymember"), makeUser(db, "recoverymember")]);
-    await db
-      .insert(schema.spaceMembers)
-      .values(memberIds.map((id) => ({ spaceId, userId: id, role: "member" as const })));
-    const zoneId = Bun.randomUUIDv7();
-    const zoneVisitId = Bun.randomUUIDv7();
-    await db
-      .insert(schema.zones)
-      .values({ id: zoneId, spaceId, zoneKey: "gathering-recovery", name: "Gathering" });
-    await db.insert(schema.zoneVisits).values(
-      [userId, ...memberIds].map((id) => ({
-        id: id === userId ? zoneVisitId : Bun.randomUUIDv7(),
-        spaceId,
-        zoneId,
-        userId: id,
-        enteredAt: new Date(atMs - 35 * MINUTE_MS),
-        lastSeenAt: date,
-        leftAt: date,
-      })),
-    );
-
-    const logger: Logger = { info() {}, warn() {}, error() {} };
+    const { userId, capStore, clock, eventBus, checkDeps, spaceId, zoneId, zoneVisitId, memberIds, logger } =
+      await setupGatheringCheck();
+    const { db } = checkDeps;
     const warning = spyOn(logger, "warn");
     const reserve = spyOn(capStore, "reserve");
-    const publish = spyOn(engineDeps.eventBus, "publish");
-    const checkDeps = { ...engineDeps, logger };
+    const publish = spyOn(eventBus, "publish");
     const run = () => runGatheringCheck(checkDeps, zoneVisitId);
     const checkRows = () =>
       db.select().from(schema.gatheringChecks).where(eq(schema.gatheringChecks.zoneVisitId, zoneVisitId));
@@ -247,9 +257,6 @@ describe("reward recovery", () => {
     let terminalAt = new Date(expiresAt + timePastDeadline);
     let receiptKey: string;
     let retainedCoinKey: string;
-    await recordGatheringCheck(checkDeps, zoneVisitId, atMs);
-    clock.set(new Date(gatheringCheckDueAt(atMs)));
-
     await db.execute(sql`ALTER TABLE ledger_entries ADD CONSTRAINT gathering_reward_unavailable
       CHECK (reason NOT IN ('gathering', 'collab_contribution')) NOT VALID`);
     try {
@@ -334,13 +341,52 @@ describe("reward recovery", () => {
     if (receiptAmount > 0) {
       expect(publish.mock.calls.some(([busEvent]) => busEvent.type === "reward.granted")).toBe(true);
     } else {
-      expect(publish).not.toHaveBeenCalled();
+      expect(new Set(publish.mock.calls.map(([busEvent]) => busEvent.type))).toEqual(
+        new Set(["gathering.ended"]),
+      );
     }
     expect(warning).toHaveBeenCalledTimes(1);
     expect(warning).toHaveBeenCalledWith(
       "Gathering check abandoned after its deadline",
       expect.objectContaining({ zoneVisitId, expiresAt: new Date(expiresAt) }),
     );
+  });
+
+  test("expired gathering checks publish already persisted gatherings without admitting new rewards", async () => {
+    const { capStore, clock, eventBus, checkDeps, zoneId, zoneVisitId } = await setupGatheringCheck();
+    const publish = spyOn(eventBus, "publish").mockRejectedValueOnce(
+      new Error("gathering publication interrupted"),
+    );
+    const reserve = spyOn(capStore, "reserve");
+    const run = () => runGatheringCheck(checkDeps, zoneVisitId);
+    const published: BusEvent[] = [];
+    const subscription = await eventBus.subscribe(
+      { group: "gathering", consumer: "test" },
+      async (busEvent) => {
+        published.push(busEvent);
+      },
+    );
+    try {
+      await expect(run()).rejects.toThrow("gathering publication interrupted");
+      const [gathering] = await checkDeps.db
+        .select()
+        .from(schema.gatherings)
+        .where(eq(schema.gatherings.zoneId, zoneId));
+      if (!gathering) throw new Error("Persisted gathering missing");
+      expect(published).toEqual([]);
+
+      clock.set(new Date(atMs + 5 * DAY_MS));
+      await run();
+      await run();
+      expect(publish.mock.calls.map(([busEvent]) => busEvent.busEventId)).toEqual([
+        gathering.id,
+        gathering.id,
+      ]);
+      expect(published).toMatchObject([{ busEventId: gathering.id, type: "gathering.ended" }]);
+      expect(reserve).not.toHaveBeenCalled();
+    } finally {
+      await subscription.stop();
+    }
   });
 
   test("an admitted reward uses its reservation when the clock crosses the deadline immediately after reserve", async () => {
