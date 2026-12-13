@@ -345,9 +345,9 @@ Rule: full onboarding is not required before entering; remind to create a charac
 ### L6 · Buying an item with the fund (with a vote) · F-ECO-04, F-ECO-05, F-ECO-06
 
 1. Hà (admin) opens the shop → tab Đồ trong xóm (Xóm items) → projector 300 Xu → "Mua bằng quỹ" (Buy with fund) → confirmation dialog → item edit mode to place it → "Xong" (Done). The fund ledger records "Hà mua Máy chiếu −300 Xu" (Hà bought the projector, with the amount).
-2. Item > 500 Xu (for example the video camera, 600): button "Mở bình chọn" (Open a vote) → dialog (reason, 72-hour deadline (proposed)). Hà's own ballot counts as yes.
+2. Item > 500 Xu: button "Mở bình chọn" (Open a vote) → dialog (reason, 72-hour deadline (proposed)). Hà's own ballot counts as yes.
 3. Members get a notification; vote card in the fund panel: "Đồng ý" / "Không đồng ý" (Agree / Disagree), counts "5 đồng ý · 1 không đồng ý" (yes · no) with a hint such as "Sẽ qua khi hết hạn" (Passes at the deadline).
-4. More than half of the members agree, or at the deadline more agree than disagree with at least 3 yes → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có Máy quay" (The xóm now has a video camera).
+4. More than half of the members agree, or at the deadline more agree than disagree with at least 3 yes → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có <tên món>" (The xóm now has <item name>).
 5. Deadline passed with fewer than 3 yes, or no votes not fewer than yes: "Bình chọn không đủ phiếu" (The vote did not get enough votes); the fund is not debited.
 
 ### L7 · Focus session and shared rhythm · F-FOC-01, F-FOC-02, F-FOC-03
@@ -421,3 +421,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 15/12/2026 | 2.2 | Shop playback of AAC and MP3 discs (F-ECO-10). |
 | 14/12/2026 | 2.3 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action replacing "Lưu diện mạo" while a style is not owned, and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
 | 15/12/2026 | 2.4 | Add and remove owned discs in Radio. |
+| 15/12/2026 | 2.5 | L6: the purchase vote no longer uses the recorder (600 Xu) as its example, since the recorder of `team_office` is now built in and not for sale (project owner decided on #340, see `_decisions.md`) |

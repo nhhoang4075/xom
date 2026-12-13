@@ -245,6 +245,14 @@
    "ty": 26,
    "dir": "down",
    "zone": "pantry"
+  },
+  {
+   "name": "meeting-b-recorder",
+   "item": "recorder",
+   "tx": 16,
+   "ty": 5,
+   "dir": "down",
+   "zone": "meeting-b"
   }
  ],
  "decor": [
