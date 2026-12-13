@@ -609,13 +609,13 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 
 - A new area (1,000–2,000 Xu) is **not** an item in the catalog: its price and goals are in the xóm template (construction project, §4.7).
 - Changing wall/floor colours (level 2) is a xóm level perk, not an item.
+- `itemKey` is stable forever; to drop an item set `retired: true`, do not delete the row.
 
 **Radio stations.** A radio plays the station in its `stationKey` as one looping playlist: the tracks play in order, then start again. Every listener seeks to (estimated server time − `startedAt`) modulo the playlist length, using the duration listed for each track. Audio files are served under hashed file names (`/audio/radio/{first 16 hex of the SHA-256}.mp3`) with no directory listing, and are only played in the app, never offered as a download. The built-in station is bundled with the web app in its static audio directory.
 
 | stationKey | Track | Author | Length | Source | License |
 |---|---|---|---|---|---|
 | `coffee_lofi` | Chill Lofi | ZephiraMusic | 2:17 | https://pixabay.com/music/lofi-chill-lofi-585360/ | Pixabay Content License, https://pixabay.com/service/license-summary/ |
-- `itemKey` is stable forever; to drop an item set `retired: true`, do not delete the row.
 
 ## 8. Mapping to pure functions
 
