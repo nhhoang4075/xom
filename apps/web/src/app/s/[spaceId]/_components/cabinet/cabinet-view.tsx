@@ -26,47 +26,58 @@ export function CabinetView({
 }) {
   const [localKey, setLocalKey] = useState(0);
   const [tab, setTab] = useState<"files" | "trash">("files");
+  const [trashOpened, setTrashOpened] = useState(false);
   const upload = useFileUpload(spaceId, () => setLocalKey((n) => n + 1));
   const canUpload = role === "owner" || role === "admin" || role === "member";
   const trashAllowed = canSeeFileTrash(role);
   const showTrash = trashAllowed && tab === "trash";
 
-  const panel = (
-    <CabinetPanel
-      spaceId={spaceId}
-      canUpload={canUpload}
-      visible={visible}
-      refreshKey={refreshKey + localKey}
-      toolbar={<UploadButton upload={upload} />}
-      queue={<UploadQueue upload={upload} />}
-      rowActions={(file) => (
-        <FileRowActions
-          file={file}
-          selfUserId={selfUserId}
-          role={role}
-          onChanged={() => setLocalKey((n) => n + 1)}
-        />
-      )}
-      view={showTrash ? <TrashList spaceId={spaceId} /> : undefined}
-      tabs={
-        trashAllowed ? (
-          <SegmentedControl
-            label="Tủ tài liệu"
-            value={tab}
-            onValueChange={(next) => setTab(next === "trash" ? "trash" : "files")}
-            options={[
-              { value: "files", label: "Tài liệu" },
-              { value: "trash", label: "Thùng rác" },
-            ]}
+  return (
+    <CabinetDropZone onFiles={upload.addFiles} disabled={!canUpload || showTrash}>
+      <CabinetPanel
+        spaceId={spaceId}
+        canUpload={canUpload}
+        visible={visible}
+        refreshKey={refreshKey + localKey}
+        toolbar={<UploadButton upload={upload} />}
+        queue={<UploadQueue upload={upload} />}
+        rowActions={(file) => (
+          <FileRowActions
+            file={file}
+            selfUserId={selfUserId}
+            role={role}
+            onChanged={() => setLocalKey((n) => n + 1)}
           />
-        ) : undefined
-      }
-    />
-  );
-
-  return canUpload && !showTrash ? (
-    <CabinetDropZone onFiles={upload.addFiles}>{panel}</CabinetDropZone>
-  ) : (
-    panel
+        )}
+        showView={showTrash}
+        view={
+          trashAllowed && (trashOpened || showTrash) ? (
+            <TrashList
+              spaceId={spaceId}
+              role={role}
+              visible={visible && showTrash}
+              onRestored={() => setLocalKey((n) => n + 1)}
+            />
+          ) : undefined
+        }
+        tabs={
+          trashAllowed ? (
+            <SegmentedControl
+              label="Tủ tài liệu"
+              value={tab}
+              onValueChange={(next) => {
+                const nextTab = next === "trash" ? "trash" : "files";
+                if (nextTab === "trash") setTrashOpened(true);
+                setTab(nextTab);
+              }}
+              options={[
+                { value: "files", label: "Tài liệu" },
+                { value: "trash", label: "Thùng rác" },
+              ]}
+            />
+          ) : undefined
+        }
+      />
+    </CabinetDropZone>
   );
 }
