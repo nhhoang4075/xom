@@ -1212,3 +1212,11 @@ Issue #297 (F-COL-07).
 - The previous choice was “six keys, system emoji” with `raise_hand` and `clap`. The original contract allowed a burst of three emotes in three seconds.
 - [Owner decision on #373](https://github.com/nhhoang4075/xom/issues/373#issuecomment-7670154914) — use `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` in shortcut order. Microsoft Fluent Emoji 3D images look better and give the picker and avatar the same appearance across devices.
 - Keep F-WLD-12 at one send per person per second. World rejects unknown keys with `validation_failed`. Custom sets still wait for F-GAM-01.
+
+## Private xóm radio playlists (project owner approved 13/12/2026, #322)
+
+- **Original:** the built-in radio only plays the bundled `coffee_lofi` track; xóm members cannot add tracks.
+- **Decided:** Owners and Admins can upload, rename the title at upload, reorder and soft-delete their xóm's tracks. Members of that xóm can listen. The bundled track stays first and cannot be deleted or reordered. Store uploads in private R2 and in a separate `radio_tracks` table, outside the cabinet quota. Up to 20 uploaded tracks per xóm, 15 MB per file, 10 upload requests per hour per xóm. MP3 and M4A only; server verification and a rights confirmation are required.
+- **Owner adjustments:** derive the 10-second to 15-minute duration on the server from MP3 frame metadata or MP4 `mvhd`, not the browser. Private playback URLs last one hour so byte-range reads do not expire mid-track. The upload URL lasts five minutes. Preserve the current track and playhead across edits where possible; deleting the current track advances to its successor.
+- **Who:** [Hoàng's approval on #322](https://github.com/nhhoang4075/xom/issues/322#issuecomment-7674927793).
+- **Reason:** keep per-xóm playlists private and synchronized, and prevent incorrect client durations and expired playback URLs from breaking shared playback.

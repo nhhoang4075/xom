@@ -327,6 +327,10 @@ Unexpected disconnect pauses play for up to 30 seconds. Rejoining the same space
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
 | Notifications | When in-app is enabled, worker writes `notifications` and emits `notification.created` → `notification:created`; when push is enabled and in-app is disabled, worker emits `notification.push_requested` without a `Notification` row |
 
+### Private radio playlist changes (#322)
+
+API emits `radio.playlist_changed` for the xóm when a finalized track is added, entries are reordered or a track is removed. World reads the new ordered playlist and keeps the currently playing track and offset by recalculating `startedAt`. If that track was removed, World starts its successor at offset zero, wrapping to the bundled track when needed. World broadcasts the authoritative radio state with `playlistRevision` through `item:state_changed` and includes it in snapshots. A client reloads its xóm's playlist when the revision changes. The existing station and volume behavior is unchanged; there is no shared voice-chat audio output.
+
 ## 11a. Recorder
 
 F-MED-11 (`02-domain.md` §4.12). The writer of `recordings` is world; api only reports the egress result (`06-data.md` §3).
@@ -374,7 +378,7 @@ Minh (outside)          world                    An (in the zone)
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
-| api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `recording.egress_ended` |
+| api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards).
@@ -418,3 +422,4 @@ Minh (outside)          world                    An (in the zone)
 | 22 | 13/12/2026 | §11a: the recorder maximum duration changes from 12 hours to 2 hours, leaving margin under LiveKit Cloud's default 3-hour egress output limit (#340; project owner decided, see `_decisions.md`) |
 | 23 | 12/12/2026 | §11 and §13 add `notification.push_requested` for push-only delivery with stable browser notification ids (approved by the project owner, see `_decisions.md`) |
 | 24 | 13/12/2026 | §6 and §7: `emote:send` is limited to 1 per second (F-WLD-12) and `emoteKey` must be one of the six keys of 13-avatar §2 (project owner decided, see `_decisions.md`) |
+| 25 | 13/12/2026 | §11 and §13: private radio playlist changes and revision in radio state (#322, approved by the project owner) |
