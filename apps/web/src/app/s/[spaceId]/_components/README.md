@@ -11,6 +11,8 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `loading-cover.tsx` | Cover with the xóm name and a moving bar until the first snapshot and the space are loaded. |
 | `space-error.tsx` | Full-screen errors: not a member, removed, not found, cannot enter, cannot load; always with a way back. |
 | `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms and people present (spec/10-ui.md section 7.2). |
+| `recorder-notices.tsx` | Shows pending and live recorder state across the space. Only a targeted consent request opens the timed dialog. Closing it declines the request. |
+| `recordings-panel.tsx` | Shows finished recordings under Thêm → Bản ghi. Fetches a fresh signed URL on each download and handles guest, denied, loading, empty and error states. |
 | `chat-panel.tsx` | `ChatPanel`: switches between Phòng, Xóm and Trực tiếp. Shows paginated space and zone history, handles message deletion, and formats send errors with `formatChatError`. |
 | `dm-history-view.tsx` | `DmHistoryView`: shows the DM thread list and paginated conversation history in the Trực tiếp tab. |
 | `chat/` | Presentational parts of the chat panel: `ChatMessageList` (grouped bubbles, times, hover/focus delete with a confirm dialog, "Tin đã bị xoá"), `ChatComposer` with the `@` suggestion popup (`MentionSuggest`), `MessageText` (mention chips), `DmThreadList` and `DmConversation` for the Trực tiếp tab. They take data and callbacks as props. |

@@ -80,6 +80,8 @@ import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MapPingLayer } from "./_components/map-ping-layer.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
+import { RecorderNotices } from "./_components/recorder-notices.tsx";
+import { RecordingsPanel } from "./_components/recordings-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { TableTennisGuide } from "./_components/table-tennis-guide.tsx";
@@ -428,6 +430,8 @@ export default function SpacePage() {
             new Map(current).set(msg.meetupId, { counts: msg.counts, revision }),
           );
         }
+        if (msg.type === "message:rejected" && msg.refType === "recorder:consent")
+          toast.error("Không gửi được câu trả lời về việc ghi hình.");
         const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const previousZone = model.selfZoneId;
         const change = model.apply(msg, performance.now());
@@ -855,6 +859,24 @@ export default function SpacePage() {
           }
           notices={
             <>
+              <RecorderNotices
+                model={model}
+                now={model.estimatedServerNow(performance.now(), Date.now())}
+                connected={status === "open"}
+                onAnswer={(prompt, accept) => {
+                  if (
+                    model.recordingPrompt !== prompt ||
+                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
+                  )
+                    return;
+                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
+                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
+                    return;
+                  }
+                  model.recordingPrompt = null;
+                  rerender();
+                }}
+              />
               <MediaErrorNotice />
               <NetworkHint />
               {knocksForMe.length > 0 && zone ? (
@@ -997,6 +1019,13 @@ export default function SpacePage() {
                   visible={panel === "calendar"}
                   rsvpUpdates={meetupRsvpUpdates}
                 />
+              }
+              recordings={
+                status === "open" && model.ready ? (
+                  <RecordingsPanel spaceId={spaceId} userId={model.selfUserId} myRole={model.role} />
+                ) : (
+                  <p role="status">Đang kết nối lại…</p>
+                )
               }
               cabinet={
                 <CabinetView

@@ -190,6 +190,11 @@ export class WorldClient {
     return clientMsgId;
   }
 
+  answerRecording(recordingId: string, accept: boolean): boolean {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    return this.send({ type: "recorder:consent", clientMsgId: crypto.randomUUID(), recordingId, accept });
+  }
+
   knock(zoneId: string): string {
     const clientMsgId = crypto.randomUUID();
     this.send({ type: "zone:knock", clientMsgId, zoneId });

@@ -1,8 +1,9 @@
-export type PanelId = "chat" | "people" | "cabinet" | "calendar" | "shop";
+export type PanelId = "chat" | "people" | "cabinet" | "calendar" | "recordings" | "shop";
 
 export const PANEL_TITLES: Record<PanelId, string> = {
   chat: "Chat",
   people: "Người",
+  recordings: "Bản ghi",
   cabinet: "Tủ tài liệu",
   calendar: "Lịch",
   shop: "Cửa hàng",

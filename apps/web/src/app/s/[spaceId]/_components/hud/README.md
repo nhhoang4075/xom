@@ -17,7 +17,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `emote-menu.tsx`, `emote-menu.module.css` | "Biểu cảm" button (not on phones) that opens a compact horizontal pill (`Popover` sized to content) with the six Fluent emote images in key order 1 to 6, from `lib/world/emote-art.ts`; a click calls `onSend` |
 | `dock.tsx`, `dock.module.css` | Mic, camera (pressed, off and error tones, `canPublish` disables them), screen sharing in a zone (mode menu "Văn bản sắc nét" / "Video mượt"; while sharing, red border `data-tone="sharing"` and "Dừng chia sẻ"; the disabled button names the room reason only when `inZone` is false), "Ping bản đồ" (pressed while armed; disabled with the same room reason when it cannot ping; in "Thêm" on phones), the remaining "Sắp có" buttons, Chat and Người toggles with the unread badge, "Thêm" menu. 48 high with 36 buttons on desktop, 56 and 44 on phones. |
 | `device-settings-dialog.tsx` | Dialog from "Thêm" and the arrow beside mic and camera; see "Device settings". |
-| `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat or Người, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
+| `side-panel.tsx`, `side-panel-state.ts`, `use-side-panel.ts` | The right panel (one of Chat, Người, Tủ tài liệu or Bản ghi, closed by default; a bottom sheet below 768). Escape closes it and focuses the map. |
 | `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |
 | `connection-notice.tsx`, `door-notice.tsx`, `media-error-notice.tsx` | Connection band; locked-door and own-knock cards; one short line for a microphone, camera, speaker or screen sharing error (screen icon for screen sharing, mic icon otherwise). The knock card for people inside is `../knock-card.tsx`. |
 | `network-hint.tsx` | `NetworkHint`: renders nothing; when `useMedia().network` turns `poor` it shows the toast "Mạng đang yếu. Chuyển sang Tiết kiệm?" whose button sets `videoSend` to `saver`. It never switches by itself and stays quiet when `saver` is already chosen. |
@@ -29,7 +29,7 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 - Everything media comes from `useMedia()` (`lib/media/README.md`); nothing here imports `lib/media` internals. The own tile shows the profile photo because the contract has no way to draw your own camera.
 - "Thử lại" on the video error tile calls `useMedia().retry()` to reconnect the active media room.
 - Controls that have no backend or media support yet are disabled and wrapped in `Soon` ("Sắp có").
-- The side panel stays mounted while closed (`hidden`) so the chat draft and the member search survive closing it.
+- The recordings list unmounts when closed. The other views stay mounted while closed (`hidden`) so the chat draft and the member search survive closing it.
 - The collision item in the space menu exists only when `NODE_ENV !== "production"` (`useCollisionDebug`).
 
 ## Device settings
