@@ -132,6 +132,37 @@ describe("createFile", () => {
     expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("b.pdf", 1)))).toBe("quota_exceeded");
   });
 
+  test("a level 3 xóm has 3 GB from its total contributions", async () => {
+    const { spaceId, memberId } = await seed();
+    await deps.db.insert(schema.wallets).values({
+      ownerKind: "space",
+      spaceId,
+      currency: "coin",
+      balance: 0,
+      lifetimeEarned: 5_000,
+    });
+    const big = await createFile(deps, memberId, spaceId, pdfRequest("big.pdf", 20 * MB));
+    await deps.db
+      .update(schema.files)
+      .set({ sizeBytes: 3 * GB - 20, completedAt: clock.now() })
+      .where(eq(schema.files.id, big.fileId));
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("a.pdf", 20)))).toBe("no error");
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("b.pdf", 1)))).toBe("quota_exceeded");
+    expect((await getFileQuota(deps, memberId, spaceId, {})).maxBytes).toBe(3 * GB);
+  });
+
+  test("a level 2 xóm keeps 1 GB", async () => {
+    const { spaceId, memberId } = await seed();
+    await deps.db.insert(schema.wallets).values({
+      ownerKind: "space",
+      spaceId,
+      currency: "coin",
+      balance: 0,
+      lifetimeEarned: 1_500,
+    });
+    expect((await getFileQuota(deps, memberId, spaceId, {})).maxBytes).toBe(GB);
+  });
+
   test("a guest cannot upload, a shelf and chat source are refused, a stranger of a private xóm gets 404", async () => {
     const { spaceId, guestId, memberId, strangerId } = await seed();
     expect(await codeOf(createFile(deps, guestId, spaceId, pdfRequest()))).toBe("forbidden");

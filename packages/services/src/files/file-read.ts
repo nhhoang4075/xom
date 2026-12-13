@@ -96,7 +96,7 @@ export async function getFileQuota(
   if (!can(role, "file.upload")) throw forbidden("Chỉ thành viên xem được dung lượng tủ tài liệu.");
   return {
     usedBytes: await usedSpaceBytes(deps, spaceId),
-    maxBytes: spaceMaxBytes(),
+    maxBytes: await spaceMaxBytes(deps, spaceId),
     shelfFileCount: null,
     shelfCapacity: null,
   };

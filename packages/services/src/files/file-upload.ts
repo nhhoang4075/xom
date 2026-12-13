@@ -51,7 +51,7 @@ export async function createFile(
   await deps.db.transaction(async (tx) => {
     await tx.select({ id: spaces.id }).from(spaces).where(eq(spaces.id, spaceId)).for("update");
     const used = await usedSpaceBytes({ db: tx }, spaceId);
-    if (!fitsSpaceQuota(used, input.sizeBytes, spaceMaxBytes()))
+    if (!fitsSpaceQuota(used, input.sizeBytes, await spaceMaxBytes({ db: tx }, spaceId)))
       throw new AppError("quota_exceeded", QUOTA_FULL);
     await tx.insert(files).values({
       id: fileId,
@@ -118,7 +118,8 @@ export async function completeFile(
   const outcome = await deps.db.transaction(async (tx) => {
     await tx.select({ id: spaces.id }).from(spaces).where(eq(spaces.id, file.spaceId)).for("update");
     const used = await usedSpaceBytes({ db: tx }, file.spaceId, file.id);
-    if (!fitsSpaceQuota(used, meta.sizeBytes, spaceMaxBytes())) return { kind: "full" as const };
+    if (!fitsSpaceQuota(used, meta.sizeBytes, await spaceMaxBytes({ db: tx }, file.spaceId)))
+      return { kind: "full" as const };
     const [row] = await tx
       .update(files)
       .set({ completedAt: now, sizeBytes: meta.sizeBytes, updatedAt: now })
