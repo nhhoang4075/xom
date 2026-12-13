@@ -1,5 +1,6 @@
 "use client";
 
+import type { FocusSessionBrief } from "@xom/protocol";
 import { Badge, Button, Icon, Menu, type MenuItem } from "@xom/ui";
 import {
   Archive,
@@ -32,6 +33,7 @@ import { Soon } from "#src/components/soon.tsx";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
+import { formatFocusElapsed } from "#src/lib/world/focus-session-display.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import { ChangePositionDialog } from "./change-position-dialog.tsx";
 import { DeviceSettingsDialog } from "./device-settings-dialog.tsx";
@@ -109,6 +111,61 @@ function SoonButton({ label, icon }: { label: string; icon: LucideIcon }) {
   );
 }
 
+function FocusSessionControl({
+  focusSession,
+  focusNow,
+  waiting,
+  onStart,
+  onStop,
+}: {
+  focusSession: FocusSessionBrief | null;
+  focusNow: number;
+  waiting: boolean;
+  onStart?: (() => void) | undefined;
+  onStop?: (() => void) | undefined;
+}) {
+  if (!focusSession) {
+    return (
+      <Button
+        variant="accent"
+        size="md"
+        shape="pill"
+        className={styles.focus}
+        disabled={waiting || !onStart}
+        onClick={onStart}
+      >
+        <Icon icon={Timer} size={16} />
+        Bắt đầu tập trung
+      </Button>
+    );
+  }
+
+  const elapsed = formatFocusElapsed(focusNow - focusSession.startedAt);
+  return (
+    <span className={styles.focusActive} data-focus-session="">
+      <span
+        className={styles.focusReadout}
+        role="timer"
+        aria-label={`Tập trung ${elapsed}`}
+        aria-live="off"
+      >
+        <Icon icon={Timer} size={16} />
+        {elapsed}
+      </span>
+      <Button
+        variant="secondary"
+        size="md"
+        shape="pill"
+        disabled={waiting || !onStop}
+        aria-label="Dừng phiên tập trung"
+        onClick={onStop}
+      >
+        Dừng
+      </Button>
+    </span>
+  );
+}
+
 export function Dock({
   panel,
   unread,
@@ -122,6 +179,11 @@ export function Dock({
   changePositionError = null,
   changePositionCooldownSeconds = 0,
   inZone = false,
+  focusSession = null,
+  focusNow = Date.now(),
+  focusWaiting = false,
+  onStartFocus,
+  onStopFocus,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -135,6 +197,11 @@ export function Dock({
   changePositionError?: string | null;
   changePositionCooldownSeconds?: number;
   inZone?: boolean;
+  focusSession?: FocusSessionBrief | null;
+  focusNow?: number;
+  focusWaiting?: boolean;
+  onStartFocus?: (() => void) | undefined;
+  onStopFocus?: (() => void) | undefined;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -168,6 +235,7 @@ export function Dock({
       },
     },
   ];
+  const focusElapsed = focusSession ? formatFocusElapsed(focusNow - focusSession.startedAt) : "";
 
   const arrow = (
     <button
@@ -194,6 +262,21 @@ export function Dock({
           },
           soonMenuItem("calendar", "Lịch", CalendarDays),
           soonMenuItem("shop", "Cửa hàng", ShoppingBag),
+        ]
+      : []),
+    ...(phone
+      ? [
+          {
+            key: "focus",
+            label: focusSession ? `Dừng tập trung · ${focusElapsed}` : "Bắt đầu tập trung",
+            icon: Timer,
+            disabled: focusWaiting || (focusSession ? !onStopFocus : !onStartFocus),
+            onSelect: () => {
+              if (focusWaiting) return;
+              if (focusSession) onStopFocus?.();
+              else onStartFocus?.();
+            },
+          },
         ]
       : []),
     soonMenuItem("fund", "Quỹ xóm", Coins),
@@ -283,12 +366,13 @@ export function Dock({
           )}
           <SoonButton label="Biểu cảm" icon={Smile} />
           <i className={styles.separator} aria-hidden="true" />
-          <Soon>
-            <Button variant="accent" shape="pill" className={styles.focus} disabled>
-              <Icon icon={Timer} size={16} />
-              Bắt đầu tập trung
-            </Button>
-          </Soon>
+          <FocusSessionControl
+            focusSession={focusSession}
+            focusNow={focusNow}
+            waiting={focusWaiting}
+            onStart={onStartFocus}
+            onStop={onStopFocus}
+          />
           <i className={styles.separator} aria-hidden="true" />
         </>
       )}
