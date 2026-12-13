@@ -133,6 +133,10 @@
   width: var(--xom-size-panel-width-wide);
 }
 
+.frame[data-board] .panel {
+  top: var(--top);
+}
+
 @media (min-width: 1024px) and (max-width: 1279px) {
   .frame[data-panel] {
     --panel-shift: calc(320px + var(--edge));
