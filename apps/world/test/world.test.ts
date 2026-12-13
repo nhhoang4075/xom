@@ -532,6 +532,24 @@ describe("two members in one space", () => {
     }
   });
 
+  test("emote:send broadcasts both thumbs, rate limits at 999 ms and accepts at 1000 ms", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const B = await enter(env, env.b);
+    A.send({ type: "emote:send", emoteKey: "thumbs_up" });
+    await B.waitFor("emote:shown", (m) => m.emoteKey === "thumbs_up");
+    clock.advance(999);
+    A.send({ type: "emote:send", emoteKey: "thumbs_down" });
+    expect(await A.waitFor("message:rejected", (m) => m.refType === "emote:send")).toMatchObject({
+      code: "rate_limited",
+      retryAfterMs: 1,
+    });
+    clock.advance(1);
+    A.send({ type: "emote:send", emoteKey: "thumbs_down" });
+    await B.waitFor("emote:shown", (m) => m.emoteKey === "thumbs_down");
+    expect(B.of("emote:shown").map((m) => m.emoteKey)).toEqual(["thumbs_up", "thumbs_down"]);
+  });
+
   test("snapshots, movement deltas and space chat", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);
