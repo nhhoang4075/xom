@@ -1,13 +1,14 @@
 "use client";
 
 import type { FileDto } from "@xom/protocol";
-import { Button, EmptyState, Field, Icon, Select } from "@xom/ui";
+import { Button, EmptyState, Field, Icon, Select, Skeleton } from "@xom/ui";
 import { Archive } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { useCabinetFiles } from "#src/hooks/use-cabinet-files.ts";
-import { formatFileSize } from "#src/lib/files/format-file-size.ts";
 import { CabinetFileRow } from "./cabinet-file-row.tsx";
 import styles from "./cabinet-panel.module.css";
+import { FileListSkeleton } from "./file-list-skeleton.tsx";
+import { QuotaBar } from "./quota-bar.tsx";
 
 const ALL_FILES = "all";
 const UNFILED = "unfiled";
@@ -128,9 +129,7 @@ export function CabinetPanel({
           ) : null}
           <div className={styles.scroll}>
             {loading && files.length === 0 && !error ? (
-              <p className={styles.status} role="status">
-                Đang tải tài liệu…
-              </p>
+              <FileListSkeleton />
             ) : visibleFiles.length === 0 && !error ? (
               <EmptyState
                 className={styles.empty}
@@ -152,21 +151,19 @@ export function CabinetPanel({
             )}
             {hasMore && !error ? (
               <div className={styles.loadMore}>
-                <Button variant="secondary" disabled={loading} onClick={() => void loadMore()}>
-                  {loading ? "Đang tải…" : "Tải thêm"}
+                <Button variant="secondary" loading={loading} onClick={() => void loadMore()}>
+                  Tải thêm
                 </Button>
               </div>
             ) : null}
           </div>
         </>
       )}
-      <div className={styles.quota} aria-live="polite">
+      <div className={styles.quota}>
         {quota ? (
-          <span>
-            {formatFileSize(quota.usedBytes)} / {formatFileSize(quota.maxBytes)}
-          </span>
+          <QuotaBar quota={quota} />
         ) : quotaLoading ? (
-          <span>Đang tải dung lượng…</span>
+          <Skeleton className={styles.quotaSkeleton} />
         ) : (
           <span>{quotaError ?? "Không tải được dung lượng."}</span>
         )}

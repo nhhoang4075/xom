@@ -1,0 +1,49 @@
+.quota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+}
+
+.meter {
+  display: block;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+  appearance: none;
+}
+
+.meter::-webkit-meter-inner-element {
+  display: block;
+}
+
+.meter::-webkit-meter-bar {
+  height: 4px;
+  border: 0;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+}
+
+.meter::-webkit-meter-optimum-value {
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent);
+}
+
+.meter::-moz-meter-bar {
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent);
+}
+
+.meter[data-full]::-webkit-meter-optimum-value {
+  background: var(--xom-color-danger);
+}
+
+.meter[data-full]::-moz-meter-bar {
+  background: var(--xom-color-danger);
+}
+
+.text {
+  font-variant-numeric: tabular-nums;
+}

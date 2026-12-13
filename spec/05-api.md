@@ -152,14 +152,12 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/files` | Bearer | member; shelf: can enter the zone (per 02-domain) | `CreateFileRequest` | `CreateFileResponse` | Requests a presigned PUT URL to upload a file to R2 (5 minutes). 201; 30/hour/user; 413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded. |
+| POST | `/spaces/:spaceId/files` | Bearer | member | `CreateFileRequest` | `CreateFileResponse` | Requests a presigned PUT URL to upload a file to R2 (5 minutes). 201; 30/hour/user; 413 file_too_large, 415 file_type_not_allowed, 409 quota_exceeded. |
 | POST | `/files/:fileId/complete` | Bearer | the uploader | — | `File` | Reports the upload is done; the server checks the real size and magic bytes. Emits file.added → files:changed. |
-| GET | `/spaces/:spaceId/files` | Bearer | member/guest; shelf: can enter the zone (per 02-domain); `deleted=true`: owner/admin | query | `ListSpaceFilesResponse` | Files in the cabinet (empty zoneId) or on a zone's shelf. `q`: search by name (contains, letter case ignored). `deleted=true`: the trash, files deleted within the last 30 days |
+| GET | `/spaces/:spaceId/files` | Bearer | member/guest; `deleted=true`: owner/admin | query | `ListSpaceFilesResponse` | Files in the cabinet. `q`: search by name (contains, letter case ignored). `deleted=true`: the trash, files deleted within the last 30 days |
 | GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
-| GET | `/files/:fileId` | Bearer | can view the cabinet/shelf holding the file | — | `File` | File information |
-| GET | `/files/:fileId/download` | Bearer | can view the cabinet/shelf holding the file | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
-| PUT | `/files/:fileId/pin` | Bearer | person in the zone; owner/admin (per 02-domain) | — | `File` | Pins a file on the zone wall (shelf level 2+, at most 3) |
-| DELETE | `/files/:fileId/pin` | Bearer | same as pinning | — | `File` | Unpins |
+| GET | `/files/:fileId` | Bearer | member/guest of the file's space | — | `File` | File information |
+| GET | `/files/:fileId/download` | Bearer | member/guest of the file's space | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
@@ -336,7 +334,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/spaces/:spaceId/items` | Bearer | member/guest (per 02-domain) | query | `ListSpaceItemsResponse` | Items of the space (including stored ones) |
 | PATCH | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | `MoveSpaceItemRequest` | `SpaceItem` | Moves an item (or takes it out of storage and places it). Emits item.moved → item:moved. |
 | DELETE | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | — | — | Puts an item into storage (builtin items such as the cabinet, calendar cannot be stored). 204 |
-| POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item (document shelf) with the xóm fund. **Idempotency-Key**; 201 |
+| POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item with the xóm fund (no item has upgrades since the document shelf was removed on 13/12/2026). **Idempotency-Key**; 201 |
 | POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin; members propose through a vote (per 02-domain) | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201; 202 + vote_required if price > 500 Xu (proposed). 409 insufficient_funds, slot_limit_reached, level_required. |
 | GET | `/spaces/:spaceId/purchases` | Bearer | member (per 02-domain) | query | `ListSpacePurchasesResponse` | Purchase history of the space |
 | POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201 |
@@ -405,6 +403,7 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 10/12/2026 | §5 Storage: Xu endpoints also go through `idempotency_keys` (replay, 409, 400) and keep the ledger key as the permanent guard, namespaced `{operationId}:{userId}:{key}` (decided by the project owner, see `_decisions.md`) |
 | 10/12/2026 | §8 files: `POST /files/:fileId/restore`, and `q` (search by name) and `deleted` (trash) on `GET /spaces/:spaceId/files` (decided by the project owner, see `_decisions.md`) |
 | 12/12/2026 | Chat history `ChatMessageDto` includes validated `mentions` user IDs (decided by the project owner, see `_decisions.md`) |
+| 13/12/2026 | §8 Files: the room document shelf and file pins are removed; file access is the cabinet's (decided by the project owner, see `_decisions.md`) |
 | 12/12/2026 | Chat history `ChatMessageDto` includes `mentionAll` (project owner requested, see `_decisions.md`) |
 | 11/12/2026 | §8 `CollabDoc.templateObjectKey` (additive) on `GET /spaces/:spaceId/collab-docs` (see `_decisions.md`) |
 | 12/12/2026 | §8 `GET` and `PUT /spaces/:spaceId/whiteboard-library`: one shared whiteboard Library per xóm (decided by the project owner, see `_decisions.md`) |

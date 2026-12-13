@@ -9,6 +9,7 @@ import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { canSeeFileTrash } from "#src/lib/files/can-delete-file.ts";
 import { formatFileSize } from "#src/lib/files/format-file-size.ts";
+import { FileListSkeleton } from "./file-list-skeleton.tsx";
 import styles from "./trash-list.module.css";
 
 function loadErrorMessage(error: unknown): string {
@@ -81,13 +82,7 @@ export function TrashList({ spaceId }: { spaceId: string }) {
     }
   }, [cursor, loading, role, spaceId]);
 
-  if (role === undefined && !error) {
-    return (
-      <p className={styles.status} role="status">
-        Đang tải…
-      </p>
-    );
-  }
+  if (role === undefined && !error) return <FileListSkeleton />;
 
   if (role !== undefined && !canSeeFileTrash(role)) {
     return (
@@ -99,17 +94,12 @@ export function TrashList({ spaceId }: { spaceId: string }) {
 
   return (
     <section className={styles.trash} aria-label="Thùng rác">
-      <p className={styles.retention}>Giữ trong thùng rác 30 ngày</p>
       {error ? (
         <p className={styles.error} role="alert">
           {error}
         </p>
       ) : null}
-      {loading && files.length === 0 && !error ? (
-        <p className={styles.status} role="status">
-          Đang tải…
-        </p>
-      ) : null}
+      {loading && files.length === 0 && !error ? <FileListSkeleton /> : null}
       {!loading && files.length === 0 && !error ? (
         <div className={styles.empty}>
           <Icon icon={FileText} size={24} />
@@ -152,8 +142,8 @@ export function TrashList({ spaceId }: { spaceId: string }) {
         </ul>
       ) : null}
       {cursor ? (
-        <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={() => void loadMore()}>
-          {loading ? "Đang tải…" : "Xem thêm"}
+        <Button type="button" variant="ghost" size="sm" loading={loading} onClick={() => void loadMore()}>
+          Xem thêm
         </Button>
       ) : null}
     </section>

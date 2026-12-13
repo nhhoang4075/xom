@@ -458,11 +458,12 @@ export default function SpacePage() {
     },
     [spaceId, toast, openBoard],
   );
-  // TODO(spec/12 §4.3a): the camera and bookshelf interactions are a later feature.
+  // TODO(spec/12 §4.3a): the camera interaction is a later feature.
   const interact = useCallback(
     (item: MapInteractable) => {
       if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
       if (item.function === "whiteboard") return void openWhiteboard(item.templateObjectKey);
+      if (item.function === "cabinet") return void openPanel("cabinet");
       if (item.function === "table_tennis") {
         pendingTableTennisLeave.current = null;
         clientRef.current?.send({ type: "table_tennis:join", tableKey: item.interactableKey });
@@ -470,7 +471,7 @@ export default function SpacePage() {
       }
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
     },
-    [model, toast, openWhiteboard],
+    [model, toast, openWhiteboard, openPanel],
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

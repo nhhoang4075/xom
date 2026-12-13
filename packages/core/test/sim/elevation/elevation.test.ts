@@ -227,7 +227,7 @@ describe("items, doors and press-to-use areas belong to one elevation", () => {
       nearbyInteractables(map.interactables, 672, 270, 3, elevation).map(
         (n) => n.interactable.interactableKey,
       );
-    expect(keys(0)).toEqual(["under-deck-shelf"]);
+    expect(keys(0)).toEqual(["under-deck-cabinet"]);
     expect(keys(1)).toEqual(["deck-board"]);
   });
 
