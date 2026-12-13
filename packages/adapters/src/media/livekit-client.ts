@@ -224,6 +224,10 @@ export class LiveKitMediaClient implements MediaClient {
     }
   }
 
+  localSpeaking(): boolean {
+    return this.room.localParticipant.isSpeaking;
+  }
+
   participants(): readonly MediaRemoteParticipant[] {
     return [...this.room.remoteParticipants.values()].map((p) => {
       const mic = publicationOf(p, Track.Source.Microphone);

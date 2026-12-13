@@ -63,6 +63,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     activeRoom: "space",
     canPublish: true,
     localMic: false,
+    localSpeaking: false,
     localCamera: false,
     participants: [],
     network: "unknown",

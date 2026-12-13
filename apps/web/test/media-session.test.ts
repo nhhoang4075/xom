@@ -394,6 +394,20 @@ describe("microphone and camera", () => {
     expect(mediaKeyAction({ code: "KeyM", repeat: true })).toBeNull();
   });
 
+  test("reports the local speaking state only while the mic is on", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    client.setLocalSpeaking(true);
+    expect(t.session.getSnapshot().localSpeaking).toBe(false);
+    await t.session.toggleMic();
+    client.setLocalSpeaking(true);
+    expect(t.session.getSnapshot().localSpeaking).toBe(true);
+    client.setLocalSpeaking(false);
+    expect(t.session.getSnapshot().localSpeaking).toBe(false);
+  });
+
   test("toggling turns the local mic and camera on and off", async () => {
     const t = setup();
     t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
