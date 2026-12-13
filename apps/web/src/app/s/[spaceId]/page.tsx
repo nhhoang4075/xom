@@ -2,7 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
-import type { Member, RadioControl, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
+import type {
+  FocusSessionBrief,
+  Member,
+  RadioControl,
+  Space,
+  TableTennisMatch,
+  UserSummary,
+} from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
@@ -33,6 +40,7 @@ import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
 import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
+import { focusSessionSummary } from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
@@ -86,6 +94,16 @@ const IDLE_CHECK_MS = 15_000;
 const TABLE_TENNIS_GUIDE_KEY = "xom:tableTennisGuideSeen";
 const GuideSeen = z.boolean();
 
+type FocusCommand = { clientMsgId: string; action: "start" | "stop" };
+
+function focusCommandError(action: FocusCommand["action"], code: string): string {
+  if (code === "focus_active") return "Bạn đang có phiên tập trung rồi.";
+  if (code === "focus_not_active") return "Không có phiên tập trung đang chạy.";
+  return action === "start"
+    ? "Không thể bắt đầu phiên tập trung. Hãy thử lại."
+    : "Không thể dừng phiên tập trung. Hãy thử lại.";
+}
+
 export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const searchParams = useSearchParams();
@@ -108,6 +126,10 @@ export default function SpacePage() {
     GuideSeen,
     false,
   );
+  const [focusSession, setFocusSession] = useState<FocusSessionBrief | null>(null);
+  const focusSessionRef = useRef<FocusSessionBrief | null>(null);
+  const [focusWaiting, setFocusWaiting] = useState(false);
+  const focusCommandRef = useRef<FocusCommand | null>(null);
   const mediaSession = useMemo(
     () =>
       new MediaSession({
@@ -313,6 +335,25 @@ export default function SpacePage() {
   useEffect(() => {
     if (tableTennisLive) setTableTennisGuide((guide) => (guide?.tableKey === null ? null : guide));
   }, [tableTennisLive]);
+  const updateFocusSession = useCallback((session: FocusSessionBrief | null) => {
+    focusSessionRef.current = session;
+    setFocusSession(session);
+  }, []);
+  const sendFocusCommand = useCallback((action: FocusCommand["action"]) => {
+    if (focusCommandRef.current) return;
+    const client = clientRef.current;
+    if (!client) {
+      toastRef.current.error(focusCommandError(action, "unavailable"));
+      return;
+    }
+    const clientMsgId = crypto.randomUUID();
+    focusCommandRef.current = { clientMsgId, action };
+    setFocusWaiting(true);
+    if (action === "start") client.send({ type: "focus:start", clientMsgId, rhythm: "free" });
+    else client.send({ type: "focus:stop", clientMsgId });
+  }, []);
+  const startFocus = useCallback(() => sendFocusCommand("start"), [sendFocusCommand]);
+  const stopFocus = useCallback(() => sendFocusCommand("stop"), [sendFocusCommand]);
   const openChatRef = useRef<OpenChat | null>(null);
   const reportOpenChat = useCallback(
     (chat: Pick<OpenChat, "channel" | "zoneId" | "visible">) => {
@@ -383,6 +424,25 @@ export default function SpacePage() {
     pendingTableTennisLeave.current = null;
     const client = new WorldClient(spaceId, {
       onMessage: (msg) => {
+        if (msg.type === "space:snapshot") updateFocusSession(msg.self.focusSession);
+        if (msg.type === "focus:started") updateFocusSession(msg.focusSession);
+        if (
+          msg.type === "focus:ended" &&
+          focusSessionRef.current?.focusSessionId === msg.focusSessionId
+        ) {
+          updateFocusSession(null);
+          toastRef.current.info(focusSessionSummary(msg.focusedMinutes));
+        }
+        if (
+          (msg.type === "message:acked" || msg.type === "message:rejected") &&
+          msg.clientMsgId === focusCommandRef.current?.clientMsgId
+        ) {
+          const pending = focusCommandRef.current;
+          focusCommandRef.current = null;
+          setFocusWaiting(false);
+          if (msg.type === "message:rejected" && pending)
+            toastRef.current.error(focusCommandError(pending.action, msg.code));
+        }
         if (msg.type === "table_tennis:state") {
           if (msg.match && pendingTableTennisLeave.current === msg.match.matchId) {
             if (msg.match.phase === "ended") pendingTableTennisLeave.current = null;
@@ -545,6 +605,7 @@ export default function SpacePage() {
     updateTableTennis,
     cancelPing,
     focusMap,
+    updateFocusSession,
     toast,
     queryClient,
     updateChangePositionCooldownUntil,
@@ -894,6 +955,11 @@ export default function SpacePage() {
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
               inZone={zoneId !== null}
               onEmote={sendEmote}
+              focusSession={focusSession}
+              focusNow={serverNow}
+              focusWaiting={focusWaiting}
+              onStartFocus={startFocus}
+              onStopFocus={stopFocus}
             />
           }
           panel={
