@@ -139,6 +139,7 @@ export const ChatMessageDto = named(
     mentions: ChatMentions,
     mentionAll: z.boolean(),
     fileId: Id.nullable(),
+    chatImageId: Id.optional(),
     createdAt: IsoDateTime,
   }),
 );

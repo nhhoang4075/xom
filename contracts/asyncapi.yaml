@@ -1042,6 +1042,15 @@ components:
         - zoneId
         - chatMessages
       description: "Zone chat history, sent right after zone:entered to the person who just entered."
+    ChatImage:
+      type: object
+      properties:
+        chatImageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - chatImageId
     ChatMessage:
       type: object
       properties:
@@ -1093,6 +1102,10 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        chatImageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         createdAt:
           type: string
           format: date-time
@@ -1252,12 +1265,16 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       required:
         - type
         - clientMsgId
         - channel
         - text
-      description: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
+      description: "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -1823,6 +1840,90 @@ components:
           maxLength: 60
       required:
         - name
+    CreateChatImageRequest:
+      oneOf:
+        - type: object
+          properties:
+            contentType:
+              type: string
+              enum:
+                - image/png
+                - image/jpeg
+                - image/webp
+                - image/gif
+            sizeBytes:
+              type: integer
+              minimum: 1
+              maximum: 26214400
+            channel:
+              type: string
+              const: zone
+            spaceId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            zoneId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - contentType
+            - sizeBytes
+            - channel
+            - spaceId
+            - zoneId
+          additionalProperties: false
+        - type: object
+          properties:
+            contentType:
+              type: string
+              enum:
+                - image/png
+                - image/jpeg
+                - image/webp
+                - image/gif
+            sizeBytes:
+              type: integer
+              minimum: 1
+              maximum: 26214400
+            channel:
+              type: string
+              const: dm
+            toUserId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - contentType
+            - sizeBytes
+            - channel
+            - toUserId
+          additionalProperties: false
+    CreateChatImageResponse:
+      type: object
+      properties:
+        chatImageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        uploadUrl:
+          type: string
+          format: uri
+        uploadHeaders:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - chatImageId
+        - uploadUrl
+        - uploadHeaders
+        - expiresAt
     CreateCommentRequest:
       type: object
       properties:
@@ -8134,6 +8235,10 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        chatImageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         t:
           type: integer
           minimum: 0
@@ -11337,7 +11442,7 @@ components:
     ChatSend:
       name: chat:send
       title: chat:send
-      summary: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
+      summary: "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatSendMessage"

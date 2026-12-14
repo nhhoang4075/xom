@@ -4,14 +4,18 @@ import { useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./chat-message-list.module.css";
 
-export function ChatImage({ fileId }: { fileId: string }) {
+export function ChatImage({ fileId, chatMessageId }: { fileId?: string; chatMessageId?: string }) {
   const [url, setUrl] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
-    api
-      .chatImageUrl(fileId)
-      .then((image) => {
+    const fetchImage = fileId
+      ? api.chatImageUrl(fileId)
+      : chatMessageId
+        ? api.privateChatImageUrl(chatMessageId)
+        : null;
+    fetchImage
+      ?.then((image) => {
         if (active) setUrl(image.url);
       })
       .catch(() => {
@@ -20,7 +24,7 @@ export function ChatImage({ fileId }: { fileId: string }) {
     return () => {
       active = false;
     };
-  }, [fileId]);
+  }, [fileId, chatMessageId]);
 
   if (failed) return <span>Không tải được ảnh</span>;
   if (!url) return <span>Đang tải ảnh…</span>;

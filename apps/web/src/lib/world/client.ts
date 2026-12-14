@@ -141,8 +141,9 @@ export class WorldClient {
     mentions: readonly string[] = [],
     mentionAll = false,
     fileId?: string,
+    chatImageId?: string,
   ): string | null {
-    if (fileId && (!this.joined || this.ws?.readyState !== WebSocket.OPEN)) return null;
+    if ((fileId || chatImageId) && (!this.joined || this.ws?.readyState !== WebSocket.OPEN)) return null;
     const clientMsgId = crypto.randomUUID();
     const msg = {
       type: "chat:send" as const,
@@ -152,15 +153,23 @@ export class WorldClient {
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
       ...(mentionAll ? { mentionAll: true } : {}),
       ...(fileId ? { fileId } : {}),
+      ...(chatImageId ? { chatImageId } : {}),
     };
     if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return null;
     this.send(msg);
     return clientMsgId;
   }
 
-  dm(toUserId: string, text: string, clientMsgId: string): boolean {
+  dm(toUserId: string, text: string, clientMsgId: string, chatImageId?: string): boolean {
     if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
-    const msg = { type: "chat:send" as const, clientMsgId, channel: "dm" as const, toUserId, text };
+    const msg = {
+      type: "chat:send" as const,
+      clientMsgId,
+      channel: "dm" as const,
+      toUserId,
+      text,
+      ...(chatImageId ? { chatImageId } : {}),
+    };
     if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return false;
     return this.send(msg);
   }

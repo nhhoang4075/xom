@@ -9,9 +9,10 @@ type DmSendVariables = {
   toUserId: string;
   text: string;
   clientMsgId: string;
+  chatImageId?: string | undefined;
 };
 
-type DmSendIntent = (toUserId: string, text: string, clientMsgId: string) => boolean;
+type DmSendIntent = (toUserId: string, text: string, clientMsgId: string, chatImageId?: string) => boolean;
 
 export function useDmSend(
   store: DmThreadStore,
@@ -22,13 +23,15 @@ export function useDmSend(
   const mutation = useMutation<void, unknown, DmSendVariables>({
     scope: { id: scopeIdFor(["dm-thread", toUserId]) },
     retry: false,
-    onMutate: ({ toUserId: recipientId, text, clientMsgId }) => {
-      if (!store.retry(clientMsgId)) store.addPending(recipientId, clientMsgId, text, senderName);
+    onMutate: ({ toUserId: recipientId, text, clientMsgId, chatImageId }) => {
+      if (!store.retry(clientMsgId))
+        store.addPending(recipientId, clientMsgId, text, senderName, Date.now(), chatImageId);
     },
-    mutationFn: async ({ toUserId: recipientId, text, clientMsgId }) => {
+    mutationFn: async ({ toUserId: recipientId, text, clientMsgId, chatImageId }) => {
       const acknowledgement = store.waitForAcknowledgement(clientMsgId);
       try {
-        if (!sendIntent(recipientId, text, clientMsgId)) store.reject(clientMsgId, "unavailable");
+        if (!sendIntent(recipientId, text, clientMsgId, chatImageId))
+          store.reject(clientMsgId, "unavailable");
       } catch {
         store.reject(clientMsgId, "unavailable");
       }
@@ -38,18 +41,20 @@ export function useDmSend(
   const mutateAsync = mutation.mutateAsync;
 
   const send = useCallback(
-    (text: string) => {
+    (text: string, chatImageId?: string) => {
       const messageText = text.trim();
-      if (!toUserId || messageText.length === 0) return;
-      void mutateAsync({ toUserId, text: messageText, clientMsgId: crypto.randomUUID() }).catch(() => {});
+      if (!toUserId || (messageText.length === 0 && !chatImageId)) return;
+      void mutateAsync({ toUserId, text: messageText, clientMsgId: crypto.randomUUID(), chatImageId }).catch(
+        () => {},
+      );
     },
     [mutateAsync, toUserId],
   );
 
   const retry = useCallback(
-    (clientMsgId: string, text: string) => {
+    (clientMsgId: string, text: string, chatImageId?: string) => {
       if (!toUserId) return;
-      void mutateAsync({ toUserId, text, clientMsgId }).catch(() => {});
+      void mutateAsync({ toUserId, text, clientMsgId, chatImageId }).catch(() => {});
     },
     [mutateAsync, toUserId],
   );

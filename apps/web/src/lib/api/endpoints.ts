@@ -4,6 +4,7 @@ import type {
   CollabDoc,
   ConnectionTokenResponse,
   CreateBoardPageRequest,
+  CreateChatImageRequest,
   CreateFileRequest,
   CreateFileResponse,
   CreateInviteRequest,
@@ -48,6 +49,16 @@ import { apiPath } from "@xom/protocol";
 import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
 
 export const api = {
+  createChatImage: (body: CreateChatImageRequest) =>
+    request<{ chatImageId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
+      "POST",
+      "/chat-images",
+      body,
+    ),
+  completeChatImage: (chatImageId: string) =>
+    request<{ chatImageId: string }>("POST", `/chat-images/${seg(chatImageId)}/complete`),
+  privateChatImageUrl: (chatMessageId: string) =>
+    request<DownloadUrl>("GET", `/chat-messages/${seg(chatMessageId)}/image`),
   radioPlaylist: (spaceId: string) => request<RadioPlaylist>("GET", `/spaces/${seg(spaceId)}/radio-tracks`),
   createRadioTrack: (spaceId: string, body: CreateRadioTrackRequest) =>
     request<{ trackId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(

@@ -239,6 +239,13 @@
       "when": 1797186472738,
       "tag": "0033_recording_limit_reached",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797217152540,
+      "tag": "0034_private_chat_images",
+      "breakpoints": true
     }
   ]
 }

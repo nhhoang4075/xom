@@ -9,7 +9,7 @@ import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { chatMessages, users, zones, zoneAccess } = schema;
+const { chatMessageImages, chatMessages, users, zones, zoneAccess } = schema;
 type ChatRow = typeof chatMessages.$inferSelect;
 
 async function loadSenders(deps: Pick<Deps, "db">, userIds: string[]) {
@@ -38,6 +38,7 @@ function toChatMessageDto(
     mentions: row.mentions,
     mentionAll: row.mentionAll,
     fileId: row.fileId,
+    ...(row.chatImageId ? { chatImageId: row.chatImageId } : {}),
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -85,6 +86,7 @@ export async function listSpaceChat(
       createdAtRaw: sql<string>`${chatMessages.createdAt}::text`,
     })
     .from(chatMessages)
+    .leftJoin(chatMessageImages, eq(chatMessageImages.chatMessageId, chatMessages.id))
     .where(
       and(
         eq(chatMessages.channel, query.channel),
@@ -93,6 +95,7 @@ export async function listSpaceChat(
           ? eq(chatMessages.zoneId, query.zoneId)
           : isNull(chatMessages.zoneId),
         isNull(chatMessages.deletedAt),
+        or(isNull(chatMessages.chatImageId), sql`${actorId}::uuid = ANY(${chatMessageImages.recipientIds})`),
         after
           ? sql`(${chatMessages.createdAt}, ${chatMessages.id}) < (${after.sortKey}::timestamptz, ${after.id}::uuid)`
           : undefined,
@@ -142,6 +145,7 @@ export async function listDmThreads(
         mentions: chatMessages.mentions,
         mentionAll: chatMessages.mentionAll,
         fileId: chatMessages.fileId,
+        chatImageId: chatMessages.chatImageId,
         editedAt: chatMessages.editedAt,
         deletedAt: chatMessages.deletedAt,
         createdAt: chatMessages.createdAt,

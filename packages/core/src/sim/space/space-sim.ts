@@ -372,6 +372,7 @@ export class SpaceSim {
       mentionAll?: boolean;
       toUserId?: string;
       fileId?: string;
+      chatImageId?: string;
     },
     now: number,
     mentionMembers?: ReadonlyMap<string, MentionMember>,

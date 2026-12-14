@@ -12,6 +12,7 @@ import { SegmentedControl } from "@xom/ui";
 import { useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage, MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
+import { uploadPrivateChatImage } from "#src/lib/chat/private-image-upload.ts";
 import type { OpenChat } from "#src/lib/notifications/notification-toast.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
@@ -48,8 +49,9 @@ export function ChatPanel({
     mentions: readonly string[],
     mentionAll: boolean,
     fileId?: string,
+    chatImageId?: string,
   ) => boolean;
-  onSendDm: (toUserId: string, text: string, clientMsgId: string) => boolean;
+  onSendDm: (toUserId: string, text: string, clientMsgId: string, chatImageId?: string) => boolean;
   onRetry: (clientMsgId: string) => void;
   zoneName: string | undefined;
   visible: boolean;
@@ -70,6 +72,8 @@ export function ChatPanel({
   const [uploading, setUploading] = useState(false);
   const busy = useRef(false);
   const uploaded = useRef<{ file: File; id: string } | null>(null);
+  const attachmentScope = useRef("");
+  const activeScope = useRef("");
   useEffect(() => {
     if (!attached) {
       setPreviewUrl(null);
@@ -142,6 +146,7 @@ export function ChatPanel({
       senderPhotoKey: item.sender.photoKey,
       text: item.text,
       fileId: item.fileId,
+      chatImageId: item.chatImageId,
       sentAt: Date.parse(item.createdAt),
       deleted: deletedIds.has(item.chatMessageId) || model.removedChatIds.has(item.chatMessageId),
       mentionNames: nameOf(item.mentions),
@@ -158,6 +163,7 @@ export function ChatPanel({
       senderPhotoKey: photos.get(c.senderId) ?? null,
       text: c.text,
       fileId: c.fileId,
+      chatImageId: c.chatImageId,
       sentAt: c.t,
       deleted: deletedIds.has(c.chatMessageId),
       mentionNames: nameOf(c.mentions),
@@ -172,6 +178,7 @@ export function ChatPanel({
       senderPhotoKey: photos.get(pending.senderId) ?? null,
       text: pending.text,
       fileId: pending.fileId,
+      chatImageId: pending.chatImageId,
       sentAt: pending.createdAt,
       canDelete: false,
       mentionNames: nameOf(pending.mentions),
@@ -228,8 +235,11 @@ export function ChatPanel({
     setText("");
   }
 
+  const scope = channel === "zone" && zoneId ? `${spaceId}:zone:${zoneId}` : `${spaceId}:${channel}`;
+  activeScope.current = scope;
   const attachmentsEnabled =
-    channel === "space" && (myRole === "owner" || myRole === "admin" || myRole === "member");
+    channel !== "direct" && (myRole === "owner" || myRole === "admin" || myRole === "member");
+  const selected = attachmentScope.current === scope ? attached : null;
 
   function selectImage(file: File) {
     if (busy.current) return;
@@ -242,23 +252,27 @@ export function ChatPanel({
       return;
     }
     uploaded.current = null;
+    attachmentScope.current = scope;
     setAttached(file);
     setSendError(null);
   }
 
   async function send(mentions: readonly string[], mentionAll: boolean) {
     if (busy.current) return;
-    if (!attachmentsEnabled || !attached) {
+    if (!attachmentsEnabled || !selected) {
       sendText(mentions, mentionAll);
       return;
     }
-    const file = attached;
+    const file = selected;
     busy.current = true;
     setUploading(true);
     setSendError(null);
     try {
       let fileId = uploaded.current?.file === file ? uploaded.current.id : null;
-      if (!fileId) {
+      if (!fileId && channel === "zone" && zoneId) {
+        fileId = await uploadPrivateChatImage(file, { channel: "zone", spaceId, zoneId });
+        uploaded.current = { file, id: fileId };
+      } else if (!fileId) {
         const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
         const baseName =
           file.name
@@ -281,7 +295,17 @@ export function ChatPanel({
         uploaded.current = { file, id: fileId };
       }
       lastSentAll.current = mentionAll;
-      if (!onSend("space", text.trim(), mentions, mentionAll, fileId)) {
+      if (activeScope.current !== scope) return;
+      if (
+        !onSend(
+          channel,
+          text.trim(),
+          mentions,
+          mentionAll,
+          channel === "space" ? fileId : undefined,
+          channel === "zone" ? fileId : undefined,
+        )
+      ) {
         setSendError("Chưa gửi được ảnh. Kiểm tra kết nối hoặc rút ngắn chú thích rồi thử lại.");
         return;
       }
@@ -345,7 +369,7 @@ export function ChatPanel({
             </p>
           ) : null}
           {sendError ? <p className={styles.error}>{sendError}</p> : null}
-          {attachmentsEnabled && attached && previewUrl ? (
+          {attachmentsEnabled && selected && previewUrl ? (
             <div className={styles.imageDraft}>
               <img src={previewUrl} alt="Ảnh đính kèm" />
               <button
@@ -364,7 +388,7 @@ export function ChatPanel({
           <ChatComposer
             image={
               attachmentsEnabled
-                ? { accept: CHAT_IMAGE_CONTENT_TYPES.join(","), hasImage: !!attached, onSelect: selectImage }
+                ? { accept: CHAT_IMAGE_CONTENT_TYPES.join(","), hasImage: !!selected, onSelect: selectImage }
                 : undefined
             }
             disabled={uploading}

@@ -34,6 +34,7 @@ export function sendChat(
     mentionAll?: boolean;
     toUserId?: string;
     fileId?: string;
+    chatImageId?: string;
   },
   now: number,
   mentionMembers: ReadonlyMap<string, MentionMember> = new Map(),
@@ -44,7 +45,7 @@ export function sendChat(
   const av = state.avatars.get(userId);
   if (!av) return reject(r, userId, ref, { code: "not_joined" }, m.clientMsgId);
   const text = m.text.trim();
-  if ((!text && !(m.channel === "space" && m.fileId)) || text.length > CHAT.maxLength)
+  if ((!text && !(m.channel === "space" ? m.fileId : m.chatImageId)) || text.length > CHAT.maxLength)
     return reject(r, userId, ref, { code: "validation_failed", detail: "text" }, m.clientMsgId);
   if ((m.channel === "dm") !== (m.toUserId !== undefined) || m.toUserId === userId)
     return reject(r, userId, ref, { code: "validation_failed", detail: "toUserId" }, m.clientMsgId);
@@ -107,9 +108,10 @@ export function sendChat(
     mentions,
     mentionAll: m.mentionAll ?? false,
     fileId: m.fileId ?? null,
+    ...(m.chatImageId ? { chatImageId: m.chatImageId } : {}),
     t: now,
   };
-  if (zoneId) {
+  if (zoneId && !m.chatImageId) {
     const list = state.zoneChat.get(zoneId) ?? [];
     list.push(chatMessage);
     if (list.length > CHAT.zoneHistory.count) list.splice(0, list.length - CHAT.zoneHistory.count);

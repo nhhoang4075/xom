@@ -100,6 +100,13 @@ export function ChatMessageList({
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
                     {message.fileId ? <ChatImage key={message.fileId} fileId={message.fileId} /> : null}
+                    {message.chatImageId ? (
+                      message.sendStatus ? (
+                        <span>Ảnh đính kèm</span>
+                      ) : (
+                        <ChatImage key={message.chatImageId} chatMessageId={message.id} />
+                      )
+                    ) : null}
                     <MessageText
                       text={message.text}
                       names={

@@ -1,4 +1,5 @@
 export * from "./activity.ts";
+export * from "./chat-images.ts";
 export {
   type AuthKind,
   apiPath,
