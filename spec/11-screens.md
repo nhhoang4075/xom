@@ -278,7 +278,7 @@ The left column groups items by tier with the eyebrows "TÀI KHOẢN" (ACCOUNT) 
 
 ### S19 · Look (my items)
 
-Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua Mũ len với 80 Xu?" (Buy the beanie at this price?).
+Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua với 80 Xu?" (Buy the beanie at this price?).
 
 | Part | Content | States |
 |---|---|---|
@@ -287,7 +287,7 @@ Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearabl
 | Tab Bộ sưu tập (Collection) | Layers Tóc · Trang phục; paid styles the user owns (bought or granted), retired ones included | Empty: "Chưa có đồ nào" + button "Xem cửa hàng" (See the shop) |
 | Tab Cửa hàng (Shop) | Layers Tóc · Trang phục; paid styles the user does not own, not retired; each choice shows its price. Picking a choice tries it on the preview, in any of its colours (one purchase unlocks every colour) | Empty: "Chưa có đồ nào" |
 | Actions | "Hoàn tác" · "Lưu diện mạo" | While the preview wears a style the user does not own: "Lưu diện mạo" is replaced by "Mua 80 Xu" (Buy for 80 Xu); balance too small: that button is disabled and reads "Thiếu 20 Xu" (Short of Xu) |
-| Confirmation | Title "Mua Mũ len với 80 Xu?", text "Còn 1.160 Xu. Không hoàn lại." (Xu left, no refund), buttons "Để sau" (Later) · "Mua" (Buy) | Waits for the server ("Đang lưu…", spec/10 §6.3), one `Idempotency-Key` per confirmation; success: toast "Đã mua Mũ len", the style moves to Bộ sưu tập and stays on the preview |
+| Confirmation | Title "Mua với 80 Xu?", text "Còn 1.160 Xu. Không hoàn lại." (Xu left, no refund), buttons "Để sau" (Later) · "Mua" (Buy) | Waits for the server ("Đang lưu…", spec/10 §6.3), one `Idempotency-Key` per confirmation; success: toast "Đã mua Mũ len", the style moves to Bộ sưu tập and stays on the preview |
 
 Labels stay short: no hint lines explaining the tabs or try-on (project owner, 13/12/2026, see `_decisions.md`).
 

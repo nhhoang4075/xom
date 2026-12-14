@@ -38,7 +38,7 @@ export function BuyAction({ item, coins }: { item: WearableItem; coins: number |
         onOpenChange={(open) => {
           if (!open && !buy.isPending) setIdempotencyKey(null);
         }}
-        title={`Mua ${item.name} với ${formatCoins(price)} Xu?`}
+        title={`Mua với ${formatCoins(price)} Xu?`}
         description={
           coins === null ? "Không hoàn lại." : `Còn ${formatCoins(coins - price)} Xu. Không hoàn lại.`
         }
