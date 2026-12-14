@@ -30,6 +30,9 @@
       "$ref": "FileAddedBusEvent.json"
     },
     {
+      "$ref": "RadioPlaylistChangedBusEvent.json"
+    },
+    {
       "$ref": "FileOpenedBusEvent.json"
     },
     {
@@ -70,6 +73,9 @@
     },
     {
       "$ref": "LookChangedBusEvent.json"
+    },
+    {
+      "$ref": "ChatRemovedBusEvent.json"
     },
     {
       "$ref": "PostCreatedBusEvent.json"

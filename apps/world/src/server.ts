@@ -22,6 +22,7 @@ import {
 } from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
+import { createChatRemovalSync } from "./chat-removal-sync.ts";
 import { type CloseReason, Conn } from "./connection.ts";
 import { DedupCache } from "./dedup.ts";
 import { FactWriter } from "./fact-writer.ts";
@@ -464,6 +465,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
+    const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
@@ -475,6 +477,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           "look.changed",
           "wallet.changed",
           "space.level_changed",
+          "chat.removed",
+          "radio.playlist_changed",
         ],
       },
       async (busEvent) => {
@@ -509,12 +513,22 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           );
           return;
         }
+        if (busEvent.type === "radio.playlist_changed") {
+          const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
+          if (!runtime) return;
+          await runtimes.refreshRadio(runtime);
+          return;
+        }
         if (busEvent.type === "space.level_changed") {
           const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
           if (runtime) {
             const t = now();
             runtimes.emit(runtime, runtime.sim.setSpaceLevel(busEvent.data.spaceLevel, t), t);
           }
+          return;
+        }
+        if (busEvent.type === "chat.removed") {
+          await onChatRemoved(busEvent);
           return;
         }
         onMemberLeft(busEvent);

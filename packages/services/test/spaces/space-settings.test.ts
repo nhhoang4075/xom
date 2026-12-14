@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { PhotoUploadRequest } from "@xom/protocol";
 import { eq } from "drizzle-orm";
-import { createSpace, getSpace, updateSpace } from "#src/index.ts";
+import { createSpace, createSpacePhotoUpload, getSpace, updateSpace } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
-const { deps, clock, signUp, codeOf } = useServices("space_settings");
+const { deps, clock, objectStore, signUp, codeOf } = useServices("space_settings");
 const { spaces, spaceMembers, userSettings } = schema;
 const quiet = { logger: { warn() {} } };
 const run = () => ({ ...deps, ...quiet });
@@ -67,18 +68,85 @@ describe("F-ADM-01 PATCH /spaces/:spaceId", () => {
     expect(row).toMatchObject({ visibility: "public", joinPolicy: "open" });
   });
 
-  test("photoKey: only an uploaded webp under the xóm's own prefix, or null", async () => {
+  test("photoKey: accepts matching WebP and JPEG uploads, rejects foreign keys and mismatched types", async () => {
     const f = await fixture();
     const other = await fixture();
     const foreign = `spaces/${other.spaceId}/photo/${deps.ids.uuid()}.webp`;
     const missing = `spaces/${f.spaceId}/photo/${deps.ids.uuid()}.webp`;
+    const uploaded = `spaces/${f.spaceId}/photo/${deps.ids.uuid()}.webp`;
+    const uploadedJpeg = `spaces/${f.spaceId}/photo/${deps.ids.uuid()}.jpg`;
+    const mismatched = `spaces/${f.spaceId}/photo/${deps.ids.uuid()}.jpg`;
+    objectStore.saveObject(uploaded, Buffer.from("small-webp-data"), "image/webp");
+    objectStore.saveObject(uploadedJpeg, Buffer.from("small-jpeg-data"), "image/jpeg");
+    objectStore.saveObject(foreign, Buffer.from("foreign-webp-data"), "image/webp");
+    objectStore.saveObject(mismatched, Buffer.from("mismatched-image-data"), "image/webp");
+
+    expect((await updateSpace(run(), f.admin, f.spaceId, { photoKey: uploaded })).photoKey).toBe(uploaded);
+    expect((await updateSpace(run(), f.admin, f.spaceId, { photoKey: uploadedJpeg })).photoKey).toBe(
+      uploadedJpeg,
+    );
+    expect(await codeOf(updateSpace(run(), f.member, f.spaceId, { photoKey: null }))).toBe("forbidden");
     expect(await codeOf(updateSpace(run(), f.owner, f.spaceId, { photoKey: foreign }))).toBe(
       "validation_failed",
     );
     expect(await codeOf(updateSpace(run(), f.owner, f.spaceId, { photoKey: missing }))).toBe(
       "validation_failed",
     );
+    expect(await codeOf(updateSpace(run(), f.owner, f.spaceId, { photoKey: mismatched }))).toBe(
+      "validation_failed",
+    );
     expect((await updateSpace(run(), f.owner, f.spaceId, { photoKey: null })).photoKey).toBeNull();
+  });
+
+  test("space photo tickets reuse the shared formats and 2 MB limit", () => {
+    expect(
+      PhotoUploadRequest.safeParse({ contentType: "image/webp", sizeBytes: 2 * 1024 * 1024 }).success,
+    ).toBe(true);
+    expect(
+      PhotoUploadRequest.safeParse({ contentType: "image/jpeg", sizeBytes: 2 * 1024 * 1024 }).success,
+    ).toBe(true);
+    expect(
+      PhotoUploadRequest.safeParse({ contentType: "image/webp", sizeBytes: 2 * 1024 * 1024 + 1 }).success,
+    ).toBe(false);
+    expect(
+      PhotoUploadRequest.safeParse({ contentType: "image/jpeg", sizeBytes: 2 * 1024 * 1024 + 1 }).success,
+    ).toBe(false);
+    expect(PhotoUploadRequest.safeParse({ contentType: "image/png", sizeBytes: 256 }).success).toBe(false);
+  });
+
+  test("only an owner or admin can request WebP or JPEG space photo tickets", async () => {
+    const f = await fixture();
+    const webpTicket = await createSpacePhotoUpload(run(), f.admin, f.spaceId, {
+      contentType: "image/webp",
+      sizeBytes: 256,
+    });
+    expect(webpTicket.photoKey).toMatch(
+      new RegExp(
+        `^spaces/${f.spaceId}/photo/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.webp$`,
+      ),
+    );
+    expect(webpTicket.uploadUrl).toStartWith("http://localhost:3001/dev/objects/");
+    expect(webpTicket.uploadHeaders).toEqual({ "Content-Type": "image/webp" });
+    expect(new Date(webpTicket.expiresAt).getTime()).toBe(clock.now().getTime() + 5 * 60 * 1000);
+
+    const jpegTicket = await createSpacePhotoUpload(run(), f.owner, f.spaceId, {
+      contentType: "image/jpeg",
+      sizeBytes: 256,
+    });
+    expect(jpegTicket.photoKey).toMatch(
+      new RegExp(
+        `^spaces/${f.spaceId}/photo/[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\\.jpg$`,
+      ),
+    );
+    expect(jpegTicket.uploadHeaders).toEqual({ "Content-Type": "image/jpeg" });
+    expect(
+      await codeOf(
+        createSpacePhotoUpload(run(), f.member, f.spaceId, {
+          contentType: "image/webp",
+          sizeBytes: 256,
+        }),
+      ),
+    ).toBe("forbidden");
   });
 });
 

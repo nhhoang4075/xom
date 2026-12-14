@@ -1,10 +1,29 @@
+import {
+  anchorRadio,
+  controlRadio,
+  reanchorRadioPlaylist,
+  type TimedRadioTrack,
+} from "@xom/core/rules/radio-playlist";
 import { COFFEE_RADIO_OBJECT_KEY, radioState } from "@xom/core/sim";
 import { schema } from "@xom/db";
-import { ItemState, type SpaceItem } from "@xom/protocol";
+import { ItemState, type RadioControl, type SpaceItem } from "@xom/protocol";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { z } from "zod";
+import { DEFAULT_TRACK, readRadioPlaylist } from "#src/radio/radio-tracks.ts";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { spaceItems } = schema;
+const Timeline = z
+  .array(z.object({ key: z.string(), durationMs: z.int().positive() }))
+  .min(1)
+  .max(21);
+
+function storedTimeline(state: Record<string, unknown>): TimedRadioTrack[] {
+  const parsed = Timeline.safeParse(state.playlistTimeline);
+  return parsed.success
+    ? parsed.data
+    : [{ key: DEFAULT_TRACK.trackId, durationMs: DEFAULT_TRACK.durationMs }];
+}
 
 const placedCoffeeRadio = (spaceId: string) =>
   and(
@@ -45,6 +64,7 @@ export async function setCoffeeRadio(
   spaceItemId: string,
   playing: boolean,
   now: () => number,
+  intent?: { actorId: string; control?: RadioControl; revision?: string; startedAt?: number | null },
 ) {
   return db.transaction(async (tx) => {
     const match = and(placedCoffeeRadio(spaceId), eq(spaceItems.id, spaceItemId));
@@ -52,9 +72,77 @@ export async function setCoffeeRadio(
     if (!row) return;
     const parsed = ItemState.safeParse(row.state);
     const previous = parsed.success && parsed.data.function === "radio" ? parsed.data : undefined;
+    if (intent) {
+      const { spaceMembers } = schema;
+      const [member] = await tx
+        .select({ role: spaceMembers.role })
+        .from(spaceMembers)
+        .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, intent.actorId)))
+        .for("share");
+      if (
+        !member ||
+        member.role === "guest" ||
+        (intent.control?.action === "seek" && member.role !== "owner" && member.role !== "admin")
+      )
+        return;
+    }
     const t = now();
-    const state = radioState(playing, t, previous);
-    await tx.update(spaceItems).set({ state }).where(match);
+    const timeline = storedTimeline(row.state);
+    const live =
+      previous?.endsAt !== undefined && previous.endsAt <= t ? radioState(false, t, previous) : previous;
+    let state: ReturnType<typeof radioState> | undefined;
+    if (intent?.control) {
+      if (!live || live.playlistRevision !== intent.revision || live.startedAt !== intent.startedAt) return;
+      state = controlRadio(live, timeline, t, intent.control);
+      if (!state) return;
+    } else if (playing && live?.playing) {
+      state = live;
+    } else {
+      state = anchorRadio(radioState(playing, t, live), timeline, t, playing ? t : null);
+    }
+    await tx
+      .update(spaceItems)
+      .set({ state: { ...state, playlistTimeline: timeline } })
+      .where(match);
     return { state, t };
+  });
+}
+
+export async function refreshCoffeeRadioPlaylist(
+  { db }: Pick<Deps, "db">,
+  spaceId: string,
+  now: () => number,
+) {
+  return db.transaction(async (tx) => {
+    const match = placedCoffeeRadio(spaceId);
+    const [row] = await tx.select().from(spaceItems).where(match).for("update");
+    if (!row) return;
+    const radio = asRadio(row);
+    if (radio.state?.function !== "radio") return;
+    const t = now();
+    const expired = radio.state.endsAt !== undefined && radio.state.endsAt <= t;
+    const current = await readRadioPlaylist(tx, spaceId);
+    if (!expired && radio.state.playlistRevision === current.playlistRevision) return { radio };
+    const next = current.items.map((item) => ({ key: item.trackId, durationMs: item.durationMs }));
+    const startedAt = expired
+      ? null
+      : reanchorRadioPlaylist(
+          storedTimeline(row.state),
+          next,
+          radio.state.startedAt,
+          t,
+          radio.state.repeatIndex,
+        );
+    const state = anchorRadio(
+      { ...radio.state, playlistRevision: current.playlistRevision },
+      next,
+      t,
+      startedAt,
+    );
+    await tx
+      .update(spaceItems)
+      .set({ state: { ...state, playlistTimeline: next } })
+      .where(match);
+    return { radio: { ...radio, state } };
   });
 }

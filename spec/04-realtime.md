@@ -350,6 +350,10 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
 | Notifications | When in-app is enabled, worker writes `notifications` and emits `notification.created` → `notification:created`; when push is enabled and in-app is disabled, worker emits `notification.push_requested` without a `Notification` row |
 
+### Shared radio controls
+
+An optional `radioControl` on `item:set_state` requests `next`, `repeat` with `mode`, or `seek` with `trackId` and integer `offsetMs`. World checks current membership, interaction reach and playlist revision. Only Owner/Admin may seek. World sets `startedAt` to server time minus the playlist prefix and current offset. With `repeatMode=one`, `repeatIndex` selects the track and elapsed time after its prefix wraps within that track. With `off`, `endsAt` is the exclusive server deadline. Absent mode means `all`. Only World commits and broadcasts the new state. A stopped radio starts at the beginning.
+
 ### Private radio playlist changes (#322)
 
 API emits `radio.playlist_changed` for the xóm when a finalized track is added, entries are reordered or a track is removed. World reads the new ordered playlist and keeps the currently playing track and offset by recalculating `startedAt`. If that track was removed, World starts its successor at offset zero, wrapping to the bundled track when needed. World broadcasts the authoritative radio state with `playlistRevision` through `item:state_changed` and includes it in snapshots. A client reloads its xóm's playlist when the revision changes. The existing station and volume behavior is unchanged; there is no shared voice-chat audio output.
@@ -402,7 +406,7 @@ Minh (outside)          world                    An (in the zone)
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
-| api | `focus.confirmed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
+| api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards). For manual fund contributions, API publishes both wallet changes from committed `wallet_changes` rows. For a level increase from either fund credit source, worker publishes `space.level_changed` from `wallets.pending_space_levels` in order. Both publishers poll at startup and every second and use stable BusEvent IDs with Redis deduplication. World forwards level increases to the whole space. See `06-data.md` §3.
@@ -453,3 +457,5 @@ Minh (outside)          world                    An (in the zone)
 | 29 | 13/12/2026 | §7: add an ephemeral room-scoped map ping (issue #401, project owner approved, see `_decisions.md`). Additive messages, no protocol version bump. |
 | 30 | 14/12/2026 | §9 defines private Room and DM images, with one message, fixed send-time audience and current read authorization (owner decided in #434) |
 | 31 | 14/12/2026 | §11a adds `limit_reached` for playable MP4s when LiveKit stops early (#340). The two-hour `time_limit` stays in force. A new value in `recorder:state.reason`, `recording.stopped.reason` and `recording.egress_ended.outcome`, so `PROTOCOL_VERSION` stays 5 (project owner decided, see `_decisions.md`) |
+| 32 | 14/12/2026 | §13: the api publishes `chat.removed` after a chat message is deleted over REST; world turns it into `chat:removed` (§9); describes the event behind the existing delete flow, so `PROTOCOL_VERSION` stays 5 (#279) |
+| 33 | 14/12/2026 | §11 additive radio control intents and playback anchors (F-GAM-10, owner approved, see `_decisions.md`) |

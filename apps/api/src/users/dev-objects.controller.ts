@@ -102,6 +102,23 @@ export class DevObjectsController {
     res.setHeader("Content-Type", contentType ?? obj.contentType);
     if (contentDisposition) res.setHeader("Content-Disposition", contentDisposition);
     res.setHeader("X-Content-Type-Options", "nosniff");
+    if (contentType === "audio/mpeg" || contentType === "audio/mp4") {
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "private, no-store");
+      const size = obj.data.length;
+      const ranges = req.range(size);
+      if (ranges === -1) {
+        res.setHeader("Content-Range", `bytes */${size}`);
+        res.status(416).end();
+        return;
+      }
+      if (Array.isArray(ranges) && ranges.type === "bytes" && ranges.length === 1 && ranges[0]) {
+        const { start, end } = ranges[0];
+        res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+        res.status(206).send(obj.data.subarray(start, end + 1));
+        return;
+      }
+    }
     res.setHeader("Content-Length", obj.data.length);
     res.send(obj.data);
   }

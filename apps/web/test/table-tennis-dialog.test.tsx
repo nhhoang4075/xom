@@ -101,6 +101,11 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
         new browser.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }),
       );
     });
+    const targetLeft = (
+      browser.document.querySelector("[data-target]") as unknown as { style: CSSStyleDeclaration }
+    ).style.left;
+    expect(Number.parseFloat(targetLeft)).toBeCloseTo(56);
+    expect(browser.document.querySelector("[data-side=self][data-swung]")).toBeNull();
     await Bun.sleep(85);
     expect(aim).toContain(560);
     expect(browser.document.querySelector("[role=status]")?.textContent?.trim()).toBe("");
@@ -128,6 +133,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
       );
     });
     expect(swings).toEqual([0.6, -0.6, 0]);
+    expect(browser.document.querySelector("[data-side=self][data-swung]")).not.toBeNull();
     await Bun.sleep(85);
 
     await act(async () => {
@@ -245,7 +251,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     expect(ball.style.top).toBe(`${((1600 - 600) / 1600) * 100}%`);
     expect(doc.querySelector("span[style*='left: 30%'][style*='top: 68.75%']")).not.toBeNull();
     expect(doc.querySelector("[data-side=opponent][data-swung]")).not.toBeNull();
-    expect(doc.querySelector("[data-side=self][data-swung]")).toBeNull();
+    expect(doc.querySelector("[data-side=self][data-swung]")).not.toBeNull();
     await act(async () => root.render(render({ ...rallying, lastShot: "smash", rally: 2 })));
     expect(doc.querySelector("[data-shot=smash]")).not.toBeNull();
     expect(rallyChip()).toBeUndefined();

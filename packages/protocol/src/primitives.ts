@@ -147,6 +147,19 @@ export const ZoneRhythm = named(
 );
 export type ZoneRhythm = z.infer<typeof ZoneRhythm>;
 
+export const RadioRepeatMode = z.enum(["all", "one", "off"]);
+export type RadioRepeatMode = z.infer<typeof RadioRepeatMode>;
+export const RadioControl = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("next") }),
+  z.strictObject({ action: z.literal("repeat"), mode: RadioRepeatMode }),
+  z.strictObject({
+    action: z.literal("seek"),
+    trackId: z.union([Id, z.literal("chill-lofi")]),
+    offsetMs: z.int().min(0).max(900_000),
+  }),
+]);
+export type RadioControl = z.infer<typeof RadioControl>;
+
 export const ItemState = named(
   "ItemState",
   z.discriminatedUnion("function", [
@@ -154,8 +167,15 @@ export const ItemState = named(
       function: z.literal("radio"),
       playing: z.boolean(),
       stationKey: StaticKey,
+      repeatMode: RadioRepeatMode.optional(),
+      repeatIndex: z.int().min(0).max(20).optional(),
+      endsAt: EpochMs.optional(),
       startedAt: EpochMs.nullable(),
       volume: z.int().min(0).max(100),
+      playlistRevision: z
+        .string()
+        .regex(/^[a-f0-9]{32}$/)
+        .optional(),
     }),
     z.object({
       function: z.literal("projector"),

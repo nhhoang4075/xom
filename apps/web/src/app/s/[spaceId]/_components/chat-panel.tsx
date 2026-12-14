@@ -148,7 +148,7 @@ export function ChatPanel({
       fileId: item.fileId,
       chatImageId: item.chatImageId,
       sentAt: Date.parse(item.createdAt),
-      deleted: deletedIds.has(item.chatMessageId),
+      deleted: deletedIds.has(item.chatMessageId) || model.removedChatIds.has(item.chatMessageId),
       mentionNames: nameOf(item.mentions),
       mentionAll: item.mentionAll,
     });

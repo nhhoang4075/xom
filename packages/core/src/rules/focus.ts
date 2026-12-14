@@ -1,5 +1,5 @@
 import type { FOCUS_END_REASONS, RHYTHM_PHASES, RHYTHMS } from "@xom/protocol/enums";
-import { HOUR_MS, MINUTE_MS, splitByDay } from "./time.ts";
+import { dayIndex, dayStart, HOUR_MS, MINUTE_MS } from "./time.ts";
 
 export type Rhythm = (typeof RHYTHMS)[number];
 export type RhythmPhase = (typeof RHYTHM_PHASES)[number];
@@ -62,17 +62,34 @@ export function focusWorkSeconds(segments: readonly FocusRhythmSegment[], endedA
   return Math.floor(workMs / 1000);
 }
 
-export function focusMinutesByDay(input: {
-  rhythm: Rhythm;
-  anchor: number;
-  from: number;
-  to: number;
-  tz: string;
-}): { day: number; minutes: number }[] {
-  return splitByDay(input.from, input.to, input.tz).map((s) => ({
-    day: s.day,
-    minutes: Math.floor(workMsBetween(input.rhythm, input.anchor, s.from, s.to) / MINUTE_MS),
-  }));
+type FocusMinuteWindow = { from: number; to: number };
+
+export function focusMinutesByDay(
+  input: FocusMinuteWindow &
+    (
+      | { rhythm: Rhythm; anchor: number; tz: string }
+      | { segments: readonly FocusRhythmSegment[]; timeZoneAt: (at: number) => string }
+    ),
+): { day: number; minutes: number; atMs: number }[] {
+  const segments =
+    "segments" in input
+      ? input.segments
+      : [{ rhythm: input.rhythm, anchorAt: input.anchor, startedAt: input.from }];
+  const timeZoneAt = "timeZoneAt" in input ? input.timeZoneAt : () => input.tz;
+  const result = new Map<number, { day: number; workMs: number; atMs: number }>();
+  for (let from = input.from; from < input.to; ) {
+    const timeZone = timeZoneAt(from);
+    const day = dayIndex(from, timeZone);
+    const to = Math.min(input.to, dayStart(day + 1, timeZone));
+    const workMs = segments.reduce((total, segment, index) => {
+      const start = Math.max(from, segment.startedAt);
+      const end = Math.min(to, segments[index + 1]?.startedAt ?? to);
+      return total + workMsBetween(segment.rhythm, segment.anchorAt, start, end);
+    }, 0);
+    result.set(day, { day, workMs: (result.get(day)?.workMs ?? 0) + workMs, atMs: to - 1 });
+    from = to;
+  }
+  return [...result.values()].map(({ day, workMs, atMs }) => ({ day, minutes: workMs / MINUTE_MS, atMs }));
 }
 
 export type FocusState =

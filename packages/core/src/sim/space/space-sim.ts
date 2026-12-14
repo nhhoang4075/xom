@@ -20,7 +20,7 @@ import {
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
 import { TableTennis } from "#src/sim/table-tennis/table-tennis.ts";
 import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
-import { seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
+import { removeChat, seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
 import { entryVerdict } from "#src/sim/zone/zone-entry.ts";
 import { answerKnock, cancelKnock, knock, pendingKnockUserIds } from "#src/sim/zone/zone-knock.ts";
 import { lockZone, unlockZone } from "#src/sim/zone/zone-lock.ts";
@@ -353,6 +353,13 @@ export class SpaceSim {
 
   seedZoneHistory(zoneId: string, messages: readonly ChatMessage[]): void {
     seedZoneHistory(this.state, zoneId, messages);
+  }
+
+  removeChat(
+    m: { chatMessageId: string; channel: "space" | "zone"; zoneId: string | null },
+    now: number,
+  ): SimResult {
+    return removeChat(this.state, m, now);
   }
 
   sendChat(

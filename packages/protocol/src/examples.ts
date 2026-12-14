@@ -510,6 +510,11 @@ export const busExamples: BusByType = {
     type: "focus.confirmed",
     data: { focusSessionId: ids.focus, checkId: ids.check, userId: ids.an },
   },
+  "radio.playlist_changed": {
+    ...env("radio.playlist_changed"),
+    type: "radio.playlist_changed",
+    data: { playlistRevision: "0123456789abcdef0123456789abcdef" },
+  },
   "file.added": {
     ...env("file.added"),
     type: "file.added",
@@ -588,6 +593,11 @@ export const busExamples: BusByType = {
   },
   "space.deleted": { ...env("space.deleted"), type: "space.deleted", data: {} },
   "look.changed": { ...env("look.changed", null), type: "look.changed", data: { userId: ids.an, look } },
+  "chat.removed": {
+    ...env("chat.removed"),
+    type: "chat.removed",
+    data: { chatMessageId: ids.chat, channel: "zone", zoneId: ids.zone, dmUserIds: null },
+  },
   "post.created": {
     ...env("post.created", null),
     type: "post.created",

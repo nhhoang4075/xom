@@ -3,7 +3,7 @@
 import type { NearbyInteractable } from "@xom/core/sim";
 import { Icon } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
-import { Archive, BookOpen, Camera, Gamepad2, Presentation, Radio } from "lucide-react";
+import { Archive, BookOpen, Camera, Coffee, Gamepad2, Presentation } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
@@ -16,7 +16,7 @@ const ICONS = {
   cabinet: Archive,
   shelf: BookOpen,
   table_tennis: Gamepad2,
-  radio: Radio,
+  radio: Coffee,
 };
 const GAP_PX = 28;
 const FEET_TO_CHEST_PX = 28;
@@ -73,13 +73,7 @@ export function InteractPrompt({
       <div ref={box} className={styles.anchor} hidden={items.length === 0}>
         <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
           {items.map(({ interactable }, index) => {
-            const radio = model.coffeeRadio?.state;
-            const label =
-              interactable.function === "radio"
-                ? radio?.function === "radio" && radio.playing
-                  ? "Tắt nhạc"
-                  : "Bật nhạc"
-                : INTERACTABLE_LABELS[interactable.function];
+            const label = INTERACTABLE_LABELS[interactable.function];
             return (
               <button
                 key={interactable.interactableKey}

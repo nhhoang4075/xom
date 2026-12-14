@@ -388,6 +388,17 @@ export const LookChangedEvent = defineBusEvent("look.changed", "api", "User đ�
   userId: Id,
   look: Look,
 });
+export const ChatRemovedEvent = defineBusEvent(
+  "chat.removed",
+  "api",
+  "A ChatMessage was deleted over REST; world sends chat:removed to its recipients.",
+  {
+    chatMessageId: Id,
+    channel: ChatChannel,
+    zoneId: Id.nullable(),
+    dmUserIds: z.tuple([Id, Id]).nullable(),
+  },
+);
 /**
  * `post.created`: có bài đăng mới.
  * Nguồn phát: api. Người nhận: worker (fan-out bảng tin, thông báo).
@@ -692,6 +703,13 @@ export const RecordingEgressEndedEvent = defineBusEvent(
   },
 );
 
+export const RadioPlaylistChangedEvent = defineBusEvent(
+  "radio.playlist_changed",
+  "api",
+  "The order of verified private radio tracks changed.",
+  { playlistRevision: z.string().regex(/^[a-f0-9]{32}$/) },
+);
+
 export const BusEvent = named(
   "BusEvent",
   z.discriminatedUnion("type", [
@@ -704,6 +722,7 @@ export const BusEvent = named(
     CollabContributedEvent,
     FocusConfirmedEvent,
     FileAddedEvent,
+    RadioPlaylistChangedEvent,
     FileOpenedEvent,
     FileRemovedEvent,
     FilePinnedEvent,
@@ -718,6 +737,7 @@ export const BusEvent = named(
     MemberLeftEvent,
     SpaceDeletedEvent,
     LookChangedEvent,
+    ChatRemovedEvent,
     PostCreatedEvent,
     CommentCreatedEvent,
     ReactionAddedEvent,

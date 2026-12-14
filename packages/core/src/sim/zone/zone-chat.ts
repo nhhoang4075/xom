@@ -122,6 +122,27 @@ export function sendChat(
   return ack(r, userId, m.clientMsgId, now, chatMessage.chatMessageId);
 }
 
+export function removeChat(
+  state: ChatHistoryState,
+  m: { chatMessageId: string; channel: "space" | "zone"; zoneId: string | null },
+  now: number,
+): SimResult {
+  const r = emptyResult();
+  if (m.zoneId) {
+    const list = state.zoneChat.get(m.zoneId);
+    if (list)
+      state.zoneChat.set(
+        m.zoneId,
+        list.filter((c) => c.chatMessageId !== m.chatMessageId),
+      );
+  }
+  r.out.push({
+    to: { kind: "space" },
+    message: { type: "chat:removed", chatMessageId: m.chatMessageId, channel: m.channel, t: now },
+  });
+  return r;
+}
+
 export function zoneHistory(state: ChatHistoryState, zoneId: string, now: number): ChatMessage[] {
   return (state.zoneChat.get(zoneId) ?? [])
     .filter((c) => now - c.t < CHAT.zoneHistory.windowMs)

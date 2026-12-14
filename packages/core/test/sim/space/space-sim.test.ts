@@ -1129,6 +1129,27 @@ describe("chat", () => {
     const r2 = h.hold(MINH, 1, 0, 30);
     expect(ofType(r2.out, "chat:history")[0]?.message.chatMessages).toEqual([]);
   });
+  test("a removed zone message leaves the history and chat:removed goes to the whole space", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 16, ty: 4 });
+    h.join(MINH, { tx: 12, ty: 4 });
+    send(h, AN, "zone", "giữ");
+    const sent = ofType(send(h, AN, "zone", "xoá").out, "chat:message")[0]?.message.chatMessage;
+    const r = h.sim.removeChat(
+      { chatMessageId: sent?.chatMessageId ?? "", channel: "zone", zoneId: TEST_ZONE_MEETING },
+      h.now,
+    );
+    const removed = ofType(r.out, "chat:removed")[0];
+    expect(removed?.to).toEqual({ kind: "space" });
+    expect(removed?.message).toEqual({
+      type: "chat:removed",
+      chatMessageId: sent?.chatMessageId ?? "",
+      channel: "zone",
+      t: h.now,
+    });
+    const hist = ofType(h.hold(MINH, 1, 0, 30).out, "chat:history")[0]?.message.chatMessages;
+    expect(hist?.map((c) => c.text)).toEqual(["giữ"]);
+  });
   test("zone history holds at most 50 messages", () => {
     const h = new Harness();
     h.join(AN, { tx: 16, ty: 4 });

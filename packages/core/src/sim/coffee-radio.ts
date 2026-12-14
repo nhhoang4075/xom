@@ -15,6 +15,11 @@ export function radioState(playing: boolean, now: number, previous?: RadioState)
     playing,
     startedAt: playing ? (previous?.playing ? (previous.startedAt ?? now) : now) : null,
     volume: 100,
+    ...(previous?.repeatMode ? { repeatMode: previous.repeatMode } : {}),
+    ...(playing && previous?.playing && previous.repeatIndex !== undefined
+      ? { repeatIndex: previous.repeatIndex }
+      : {}),
+    ...(previous?.playlistRevision ? { playlistRevision: previous.playlistRevision } : {}),
   };
 }
 

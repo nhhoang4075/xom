@@ -71,6 +71,77 @@ describe("dialogs", () => {
     expect(document.activeElement).toBe(document.querySelector('[role="dialog"]'));
   });
 
+  test("a tooltip icon does not take autofocus or consume the first Escape after keyboard opening", async () => {
+    const { Dialog } = await import("#src/dialog/index.ts");
+    const { Tooltip } = await import("#src/tooltip/index.ts");
+    function Example() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button
+            type="button"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") setOpen(true);
+            }}
+          >
+            Mở
+          </button>
+          <Dialog title="Tuỳ chọn" open={open} onOpenChange={setOpen}>
+            <Tooltip content="Thông tin">
+              <button type="button" aria-label="Thông tin">
+                i
+              </button>
+            </Tooltip>
+          </Dialog>
+        </>
+      );
+    }
+
+    await render(<Example />);
+    const opener = button("Mở");
+    opener.focus();
+    await act(async () => {
+      opener.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    await tick();
+
+    const dialog = document.querySelector('[role="dialog"]');
+    const tooltipTrigger = document.querySelector<HTMLButtonElement>("[data-xom-tooltip-trigger]");
+    expect(document.activeElement).toBe(dialog);
+    expect(tooltipTrigger?.tabIndex).toBe(0);
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
+
+    await act(async () => {
+      document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await tick();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test("initial focus skips hidden, disabled and tabindex -1 controls and can focus a link", async () => {
+    const { Dialog } = await import("#src/dialog/index.ts");
+    await render(
+      <Dialog title="Tài liệu" defaultOpen>
+        <div hidden>
+          <input aria-label="Ô nhập ẩn" />
+        </div>
+        <div style={{ display: "none" }}>
+          <button type="button">Nút ẩn</button>
+        </div>
+        <button type="button" disabled>
+          Nút bị tắt
+        </button>
+        <input aria-label="Chỉ tiêu điểm bằng mã" tabIndex={-1} />
+        <a href="/documents" aria-label="Mở tài liệu">
+          Mở tài liệu
+        </a>
+      </Dialog>,
+    );
+    await tick();
+
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Mở tài liệu");
+  });
+
   test("a confirmation is an alert dialog that starts on the safe button and waits for the caller", async () => {
     const { ConfirmDialog } = await import("#src/dialog/index.ts");
     let confirmed = 0;

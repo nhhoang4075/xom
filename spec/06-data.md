@@ -216,7 +216,7 @@ One bucket per environment (`xom-staging`, `xom-prod`), served through `files.xo
 | Kind | Object key | Notes |
 |---|---|---|
 | User profile photo | `users/{userId}/photo/{uuidv7}.webp` (or `.jpg`) | `users.photo_key` points to it; a new photo = a new key (can be cached forever). The browser crops to a 512×512 square and exports WebP; a browser that cannot export WebP exports JPEG with a key ending in `.jpg`. The key extension must match the object's `Content-Type` |
-| Xóm photo | `spaces/{spaceId}/photo/{uuidv7}.webp` | `spaces.photo_key` |
+| Xóm photo | `spaces/{spaceId}/photo/{uuidv7}.webp` (or `.jpg`) | `spaces.photo_key`. Same rule as the user profile photo: WebP or JPEG up to 2 MB, and the key extension must match the object's `Content-Type` (owner decision 14/12/2026, see `_decisions.md`) |
 | Cabinet file | `spaces/{spaceId}/files/{fileId}` | no extension; `Content-Type` and `Content-Disposition` set when signing the URL |
 | Photos in posts | `users/{userId}/posts/{uuidv7}.webp` | in `posts.media` |
 | Template map | `templates/{templateKey}/v{version}/map.json` + tileset | static, generated from the repo at deploy |
