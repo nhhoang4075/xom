@@ -216,6 +216,14 @@ export function Dock({
           },
         ]
       : []),
+    {
+      key: "recordings",
+      label: PANEL_TITLES.recordings,
+      icon: Film,
+      onSelect: () => {
+        if (moreButtonRef.current) onToggle("recordings", moreButtonRef.current);
+      },
+    },
     soonMenuItem("fund", "Quỹ xóm", Coins),
     ...(phone ? [] : [soonMenuItem("edit", "Chỉnh đồ vật", Hammer)]),
     {

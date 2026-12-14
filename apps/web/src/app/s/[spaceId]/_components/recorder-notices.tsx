@@ -1,0 +1,87 @@
+"use client";
+
+import { Button, Dialog } from "@xom/ui";
+import { remainingSeconds } from "#src/lib/world/map-controls.ts";
+import type { WorldModel } from "#src/lib/world/model.ts";
+import surface from "./hud/hud-surface.module.css";
+import styles from "./recordings.module.css";
+
+type Prompt = NonNullable<WorldModel["recordingPrompt"]>;
+
+export function RecorderNotices({
+  model,
+  now,
+  connected,
+  onAnswer,
+}: {
+  model: WorldModel;
+  now: number;
+  connected: boolean;
+  onAnswer: (prompt: Prompt, accept: boolean) => void;
+}) {
+  const prompt = model.recordingPrompt;
+  const zoneName = (id: string) => model.zones.get(id)?.name ?? "Phòng này";
+  const late =
+    prompt &&
+    (model.recorders.get(prompt.spaceItemId)?.recording.status === "recording" ||
+      (model.blocked?.zoneId === prompt.zoneId && model.blocked.reason === "recording"));
+  const requester = prompt && model.byUser(prompt.byUserId)?.displayName;
+  return (
+    <>
+      {Array.from(model.recorders.values(), ({ zoneId, spaceItemId, recording }) => {
+        const live = recording.status === "recording";
+        return (
+          <div
+            key={spaceItemId}
+            className={`${surface.surface} ${styles.notice}`}
+            role="status"
+            data-recorder=""
+            data-live={live || undefined}
+          >
+            {live ? (
+              <>
+                <span aria-hidden="true" className={styles.light} />
+                <strong>REC</strong>
+              </>
+            ) : null}
+            <span className={surface.ellipsis}>{zoneName(zoneId)}</span>
+            <span>{live ? "Đang ghi hình" : "Chờ đồng ý ghi hình"}</span>
+          </div>
+        );
+      })}
+      {connected && prompt && now < prompt.expiresAt ? (
+        <Dialog
+          key={prompt.recordingId}
+          open
+          title={late ? `${zoneName(prompt.zoneId)} đang ghi hình` : "Đồng ý ghi hình?"}
+          description={
+            late
+              ? "Bạn cần đồng ý ghi hình để vào phòng. Nếu từ chối, bạn sẽ ở ngoài."
+              : `${requester ?? "Một người"} muốn ghi hình tại ${zoneName(prompt.zoneId)}. Chỉ bắt đầu khi mọi người đồng ý.`
+          }
+          closeLabel="Đóng và từ chối"
+          onOpenChange={(open) => {
+            if (!open) onAnswer(prompt, false);
+          }}
+          actions={
+            <>
+              <Button onClick={() => onAnswer(prompt, false)}>Từ chối</Button>
+              <Button variant="accent" onClick={() => onAnswer(prompt, true)}>
+                Đồng ý ghi hình
+              </Button>
+            </>
+          }
+        >
+          <p>
+            Bản ghi gồm hình ảnh từ camera, âm thanh từ mic và màn hình được chia sẻ trong phòng. Mọi thành
+            viên của xóm có thể tải bản ghi trong 30 ngày.
+          </p>
+          <p className={styles.countdown}>
+            Còn <span role="timer">{remainingSeconds(prompt.expiresAt, Math.max(prompt.t, now))} giây</span>{" "}
+            để trả lời. Đóng hộp thoại sẽ từ chối.
+          </p>
+        </Dialog>
+      ) : null}
+    </>
+  );
+}
