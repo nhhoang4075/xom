@@ -36,6 +36,7 @@ import type {
   PushSubscriptionRequest,
   RadioPlaylist,
   RadioTrack,
+  RadioTrackStream,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   Space,
@@ -81,7 +82,10 @@ export const api = {
     ),
   completeRadioTrack: (trackId: string) =>
     request<RadioTrack>("POST", `/radio-tracks/${seg(trackId)}/complete`, { rightsConfirmed: true }),
-  radioTrackStream: (trackId: string) => request<DownloadUrl>("GET", `/radio-tracks/${seg(trackId)}/stream`),
+  addRadioDiscTrack: (spaceId: string, discId: string) =>
+    request<RadioPlaylist>("PUT", `/spaces/${seg(spaceId)}/radio-tracks/discs/${seg(discId)}`),
+  radioTrackStream: (trackId: string) =>
+    request<RadioTrackStream>("GET", `/radio-tracks/${seg(trackId)}/stream`),
   orderRadioTracks: (spaceId: string, trackIds: string[]) =>
     request<RadioPlaylist>("PUT", `/spaces/${seg(spaceId)}/radio-tracks/order`, { trackIds }),
   deleteRadioTrack: (trackId: string) => request<void>("DELETE", `/radio-tracks/${seg(trackId)}`),

@@ -39,11 +39,21 @@ test("selecting a radio track sends only its ID and keeps management actions sep
   document.body.appendChild(host);
   const root = createRoot(host);
   const trackId = "0198b000-0000-7000-8000-000000000001";
+  const discTrackId = "0198b000-0000-7000-8000-000000000002";
   const playlist: RadioPlaylist = {
     playlistRevision: "a".repeat(32),
     items: [
       { kind: "built_in", title: "Chill Lofi", trackId: "chill-lofi", durationMs: 137484, position: 0 },
       { kind: "uploaded", title: "Piano", trackId, durationMs: 24000, position: 1, mimeType: "audio/mpeg" },
+      {
+        kind: "disc",
+        discId: "0198b000-0000-7000-8000-000000000003",
+        trackId: discTrackId,
+        title: "Discoverer",
+        artist: "Oleg Mazur",
+        durationMs: 165183,
+        position: 2,
+      },
     ],
   };
   const calls: RadioControl[] = [];
@@ -94,6 +104,10 @@ test("selecting a radio track sends only its ID and keeps management actions sep
     await render(false, true, false);
     await click("Piano");
     expect(calls).toHaveLength(2);
+    expect(host.textContent).toContain("1 / 20 bài nhạc riêng");
+    await render(false, false);
+    await click("Discoverer");
+    expect(calls[2]).toEqual({ action: "select", trackId: discTrackId });
   } finally {
     await act(async () => root.unmount());
     browser.happyDOM.abort();

@@ -1,7 +1,7 @@
 "use client";
 
 import { COFFEE_STATION } from "@xom/core/sim";
-import type { RadioControl, RadioPlaylist, RadioRepeatMode, RadioTrack } from "@xom/protocol";
+import type { RadioControl, RadioDiscTrack, RadioPlaylist, RadioRepeatMode, RadioTrack } from "@xom/protocol";
 import { Button, Icon, Menu, type MenuItem } from "@xom/ui";
 import {
   ArrowDown,
@@ -120,7 +120,7 @@ export function RadioPlaylistControls({
   const [announcement, setAnnouncement] = useState("");
   const [addOpen, setAddOpen] = useState(false);
   const [discOpen, setDiscOpen] = useState(false);
-  const [deleteTrack, setDeleteTrack] = useState<RadioTrack | null>(null);
+  const [deleteTrack, setDeleteTrack] = useState<RadioDiscTrack | RadioTrack | null>(null);
   const [working, setWorking] = useState(false);
   const showPending = useDelayedLoading(pending);
   const showWorking = useDelayedLoading(working);
@@ -141,10 +141,16 @@ export function RadioPlaylistControls({
   const trackDurationMs = currentTrack?.durationMs ?? Math.round(bundledTrack.durationSeconds * 1000);
   const trackId = currentTrack?.trackId ?? bundledTrack.key;
   const currentTitle = currentTrack?.title ?? bundledTrack.title;
-  const currentAuthor = currentTrack?.kind === "uploaded" ? "Bài nhạc riêng" : bundledTrack.author;
-  const privateTracks = items.filter((item): item is RadioTrack => item.kind === "uploaded");
+  const currentAuthor =
+    currentTrack?.kind === "disc"
+      ? currentTrack.artist
+      : currentTrack?.kind === "uploaded"
+        ? "Bài nhạc riêng"
+        : bundledTrack.author;
+  const editableTracks = items.filter((item) => item.kind !== "built_in");
+  const uploadCount = editableTracks.filter((item) => item.kind === "uploaded").length;
   const waiting = pending && !showPending;
-  const addDisabled = privateTracks.length >= 20 || !playlist;
+  const addDisabled = uploadCount >= 20 || !playlist;
   const nextDisabled =
     !playing ||
     !playlistReady ||
@@ -187,7 +193,7 @@ export function RadioPlaylistControls({
   }
 
   function moveTrack(trackIdToMove: string, destination: number) {
-    const order = privateTracks.map((track) => track.trackId);
+    const order = editableTracks.map((track) => track.trackId);
     const source = order.indexOf(trackIdToMove);
     if (source < 0 || destination < 0 || destination >= order.length || destination === source) return;
     const [moved] = order.splice(source, 1);
@@ -208,8 +214,8 @@ export function RadioPlaylistControls({
     const sourceId = draggedTrackId;
     if (!sourceId || sourceId === targetTrackId || targetTrackId === items[0]?.trackId) return;
     event.preventDefault();
-    const source = privateTracks.findIndex((track) => track.trackId === sourceId);
-    const target = privateTracks.findIndex((track) => track.trackId === targetTrackId);
+    const source = editableTracks.findIndex((track) => track.trackId === sourceId);
+    const target = editableTracks.findIndex((track) => track.trackId === targetTrackId);
     if (source < 0 || target < 0) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const after = event.clientY >= bounds.top + bounds.height / 2;
@@ -514,9 +520,7 @@ export function RadioPlaylistControls({
             </Button>
           ) : null}
         </div>
-        {canManage && privateTracks.length >= 20 ? (
-          <p className={styles.limitNote}>Đã đủ 20 bài nhạc riêng.</p>
-        ) : null}
+        {canManage && uploadCount >= 20 ? <p className={styles.limitNote}>Đã đủ 20 bài nhạc riêng.</p> : null}
         {playlistError ? (
           <div className={styles.playlistError} role="alert">
             <p>Không tải được danh sách phát. Hãy thử lại.</p>
@@ -530,7 +534,7 @@ export function RadioPlaylistControls({
             {playlist.items.map((track, itemIndex) => {
               const isCurrent = itemIndex === currentIndex;
               const isBuiltIn = track.kind === "built_in";
-              const privateIndex = itemIndex - 1;
+              const editableIndex = itemIndex - 1;
               const canEdit = canManage && !isBuiltIn;
               const isDragging = draggedTrackId === track.trackId;
               const marker = dropTarget?.trackId === track.trackId ? dropTarget : null;
@@ -539,24 +543,24 @@ export function RadioPlaylistControls({
                   key: "up",
                   label: "Di chuyển lên",
                   icon: ArrowUp,
-                  disabled: privateIndex <= 0 || working,
-                  onSelect: () => moveTrack(track.trackId, privateIndex - 1),
+                  disabled: editableIndex <= 0 || working,
+                  onSelect: () => moveTrack(track.trackId, editableIndex - 1),
                 },
                 {
                   key: "down",
                   label: "Di chuyển xuống",
                   icon: ArrowDown,
-                  disabled: privateIndex >= privateTracks.length - 1 || working,
-                  onSelect: () => moveTrack(track.trackId, privateIndex + 1),
+                  disabled: editableIndex >= editableTracks.length - 1 || working,
+                  onSelect: () => moveTrack(track.trackId, editableIndex + 1),
                 },
                 {
                   key: "remove",
-                  label: "Xoá bài",
+                  label: track.kind === "disc" ? "Gỡ khỏi Radio" : "Xoá bài",
                   icon: Trash2,
                   danger: true,
                   disabled: working,
                   onSelect: () => {
-                    if (track.kind === "uploaded") setDeleteTrack(track);
+                    if (track.kind !== "built_in") setDeleteTrack(track);
                   },
                 },
               ];
@@ -601,6 +605,7 @@ export function RadioPlaylistControls({
                           <Icon icon={AudioLines} size={16} />
                         </span>
                       ) : null}
+                      {track.kind === "disc" ? <Icon icon={Disc3} size={16} /> : null}{" "}
                       <span className={styles.trackTitle} title={track.title}>
                         {track.title}
                       </span>
@@ -641,9 +646,7 @@ export function RadioPlaylistControls({
         </span>
       </section>
       <footer className={styles.footer}>
-        <span className={styles.slots}>
-          {canManage ? `${privateTracks.length} / 20 bài nhạc riêng` : null}
-        </span>
+        <span className={styles.slots}>{canManage ? `${uploadCount} / 20 bài nhạc riêng` : null}</span>
         <Button variant="ghost" size="sm" className={styles.shopButton} onClick={() => setDiscOpen(true)}>
           <Icon icon={Disc3} size={16} />
           <span>Đĩa nhạc</span>
@@ -668,10 +671,19 @@ export function RadioPlaylistControls({
         onDeleted={() => {
           setDeleteTrack(null);
           onChange();
-          setAnnouncement("Đã xoá bài nhạc.");
+          setAnnouncement(deleteTrack?.kind === "disc" ? "Đã gỡ đĩa khỏi Radio." : "Đã xoá bài nhạc.");
         }}
       />
-      <RadioDiscDialog spaceId={spaceId} open={discOpen} onOpenChange={setDiscOpen} />
+      <RadioDiscDialog
+        spaceId={spaceId}
+        open={discOpen}
+        onOpenChange={setDiscOpen}
+        onPlaylistChange={(confirmed) => {
+          onChange(confirmed, worldRevision);
+          setDiscOpen(false);
+          setAnnouncement("Đã thêm đĩa vào Radio.");
+        }}
+      />
     </aside>
   );
 }

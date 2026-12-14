@@ -1,11 +1,15 @@
 import type { RadioDiscAudio } from "@xom/protocol";
 
+export function supportsDiscAac(audio: Pick<HTMLAudioElement, "canPlayType">) {
+  return !!audio.canPlayType('audio/mp4; codecs="mp4a.40.2"');
+}
+
 export async function playDisc(
   audio: Pick<HTMLAudioElement, "canPlayType" | "src" | "play">,
   sources: ReturnType<typeof RadioDiscAudio.parse>,
   isCurrent: () => boolean,
 ) {
-  if (sources.aacUrl && audio.canPlayType('audio/mp4; codecs="mp4a.40.2"')) {
+  if (sources.aacUrl && supportsDiscAac(audio)) {
     audio.src = sources.aacUrl;
     try {
       await audio.play();

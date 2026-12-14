@@ -576,7 +576,9 @@ describe("constraints", () => {
     const [second] = await db.insert(s.radioTracks).values(track(2)).returning();
     if (!first || !second) throw new Error("radio tracks not inserted");
     expect(await pgCode(db.insert(s.radioTracks).values(track(1)))).toBe("23505");
-    expect(await pgCode(db.insert(s.radioTracks).values(track(21)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(0)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(21)))).toBe("no error");
+    expect(await pgCode(db.insert(s.radioTracks).values({ ...track(22), objectKey: null }))).toBe("23514");
     expect(await pgCode(db.insert(s.radioTracks).values(track(3, null)))).toBe("23514");
     expect(await pgCode(db.insert(s.radioTracks).values(track(null)))).toBe("23514");
     expect(await pgCode(db.insert(s.radioTracks).values(track(null, null)))).toBe("no error");

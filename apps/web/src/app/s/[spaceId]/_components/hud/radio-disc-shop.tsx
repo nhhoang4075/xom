@@ -1,11 +1,13 @@
 "use client";
 
+import type { RadioPlaylist } from "@xom/protocol";
 import { PurchaseRadioDiscResponse, RadioDiscAudio, RadioDiscCatalog } from "@xom/protocol";
 import { Button, Dialog, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
 import { RefreshCw } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { request, seg } from "#src/lib/api/client.ts";
+import { api } from "#src/lib/api/endpoints.ts";
 import { playDisc } from "#src/lib/media/play-disc.ts";
 import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
@@ -17,7 +19,12 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : "Có lỗi xảy ra. Hãy thử lại.";
 }
 
-type ShopProps = { spaceId: string; embedded?: boolean; visible?: boolean };
+type ShopProps = {
+  spaceId: string;
+  embedded?: boolean;
+  visible?: boolean;
+  onPlaylistChange?: (playlist: RadioPlaylist) => void;
+};
 
 export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
@@ -41,6 +48,7 @@ export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
 function ShopContent({
   spaceId,
   embedded = false,
+  onPlaylistChange,
   catalog,
   setCatalog,
 }: ShopProps & {
@@ -138,6 +146,34 @@ function ShopContent({
       if (generation.current !== current) return;
       stopPreview();
       setError(message(cause));
+    }
+  }
+
+  const [adding, setAdding] = useState<string | null>(null);
+  const showAdding = useDelayedLoading(adding !== null);
+  async function add(disc: Disc) {
+    if (adding || buyingRef.current) return;
+    setAdding(disc.discId);
+    setError("");
+    setNotice("");
+    try {
+      const playlist = await api.addRadioDiscTrack(spaceId, disc.discId);
+      if (!live.current) return;
+      catalogRequest.current++;
+      setLoading(false);
+      const added = new Set(playlist.items.flatMap((item) => (item.kind === "disc" ? [item.discId] : [])));
+      setCatalog(
+        (current) =>
+          current && {
+            ...current,
+            discs: current.discs.map((item) => ({ ...item, inPlaylist: added.has(item.discId) })),
+          },
+      );
+      onPlaylistChange?.(playlist);
+    } catch (cause) {
+      if (live.current) setError(message(cause));
+    } finally {
+      if (live.current) setAdding(null);
     }
   }
 
@@ -243,6 +279,8 @@ function ShopContent({
               catalog={catalog}
               preview={preview}
               buying={showPurchase}
+              adding={showAdding ? adding : null}
+              onAdd={add}
               onListen={(disc) => void listen(disc)}
               onBuy={(disc) => {
                 stopPreview();

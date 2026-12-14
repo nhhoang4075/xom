@@ -12,12 +12,14 @@ export const radioDiscs = pgTable(
     title: text("title").notNull(),
     artist: text("artist").notNull(),
     price: integer("price").notNull(),
+    durationMs: integer("duration_ms"),
     previewDurationMs: integer("preview_duration_ms").notNull(),
     rightsReference: text("rights_reference").notNull(),
     onSale: boolean("on_sale").notNull().default(false),
     createdAt: createdAt(),
   },
   (t) => [
+    check("radio_discs_duration", sql`${t.durationMs} IS NULL OR ${t.durationMs} BETWEEN 10000 AND 900000`),
     check("radio_discs_price", sql`${t.price} BETWEEN 1 AND ${sql.raw(String(RADIO_DISC_MAX_PRICE))}`),
     check(
       "radio_discs_preview_duration",

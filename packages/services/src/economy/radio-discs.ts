@@ -1,12 +1,12 @@
 import { type DbOrTx, schema } from "@xom/db";
 import type { PurchaseRadioDiscRequest } from "@xom/protocol";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { lockWallets, post, walletIdOf } from "#src/economy/ledger.ts";
 import { ensureWallet } from "#src/economy/wallets.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
 
-const { ledgerEntries, radioDiscs, radioDiscUnlocks, spaceMembers, spaces } = schema;
+const { ledgerEntries, radioDiscs, radioDiscUnlocks, radioTracks, spaceMembers, spaces } = schema;
 const canPurchase = (role: string) => role === "owner" || role === "admin";
 
 async function memberRole(db: DbOrTx, spaceId: string, actorId: string, lock = false) {
@@ -32,17 +32,31 @@ export async function listRadioDiscs(deps: Pick<Deps, "db">, spaceId: string, ac
       price: radioDiscs.price,
       previewDurationMs: radioDiscs.previewDurationMs,
       unlockId: radioDiscUnlocks.id,
+      trackId: radioTracks.id,
     })
     .from(radioDiscs)
     .leftJoin(
       radioDiscUnlocks,
       and(eq(radioDiscUnlocks.discId, radioDiscs.id), eq(radioDiscUnlocks.spaceId, spaceId)),
     )
-    .where(eq(radioDiscs.onSale, true))
+    .leftJoin(
+      radioTracks,
+      and(
+        eq(radioTracks.spaceId, spaceId),
+        eq(radioTracks.discId, radioDiscs.id),
+        isNull(radioTracks.deletedAt),
+        isNotNull(radioTracks.position),
+      ),
+    )
+    .where(or(eq(radioDiscs.onSale, true), isNotNull(radioDiscUnlocks.id)))
     .orderBy(asc(radioDiscs.title), asc(radioDiscs.id));
   return {
     canPurchase: canPurchase(role),
-    discs: rows.map(({ unlockId, ...disc }) => ({ ...disc, owned: unlockId !== null })),
+    discs: rows.map(({ unlockId, trackId, ...disc }) => ({
+      ...disc,
+      owned: unlockId !== null,
+      inPlaylist: trackId !== null,
+    })),
   };
 }
 

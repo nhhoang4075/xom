@@ -12,12 +12,16 @@ export function RadioDiscList({
   preview,
   buying,
   onListen,
+  onAdd,
+  adding,
   onBuy,
 }: {
   catalog: Catalog;
   preview: string | null;
   buying: boolean;
   onListen: (disc: Disc) => void;
+  adding: string | null;
+  onAdd: (disc: Disc) => void;
   onBuy: (disc: Disc) => void;
 }) {
   return (
@@ -49,7 +53,7 @@ export function RadioDiscList({
               {disc.owned ? (
                 <span className={styles.owned}>
                   <Icon icon={Check} size={16} />
-                  Đã sở hữu
+                  {disc.inPlaylist ? "Đã có trong Radio" : "Đã sở hữu"}
                 </span>
               ) : (
                 <span className={styles.price}>
@@ -57,11 +61,23 @@ export function RadioDiscList({
                   {`${disc.price} Xu`}
                 </span>
               )}
+              {catalog.canPurchase && disc.owned && !disc.inPlaylist ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={`Thêm ${disc.title} vào Radio`}
+                  aria-disabled={adding !== null}
+                  loading={adding === disc.discId}
+                  onClick={() => onAdd(disc)}
+                >
+                  Thêm vào Radio
+                </Button>
+              ) : null}
               {catalog.canPurchase && !disc.owned ? (
                 <Button
                   size="sm"
                   variant="primary"
-                  disabled={buying}
+                  disabled={buying || adding !== null}
                   aria-label={`Mua ${disc.title}`}
                   onClick={() => onBuy(disc)}
                 >
