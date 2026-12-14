@@ -2,7 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--xom-z-dialog);
-  background: rgb(0 0 0 / 0.82);
+  background: color-mix(in srgb, black 82%, transparent);
 }
 
 .xom-lightbox {
@@ -29,11 +29,11 @@
   position: absolute;
   top: var(--xom-space-4);
   right: var(--xom-space-4);
-  background: rgb(255 255 255 / 0.16);
-  color: #fff;
+  background: color-mix(in srgb, white 16%, transparent);
+  color: color-mix(in srgb, white 100%, transparent);
 }
 
 .xom-btn.xom-lightbox-close[data-variant]:hover:not(:disabled) {
-  background: rgb(255 255 255 / 0.3);
-  color: #fff;
+  background: color-mix(in srgb, white 30%, transparent);
+  color: color-mix(in srgb, white 100%, transparent);
 }

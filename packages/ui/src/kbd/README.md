@@ -8,7 +8,18 @@ A keyboard key drawn as a small keycap (border with a thicker bottom edge), for 
 
 Native `<kbd>` props. `className` is merged. Put text or a 1em icon inside.
 
-## Notes
+## States
 
-- Sized in `em`, so it follows the surrounding font size.
-- Not interactive.
+Static: not interactive, so there are no hover, focus or disabled states. Sized in `em`, so it follows the surrounding font size.
+
+## Accessibility
+
+Renders a native `<kbd>`. Give an icon-only key an `aria-label` (for example "Mũi tên trái").
+
+## Tokens
+
+Border, text and surface colours, radius and spacing come from `--xom-*` tokens; no literal colours.
+
+## Testing
+
+`test/kbd/kbd.test.tsx` checks that it renders a `<kbd>`, merges `className` and passes props through.
