@@ -19,6 +19,7 @@ import {
   touchOpenFocusSessions,
   touchOpenZoneVisits,
   verifyConnectionToken,
+  waitForPhaseBFundMigration,
 } from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
@@ -90,9 +91,11 @@ export interface WorldServer {
   stats(): { spaces: number; connections: number; pendingFacts: number };
 }
 
-export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
+export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Promise<WorldServer> {
   const { config, db, clock, media, presenceStore, userTopic } = opts;
   const log = opts.logger ?? consoleLogger;
+  await waitForPhaseBFundMigration({ db, logger: log }, signal);
+
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
   const sleep = opts.sleep ?? Bun.sleep;

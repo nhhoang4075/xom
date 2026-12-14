@@ -15,6 +15,13 @@ Purpose: the Railway infrastructure of Xóm written as code in `railway.ts` (Rai
 
 The `api`, `world`, `collab` and `web` services listen on port 8080 (`API_PORT`, `WORLD_PORT`, `COLLAB_PORT`, `WEB_PORT`). The build context is the repository root. These HTTP services have a health check timeout of 120 seconds and restart on failure up to 10 times. The worker has no port or HTTP health check and restarts on failure up to 10 times.
 
+
+## Fund schema readiness
+
+GitHub auto-deploys the API, World and worker independently. The API pre-deploy command runs migrations and seeds the catalog. World waits for migration `0030_phase_b_fund` to commit before serving `/health` or accepting WebSocket connections. The worker waits for the same commit before subscribing to BusEvents or starting jobs. A migration delay therefore consumes no reward delivery attempts. If the delay exceeds World's health check timeout, Railway keeps the prior healthy deployment active. [Railway deployment ordering](https://docs.railway.com/deployments/deployment-actions#deployment-dependencies-startup-ordering) · [Railway health checks](https://docs.railway.com/deployments/healthchecks#healthcheck-timeout)
+
+Migration `0030` commits the fund backfill and its schema changes together. The first updated World snapshot reads the committed fund level. The owner-approved exception for a missed live level-up notification during the first mixed-version rollout still applies. [Owner decision](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7675492422)
+
 ## Sleeping
 
 The `api`, `world`, `collab` and `web` services set `deploy.sleepApplication: true` (serverless). They sleep after a period without outbound traffic and wake on the next request. The first request after sleep waits for the container start. The worker sets `deploy.sleepApplication: false`: it has no inbound HTTP route to wake it and must keep consuming events and jobs while idle.

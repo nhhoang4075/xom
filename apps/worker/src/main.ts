@@ -10,7 +10,7 @@ import {
 } from "@xom/adapters";
 
 import { createDb } from "@xom/db";
-import { startFundPublication } from "@xom/services";
+import { startFundPublication, waitForPhaseBFundMigration } from "@xom/services";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
@@ -21,9 +21,11 @@ import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
+const { db, close } = createDb(config.databaseUrl);
+await waitForPhaseBFundMigration({ db, logger: consoleLogger });
+
 const notifier = createNotifier(process.env);
 const presenceStore = createPresenceStore(process.env);
-const { db, close } = createDb(config.databaseUrl);
 // Throws at boot when staging/production has no real EVENT_BUS (never falls back to the in-memory bus there).
 const bus = createEventBus(process.env);
 const jobQueue = createJobQueue(process.env);
