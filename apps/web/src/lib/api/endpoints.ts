@@ -26,11 +26,13 @@ import type {
   MeetupRsvp,
   Member,
   MemberSettings,
+  MyWallets,
   Notification,
   OpenBoardResponse,
   PhotoUploadRequest,
   PhotoUploadResponse,
   Profile,
+  Purchase,
   PushSubscriptionRequest,
   RadioPlaylist,
   RadioTrack,
@@ -46,6 +48,8 @@ import type {
   UpdateUserSettingsRequest,
   UpdateWhiteboardLibraryRequest,
   UpdateZoneRequest,
+  UserItem,
+  UserPurchaseRequest,
   UserSettings,
   UserSummary,
   WhiteboardLibrary,
@@ -105,6 +109,10 @@ export const api = {
   me: () => request<Me>("GET", "/me"),
   updateMe: (patch: UpdateMeRequest) => request<Me>("PATCH", "/me", patch),
   updateLook: (body: UpdateLookRequest) => request<Me>("PUT", "/me/look", body),
+  myWallets: () => request<MyWallets>("GET", "/me/wallets"),
+  myItems: () => request<{ items: UserItem[] }>("GET", "/me/items"),
+  buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
+    request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
   createSpacePhotoUpload: (spaceId: string, req: PhotoUploadRequest) =>
