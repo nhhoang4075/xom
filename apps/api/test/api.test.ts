@@ -265,6 +265,35 @@ describe("api over HTTP", () => {
     expect(afterDelete).toHaveLength(0);
   });
 
+  test("F-MED-11: creating a team office provisions the room B recorder once", async () => {
+    const owner = await login("recorder-owner@ex.vn");
+    const create = () =>
+      owner.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": "meeting-b-recorder-340" },
+        json: { name: "Xóm thử", templateKey: "team_office", visibility: "private" },
+      });
+    const created = await create();
+    expect(created.status).toBe(201);
+    const spaceId = created.body.spaceId as string;
+    expect((await create()).body.spaceId).toBe(spaceId);
+    const room = (await deps.db.select().from(schema.zones)).find(
+      (zone) => zone.spaceId === spaceId && zone.zoneKey === "meeting-b",
+    );
+    expect(room).toBeDefined();
+    const devices = (await deps.db.select().from(schema.spaceItems)).filter(
+      (item) => item.spaceId === spaceId && item.itemKey === "recorder",
+    );
+    expect(devices).toHaveLength(1);
+    expect(devices[0]).toMatchObject({
+      zoneId: room?.id,
+      templateObjectKey: "meeting-b-recorder",
+      builtin: true,
+      ledgerEntryId: null,
+      placedBy: null,
+    });
+  });
+
   test("F-ADM-01/03: templates, discovery, join and open zones follow the approved scope", async () => {
     const owner = await login("discovery-owner@ex.vn");
     const member = await login("discovery-member@ex.vn");
