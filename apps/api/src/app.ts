@@ -24,6 +24,8 @@ import { FilesController } from "#src/files/files.controller.ts";
 import { FilesModule } from "#src/files/files.module.ts";
 import { HealthController } from "#src/health/health.controller.ts";
 import { HealthModule } from "#src/health/health.module.ts";
+import { ItemsController } from "#src/items/items.controller.ts";
+import { ItemsModule } from "#src/items/items.module.ts";
 import { MeController } from "#src/me/me.controller.ts";
 import { MeModule } from "#src/me/me.module.ts";
 import { MediaController } from "#src/media/media.controller.ts";
@@ -64,6 +66,7 @@ export const API_CONTROLLERS = [
   FilesController,
   JwksController,
   HealthController,
+  ItemsController,
   MeController,
   MediaController,
   NotificationsController,
@@ -93,6 +96,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       EconomyModule,
       FilesModule,
       HealthModule,
+      ItemsModule,
       MeModule,
       MediaModule,
       NotificationsModule,

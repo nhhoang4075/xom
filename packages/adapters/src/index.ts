@@ -15,6 +15,7 @@ export * from "./identity/google.ts";
 export * from "./ids/id-generator.ts";
 export * from "./job-queue/bullmq.ts";
 export * from "./job-queue/memory.ts";
+export * from "./logger/console.ts";
 export * from "./mailer/console.ts";
 export * from "./mailer/resend.ts";
 export * from "./media/fake.ts";

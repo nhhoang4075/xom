@@ -184,7 +184,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-ECO-02 | P0 | Automatic Xu rewards per the table in `02-domain.md §3`, "+5 Xu" effect | Rewards are computed by the worker from `BusEvent`; the client receives `wallet:changed` ≤ 5 s after the source event; daily caps and diminishing returns exactly as the functions in `packages/core/src/rules/economy.ts` | F-ECO-01 |
 | F-ECO-03 | P0 | Xóm fund: 20% of every reward goes into the fund automatically; members contribute more personal Xu | Minimum contribution 1 Xu; personal Xu cannot be transferred to others | F-ECO-01 |
 | F-ECO-04 | P0 | Xóm item shop: Owner/Admin buy items ≤ 500 Xu from the fund and place them on the map | Pressing buy twice because of lag charges only once; purchase and item creation in the same transaction; everyone sees the new item ≤ 2 s | F-ECO-03 |
-| F-ECO-05 | P0 | Vote for buying items > 500 Xu (and starting construction projects): a member proposes, if more than half agree it is bought | Deadline 72 hours; closes early once enough or no longer able to reach enough; accounts < 3 days old cannot vote | F-ECO-04 |
+| F-ECO-05 | P0 | Vote for buying items > 500 Xu (and starting construction projects): a member proposes; it is bought when more than half of the members agree, or at the deadline when more members agreed than disagreed and at least 3 agreed (fewer in a very small xóm) | Deadline 72 hours; members who did not vote do not count against it; closes early once more than half agree or it can no longer pass; accounts < 3 days old cannot vote | F-ECO-04 |
 | F-ECO-06 | P0 | Fund ledger public to members | Every credit/debit of the fund shows who, why, when; guests cannot view | F-ECO-03 |
 | F-ECO-07 | P1 | Wearables for characters bought with personal Xu | One appearance layer; bought once, usable forever | F-WLD-17 |
 | F-ECO-08 | P1 | Thanks: give 3 Xu to someone who helped you (with a file if any) | Only when the two were in the same zone within the last 5 minutes; receives 10, gives 5 times/day, each pair 2 times/day | F-ECO-02 |
@@ -378,4 +378,5 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.13 | 12/12/2026 | F-WLD-18: server-selected unstuck action to a free lobby spawn (requested by the project owner, see `_decisions.md`) |
 | 0.14 | 13/12/2026 | F-FIL-02, 03, 06 dropped: no room document shelf, every file is in the document cabinet (decided by the project owner, see `_decisions.md`) |
 | 0.15 | 13/12/2026 | F-WLD-12 adopts the approved emote order and both thumb gestures (#373). |
-| 0.16 | 13/12/2026 | §4.15: F-ECO-07 (buying wearables with personal Xu) scheduled as phase D after phase C (decided by the project owner, see `_decisions.md`) |
+| 0.16 | 14/12/2026 | F-ECO-05: a vote also passes at the deadline with more yes than no and at least 3 yes (decided by the project owner, see `_decisions.md`) |
+| 0.17 | 14/12/2026 | §4.15: F-ECO-07 (buying wearables with personal Xu) scheduled as phase D after phase C (decided by the project owner on 13/12/2026, see `_decisions.md`) |

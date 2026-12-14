@@ -37,9 +37,13 @@ export function zoneEntered(busEventId: string = Bun.randomUUIDv7()): BusEvent {
   };
 }
 
-export async function until(cond: () => boolean, what: string, timeoutMs = 2000): Promise<void> {
+export async function until(
+  cond: () => boolean | Promise<boolean>,
+  what: string,
+  timeoutMs = 2000,
+): Promise<void> {
   const start = Date.now();
-  while (!cond()) {
+  while (!(await cond())) {
     if (Date.now() - start > timeoutMs) throw new Error(`timed out waiting for: ${what}`);
     await new Promise((r) => setTimeout(r, 2));
   }

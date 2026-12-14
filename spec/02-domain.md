@@ -234,10 +234,12 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 |---|---|
 | Who opens | Owner/Admin/Member with an account ≥ 3 days (proposed) |
 | List of eligible voters | Fixed at opening: owner, admin, member with accounts ≥ 3 days |
-| Passing | Yes votes ≥ `⌊eligible/2⌋ + 1` (more than half) |
+| Proposer | The member who opens the vote counts as one yes ballot; they can change it like any ballot |
+| Passing early | Yes votes ≥ `⌊eligible/2⌋ + 1` (more than half of the list) → `passed` at once |
+| Passing at the deadline | Yes votes > no votes **and** yes votes ≥ `min(3, ⌊eligible/2⌋ + 1)` (3, fewer only when the list has fewer than 4 people) → `passed`. Members who did not vote are not counted |
 | Deadline | 72 hours (proposed) |
-| Early closing | Enough yes votes → `passed`; the remaining votes cannot reach enough → `rejected` |
-| Expiry | `expired` |
+| Early closing as rejected | The vote can no longer pass even if every remaining member votes yes → `rejected` |
+| At the deadline, not passed | No votes ≥ yes votes (with at least one no) → `rejected`; otherwise (too few yes votes) → `expired` |
 | When it passes | Bought immediately in a transaction; if the fund is insufficient at that moment → the vote stays `passed`, Owner/Admin press "Mua" (Buy) again within 7 days (proposed), past the deadline it is cancelled |
 | Concurrency | At most 3 open votes per xóm (proposed); no money is reserved in the fund |
 | Casting | One vote/person, can be changed before closing |
@@ -663,3 +665,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.6 | 13/12/2026 | §3.8: premium radio discs bought with the xóm fund (F-ECO-10, #429; project owner approved, see `_decisions.md`) |
 | 1.7 | 14/12/2026 | §7 shared radio controls (F-GAM-10, owner approved, see `_decisions.md`) |
 | 1.8 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
+| 1.9 | 14/12/2026 | §3.9: a vote passes early with more than half of the list, or at the deadline with more yes than no and at least 3 yes (fewer in a xóm of under 4 voters); the proposer counts as a yes (project owner decided, see `_decisions.md`) |

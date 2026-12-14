@@ -24,6 +24,7 @@ import {
   getMyWallets,
   getUserSettings,
   issueConnectionToken,
+  listMyItems,
   listMyLedger,
   listMySpaces,
   registerPushSubscription,
@@ -136,6 +137,11 @@ export class MeController {
       userId,
       body,
     );
+  }
+
+  @Get("me/items")
+  async myItems(@AuthUserId() userId: string) {
+    return contract("listMyItems").response(await listMyItems({ db: this.db }, userId));
   }
 
   @Get("me/ledger")
