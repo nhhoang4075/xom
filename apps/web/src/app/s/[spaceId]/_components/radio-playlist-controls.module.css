@@ -201,6 +201,11 @@
   cursor: not-allowed;
 }
 
+.panel [data-waiting]:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
 .repeatButton {
   color: var(--xom-color-accent-soft-text);
   background: var(--xom-color-accent-soft);

@@ -47,6 +47,7 @@ import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
 import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
+import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
@@ -93,6 +94,7 @@ export default function SpacePage() {
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
+  const [dmUploading, setDmUploading] = useState(false);
   const [dmTarget, setDmTarget] = useState<{ user: UserSummary; nonce: number } | null>(null);
   const clientRef = useRef<WorldClient | null>(null);
   const idlePresenceRef = useRef<IdlePresence | null>(null);
@@ -261,6 +263,7 @@ export default function SpacePage() {
       clientRef.current?.send({ type: "table_tennis:swing", matchId, spin }) ?? false,
     [],
   );
+  const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const startDm = useCallback(
     (user: UserSummary) => {
@@ -899,8 +902,16 @@ export default function SpacePage() {
           panel={
             <SidePanel
               open={panel}
+              onBack={
+                panel === "chat" && dmTarget
+                  ? () => setDmTarget(null)
+                  : panel === "calendar" && selectedMeetupId
+                    ? () => setSelectedMeetupId(null)
+                    : undefined
+              }
+              backDisabled={panel === "chat" && dmUploading}
               onClose={closeToOpener}
-              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
+              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
               chat={
                 <ChatPanel
                   spaceId={spaceId}
@@ -953,10 +964,22 @@ export default function SpacePage() {
                   zoneName={zone?.name}
                   visible={panel === "chat"}
                   directTarget={dmTarget}
+                  onOpenUser={startDm}
+                  onDmUploading={setDmUploading}
                   onActiveChannelChange={reportOpenChat}
                 />
               }
               people={<MemberPanel model={model} members={members} onMessage={startDm} />}
+              calendar={
+                <CalendarView
+                  selectedId={selectedMeetupId}
+                  setSelectedId={setSelectedMeetupId}
+                  spaceId={spaceId}
+                  model={model}
+                  role={space?.myRole ?? null}
+                  visible={panel === "calendar"}
+                />
+              }
               cabinet={
                 <CabinetView
                   spaceId={spaceId}

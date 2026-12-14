@@ -1,8 +1,6 @@
 "use client";
 
 import { CHAT_IMAGE_CONTENT_TYPES, MAX_FILE_BYTES, type UserSummary } from "@xom/protocol";
-import { Button, Icon } from "@xom/ui";
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
@@ -14,25 +12,25 @@ import styles from "./dm-conversation.module.css";
 export function DmConversation({
   user,
   selfUserId,
+  onUploading,
   messages,
   loading,
   error,
   text,
   onTextChange,
   onSend,
-  onBack,
   onDelete,
   loadOlder,
 }: {
   user: UserSummary;
   selfUserId: string;
+  onUploading: (busy: boolean) => void;
   messages: readonly ChatListMessage[];
   loading: boolean;
   error: string | null;
   text: string;
   onTextChange: (next: string) => void;
   onSend?: ((chatImageIds?: readonly string[]) => void) | undefined;
-  onBack: () => void;
   onDelete: (id: string) => void;
   loadOlder?: (() => void) | undefined;
 }) {
@@ -47,8 +45,9 @@ export function DmConversation({
     live.current = true;
     return () => {
       live.current = false;
+      onUploading(false);
     };
-  }, []);
+  }, [onUploading]);
   useEffect(() => {
     if (!files.length) {
       setPreviews([]);
@@ -88,6 +87,7 @@ export function DmConversation({
     }
     uploading.current = true;
     setBusy(true);
+    onUploading(true);
     setImageError("");
     try {
       const chatImageIds: string[] = [];
@@ -108,7 +108,10 @@ export function DmConversation({
       if (live.current) setImageError(error instanceof Error ? error.message : "Không tải được ảnh.");
     } finally {
       uploading.current = false;
-      if (live.current) setBusy(false);
+      if (live.current) {
+        setBusy(false);
+        onUploading(false);
+      }
     }
   }
 
@@ -130,17 +133,6 @@ export function DmConversation({
   return (
     <>
       <div className={styles.header}>
-        <Button
-          type="button"
-          variant="icon"
-          size="sm"
-          aria-label="Về danh sách hội thoại"
-          tooltip="Hội thoại"
-          onClick={onBack}
-          disabled={busy}
-        >
-          <Icon icon={ArrowLeft} size={16} />
-        </Button>
         <Avatar userId={user.userId} displayName={user.displayName} photoKey={user.photoKey} size={24} />
         <span className={styles.name}>{user.displayName}</span>
       </div>

@@ -3,6 +3,10 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Calendar and direct conversation navigation (project owner, 14/12/2026)
+
+The owner requested a month view alongside the weekly list so people can browse dates across weeks. Keep the weekly list as the default, remove the redundant week caption and mark dates with events in the month grid. The owner also requested hiding the three channel tabs inside an open direct conversation to reduce clutter. Use the same header back action as calendar details and restore the channel picker on the thread list.
+
 ## Phase A reward recovery (project owner approved 12/12/2026, PR #278)
 
 - **Original design:** the spec had reward ledger idempotency, per-reason Redis caps and an activity stream. It did not define durable zero-Xu decisions, gathering recovery, saved whiteboard update evidence, a pending zone exit flag, or the additional Redis keys.

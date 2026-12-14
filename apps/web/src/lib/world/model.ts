@@ -370,6 +370,22 @@ export class WorldModel {
     return { dir: sample?.dir ?? a.dir, moving: sample?.moving ?? a.moving };
   }
 
+  isZoneAreaOpen(zoneId: string): boolean {
+    const id = this.mapZoneIdOf(zoneId);
+    const rect = id ? this.map?.zone(id)?.rect : undefined;
+    if (!this.map || !rect) return false;
+    const x = rect.tx + rect.tw / 2;
+    const y = rect.ty + rect.th / 2;
+    return !this.map.areas.some(
+      ({ bounds, unlocked }) =>
+        !unlocked &&
+        x >= bounds.tx &&
+        x < bounds.tx + bounds.tw &&
+        y >= bounds.ty &&
+        y < bounds.ty + bounds.th,
+    );
+  }
+
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {
     if (snapshotZoneId === null) return null;
     const mapKey = this.zones.get(snapshotZoneId)?.mapKey;
