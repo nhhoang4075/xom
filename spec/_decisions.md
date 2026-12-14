@@ -1371,3 +1371,11 @@ Focusing the first icon button when opening a surface could open its tooltip and
 ## Direct Radio track selection (14/12/2026)
 
 The project owner requested clicking a specific track to play it. Previously listeners had to advance sequentially. Use the same nearby member permissions as next, preserve repeat mode and let World start the selected track. Selecting the playing track leaves the playhead unchanged so a member cannot use selection to seek.
+
+## Fund votes pass on the ballots cast (project owner decided 14/12/2026)
+
+- **Original** (`02-domain.md` §3.9, F-ECO-05): a vote passed only when yes votes reached more than half of the whole eligible list fixed at opening (`⌊eligible/2⌋ + 1`), within 72 hours. Members who never voted counted as a no, so a large xóm with many inactive members could never buy an item above 500 Xu or start a construction project. `11-screens.md` L6 also said 48 hours while §3.9 said 72.
+- **Changed to**: a vote passes at once when more than half of the list agree (unchanged), or at the 72-hour deadline when yes votes are more than no votes and at least `min(3, ⌊eligible/2⌋ + 1)` (3, fewer only for lists under 4 people). Members who did not vote do not count. The proposer's own ballot counts as yes and can be changed. It is rejected early once even every remaining yes could not pass it, and at the deadline when no ≥ yes (with at least one no); with too few yes it expires. L6 uses 72 hours. `Vote` gains `minYes`; `needed` stays the early-pass number, stored as `votes.required_yes` (no schema change).
+- **Who:** project owner nhhoang4075, 14/12/2026: "Mục tiêu là thúc đẩy sự hợp tác vui vẻ, không đặt nặng tính khắt khe. Xử lý cái bỏ phiếu", then chose option 1 (majority of ballots cast, at least 3 yes) over "silence means yes" and "count only recently active members".
+- **Reason:** the goal is friendly cooperation, not strict control. Counting only ballots cast keeps a busy xóm able to decide, and the minimum of 3 yes stops one or two people from spending a big part of the fund alone.
+- **Cost:** in a large quiet xóm a purchase usually waits the full 72 hours. A small active group can decide for an inactive majority; the fund ledger stays public and every member is notified when a vote opens.
