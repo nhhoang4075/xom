@@ -18,6 +18,7 @@ export const RadioDisc = named(
     price: Price,
     previewDurationMs: z.int().positive().max(RADIO_DISC_MAX_PREVIEW_MS),
     owned: z.boolean(),
+    inPlaylist: z.boolean().optional(),
   }),
 );
 export const RadioDiscCatalog = named(

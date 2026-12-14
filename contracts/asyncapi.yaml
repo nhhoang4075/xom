@@ -6680,7 +6680,6 @@ components:
       type: object
       properties:
         trackIds:
-          maxItems: 20
           type: array
           items:
             type: string
@@ -7346,6 +7345,8 @@ components:
           maximum: 20000
         owned:
           type: boolean
+        inPlaylist:
+          type: boolean
       required:
         - discId
         - title
@@ -7381,6 +7382,42 @@ components:
       required:
         - canPurchase
         - discs
+    RadioDiscTrack:
+      type: object
+      properties:
+        kind:
+          type: string
+          const: disc
+        trackId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        artist:
+          type: string
+        durationMs:
+          type: integer
+          minimum: 10000
+          maximum: 900000
+        position:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - kind
+        - trackId
+        - discId
+        - title
+        - artist
+        - durationMs
+        - position
     RadioPlaylist:
       type: object
       properties:
@@ -7389,7 +7426,6 @@ components:
           pattern: "^[a-f0-9]{32}$"
         items:
           minItems: 1
-          maxItems: 21
           type: array
           items:
             oneOf:
@@ -7419,6 +7455,7 @@ components:
                   - durationMs
                   - position
               - $ref: "#/components/schemas/RadioTrack"
+              - $ref: "#/components/schemas/RadioDiscTrack"
       required:
         - playlistRevision
         - items
@@ -7486,8 +7523,8 @@ components:
           maximum: 900000
         position:
           type: integer
-          minimum: 1
-          maximum: 20
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
       required:
         - kind
         - trackId
@@ -7499,6 +7536,9 @@ components:
       type: object
       properties:
         url:
+          type: string
+          format: uri
+        aacUrl:
           type: string
           format: uri
         expiresAt:

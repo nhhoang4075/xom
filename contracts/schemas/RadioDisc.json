@@ -26,6 +26,9 @@
     },
     "owned": {
       "type": "boolean"
+    },
+    "inPlaylist": {
+      "type": "boolean"
     }
   },
   "required": [

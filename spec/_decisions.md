@@ -3,6 +3,10 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Owned discs in Radio (project owner, 15/12/2026)
+
+Extend local disc listening to shared playback on request. Reference the unlock in the existing Radio timeline so adding a disc keeps playback aligned and never duplicates a purchase or consumes a private upload slot.
+
 ## Curated disc playback (project owner, 15/12/2026)
 
 The owner chose AAC at 160 kbps for smaller streams and MP3 for compatibility. Encode both directly from the source to avoid another lossy conversion. Keep the original MP3 URL for older clients. The shop plays the authorized full recording for owners of a disc using the existing stream endpoint.

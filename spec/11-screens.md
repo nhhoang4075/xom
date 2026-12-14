@@ -9,7 +9,7 @@
 
 Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Click a track or activate it with Enter or Space to play it for everyone. Dragging or opening its menu does not select it. Keep the bundled track locked against edits but playable. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
 
-The disc shop plays the preview for unowned discs and the full recording for discs owned by the xóm. Prefer AAC when supported and fall back to MP3. Playback is local and stops on leaving the shop.
+The disc shop plays the preview for unowned discs and the full recording for discs owned by the xóm. Prefer AAC when supported and fall back to MP3. Shop playback is local and stops on leaving the shop. Owner/Admin can choose “Thêm vào Radio” on an owned disc, then select the track in Radio for synchronized playback. Show “Đã có trong Radio” while listed. Confirm “Gỡ khỏi Radio” without losing ownership.
 
 ## 1. Screen map
 
@@ -420,3 +420,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 14/12/2026 | 2.1 | Calendar month view and direct conversation navigation (owner decision, see `_decisions.md`) |
 | 15/12/2026 | 2.2 | Shop playback of AAC and MP3 discs (F-ECO-10). |
 | 14/12/2026 | 2.3 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action replacing "Lưu diện mạo" while a style is not owned, and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
+| 15/12/2026 | 2.4 | Add and remove owned discs in Radio. |
