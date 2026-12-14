@@ -1399,6 +1399,87 @@ describe("api over HTTP", () => {
   });
 });
 
+describe("POST /spaces/:spaceId/meetups", () => {
+  test("replays the created meetup when the same Idempotency-Key is retried", async () => {
+    const owner = await login("meetup-idempotency@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-idem-space-key" },
+      json: { name: "Meetup idempotency", templateKey: "team_office" },
+    });
+    expect(space.status).toBe(201);
+    const spaceId: string = space.body.spaceId;
+    const startsAt = new Date(Date.now() + 60 * 60_000);
+    const body = {
+      title: "Idempotent meetup",
+      kind: "meeting",
+      visibility: "members",
+      zoneId: null,
+      reserveZone: false,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 60 * 60_000).toISOString(),
+    };
+    const headers = { "Idempotency-Key": "meetup-retry-key-123456" };
+    const first = await owner.http(`/spaces/${spaceId}/meetups`, { method: "POST", headers, json: body });
+    const replay = await owner.http(`/spaces/${spaceId}/meetups`, { method: "POST", headers, json: body });
+
+    expect(first.status).toBe(201);
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    expect(
+      (await deps.db.select().from(schema.meetups)).filter((meetup) => meetup.spaceId === spaceId),
+    ).toHaveLength(1);
+  });
+
+  test("rolls back the meetup and idempotency reservation when the handler fails", async () => {
+    const owner = await login("meetup-idempotency-rollback@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-rollback-space-key" },
+      json: { name: "Meetup rollback", templateKey: "team_office" },
+    });
+    expect(space.status).toBe(201);
+    const spaceId: string = space.body.spaceId;
+    const key = "meetup-rollback-key-123456";
+    const startsAt = new Date(Date.now() + 60 * 60_000);
+    const body = {
+      title: "Rollback meetup",
+      kind: "meeting",
+      visibility: "members",
+      zoneId: null,
+      reserveZone: false,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 60 * 60_000).toISOString(),
+    };
+    const publish = deps.eventBus.publish.bind(deps.eventBus);
+    let responseStatus: number | undefined;
+    try {
+      deps.eventBus.publish = async (event, options) => {
+        if (event.type === "meetup.created") throw new Error("event bus unavailable");
+        await publish(event, options);
+      };
+      const response = await owner.http(`/spaces/${spaceId}/meetups`, {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        json: body,
+      });
+      responseStatus = response.status;
+    } finally {
+      deps.eventBus.publish = publish;
+    }
+
+    expect(responseStatus).toBe(500);
+    expect(
+      (await deps.db.select().from(schema.meetups)).filter((meetup) => meetup.spaceId === spaceId),
+    ).toEqual([]);
+    expect(
+      (await deps.db.select().from(schema.idempotencyKeys)).filter(
+        (entry) => entry.userId === owner.auth.user.userId && entry.key === key,
+      ),
+    ).toHaveLength(0);
+  });
+});
+
 describe("POST /spaces/:spaceId/media-tokens", () => {
   test("201 for a space room, 403 outside a zone, refused for a stranger and without a token, 429 after 30 a minute", async () => {
     const owner = await login("media-owner@ex.vn");

@@ -16,6 +16,7 @@ export type CursorKind =
   | "files"
   | "files_trash"
   | "notifications"
+  | "comments"
   | "fund_ledger"
   | "space_purchases";
 

@@ -9,6 +9,8 @@ import { DEFAULT_CONFIG, type Deps } from "@xom/services";
 import { AuthController } from "#src/auth/auth.controller.ts";
 import { AuthModule } from "#src/auth/auth.module.ts";
 import { JwksController } from "#src/auth/jwks.controller.ts";
+import { CalendarController } from "#src/calendar/calendar.controller.ts";
+import { CalendarModule } from "#src/calendar/calendar.module.ts";
 import { ChatController } from "#src/chat/chat.controller.ts";
 import { ChatModule } from "#src/chat/chat.module.ts";
 import { ChatImagesController } from "#src/chat-images/chat-images.controller.ts";
@@ -49,6 +51,8 @@ import {
 import { RateLimitGuard } from "#src/shared/rate-limit.guard.ts";
 import { requestIdMiddleware } from "#src/shared/request-id.middleware.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
+import { CommentsController } from "#src/social/comments.controller.ts";
+import { SocialModule } from "#src/social/social.module.ts";
 import { SpacesController } from "#src/spaces/spaces.controller.ts";
 import { SpacesModule } from "#src/spaces/spaces.module.ts";
 import { DevObjectsController } from "#src/users/dev-objects.controller.ts";
@@ -59,9 +63,11 @@ import { UsersModule } from "#src/users/users.module.ts";
 export const API_CONTROLLERS = [
   AuthController,
   BoardPagesController,
+  CalendarController,
   ChatController,
   ChatImagesController,
   CollabController,
+  CommentsController,
   EconomyController,
   FilesController,
   JwksController,
@@ -90,6 +96,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
     imports: [
       portsModule(config, deps),
       AuthModule,
+      CalendarModule,
       ChatModule,
       ChatImagesModule,
       CollabModule,
@@ -104,6 +111,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       RadioDiscsModule,
       RadioTracksModule,
       SpacesModule,
+      SocialModule,
       UsersModule,
     ],
     controllers,
