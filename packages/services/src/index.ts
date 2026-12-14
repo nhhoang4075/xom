@@ -47,6 +47,7 @@ export * from "#src/radio/radio-tracks.ts";
 export * from "#src/shared/deps.ts";
 export * from "#src/shared/errors.ts";
 export * from "#src/shared/idempotency.ts";
+export * from "#src/shared/latest-migration.ts";
 export * from "#src/social/feed.ts";
 export * from "#src/social/follows.ts";
 export * from "#src/spaces/discovery.ts";

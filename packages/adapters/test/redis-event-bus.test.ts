@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { BusEvent, BusEventType } from "@xom/protocol/bus";
 import { RedisEventBus, type RedisEventBusOptions } from "#src/index.ts";
 import { focusEnded, until } from "./event-bus-contract.ts";
 import { TEST_REDIS_URL, useTestRedis } from "./redis-support.ts";
@@ -26,6 +27,71 @@ if (TEST_REDIS_URL) {
     ((await redis.client.xpending(stream, "worker")) as [number, ...unknown[]])[0];
 
   describe("RedisEventBus on Redis Streams", () => {
+    test("acknowledges a level increase during the legacy World rollout and deduplicates later increases", async () => {
+      const { stream, bus: legacy } = newBus();
+      const { bus: upgraded } = newBus({ stream });
+      const group = "world:world-1";
+      const consumer = "world-1";
+      const legacyTypes = [
+        "focus.confirmed",
+        "member.left",
+        "zone.configured",
+        "look.changed",
+        "wallet.changed",
+      ] as const satisfies readonly BusEventType[];
+      const first: Extract<BusEvent, { type: "space.level_changed" }> = {
+        busEventId: Bun.randomUUIDv7(),
+        type: "space.level_changed",
+        v: 1,
+        t: Date.now(),
+        spaceId: Bun.randomUUIDv7(),
+        data: { spaceLevel: 2 },
+      };
+      const second = { ...first, busEventId: Bun.randomUUIDv7(), data: { spaceLevel: 3 as const } };
+      const publishTwice = (busEvent: typeof first) =>
+        Promise.all([
+          upgraded.publish(busEvent, { deduplicate: true }),
+          upgraded.publish(busEvent, { deduplicate: true }),
+        ]);
+
+      try {
+        const legacyDeliveries: BusEvent[] = [];
+        const oldHandle = await legacy.subscribe(
+          { group, consumer, types: legacyTypes },
+          async (busEvent) => {
+            legacyDeliveries.push(busEvent);
+          },
+        );
+        await publishTwice(first);
+        const entries = await redis.client.xrange(stream, "-", "+");
+        expect(entries).toHaveLength(1);
+        const firstEntryId = entries[0]?.[0];
+        if (!firstEntryId) throw new Error("The level increase did not reach the stream");
+        await until(async () => {
+          const [fields] = (await redis.client.xinfo("GROUPS", stream)) as (string | number)[][];
+          const [pending] = (await redis.client.xpending(stream, group)) as [number, ...unknown[]];
+          return fields?.[fields.indexOf("last-delivered-id") + 1] === firstEntryId && pending === 0;
+        }, "legacy World to acknowledge the unsupported level increase");
+        expect(legacyDeliveries).toEqual([]);
+        expect(await redis.client.xlen(`${stream}:dead`)).toBe(0);
+        await oldHandle.stop();
+
+        const deliveries: BusEvent[] = [];
+        await upgraded.subscribe(
+          { group, consumer, types: [...legacyTypes, first.type] },
+          async (busEvent) => {
+            deliveries.push(busEvent);
+          },
+        );
+        await publishTwice(second);
+        await until(() => deliveries.length > 0, "upgraded World to receive the next level increase");
+        expect(deliveries).toEqual([second]);
+        expect(await redis.client.xlen(stream)).toBe(2);
+      } finally {
+        await Promise.all([legacy.close(), upgraded.close()]);
+      }
+    });
+
     test("publish does XADD with fields type and payload (payload = the whole BusEvent as JSON)", async () => {
       const { stream, bus } = newBus();
       const event = focusEnded();

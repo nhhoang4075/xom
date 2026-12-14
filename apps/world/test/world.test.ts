@@ -4,6 +4,9 @@
  * game time; the only real waits are a few ms for loopback frames to be handled.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   ConsoleMailer,
   DiskObjectStore,
@@ -46,6 +49,8 @@ import {
 } from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
 import type { WorldConfig } from "#src/config/config.ts";
 import { startWorld, type WorldServer } from "#src/server.ts";
 
@@ -1222,6 +1227,106 @@ describe("reward BusEvents", () => {
       for (const c of [owner, member, newcomer]) c.ws.close();
     }
   });
+
+  test("waits for the fund backfill before serving the first snapshot", async () => {
+    const dbName = `${DB}_fund_rollout`;
+    const admin = new SQL(ADMIN, { max: 1 });
+    const url = ADMIN.replace(/\/[^/]*$/, `/${dbName}`);
+    const database = createDb(url);
+    const stop = new AbortController();
+    const migrationDir = new URL("../../../packages/db/drizzle/", import.meta.url);
+    const phaseBFund = "0030_phase_b_fund";
+    const priorMigrations = await mkdtemp(join(tmpdir(), "xom-world-fund-rollout-"));
+    let starting: Promise<WorldServer> | undefined;
+    let client: Client | undefined;
+    try {
+      await admin.unsafe(`CREATE DATABASE ${dbName}`);
+      const journal: { entries: { tag: string }[] } = await Bun.file(
+        new URL("meta/_journal.json", migrationDir),
+      ).json();
+      const fundIndex = journal.entries.findIndex(({ tag }) => tag === phaseBFund);
+      expect(fundIndex).toBeGreaterThan(0);
+      const entries = journal.entries.slice(0, fundIndex);
+      await mkdir(join(priorMigrations, "meta"));
+      await Promise.all(
+        entries.map(({ tag }) =>
+          copyFile(new URL(`${tag}.sql`, migrationDir), join(priorMigrations, `${tag}.sql`)),
+        ),
+      );
+      await Bun.write(
+        join(priorMigrations, "meta", "_journal.json"),
+        JSON.stringify({ ...journal, entries }),
+      );
+      await migrate(drizzle({ client: database.client }), { migrationsFolder: priorMigrations });
+
+      const ownerId = Bun.randomUUIDv7();
+      const fundId = Bun.randomUUIDv7();
+      const rolloutDeps = { ...deps, db: database.db };
+      await database.db.insert(users).values({
+        id: ownerId,
+        handle: "fund_rollout",
+        email: "fund-rollout@ex.vn",
+        displayName: "Fund Rollout",
+      });
+      const { spaceId } = await createSpace(rolloutDeps, ownerId, {
+        name: "Fund Rollout",
+        templateKey: "club_house",
+        visibility: "private",
+        description: "",
+      });
+      await database.client`INSERT INTO wallets (id, owner_kind, space_id, currency, balance, lifetime_earned)
+        VALUES (${fundId}, 'space', ${spaceId}, 'coin', 1500, 1500)`;
+      await database.client`INSERT INTO ledger_entries (wallet_id, delta, balance_after, reason, idempotency_key)
+        VALUES (${fundId}, 1500, 1500, 'adjustment', 'historical-fund-adjustment')`;
+
+      const reservation = Bun.serve({ port: 0, fetch: () => new Response() });
+      const port = reservation.port;
+      await reservation.stop(true);
+      if (!port) throw new Error("Could not reserve a World test port");
+      const health = `http://localhost:${port}/health`;
+      const waiting = Promise.withResolvers<"waiting">();
+      starting = startWorld(
+        {
+          config: {
+            appEnv: "test",
+            databaseUrl: url,
+            port,
+            webOrigin: ORIGIN,
+            instance: "world-fund-rollout",
+          },
+          db: database.db,
+          clock,
+          media: new FakeMediaProvider(),
+          presenceStore: new MemoryPresenceStore(clock),
+          userTopic: new MemoryUserTopic(),
+          timers: false,
+          logger: { ...quiet, info: () => waiting.resolve("waiting") },
+        },
+        AbortSignal.any([stop.signal, AbortSignal.timeout(6_000)]),
+      );
+      expect(await Promise.race([starting.then(() => "started"), waiting.promise])).toBe("waiting");
+      await expect(fetch(health)).rejects.toThrow();
+      await runMigrations(url);
+
+      const ready = await starting;
+      expect((await fetch(health)).ok).toBe(true);
+      const { connectionToken } = await issueConnectionToken(rolloutDeps, ownerId, spaceId);
+      client = await openSocket(`ws://localhost:${ready.port}/ws?token=${connectionToken}`);
+      client.send({ type: "space:join", spaceId, protocolVersion: PROTOCOL_VERSION });
+      expect((await client.waitFor("space:snapshot")).spaceLevel).toBe(1);
+    } finally {
+      stop.abort();
+      if (client) {
+        client.ws.close();
+        liveClients.delete(client);
+      }
+      await (await starting?.catch(() => undefined))?.shutdown();
+      await database.close();
+      await admin.unsafe(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+      await admin.close();
+      await rm(priorMigrations, { recursive: true, force: true });
+    }
+  }, 10_000);
 
   test("forwards ledger rewards and keeps the current balance when an older grant publishes last", async () => {
     const env = await mkEnv();
