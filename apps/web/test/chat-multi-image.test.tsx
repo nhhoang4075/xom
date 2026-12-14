@@ -53,7 +53,8 @@ test("chat bubbles use one large image and a grid for five images", () => {
   expect(render(message(1))).toContain('data-count="1"');
   const fiveImageHtml = render(message(5));
   expect(fiveImageHtml).toContain('data-count="5"');
-  expect(fiveImageHtml.match(/Đang tải ảnh…/g)).toHaveLength(5);
+  expect(fiveImageHtml.match(/xom-skeleton/g)).toHaveLength(5);
+  expect(fiveImageHtml).not.toContain("Đang tải ảnh");
   const css = readFileSync(
     new URL("../src/app/s/[spaceId]/_components/chat/chat-message-list.module.css", import.meta.url),
     "utf8",
