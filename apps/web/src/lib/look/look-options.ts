@@ -6,8 +6,52 @@ import {
 } from "@xom/core/catalog/wearables";
 import type { Look, LookPart } from "@xom/protocol";
 
+export type Owned = ReadonlySet<string>;
+
+const isPaid = (item: WearableItem) => (item.price ?? 0) > 0;
+const isFree = (item: WearableItem) => !isPaid(item) && item.retired !== true;
+
 export function stylesOf(layer: LookLayer): readonly WearableItem[] {
-  return WEARABLE_ITEMS.filter((item) => item.layer === layer && item.price === 0 && item.retired !== true);
+  return WEARABLE_ITEMS.filter((item) => item.layer === layer && isFree(item));
+}
+
+export function wearableStyles(
+  layer: LookLayer,
+  owned: Owned,
+  catalog: readonly WearableItem[] = WEARABLE_ITEMS,
+): readonly WearableItem[] {
+  return catalog.filter(
+    (item) => item.layer === layer && (isFree(item) || (isPaid(item) && owned.has(item.itemKey))),
+  );
+}
+
+export function collectionStyles(
+  layer: LookLayer,
+  owned: Owned,
+  catalog: readonly WearableItem[] = WEARABLE_ITEMS,
+): readonly WearableItem[] {
+  return catalog.filter((item) => item.layer === layer && isPaid(item) && owned.has(item.itemKey));
+}
+
+export function shopStyles(
+  layer: LookLayer,
+  owned: Owned,
+  catalog: readonly WearableItem[] = WEARABLE_ITEMS,
+): readonly WearableItem[] {
+  return catalog.filter(
+    (item) => item.layer === layer && isPaid(item) && item.retired !== true && !owned.has(item.itemKey),
+  );
+}
+
+export function unownedParts(
+  look: Look,
+  owned: Owned,
+  catalog: readonly WearableItem[] = WEARABLE_ITEMS,
+): readonly WearableItem[] {
+  const keys = [look.body.itemKey, look.outfit.itemKey, look.hair?.itemKey];
+  return keys
+    .map((key) => catalog.find((item) => item.itemKey === key))
+    .filter((item): item is WearableItem => item !== undefined && isPaid(item) && !owned.has(item.itemKey));
 }
 
 export function isOptional(layer: LookLayer): boolean {

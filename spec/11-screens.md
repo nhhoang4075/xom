@@ -278,7 +278,18 @@ The left column groups items by tier with the eyebrows "TÀI KHOẢN" (ACCOUNT) 
 
 ### S19 · Look (my items)
 
-Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua Mũ len với 80 Xu?" (Buy the beanie at this price?).
+Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Bạn đồng ý bỏ ra 80 Xu?" (Buy the beanie at this price?).
+
+| Part | Content | States |
+|---|---|---|
+| Balance | Chip with the personal Xu balance (`GET /me/wallets`) next to the title, e.g. "1.240 Xu" | Updates after a purchase without reloading |
+| Tab Diện mạo (Look) | Layers Tông da · Tóc · Trang phục; free styles plus the paid styles the user owns | Bald head ("Không tóc") only here |
+| Tab Bộ sưu tập (Collection) | Layers Tóc · Trang phục; paid styles the user owns (bought or granted), retired ones included | Empty: "Chưa có đồ nào" + button "Xem cửa hàng" (See the shop) |
+| Tab Cửa hàng (Shop) | Layers Tóc · Trang phục; paid styles the user does not own, not retired; each choice shows its price. Picking a choice tries it on the preview, in any of its colours (one purchase unlocks every colour) | Empty: "Chưa có đồ nào" |
+| Actions | "Hoàn tác" · "Lưu diện mạo" | While the preview wears a style the user does not own: "Lưu diện mạo" is replaced by "Mua 80 Xu" (Buy for 80 Xu); balance too small: that button is disabled and reads "Thiếu 20 Xu" (Short of Xu) |
+| Confirmation | Title "Bạn đồng ý bỏ ra 80 Xu?", text "Còn 1.160 Xu. Không hoàn lại." (Xu left, no refund), buttons "Để sau" (Later) · "Mua" (Buy) | Waits for the server ("Đang lưu…", spec/10 §6.3), one `Idempotency-Key` per confirmation; success: toast "Đã mua Mũ len", the style moves to Bộ sưu tập and stays on the preview |
+
+Labels stay short: no hint lines explaining the tabs or try-on (project owner, 13/12/2026, see `_decisions.md`).
 
 ### S20 · Errors and system states
 
@@ -408,3 +419,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 14/12/2026 | 2.0 | L6: 72-hour vote deadline (was 48, matching `02-domain.md` §3.9), the proposer counts as yes, the new passing rule and vote card counts (project owner decided, see `_decisions.md`) |
 | 14/12/2026 | 2.1 | Calendar month view and direct conversation navigation (owner decision, see `_decisions.md`) |
 | 15/12/2026 | 2.2 | Shop playback of AAC and MP3 discs (F-ECO-10). |
+| 14/12/2026 | 2.3 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action replacing "Lưu diện mạo" while a style is not owned, and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
