@@ -394,6 +394,7 @@ export const BUILD_SOURCES = ["self", "fund"] as const;
  * - Sự kiện: `meetup_invited`, `meetup_starting`, `meetup_commented`
  * - Xóm: `space_invited`, `member_joined`
  * - Khác: `recap_ready`, `focus_check` (hỏi thăm qua push), `chat_dm`, `report_resolved`
+ * - Xin vào xóm: `join.requested`, `join.resolved`
  */
 export const NOTIFICATION_KINDS = [
   "join.requested",

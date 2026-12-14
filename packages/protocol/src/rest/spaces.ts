@@ -679,8 +679,9 @@ export const spacesEndpoints = [
     params: SpaceParams,
     response: JoinRequest,
     status: 201,
+    rateLimit: [{ limit: 5, window: "minute", scope: "user" }],
     notes:
-      "A repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. At most 5 NEW requests per minute per user and a 24-hour wait after rejected; over the limit returns 429 rate_limited with retryAfterMs. The service counts new requests only; returning the pending one does not count. Requests do not expire and take no role or reason. Publishes join.requested after commit.",
+      "A repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. The 24-hour wait after a rejection, counted from resolvedAt, is a service rule: a new request before then returns 429 rate_limited with retryAfterMs. Requests do not expire and take no role or reason. Publishes join.requested after commit.",
   }),
   defineEndpoint({
     operationId: "listJoinRequests",
@@ -735,7 +736,7 @@ export const spacesEndpoints = [
     response: null,
     status: 204,
     notes:
-      "pending becomes cancelled; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled.",
+      "pending becomes cancelled with resolvedBy set to the requester; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled.",
   }),
   defineEndpoint({
     operationId: "updateMember",

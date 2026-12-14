@@ -5312,7 +5312,7 @@ paths:
       tags:
         - members
       summary: Ask to join a xóm that needs approval
-      description: "Minimum permission: a user who is not a member and not banned; a public or unlisted xóm with joinPolicy approval.\n\nA repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. At most 5 NEW requests per minute per user and a 24-hour wait after rejected; over the limit returns 429 rate_limited with retryAfterMs. The service counts new requests only; returning the pending one does not count. Requests do not expire and take no role or reason. Publishes join.requested after commit."
+      description: "Minimum permission: a user who is not a member and not banned; a public or unlisted xóm with joinPolicy approval.\n\nRate limit: 5/minute/user.\n\nA repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. The 24-hour wait after a rejection, counted from resolvedAt, is a service rule: a new request before then returns 429 rate_limited with retryAfterMs. Requests do not expire and take no role or reason. Publishes join.requested after commit."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5498,7 +5498,7 @@ paths:
       tags:
         - members
       summary: Cancel my request to join
-      description: "Minimum permission: the requester; someone else's request returns 404.\n\npending becomes cancelled; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled."
+      description: "Minimum permission: the requester; someone else's request returns 404.\n\npending becomes cancelled with resolvedBy set to the requester; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled."
       x-xom-auth: user
       security:
         - bearer: []
