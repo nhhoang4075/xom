@@ -1,6 +1,6 @@
 import type { SimFact } from "@xom/core/sim";
 import type { Deps } from "#src/shared/deps.ts";
-import { chatRow, insertChatRows } from "#src/world/chat-messages.ts";
+import { insertChatRows } from "#src/world/chat-messages.ts";
 import {
   closeFocusSession,
   confirmFocusSession,
@@ -20,9 +20,9 @@ export async function writeFactBatch(
   deps: Pick<Deps, "db">,
   batch: readonly QueuedFact[],
 ): Promise<QueuedFact[]> {
-  const chatRows: ReturnType<typeof chatRow>[] = [];
+  const chatRows: { spaceId: string; message: Extract<SimFact, { kind: "chat_sent" }>["chatMessage"] }[] = [];
   for (const { spaceId, fact } of batch) {
-    if (fact.kind === "chat_sent") chatRows.push(chatRow(spaceId, fact.chatMessage));
+    if (fact.kind === "chat_sent") chatRows.push({ spaceId, message: fact.chatMessage });
   }
   return deps.db.transaction(async (tx) => {
     const written: QueuedFact[] = [];

@@ -208,10 +208,33 @@
   outline-offset: 2px;
 }
 
+.imageGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--xom-space-1);
+  width: min(100%, 24rem);
+}
+
+.imageGrid[data-count="1"] {
+  grid-template-columns: minmax(0, 1fr);
+  width: fit-content;
+  max-width: 100%;
+}
+
 .chatImage {
   display: block;
   max-width: 100%;
   max-height: 16rem;
   border-radius: var(--xom-radius-md);
   object-fit: contain;
+}
+
+.imageGrid[data-count="2"] .chatImage,
+.imageGrid[data-count="3"] .chatImage,
+.imageGrid[data-count="4"] .chatImage,
+.imageGrid[data-count="5"] .chatImage {
+  width: 100%;
+  aspect-ratio: 1;
+  max-height: 10rem;
+  object-fit: cover;
 }

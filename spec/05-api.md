@@ -161,7 +161,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. |
 | POST | `/chat-images` | Bearer | authenticated Room member or eligible DM sender | `CreateChatImageRequest` | `CreateChatImageResponse` | Reserve a private upload for the intended zone or peer. Same image MIME and 25 MB file limit; never writes the cabinet. |
 | POST | `/chat-images/:chatImageId/complete` | Bearer | the uploader | — | `ChatImage` | Check size and media signature; only verified bytes become readable after message binding. |
-| GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | — | `DownloadUrl` | 5-minute inline URL, no cabinet access or `file.opened` event. Deleted or expired messages cannot mint a URL. |
+| GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | optional `chatImageId` query | `DownloadUrl` | 5-minute inline URL for one verified image, no cabinet access or `file.opened` event. Omitting `chatImageId` returns the first image for compatibility. Deleted or expired messages cannot mint a URL. |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
@@ -169,12 +169,12 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatResponse` | Chat history of the space or zone channel, newest first |
-| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsResponse` | Private conversations |
-| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesResponse` | Direct messages with one person, newest first |
+| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatV2Response` | v2 chat history, newest first; v1 is deprecated and returns only the first image |
+| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsV2Response` | v2 private conversations; v1 is deprecated and returns only the first image |
+| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesV2Response` | v2 direct messages, newest first; v1 is deprecated and returns only the first image |
 | DELETE | `/chat-messages/:chatMessageId` | Bearer | the sender or owner/admin (per 02-domain) | — | — | Deletes a message (sender or owner/admin). 204; world sends chat:removed. |
 
-`ChatMessageDto` in space, zone and DM history, and in the last message of a DM thread, includes the validated `mentions` user IDs and `mentionAll`. DM `mentions` is always `[]` and `mentionAll` is always `false`.
+The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` fields for compatibility. The v2 `ChatMessageV2Dto` in space, zone and DM history, and in the last message of a `DmThreadV2`, includes ordered `fileIds` and `chatImageIds`, validated `mentions` user IDs and `mentionAll`. DM `mentions` is always `[]` and `mentionAll` is always `false`. The v2 history endpoints are the web client's source.
 
 #### collab
 
@@ -440,3 +440,5 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 12/12/2026 | §8 recordings (F-MED-11): `GET /spaces/:spaceId/recordings`, `GET /recordings/:recordingId/download`, `DELETE /recordings/:recordingId` for owner/admin; the LiveKit webhook emits `recording.egress_ended` (project owner approved, see `_decisions.md`) |
 | 13/12/2026 | §8 private radio-track upload, ordering, deletion and signed playback (#322, project owner approved) |
 | 14/12/2026 | §8 `POST /spaces/:spaceId/photo-uploads` issues WebP/JPEG owner/admin tickets with matching extensions; public `GET /photos/*key` serves space photos through a 1-hour signed redirect without per-space authorization (project owner decided; see `_decisions.md`) |
+| 14/12/2026 | §8 private chat image URL identifies one image in a multi-image message by `chatMessageId` and optional `chatImageId`; omitting the selector preserves the #442 single-image behavior (project owner approved, see `_decisions.md`) |
+| 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |

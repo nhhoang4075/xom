@@ -1,13 +1,13 @@
 # src/bus
 
-Purpose: the internal events between services (EventBus on Redis Streams). Each event is declared with `defineBusEvent(type, producer, summary, shape)`; `busEventDefs` lists them all for the AsyncAPI generator and for the tests. The spec is spec/04-realtime.md §13 and spec/03-architecture.md.
+Purpose: the internal events between services (EventBus on Redis Streams). Each event is declared with `defineBusEvent(type, producer, summary, shape, version?)`; `busEventDefs` lists them all for the AsyncAPI generator and for the tests. The spec is spec/04-realtime.md §13 and spec/03-architecture.md.
 
 ## Envelope and transport
 
 - Stream: `BUS_STREAM = "bus:activity"`. Every service reads with its own consumer group (`worker`, `world`).
 - Each entry has two fields: `type` (for cheap filtering) and `payload` (the JSON of the whole event). `toStreamFields` validates before encoding; `parseStreamFields` validates when reading.
 - Encoding is JSON, not MessagePack, so non-TypeScript services can read it.
-- Envelope: `{ busEventId, type, v, t, spaceId | null, data }`. `v` is `BUS_EVENT_VERSION` (1): raise it only for a breaking change of an event type. `t` is the server clock in epoch ms.
+- Envelope: `{ busEventId, type, v, t, spaceId | null, data }`. `v` is `BUS_EVENT_VERSION` (1) unless a breaking event declares its own version, such as `chat.sent` (2). Raise the affected type only. `t` is the server clock in epoch ms.
 - `busEventId` is a UUIDv7 and is the base idempotency key when the worker grants rewards.
 - Type names are `entity.pastTense` (`focus.ended`, `reward.granted`). The test checks names are unique and in that form.
 

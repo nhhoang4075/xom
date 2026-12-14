@@ -3,7 +3,7 @@ import { CLOSE_REASONS } from "#src/enums.ts";
 import { EpochMs, ErrorCode } from "#src/primitives.ts";
 import { ClientMsgId, defineMessage, perSecond } from "./define.ts";
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 
 export const ConnectionPing = defineMessage(
   "connection:ping",

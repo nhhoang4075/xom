@@ -48,6 +48,7 @@ import { named } from "#src/registry.ts";
 export const BUS_STREAM = "bus:activity";
 /** Hằng số: phiên bản envelope của BusEvent (trường `v`). Tăng cho type nào có thay đổi phá vỡ tương thích. */
 export const BUS_EVENT_VERSION = 1;
+export const CHAT_SENT_EVENT_VERSION = 2;
 
 /** Hằng số: các app được phát BusEvent (nguồn phát): `api`, `world`, `collab`, `worker`. */
 export const BUS_PRODUCERS = ["api", "world", "collab", "worker"] as const;
@@ -77,12 +78,13 @@ function defineBusEvent<const T extends string, S extends z.ZodRawShape>(
   producer: BusEventDef["producer"],
   summary: string,
   data: S,
+  version = BUS_EVENT_VERSION,
 ) {
   const schema = z.object({
     /** UUIDv7; dùng làm idempotencyKey gốc khi worker cộng thưởng. */
     busEventId: Id,
     type: z.literal(type),
-    v: z.literal(BUS_EVENT_VERSION),
+    v: z.literal(version),
     /** Lúc xảy ra, epoch ms. */
     t: EpochMs,
     spaceId: Id.nullable(),
@@ -184,11 +186,13 @@ export const ChatSentEvent = defineBusEvent(
     senderId: Id,
     zoneId: Id.nullable(),
     toUserId: Id.nullable(),
-    fileId: Id.nullable(),
+    fileIds: z.array(Id).max(5),
+    chatImageIds: z.array(Id).max(5),
     length: z.int().nonnegative(),
     mentions: ChatMentions,
     mentionAll: z.boolean(),
   },
+  CHAT_SENT_EVENT_VERSION,
 );
 
 // ---------- collab ----------

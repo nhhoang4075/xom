@@ -1392,3 +1392,10 @@ The project owner requested clicking a specific track to play it. Previously lis
   6. The project owner builds the shop screens (S19 shop and collection tabs, #361; the in-xóm shop tab, #362).
 - **Who:** project owner, relayed on #357 on 13/12/2026.
 - **Reason:** a starter set keeps the onboarding look free, and the price range fits the focus reward of about 12 Xu per hour.
+
+## Multiple images per chat message (project owner approved 14/12/2026)
+
+- **Original:** one image per chat message.
+- **Decided:** a chat message may carry up to five images. Space messages use an ordered `fileIds` list; Room and DM messages use an ordered `chatImageIds` list. A message cannot mix the two lists.
+- **Who:** project owner nhhoang4075, 14/12/2026 ("I agree to support multiple image attachments (up to five).").
+- **Reason:** the project owner approved sending up to five images in one chat message.

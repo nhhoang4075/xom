@@ -100,13 +100,26 @@ export function ChatMessageList({
                     data-all={message.mentionAll || undefined}
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
-                    {message.fileId ? <ChatImage key={message.fileId} fileId={message.fileId} /> : null}
-                    {message.chatImageId ? (
-                      message.sendStatus ? (
-                        <span>Ảnh đính kèm</span>
-                      ) : (
-                        <ChatImage key={message.chatImageId} chatMessageId={message.id} />
-                      )
+                    {(message.fileIds?.length ?? 0) > 0 || (message.chatImageIds?.length ?? 0) > 0 ? (
+                      <div
+                        className={styles.imageGrid}
+                        data-count={(message.fileIds?.length ?? 0) + (message.chatImageIds?.length ?? 0)}
+                      >
+                        {message.fileIds?.map((fileId) => (
+                          <ChatImage key={fileId} fileId={fileId} />
+                        ))}
+                        {message.chatImageIds?.map((chatImageId) =>
+                          message.sendStatus ? (
+                            <span key={chatImageId}>Ảnh trong tin nhắn</span>
+                          ) : (
+                            <ChatImage
+                              key={chatImageId}
+                              chatMessageId={message.id}
+                              chatImageId={chatImageId}
+                            />
+                          ),
+                        )}
+                      </div>
                     ) : null}
                     <MessageText
                       text={message.text}

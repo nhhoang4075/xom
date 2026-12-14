@@ -253,6 +253,13 @@
       "when": 1797261383940,
       "tag": "0035_grant_paid_wearables",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797271086678,
+      "tag": "0036_chat_message_attachments",
+      "breakpoints": true
     }
   ]
 }

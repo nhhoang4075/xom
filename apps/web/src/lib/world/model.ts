@@ -64,8 +64,8 @@ export interface PendingChatView {
   mentions: readonly string[];
   mentionAll: boolean;
   status: "sending" | "rejected";
-  fileId: string | null;
-  chatImageId?: string | undefined;
+  fileIds: readonly string[];
+  chatImageIds: readonly string[];
 }
 
 export interface AvatarView {
@@ -318,8 +318,8 @@ export class WorldModel {
     now: number,
     mentions: readonly string[] = [],
     mentionAll = false,
-    fileId: string | null = null,
-    chatImageId?: string,
+    fileIds: readonly string[] = [],
+    chatImageIds: readonly string[] = [],
   ): void {
     if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
     this.pendingChat = [
@@ -334,8 +334,8 @@ export class WorldModel {
         mentions: [...mentions],
         mentionAll,
         status: "sending",
-        fileId,
-        ...(chatImageId ? { chatImageId } : {}),
+        fileIds: [...fileIds],
+        chatImageIds: [...chatImageIds],
       },
     ];
   }
@@ -654,8 +654,10 @@ export class WorldModel {
               p.channel === m.channel &&
               p.zoneId === m.zoneId &&
               p.text === m.text &&
-              p.fileId === m.fileId &&
-              p.chatImageId === m.chatImageId,
+              p.fileIds.length === m.fileIds.length &&
+              p.fileIds.every((id, index) => id === m.fileIds[index]) &&
+              p.chatImageIds.length === m.chatImageIds.length &&
+              p.chatImageIds.every((id, index) => id === m.chatImageIds[index]),
           );
           if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
         }
@@ -694,8 +696,8 @@ export class WorldModel {
             text: pending.text,
             mentions: [...pending.mentions],
             mentionAll: pending.mentionAll,
-            fileId: pending.fileId,
-            ...(pending.chatImageId ? { chatImageId: pending.chatImageId } : {}),
+            fileIds: [...pending.fileIds],
+            chatImageIds: [...pending.chatImageIds],
             t: msg.t,
           });
         }

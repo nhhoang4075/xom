@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "DmThreadV2.json",
+  "type": "object",
+  "properties": {
+    "withUser": {
+      "$ref": "UserSummary.json"
+    },
+    "lastMessage": {
+      "$ref": "ChatMessageV2.json"
+    },
+    "unreadCount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "withUser",
+    "lastMessage",
+    "unreadCount"
+  ]
+}

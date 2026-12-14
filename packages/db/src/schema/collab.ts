@@ -171,8 +171,6 @@ export const chatMessages = pgTable(
     body: text("body").notNull().default(""),
     mentions: uuid("mentions").array().notNull().default(sql`'{}'::uuid[]`),
     mentionAll: boolean("mention_all").notNull().default(false),
-    fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
-    chatImageId: uuid("chat_image_id"),
     editedAt: tstz("edited_at"),
     deletedAt: tstz("deleted_at"),
     createdAt: createdAt(),
@@ -200,13 +198,24 @@ export const chatMessages = pgTable(
        OR (${t.channel} = 'dm' AND ${t.spaceId} IS NULL AND ${t.zoneId} IS NULL AND ${t.dmUserLow} < ${t.dmUserHigh}
            AND ${t.authorId} IN (${t.dmUserLow}, ${t.dmUserHigh}))`,
     ),
-    check(
-      "chat_messages_private_image_scope",
-      sql`${t.chatImageId} IS NULL OR (${t.channel} IN ('zone','dm') AND ${t.fileId} IS NULL)`,
-    ),
-    check(
-      "chat_messages_body",
-      sql`char_length(${t.body}) <= 2000 AND (char_length(${t.body}) > 0 OR ${t.fileId} IS NOT NULL OR ${t.chatImageId} IS NOT NULL)`,
-    ),
+    check("chat_messages_body", sql`char_length(${t.body}) <= 2000`),
+  ],
+);
+
+export const chatMessageFiles = pgTable(
+  "chat_message_files",
+  {
+    chatMessageId: uuid("chat_message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    fileId: uuid("file_id")
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.chatMessageId, t.position] }),
+    index("chat_message_files_file_idx").on(t.fileId),
+    check("chat_message_files_position", sql`${t.position} BETWEEN 0 AND 4`),
   ],
 );

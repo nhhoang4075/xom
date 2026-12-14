@@ -8,7 +8,7 @@ import {
   randomIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
-import type { BusEvent } from "@xom/protocol/bus";
+import { type BusEvent, CHAT_SENT_EVENT_VERSION } from "@xom/protocol/bus";
 import { SQL } from "bun";
 import type { WorkerDeps } from "#src/consumer.ts";
 import { chatMentionNotifier } from "#src/consumers/chat-mention-notifier.ts";
@@ -128,7 +128,7 @@ function chatSent(
   return {
     busEventId: Bun.randomUUIDv7(),
     type: "chat.sent",
-    v: 1,
+    v: CHAT_SENT_EVENT_VERSION,
     t: clock.now().getTime(),
     spaceId,
     data: {
@@ -137,7 +137,8 @@ function chatSent(
       senderId: values.senderId,
       zoneId: values.zoneId ?? null,
       toUserId: values.toUserId ?? null,
-      fileId: values.fileId ?? null,
+      fileIds: values.fileIds ?? [],
+      chatImageIds: values.chatImageIds ?? [],
       length: values.length ?? 20,
       mentions: values.mentions ?? [],
       mentionAll: values.mentionAll ?? false,

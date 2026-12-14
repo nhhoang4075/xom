@@ -44,9 +44,9 @@ export function ChatComposer({
   image?:
     | {
         accept: string;
-        hasImage: boolean;
-        onSelect: (file: File) => void;
-        preview?: { url: string; uploading: boolean; onRemove: () => void } | undefined;
+        hasImages: boolean;
+        onSelect: (files: readonly File[]) => void;
+        previews?: readonly { url: string; uploading: boolean; onRemove: () => void }[] | undefined;
       }
     | undefined;
 }) {
@@ -151,7 +151,7 @@ export function ChatComposer({
     fire();
   }
 
-  const canSend = (value.trim().length > 0 || image?.hasImage) && !disabled;
+  const canSend = (value.trim().length > 0 || image?.hasImages) && !disabled;
 
   return (
     <form className={styles.form} onSubmit={submit}>
@@ -164,27 +164,30 @@ export function ChatComposer({
           onPick={pick}
         />
       ) : null}
-      {image?.preview ? (
+      {image?.previews?.length ? (
         <div className={styles.draft}>
-          <div className={styles.thumbBox}>
-            <div className={styles.thumb} data-uploading={image.preview.uploading || undefined}>
-              <img src={image.preview.url} alt="Ảnh đính kèm" />
-              {image.preview.uploading ? (
-                <span className={styles.uploading} role="status" aria-label="Đang tải ảnh">
-                  <Icon icon={Loader2} size={16} />
-                </span>
-              ) : null}
+          {image.previews.map((preview, index) => (
+            <div className={styles.thumbBox} key={preview.url}>
+              <div className={styles.thumb} data-uploading={preview.uploading || undefined}>
+                <img src={preview.url} alt="Ảnh trong tin nhắn" />
+                {preview.uploading ? (
+                  <span className={styles.uploading} role="status" aria-label="Đang tải ảnh">
+                    <Icon icon={Loader2} size={16} />
+                  </span>
+                ) : null}
+              </div>
+              <button
+                type="button"
+                className={styles.removeDraft}
+                aria-label={`Bỏ ảnh ${index + 1}`}
+                disabled={preview.uploading}
+                onClick={preview.onRemove}
+              >
+                <Icon icon={X} size={16} />
+              </button>
             </div>
-            <button
-              type="button"
-              className={styles.removeDraft}
-              aria-label="Bỏ ảnh"
-              disabled={image.preview.uploading}
-              onClick={image.preview.onRemove}
-            >
-              <Icon icon={X} size={16} />
-            </button>
-          </div>
+          ))}
+          <span className={styles.imageCount}>{image.previews.length}/5</span>
         </div>
       ) : null}
       {image ? (
@@ -192,11 +195,12 @@ export function ChatComposer({
           <input
             type="file"
             accept={image.accept}
+            multiple
             ref={fileRef}
             hidden
             onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              if (file) image.onSelect(file);
+              const files = Array.from(event.currentTarget.files ?? []);
+              if (files.length) image.onSelect(files);
               event.currentTarget.value = "";
             }}
           />
@@ -247,10 +251,10 @@ export function ChatComposer({
           onKeyDown={onKeyDown}
           onPaste={(event) => {
             if (!image || disabled) return;
-            const file = [...event.clipboardData.files].find((entry) => entry.type.startsWith("image/"));
-            if (!file) return;
+            const files = [...event.clipboardData.files].filter((entry) => entry.type.startsWith("image/"));
+            if (!files.length) return;
             event.preventDefault();
-            image.onSelect(file);
+            image.onSelect(files);
           }}
           onKeyUp={track}
           onClick={track}

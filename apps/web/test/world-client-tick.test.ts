@@ -176,7 +176,8 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
 
   test("dm sends chat:send with the direct channel and recipient", async () => {
     const ws = await joinWithSnapshot();
-    expect(client?.dm(OTHER_USER, "Hello", "client-dm-1")).toBe(true);
+    const chatImageIds = [Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    expect(client?.dm(OTHER_USER, "Hello", "client-dm-1", chatImageIds)).toBe(true);
 
     expect(sentMessages(ws).at(-1)).toEqual({
       type: "chat:send",
@@ -184,7 +185,19 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
       channel: "dm",
       toUserId: OTHER_USER,
       text: "Hello",
+      chatImageIds,
     });
+  });
+
+  test("space and zone chat preserve ordered attachment ID lists", async () => {
+    const ws = await joinWithSnapshot();
+    const fileIds = Array.from({ length: 5 }, () => Bun.randomUUIDv7());
+    expect(client?.chat("space", "", [], false, fileIds)).not.toBeNull();
+    expect(sentMessages(ws).at(-1)).toMatchObject({ channel: "space", text: "", fileIds });
+
+    const chatImageIds = [Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    expect(client?.chat("zone", "Room images", [], false, [], chatImageIds)).not.toBeNull();
+    expect(sentMessages(ws).at(-1)).toMatchObject({ channel: "zone", chatImageIds });
   });
 
   test("a ping goes out when the socket opens, with an integer clientT", async () => {

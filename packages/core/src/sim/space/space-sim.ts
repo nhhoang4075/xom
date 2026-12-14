@@ -377,8 +377,8 @@ export class SpaceSim {
       mentions?: readonly string[];
       mentionAll?: boolean;
       toUserId?: string;
-      fileId?: string;
-      chatImageId?: string;
+      fileIds?: readonly string[];
+      chatImageIds?: readonly string[];
     },
     now: number,
     mentionMembers?: ReadonlyMap<string, MentionMember>,

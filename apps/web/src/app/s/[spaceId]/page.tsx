@@ -908,17 +908,17 @@ export default function SpacePage() {
                   model={model}
                   members={members}
                   dmStore={dmStore}
-                  onSendDm={(toUserId, text, clientMsgId, chatImageId) =>
-                    clientRef.current?.dm(toUserId, text, clientMsgId, chatImageId) ?? false
+                  onSendDm={(toUserId, text, clientMsgId, chatImageIds) =>
+                    clientRef.current?.dm(toUserId, text, clientMsgId, chatImageIds) ?? false
                   }
-                  onSend={(ch, text, mentions, mentionAll, fileId, chatImageId) => {
+                  onSend={(ch, text, mentions, mentionAll, fileIds, chatImageIds) => {
                     const clientMsgId = clientRef.current?.chat(
                       ch,
                       text,
                       mentions,
                       mentionAll,
-                      fileId,
-                      chatImageId,
+                      fileIds,
+                      chatImageIds,
                     );
                     if (!clientMsgId) return false;
                     model.addPendingChat(
@@ -928,8 +928,8 @@ export default function SpacePage() {
                       Date.now(),
                       mentions,
                       mentionAll,
-                      fileId ?? null,
-                      chatImageId,
+                      fileIds,
+                      chatImageIds,
                     );
                     rerender();
                     return true;
@@ -944,8 +944,8 @@ export default function SpacePage() {
                       failed.text,
                       failed.mentions,
                       failed.mentionAll,
-                      failed.fileId ?? undefined,
-                      failed.chatImageId,
+                      failed.fileIds,
+                      failed.chatImageIds,
                     );
                     if (!clientMsgId) return;
                     if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();

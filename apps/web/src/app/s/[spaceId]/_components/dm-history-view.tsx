@@ -22,7 +22,7 @@ export function DmHistoryView({
   selfUserId: string;
   selfDisplayName: string;
   store: DmThreadStore;
-  onSend: (toUserId: string, text: string, clientMsgId: string, chatImageId?: string) => boolean;
+  onSend: (toUserId: string, text: string, clientMsgId: string, chatImageIds: readonly string[]) => boolean;
   visible: boolean;
   openUser: { user: UserSummary; nonce: number } | null;
 }) {
@@ -64,7 +64,7 @@ export function DmHistoryView({
                     }
                   : {}),
                 ...(clientMsgId
-                  ? { onRetry: () => dmSend.retry(clientMsgId, message.text, message.chatImageId) }
+                  ? { onRetry: () => dmSend.retry(clientMsgId, message.text, message.chatImageIds) }
                   : {}),
               };
       return {
@@ -75,16 +75,16 @@ export function DmHistoryView({
           (message.senderId === selfUserId ? selfDisplayName : selectedUser.displayName),
         senderPhotoKey: message.senderId === selfUserId ? null : selectedUser.photoKey,
         text: message.text,
-        chatImageId: message.chatImageId,
+        chatImageIds: message.chatImageIds,
         sentAt: message.createdAt,
         canDelete: message.chatMessageId !== null,
         ...(sendStatus ? { sendStatus } : {}),
       };
     });
 
-    function send(chatImageId?: string) {
-      if (!draft.trim() && !chatImageId) return;
-      dmSend.send(draft, chatImageId);
+    function send(chatImageIds: readonly string[] = []) {
+      if (!draft.trim() && !chatImageIds.length) return;
+      dmSend.send(draft, chatImageIds);
       setDraft("");
     }
 

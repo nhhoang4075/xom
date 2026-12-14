@@ -58,10 +58,11 @@ export const chatImageEndpoints = [
     method: "GET",
     path: "/chat-messages/:chatMessageId/image",
     tag: "chat",
-    summary: "Sign a five-minute image URL for an authorized message recipient",
+    summary: "Sign a five-minute URL for an authorized chat message image",
     auth: "user",
     permission: "a recipient at send time who may still read the message",
     params: z.object({ chatMessageId: Id }),
+    query: z.object({ chatImageId: Id.optional() }),
     response: DownloadUrl,
   }),
 ] as const;

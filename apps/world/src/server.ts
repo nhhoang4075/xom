@@ -8,7 +8,7 @@ import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS 
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
-import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
+import { CHAT_SENT_EVENT_VERSION } from "@xom/protocol/bus";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
 import {
   AppError,
@@ -208,7 +208,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
       await opts.bus.publish({
         busEventId: newId(),
         type: "chat.sent",
-        v: BUS_EVENT_VERSION,
+        v: CHAT_SENT_EVENT_VERSION,
         t: m.t,
         spaceId: m.spaceId,
         data: {
@@ -217,7 +217,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           senderId: m.senderId,
           zoneId: m.zoneId,
           toUserId: m.toUserId,
-          fileId: m.fileId,
+          fileIds: m.fileIds,
+          chatImageIds: m.chatImageIds,
           length: m.text.length,
           mentions: m.mentions,
           mentionAll: m.mentionAll,

@@ -2,7 +2,7 @@
 
 import {
   CHAT_IMAGE_CONTENT_TYPES,
-  type ChatMessageDto,
+  type ChatMessageV2Dto,
   MAX_FILE_BYTES,
   type Member,
   type Space,
@@ -48,10 +48,10 @@ export function ChatPanel({
     text: string,
     mentions: readonly string[],
     mentionAll: boolean,
-    fileId?: string,
-    chatImageId?: string,
+    fileIds: readonly string[],
+    chatImageIds: readonly string[],
   ) => boolean;
-  onSendDm: (toUserId: string, text: string, clientMsgId: string, chatImageId?: string) => boolean;
+  onSendDm: (toUserId: string, text: string, clientMsgId: string, chatImageIds: readonly string[]) => boolean;
   onRetry: (clientMsgId: string) => void;
   zoneName: string | undefined;
   visible: boolean;
@@ -61,27 +61,30 @@ export function ChatPanel({
   const lastSentAll = useRef(false);
   const [tab, setTab] = useState<"space" | "zone" | "direct">("space");
   const [text, setText] = useState("");
-  const [history, setHistory] = useState<ChatMessageDto[]>([]);
+  const [history, setHistory] = useState<ChatMessageV2Dto[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
   const [sendError, setSendError] = useState<string | null>(null);
-  const [attached, setAttached] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [attached, setAttached] = useState<File[]>([]);
+  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const busy = useRef(false);
-  const uploaded = useRef<{ file: File; id: string } | null>(null);
+  const uploaded = useRef(new Map<File, { scope: string; id: string }>());
   const attachmentScope = useRef("");
   const activeScope = useRef("");
   useEffect(() => {
-    if (!attached) {
-      setPreviewUrl(null);
+    if (!attached.length) {
+      setPreviewUrls([]);
       return;
     }
-    const url = URL.createObjectURL(attached);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
+    const urls = attached.map((file) => URL.createObjectURL(file));
+    setPreviewUrls(urls);
+    return () =>
+      urls.forEach((url) => {
+        URL.revokeObjectURL(url);
+      });
   }, [attached]);
   useEffect(() => {
     if (directTarget) setTab("direct");
@@ -145,8 +148,8 @@ export function ChatPanel({
       senderName: item.sender.displayName,
       senderPhotoKey: item.sender.photoKey,
       text: item.text,
-      fileId: item.fileId,
-      chatImageId: item.chatImageId,
+      fileIds: item.fileIds,
+      chatImageIds: item.chatImageIds,
       sentAt: Date.parse(item.createdAt),
       deleted: deletedIds.has(item.chatMessageId) || model.removedChatIds.has(item.chatMessageId),
       mentionNames: nameOf(item.mentions),
@@ -162,8 +165,8 @@ export function ChatPanel({
       senderName: names.get(c.senderId) ?? "Ai đó",
       senderPhotoKey: photos.get(c.senderId) ?? null,
       text: c.text,
-      fileId: c.fileId,
-      chatImageId: c.chatImageId,
+      fileIds: c.fileIds,
+      chatImageIds: c.chatImageIds,
       sentAt: c.t,
       deleted: deletedIds.has(c.chatMessageId),
       mentionNames: nameOf(c.mentions),
@@ -177,8 +180,8 @@ export function ChatPanel({
       senderName: names.get(pending.senderId) ?? "Bạn",
       senderPhotoKey: photos.get(pending.senderId) ?? null,
       text: pending.text,
-      fileId: pending.fileId,
-      chatImageId: pending.chatImageId,
+      fileIds: pending.fileIds,
+      chatImageIds: pending.chatImageIds,
       sentAt: pending.createdAt,
       canDelete: false,
       mentionNames: nameOf(pending.mentions),
@@ -227,7 +230,7 @@ export function ChatPanel({
     const t = text.trim();
     if (!t) return;
     lastSentAll.current = mentionAll;
-    if (!onSend(channel, t, mentions, mentionAll)) {
+    if (!onSend(channel, t, mentions, mentionAll, [], [])) {
       setSendError("Tin nhắn quá dài. Hãy rút ngắn trước khi gửi.");
       return;
     }
@@ -239,78 +242,98 @@ export function ChatPanel({
   activeScope.current = scope;
   const attachmentsEnabled =
     channel !== "direct" && (myRole === "owner" || myRole === "admin" || myRole === "member");
-  const selected = attachmentScope.current === scope ? attached : null;
+  const selected = attachmentScope.current === scope ? attached : [];
+  const imagePreviews = selected.flatMap((file, index) => {
+    const url = previewUrls[index];
+    if (!url) return [];
+    return [
+      {
+        url,
+        uploading,
+        onRemove: () => {
+          uploaded.current.delete(file);
+          setAttached((current) => current.filter((item) => item !== file));
+        },
+      },
+    ];
+  });
 
-  function selectImage(file: File) {
+  function selectImages(files: readonly File[]) {
     if (busy.current) return;
     if (
-      !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(file.type) ||
-      file.size <= 0 ||
-      file.size > MAX_FILE_BYTES
+      files.some(
+        (file) =>
+          !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(file.type) ||
+          file.size <= 0 ||
+          file.size > MAX_FILE_BYTES,
+      )
     ) {
       setSendError("Chọn ảnh PNG, JPEG, WebP hoặc GIF không quá 25 MB.");
       return;
     }
-    uploaded.current = null;
+    const next = attachmentScope.current === scope ? [...attached] : [];
+    for (const file of files) {
+      if (!next.includes(file)) next.push(file);
+    }
+    if (next.length > 5) {
+      setSendError("Mỗi tin nhắn chỉ được gửi tối đa 5 ảnh.");
+      return;
+    }
     attachmentScope.current = scope;
-    setAttached(file);
+    setAttached(next);
     setSendError(null);
   }
 
   async function send(mentions: readonly string[], mentionAll: boolean) {
     if (busy.current) return;
-    if (!attachmentsEnabled || !selected) {
+    if (!attachmentsEnabled || !selected.length) {
       sendText(mentions, mentionAll);
       return;
     }
-    const file = selected;
     busy.current = true;
     setUploading(true);
     setSendError(null);
     try {
-      let fileId = uploaded.current?.file === file ? uploaded.current.id : null;
-      if (!fileId && channel === "zone" && zoneId) {
-        fileId = await uploadPrivateChatImage(file, { channel: "zone", spaceId, zoneId });
-        uploaded.current = { file, id: fileId };
-      } else if (!fileId) {
-        const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-        const baseName =
-          file.name
-            .replace(/\.[^.]+$/, "")
-            .trim()
-            .slice(0, 195) || "image";
-        const ticket = await api.createFile(spaceId, {
-          source: "chat",
-          name: `${baseName}.${extension}`,
-          contentType: file.type,
-          sizeBytes: file.size,
-        });
-        const response = await fetch(ticket.uploadUrl, {
-          method: "PUT",
-          headers: ticket.uploadHeaders,
-          body: file,
-        });
-        if (!response.ok) throw new Error("Không tải được ảnh. Hãy thử lại.");
-        fileId = (await api.completeFile(ticket.fileId)).fileId;
-        uploaded.current = { file, id: fileId };
+      const fileIds: string[] = [];
+      const chatImageIds: string[] = [];
+      for (const file of selected) {
+        const previous = uploaded.current.get(file);
+        let id = previous?.scope === scope ? previous.id : undefined;
+        if (!id && channel === "zone" && zoneId) {
+          id = await uploadPrivateChatImage(file, { channel: "zone", spaceId, zoneId });
+        } else if (!id) {
+          const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
+          const baseName =
+            file.name
+              .replace(/\.[^.]+$/, "")
+              .trim()
+              .slice(0, 195) || "image";
+          const ticket = await api.createFile(spaceId, {
+            source: "chat",
+            name: `${baseName}.${extension}`,
+            contentType: file.type,
+            sizeBytes: file.size,
+          });
+          const response = await fetch(ticket.uploadUrl, {
+            method: "PUT",
+            headers: ticket.uploadHeaders,
+            body: file,
+          });
+          if (!response.ok) throw new Error("Không tải được ảnh. Hãy thử lại.");
+          id = (await api.completeFile(ticket.fileId)).fileId;
+        }
+        uploaded.current.set(file, { scope, id });
+        if (channel === "space") fileIds.push(id);
+        else chatImageIds.push(id);
       }
       lastSentAll.current = mentionAll;
       if (activeScope.current !== scope) return;
-      if (
-        !onSend(
-          channel,
-          text.trim(),
-          mentions,
-          mentionAll,
-          channel === "space" ? fileId : undefined,
-          channel === "zone" ? fileId : undefined,
-        )
-      ) {
+      if (!onSend(channel, text.trim(), mentions, mentionAll, fileIds, chatImageIds)) {
         setSendError("Chưa gửi được ảnh. Kiểm tra kết nối hoặc rút ngắn chú thích rồi thử lại.");
         return;
       }
-      uploaded.current = null;
-      setAttached(null);
+      for (const file of selected) uploaded.current.delete(file);
+      setAttached([]);
       setText("");
     } catch (error) {
       setSendError(error instanceof Error ? error.message : "Không tải được ảnh. Hãy thử lại.");
@@ -374,19 +397,9 @@ export function ChatPanel({
               attachmentsEnabled
                 ? {
                     accept: CHAT_IMAGE_CONTENT_TYPES.join(","),
-                    hasImage: !!selected,
-                    onSelect: selectImage,
-                    preview:
-                      selected && previewUrl
-                        ? {
-                            url: previewUrl,
-                            uploading,
-                            onRemove: () => {
-                              uploaded.current = null;
-                              setAttached(null);
-                            },
-                          }
-                        : undefined,
+                    hasImages: selected.length > 0,
+                    onSelect: selectImages,
+                    previews: imagePreviews,
                   }
                 : undefined
             }

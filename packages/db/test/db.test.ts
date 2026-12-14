@@ -208,6 +208,7 @@ describe("migrations", () => {
       "recordings",
       "chat_messages",
       "chat_images",
+      "chat_message_files",
       "chat_message_images",
       "reports",
       "space_bans",

@@ -60,8 +60,8 @@ const NOUNS = new Set([
 const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
 const BANNED = /\b(room|player|event|session|chunk|pomodoro|state_delta)\b/;
 
-test("protocol version reflects the breaking table-tennis contract change", () => {
-  expect(PROTOCOL_VERSION).toBe(5);
+test("protocol version reflects breaking realtime contract changes", () => {
+  expect(PROTOCOL_VERSION).toBe(6);
 });
 
 describe("message names", () => {

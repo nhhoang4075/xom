@@ -1,6 +1,6 @@
 import type {
   BoardPage,
-  ChatMessageDto,
+  ChatMessageV2Dto,
   CollabDoc,
   ConnectionTokenResponse,
   CreateBoardPageRequest,
@@ -10,7 +10,7 @@ import type {
   CreateInviteRequest,
   CreateRadioTrackRequest,
   CreateSpaceRequest,
-  DmThread,
+  DmThreadV2,
   DownloadUrl,
   EmailLoginResult,
   FileDto,
@@ -57,8 +57,11 @@ export const api = {
     ),
   completeChatImage: (chatImageId: string) =>
     request<{ chatImageId: string }>("POST", `/chat-images/${seg(chatImageId)}/complete`),
-  privateChatImageUrl: (chatMessageId: string) =>
-    request<DownloadUrl>("GET", `/chat-messages/${seg(chatMessageId)}/image`),
+  privateChatImageUrl: (chatMessageId: string, chatImageId: string) =>
+    request<DownloadUrl>(
+      "GET",
+      `/chat-messages/${seg(chatMessageId)}/image?chatImageId=${encodeURIComponent(chatImageId)}`,
+    ),
   radioPlaylist: (spaceId: string) => request<RadioPlaylist>("GET", `/spaces/${seg(spaceId)}/radio-tracks`),
   createRadioTrack: (spaceId: string, body: CreateRadioTrackRequest) =>
     request<{ trackId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
@@ -72,7 +75,6 @@ export const api = {
   orderRadioTracks: (spaceId: string, trackIds: string[]) =>
     request<RadioPlaylist>("PUT", `/spaces/${seg(spaceId)}/radio-tracks/order`, { trackIds }),
   deleteRadioTrack: (trackId: string) => request<void>("DELETE", `/radio-tracks/${seg(trackId)}`),
-
   startEmail: (email: string, humanCheckToken: string, redirectPath?: string) =>
     request<void>("POST", "/auth/email/start", {
       email,
@@ -228,9 +230,11 @@ export const api = {
     if (opts.zoneId) params.set("zoneId", opts.zoneId);
     if (opts.cursor) params.set("cursor", opts.cursor);
     if (opts.limit !== undefined) params.set("limit", String(opts.limit));
-    return request<{ items: ChatMessageDto[]; nextCursor: string | null }>(
+    return request<{ items: ChatMessageV2Dto[]; nextCursor: string | null }>(
       "GET",
       `/spaces/${seg(spaceId)}/chat-messages?${params.toString()}`,
+      undefined,
+      { version: 2 },
     );
   },
   listDmThreads: (opts?: { cursor?: string; limit?: number }) => {
@@ -238,9 +242,11 @@ export const api = {
     if (opts?.cursor) params.set("cursor", opts.cursor);
     if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
     const qs = params.toString();
-    return request<{ items: DmThread[]; nextCursor: string | null }>(
+    return request<{ items: DmThreadV2[]; nextCursor: string | null }>(
       "GET",
       `/me/dm-threads${qs ? `?${qs}` : ""}`,
+      undefined,
+      { version: 2 },
     );
   },
   listDmMessages: (userId: string, opts?: { cursor?: string; limit?: number }) => {
@@ -248,9 +254,11 @@ export const api = {
     if (opts?.cursor) params.set("cursor", opts.cursor);
     if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
     const qs = params.toString();
-    return request<{ items: ChatMessageDto[]; nextCursor: string | null }>(
+    return request<{ items: ChatMessageV2Dto[]; nextCursor: string | null }>(
       "GET",
       `/me/dm-threads/${seg(userId)}${qs ? `?${qs}` : ""}`,
+      undefined,
+      { version: 2 },
     );
   },
   deleteChatMessage: (chatMessageId: string) =>

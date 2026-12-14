@@ -2,7 +2,7 @@
  * Ví dụ hợp lệ cho mọi message realtime và BusEvent. Dùng trong test và xuất vào asyncapi.yaml.
  * Thêm message mới thì thêm ví dụ ở đây (test sẽ báo nếu thiếu).
  */
-import type { BusEvent } from "./bus/index.ts";
+import { type BusEvent, CHAT_SENT_EVENT_VERSION } from "./bus/index.ts";
 import type { ZoneRhythm } from "./primitives.ts";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "./realtime/index.ts";
 
@@ -100,7 +100,8 @@ const chatMessage = {
   text: "Chào cả nhà",
   mentions: [ids.minh] as string[],
   mentionAll: true,
-  fileId: null,
+  fileIds: [] as string[],
+  chatImageIds: [] as string[],
   t: T,
 } as const;
 const mediaRoom = `zone-${ids.zone}`;
@@ -488,13 +489,15 @@ export const busExamples: BusByType = {
   "chat.sent": {
     ...env("chat.sent"),
     type: "chat.sent",
+    v: CHAT_SENT_EVENT_VERSION,
     data: {
       chatMessageId: ids.chat,
       channel: "zone",
       senderId: ids.an,
       zoneId: ids.zone,
       toUserId: null,
-      fileId: null,
+      fileIds: [],
+      chatImageIds: [],
       length: 11,
       mentions: [ids.minh],
       mentionAll: true,
