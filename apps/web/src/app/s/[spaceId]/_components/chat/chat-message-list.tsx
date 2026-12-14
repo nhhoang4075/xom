@@ -98,6 +98,9 @@ export function ChatMessageList({
                   <div
                     className={styles.bubble}
                     data-all={message.mentionAll || undefined}
+                    data-images={
+                      (message.fileIds?.length ?? 0) + (message.chatImageIds?.length ?? 0) > 0 || undefined
+                    }
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
                     {(message.fileIds?.length ?? 0) > 0 || (message.chatImageIds?.length ?? 0) > 0 ? (
@@ -121,14 +124,16 @@ export function ChatMessageList({
                         )}
                       </div>
                     ) : null}
-                    <MessageText
-                      text={message.text}
-                      names={
-                        message.mentionAll
-                          ? [...(message.mentionNames ?? []), MENTION_ALL_NAME]
-                          : (message.mentionNames ?? [])
-                      }
-                    />
+                    <span className={styles.caption}>
+                      <MessageText
+                        text={message.text}
+                        names={
+                          message.mentionAll
+                            ? [...(message.mentionNames ?? []), MENTION_ALL_NAME]
+                            : (message.mentionNames ?? [])
+                        }
+                      />
+                    </span>
                   </div>
                 )}
                 {removable ? (
