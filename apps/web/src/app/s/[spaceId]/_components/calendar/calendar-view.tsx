@@ -92,10 +92,7 @@ export function CalendarView({
           >
             <Icon icon={ChevronLeft} size={16} />
           </Button>
-          <span className={styles.range}>
-            <strong>{weekOffset === 0 ? "Tuần này" : "Tuần"}</strong>
-            {weekLabel(range.from, range.to)}
-          </span>
+          <span className={styles.range}>{weekLabel(range.from, range.to)}</span>
           <Button
             variant="icon"
             size="sm"

@@ -30,17 +30,10 @@
 }
 
 .range {
-  display: grid;
-  min-width: 0;
-  text-align: center;
-  font-size: var(--xom-text-xs);
-  line-height: var(--xom-text-xs-lh);
-}
-
-.range strong {
   color: var(--xom-color-text);
-  font-size: var(--xom-text-sm);
-  font-weight: var(--xom-font-weight-semibold);
+  font-weight: var(--xom-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .form :global(.xom-segmented-option) {
