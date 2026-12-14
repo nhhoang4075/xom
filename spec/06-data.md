@@ -72,7 +72,7 @@ A `whiteboard` `SpaceItem` shows one `BoardPage` at a time through `space_items.
 
 | Table | Purpose | Main columns | Writer |
 |---|---|---|---|
-| `radio_tracks` | Private uploads and playlist order per xóm | `id`, `space_id`, `title`, `object_key`, `mime_type`, `size_bytes`, `duration_ms` (null until verified), `position` (1 to 20, set only on verified tracks that are not deleted, unique per xóm and checked at commit), `uploaded_by`, `created_at`, `deleted_at` | api; worker cleanup per §3 |
+| `radio_tracks` | Private uploads and owned disc entries per xóm | `id`, `space_id`, `title`, `object_key`, `mime_type`, `size_bytes`, `duration_ms` (null until verified), `position` (positive, set only on verified tracks that are not deleted, unique per xóm and checked at commit), `uploaded_by`, `created_at`, `deleted_at`, `disc_id` (references the same xóm’s unlock, unique while active, with null uploader and file fields) | api; worker cleanup per §3 |
 
 A track becomes visible to listeners only after server verification at complete; deleted tracks are hidden. Only the verified duration is persisted. The 20-upload limit applies per xóm, not per placed radio, and cabinet quota does not apply. The bundled track is not stored in this table.
 
@@ -80,7 +80,7 @@ A track becomes visible to listeners only after server verification at complete;
 
 | Table | Purpose | Important columns/constraints | Writer |
 |---|---|---|---|
-| `radio_discs` | Curated catalog | `title`, `artist`, `price` (1–500 Xu), `preview_duration_ms` (1–20000), `rights_reference` (nonblank), `on_sale` (default false) | api (seed only, no write API) |
+| `radio_discs` | Curated catalog | `title`, `artist`, `price` (1–500 Xu), `duration_ms` (10000–900000, required for playlist addition), `preview_duration_ms` (1–20000), `rights_reference` (nonblank), `on_sale` (default false) | api (seed only, no write API) |
 | `radio_disc_unlocks` | Permanent xóm ownership | `space_id`, `disc_id`, `ledger_entry_id`; unique `(space_id, disc_id)` and unique ledger entry | api |
 
 The private media objects are `radio-discs/{discId}/preview.mp3` and `radio-discs/{discId}/full.mp3`. The corresponding `preview.m4a` and `full.m4a` are optional AAC versions at 160 kbps. Provision and verify all published objects and the license before switching `on_sale` on. Store the clipped excerpt as its own object, not a byte range of the full file. There is no public catalog write API and no paid seed track. The fund debit and unlock are committed together through the economy service.
@@ -166,7 +166,7 @@ Capacity limits (1 GB/space, 25 MB/file) are checked in api by the rules in `pac
 | `wallets`, `ledger_entries` | API debits purchases and upgrades and writes both sides of fund contributions. Worker credits rewards. Both go only through the functions in `packages/services/economy` (template: `packages/db/src/queries/economy.ts`): one transaction; `SELECT … FOR UPDATE` on every related wallet **in ascending `id` order** (avoids deadlock); check `idempotency_key` **after** locking (a duplicate request waits for the lock then sees the first result, returns `replayed: true`); write the ledger and the balance in the same transaction. Both sources of fund credits also append any level increase to `pending_space_levels` in that transaction. Only worker clears the acknowledged head. The unique index and `CHECK (balance >= 0)` are the last line of defence. |
 | `idempotency_keys` | api inserts and updates the response; worker only deletes rows whose `created_at` is older than 24 hours. Both call the single service `packages/services/src/shared/idempotency.ts`. |
 | `files` | api inserts, completes, soft-deletes and restores; worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, through `packages/services/src/files/file-cleanup.ts`, after deleting their objects. |
-| `radio_tracks` | api creates, validates, orders and soft-deletes uploads; worker purges the object and then deleted row after 30 days. |
+| `radio_tracks` | api creates, validates, orders and soft-deletes uploads; api also adds and removes disc entries. After 30 days worker purges deleted rows and private objects only, preserving catalog audio. |
 | `recordings` | world inserts and moves the status (consent, start, automatic stop after 2 hours (`time_limit`), and `ready`/`failed` from `recording.egress_ended`, including `ready` with `end_reason = limit_reached` when LiveKit stopped early with a playable file); api only sets `deleted_at` (`DELETE /recordings/:id`) and reads the row to publish `recording.egress_ended` from the LiveKit webhook; worker only deletes rows 30 days after `ended_at`, never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) whose `created_at` is older than 30 days, or rows once `deleted_at` is set, after deleting their object. |
 | `notifications` | worker creates; api may only set `read_at` and delete on user request (proposed). |
 | `space_items.state` | api owns the table; world may only update the `state` column (`item:set_state`). |
@@ -333,3 +333,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.29 (14/12/2026): Worker and World wait for the latest migration shipped with their image before starting (project owner requested in #444, see `_decisions.md`).
 - v0.30 (14/12/2026): `votes.required_yes` is the early-pass threshold; at the deadline a vote passes with more yes than no and at least `min(3, required_yes)` yes (no schema change; project owner decided, see `_decisions.md`).
 - v0.31 (14/12/2026): one chat message can have up to five ordered image attachments; `chat_message_files` and `chat_message_images` preserve existing references at position 0 (`0036_chat_message_attachments`), and `chat.sent` moves to event version 2 (project owner approved, see `_decisions.md`).
+- v0.32 (15/12/2026): link playlist entries to disc unlocks (0037).

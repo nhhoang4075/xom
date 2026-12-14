@@ -226,7 +226,7 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 | Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → `purchase:{key}`; resending the same key returns the old result |
 | Recorder | 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
 
-**Premium radio discs (F-ECO-10).** The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Once playlist support is wired, adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
+**Premium radio discs (F-ECO-10).** The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Owner/Admin may add each owned disc once to the active playlist outside the 20 private upload slots. Adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
 
 ### 3.9 Voting
 
@@ -666,3 +666,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.7 | 14/12/2026 | §7 shared radio controls (F-GAM-10, owner approved, see `_decisions.md`) |
 | 1.8 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
 | 1.9 | 14/12/2026 | §3.9: a vote passes early with more than half of the list, or at the deadline with more yes than no and at least 3 yes (fewer in a xóm of under 4 voters); the proposer counts as a yes (project owner decided, see `_decisions.md`) |
+| 1.10 | 15/12/2026 | Owned discs in the shared Radio playlist. |

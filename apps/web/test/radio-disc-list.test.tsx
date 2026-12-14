@@ -4,11 +4,17 @@ import { RadioDiscList } from "#src/app/s/[spaceId]/_components/hud/radio-disc-l
 
 type RenderOptions = {
   canPurchase?: boolean;
+  inPlaylist?: boolean;
   owned?: boolean;
   preview?: string | null;
 };
 
-function renderList({ canPurchase = true, owned = false, preview = null }: RenderOptions = {}) {
+function renderList({
+  canPurchase = true,
+  owned = false,
+  inPlaylist = false,
+  preview = null,
+}: RenderOptions = {}) {
   return renderToStaticMarkup(
     <RadioDiscList
       catalog={{
@@ -21,11 +27,14 @@ function renderList({ canPurchase = true, owned = false, preview = null }: Rende
             price: 120,
             previewDurationMs: 15_000,
             owned,
+            inPlaylist,
           },
         ],
       }}
       preview={preview}
       buying={false}
+      adding={null}
+      onAdd={() => {}}
       onListen={() => {}}
       onBuy={() => {}}
     />,
@@ -53,6 +62,15 @@ describe("RadioDiscList", () => {
     expect(html).toContain('aria-label="Phát Bên hiên"');
     expect(renderList({ owned: true, preview: "disc-1" })).toContain('aria-label="Dừng phát Bên hiên"');
     expect(html).not.toContain("120 Xu");
+  });
+
+  test("only managers can add owned discs once", () => {
+    expect(renderList({ owned: true })).toContain("Thêm Bên hiên vào Radio");
+    expect(renderList({ owned: true, canPurchase: false })).not.toContain("Thêm vào Radio");
+    expect(renderList()).not.toContain("Thêm vào Radio");
+    const added = renderList({ owned: true, inPlaylist: true });
+    expect(added).toContain("Đã có trong Radio");
+    expect(added).not.toContain("Thêm vào Radio");
   });
 
   test("offers purchase only when allowed and unowned", () => {

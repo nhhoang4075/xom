@@ -354,7 +354,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 | Method | Path | Auth | Permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership and purchase capability; no audio keys. |
+| GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership, inPlaylist and purchase capability, including owned discs no longer for sale; no audio keys. |
 | GET | `/spaces/:spaceId/radio-discs/:discId/preview` | Bearer | current member | — | `RadioDiscAudio` | A signed URL to the separate preview, valid for 120 seconds. |
 | POST | `/radio-disc-purchases` | Bearer | current Owner/Admin | `PurchaseRadioDiscRequest` | `PurchaseRadioDiscResponse` | **Idempotency-Key**; body contains space, disc and confirmed price; 200 on purchase or already owned, 409 if the price changed or the fund is short. |
 | GET | `/spaces/:spaceId/radio-discs/:discId/stream` | Bearer | current member of owning xóm | — | `RadioDiscAudio` | Inline playback URL, valid for 15 minutes; never exposed by preview. |
@@ -377,9 +377,10 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | POST | `/spaces/:spaceId/radio-tracks` | Owner/Admin | `{ title, mimeType, sizeBytes }` → `{ trackId, uploadUrl, uploadHeaders }`. Signed PUT valid for five minutes. Return 409 when 20 upload slots are in use and 429 after 10 upload requests per hour for this xóm. |
 | POST | `/radio-tracks/:trackId/complete` | Uploader who is still Owner/Admin of the owning xóm | `{ rightsConfirmed: true }` → `RadioTrack`. Verify size, media signature and server-derived duration. A browser-supplied duration is not accepted. |
 | GET | `/spaces/:spaceId/radio-tracks` | Current Owner/Admin/Member | Ordered list: bundled track first, then finalized tracks from this xóm; no private object keys. |
-| PUT | `/spaces/:spaceId/radio-tracks/order` | Owner/Admin | `{ trackIds }` orders the finalized private tracks in this xóm; the bundled track is not included. |
-| DELETE | `/radio-tracks/:trackId` | Owner/Admin of the owning xóm | Soft delete only a private track. |
-| GET | `/radio-tracks/:trackId/stream` | Current Owner/Admin/Member of the owning xóm | Return a one-hour signed read URL for a finalized, non-deleted uploaded track. This lets the browser fetch further byte ranges while playing a long track. |
+| PUT | `/spaces/:spaceId/radio-tracks/discs/:discId` | Owner/Admin | Append an owned disc once and return `RadioPlaylist`. No charge. Return 403 without ownership and 409 for missing duration or invalid title. |
+| PUT | `/spaces/:spaceId/radio-tracks/order` | Owner/Admin | `{ trackIds }` orders finalized uploads and owned disc entries in this xóm; the bundled track is not included. |
+| DELETE | `/radio-tracks/:trackId` | Owner/Admin of the owning xóm | Soft delete an upload or disc entry. Retain disc ownership. |
+| GET | `/radio-tracks/:trackId/stream` | Current Owner/Admin/Member of the owning xóm | For a disc, return full MP3 and optional AAC URLs valid for 15 minutes after verifying membership and ownership. Return a one-hour signed read URL for a finalized, non-deleted uploaded track. This lets the browser fetch further byte ranges while playing a long track. |
 
 Titles are 1–80 characters. A file is at most 15 MB. Accept only MP3 (`audio/mpeg`) and M4A (`audio/mp4`). Read duration from the file on the server (MP3 frame metadata or MP4 `mvhd`); reject unreadable or out-of-range duration (10 seconds to 15 minutes). The bundled track does not use a private signed upload or stream URL.
 
@@ -445,3 +446,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 14/12/2026 | §8 private chat image URL identifies one image in a multi-image message by `chatMessageId` and optional `chatImageId`; omitting the selector preserves the #442 single-image behavior (project owner approved, see `_decisions.md`) |
 | 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |
 | 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
+| 15/12/2026 | Add owned discs to Radio and stream them by track ID. |

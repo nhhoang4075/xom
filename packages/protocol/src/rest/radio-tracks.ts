@@ -6,7 +6,7 @@ import { defineEndpoint } from "./define.ts";
 const RadioMimeType = z.enum(["audio/mpeg", "audio/mp4"]);
 const Title = z.string().trim().min(1).max(80);
 const Duration = z.int().min(10_000).max(900_000);
-const Position = z.int().min(1).max(20);
+const Position = z.int().positive();
 const Revision = z.string().regex(/^[a-f0-9]{32}$/);
 
 export const RadioTrack = named(
@@ -21,6 +21,20 @@ export const RadioTrack = named(
   }),
 );
 export type RadioTrack = z.output<typeof RadioTrack>;
+
+export const RadioDiscTrack = named(
+  "RadioDiscTrack",
+  z.object({
+    kind: z.literal("disc"),
+    trackId: Id,
+    discId: Id,
+    title: Title,
+    artist: z.string(),
+    durationMs: Duration,
+    position: Position,
+  }),
+);
+export type RadioDiscTrack = z.output<typeof RadioDiscTrack>;
 
 export const RadioPlaylist = named(
   "RadioPlaylist",
@@ -37,10 +51,11 @@ export const RadioPlaylist = named(
             position: z.literal(0),
           }),
           RadioTrack,
+          RadioDiscTrack,
         ]),
       )
       .min(1)
-      .max(21),
+      .refine((items) => items.filter((item) => item.kind === "uploaded").length <= 20),
   }),
 );
 export type RadioPlaylist = z.output<typeof RadioPlaylist>;
@@ -75,14 +90,29 @@ const CompleteRadioTrackRequest = named(
 const OrderRadioTracksRequest = named(
   "OrderRadioTracksRequest",
   z.strictObject({
-    trackIds: z.array(Id).max(20),
+    trackIds: z.array(Id),
   }),
 );
-const RadioTrackStream = named("RadioTrackStream", z.object({ url: z.url(), expiresAt: IsoDateTime }));
+export type RadioTrackStream = z.output<typeof RadioTrackStream>;
+export const RadioTrackStream = named(
+  "RadioTrackStream",
+  z.object({ url: z.url(), aacUrl: z.url().optional(), expiresAt: IsoDateTime }),
+);
 const SpaceParams = z.object({ spaceId: Id });
 const TrackParams = z.object({ trackId: Id });
 
 export const radioTrackEndpoints = [
+  defineEndpoint({
+    operationId: "addRadioDiscTrack",
+    method: "PUT",
+    path: "/spaces/:spaceId/radio-tracks/discs/:discId",
+    tag: "radio",
+    summary: "Append an owned disc to the shared radio playlist once",
+    auth: "user",
+    permission: "owner or admin of the owning space",
+    params: SpaceParams.extend({ discId: Id }),
+    response: RadioPlaylist,
+  }),
   defineEndpoint({
     operationId: "createRadioTrack",
     method: "POST",
@@ -126,7 +156,7 @@ export const radioTrackEndpoints = [
     method: "PUT",
     path: "/spaces/:spaceId/radio-tracks/order",
     tag: "radio",
-    summary: "Reorder finalized uploaded tracks",
+    summary: "Reorder uploaded tracks and owned discs",
     auth: "user",
     permission: "owner or admin",
     params: SpaceParams,
@@ -138,7 +168,7 @@ export const radioTrackEndpoints = [
     method: "DELETE",
     path: "/radio-tracks/:trackId",
     tag: "radio",
-    summary: "Soft delete an uploaded track",
+    summary: "Remove an upload or an owned disc from the playlist",
     auth: "user",
     permission: "owner or admin",
     params: TrackParams,
@@ -150,7 +180,7 @@ export const radioTrackEndpoints = [
     method: "GET",
     path: "/radio-tracks/:trackId/stream",
     tag: "radio",
-    summary: "Sign a private one-hour playback URL",
+    summary: "Sign a private upload or owned disc for playback",
     auth: "user",
     permission: "current space member",
     params: TrackParams,

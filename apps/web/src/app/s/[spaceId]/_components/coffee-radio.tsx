@@ -1,10 +1,11 @@
 "use client";
 
 import { radioPlayhead } from "@xom/core/rules/radio-playlist";
-import type { RadioControl, RadioPlaylist, Space } from "@xom/protocol";
+import type { RadioControl, RadioPlaylist, RadioTrackStream, Space } from "@xom/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { supportsDiscAac } from "#src/lib/media/play-disc.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { radioDrift, radioGain } from "#src/lib/world/radio-playback.ts";
 import { stationTracks } from "#src/lib/world/radio-stations.ts";
@@ -50,7 +51,7 @@ export function CoffeeRadio({
   const sequence = useRef(0);
   const autoRefreshKey = useRef<string | null>(null);
   const loadedRef = useRef(loaded);
-  const signed = useRef(new Map<string, { url: string; expiresAt: string }>());
+  const signed = useRef(new Map<string, RadioTrackStream>());
   const pendingStreams = useRef(new Set<string>());
   const audio = useRef<HTMLAudioElement>(null);
   const playPending = useRef(false);
@@ -291,8 +292,10 @@ export function CoffeeRadio({
       player.dataset.track = track.key;
       const cacheKey = `${spaceId}:${track.key}`;
       const cached = signed.current.get(cacheKey);
+      const aacUrl = cached?.aacUrl && supportsDiscAac(player) ? cached.aacUrl : undefined;
       const file =
-        track.file ?? (cached && Date.parse(cached.expiresAt) > Date.now() + 20_000 ? cached.url : undefined);
+        track.file ??
+        (cached && Date.parse(cached.expiresAt) > Date.now() + 20_000 ? (aacUrl ?? cached.url) : undefined);
       if (!file) {
         player.pause();
         if (!pendingStreams.current.has(cacheKey)) {
@@ -313,6 +316,12 @@ export function CoffeeRadio({
       }
       if (player.dataset.file !== file) {
         player.dataset.file = file;
+        player.onerror = () => {
+          if (player.dataset.file !== file) return;
+          if (cached && file === aacUrl) {
+            signed.current.set(cacheKey, { url: cached.url, expiresAt: cached.expiresAt });
+          } else setFailedTrack(track.key);
+        };
         player.src = file;
         align = true;
       }
@@ -327,7 +336,17 @@ export function CoffeeRadio({
         void player
           .play()
           .catch((error: unknown) => {
-            if (active && !(error instanceof DOMException && error.name === "AbortError")) setBlocked(true);
+            if (
+              !active ||
+              player.dataset.file !== file ||
+              (error instanceof Error && error.name === "AbortError")
+            )
+              return;
+            if (cached && file === aacUrl && !(error instanceof Error && error.name === "NotAllowedError")) {
+              signed.current.set(cacheKey, { url: cached.url, expiresAt: cached.expiresAt });
+              return;
+            }
+            setBlocked(true);
           })
           .finally(() => {
             playPending.current = false;
@@ -363,12 +382,7 @@ export function CoffeeRadio({
   return (
     <>
       {mounted ? (
-        <audio
-          ref={audio}
-          preload="auto"
-          onLoadStart={() => setFailedTrack(null)}
-          onError={(event) => setFailedTrack(event.currentTarget.dataset.track ?? null)}
-        >
+        <audio ref={audio} preload="auto" onLoadStart={() => setFailedTrack(null)}>
           <track kind="captions" src="/audio/radio-captions.vtt" srcLang="vi" label="Tiếng Việt" />
         </audio>
       ) : null}

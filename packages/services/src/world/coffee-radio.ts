@@ -13,10 +13,7 @@ import { DEFAULT_TRACK, readRadioPlaylist } from "#src/radio/radio-tracks.ts";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { spaceItems } = schema;
-const Timeline = z
-  .array(z.object({ key: z.string(), durationMs: z.int().positive() }))
-  .min(1)
-  .max(21);
+const Timeline = z.array(z.object({ key: z.string(), durationMs: z.int().positive() })).min(1);
 
 function storedTimeline(state: Record<string, unknown>): TimedRadioTrack[] {
   const parsed = Timeline.safeParse(state.playlistTimeline);
