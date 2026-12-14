@@ -419,5 +419,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 14/12/2026 | 2.0 | L6: 72-hour vote deadline (was 48, matching `02-domain.md` §3.9), the proposer counts as yes, the new passing rule and vote card counts (project owner decided, see `_decisions.md`) |
 | 14/12/2026 | 2.1 | Calendar month view and direct conversation navigation (owner decision, see `_decisions.md`) |
 | 15/12/2026 | 2.2 | Shop playback of AAC and MP3 discs (F-ECO-10). |
-| 14/12/2026 | 2.3 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
-| 14/12/2026 | 2.4 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action replacing "Lưu diện mạo" while a style is not owned, and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
+| 14/12/2026 | 2.3 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action replacing "Lưu diện mạo" while a style is not owned, and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
