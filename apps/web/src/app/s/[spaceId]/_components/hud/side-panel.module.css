@@ -24,6 +24,7 @@
 }
 
 .title {
+  flex: 1;
   margin: 0;
   font-size: var(--xom-text-lg);
   line-height: var(--xom-text-lg-lh);

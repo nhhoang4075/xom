@@ -2,7 +2,7 @@
 
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { ArrowLeft, Clock, MapPin, Repeat, UserRound } from "lucide-react";
+import { Clock, MapPin, Repeat, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { meetupStatus, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
@@ -26,14 +26,12 @@ export function MeetupDetail({
   meetup,
   zoneName,
   canManage,
-  onBack,
   onChange,
   onCancelled,
 }: {
   meetup: Meetup;
   zoneName: string | undefined;
   canManage: boolean;
-  onBack: () => void;
   onChange: (meetup: Meetup) => void;
   onCancelled: (meetupId: string) => void;
 }) {
@@ -74,12 +72,6 @@ export function MeetupDetail({
 
   return (
     <div className={styles.detail}>
-      <div className={styles.detailBack}>
-        <Button variant="ghost" size="sm" onClick={onBack}>
-          <Icon icon={ArrowLeft} size={16} />
-          Lịch
-        </Button>
-      </div>
       <div className={styles.detailHeader}>
         <h3 className={styles.heading}>{meetup.title}</h3>
         <div className={styles.labels}>

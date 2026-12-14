@@ -26,14 +26,17 @@ export function CalendarView({
   model,
   role,
   visible,
+  selectedId,
+  setSelectedId,
 }: {
   spaceId: string;
   model: WorldModel;
   role: Space["myRole"];
   visible: boolean;
+  selectedId: string | null;
+  setSelectedId: (id: string | null) => void;
 }) {
   const [weekOffset, setWeekOffset] = useState(0);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const range = useMemo(() => weekRange(now, weekOffset), [now, weekOffset]);
@@ -65,7 +68,6 @@ export function CalendarView({
           meetup={selected}
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
-          onBack={() => setSelectedId(null)}
           onChange={replace}
           onCancelled={(id) => {
             remove(id);

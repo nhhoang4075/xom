@@ -262,6 +262,7 @@ export default function SpacePage() {
       clientRef.current?.send({ type: "table_tennis:swing", matchId, spin }) ?? false,
     [],
   );
+  const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const startDm = useCallback(
     (user: UserSummary) => {
@@ -900,6 +901,7 @@ export default function SpacePage() {
           panel={
             <SidePanel
               open={panel}
+              onBack={panel === "calendar" && selectedMeetupId ? () => setSelectedMeetupId(null) : undefined}
               onClose={closeToOpener}
               shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
               chat={
@@ -960,6 +962,8 @@ export default function SpacePage() {
               people={<MemberPanel model={model} members={members} onMessage={startDm} />}
               calendar={
                 <CalendarView
+                  selectedId={selectedMeetupId}
+                  setSelectedId={setSelectedMeetupId}
                   spaceId={spaceId}
                   model={model}
                   role={space?.myRole ?? null}

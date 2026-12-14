@@ -1,5 +1,5 @@
 import { Button, Icon } from "@xom/ui";
-import { X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import type { ReactNode } from "react";
 import surface from "./hud-surface.module.css";
 import styles from "./side-panel.module.css";
@@ -8,6 +8,7 @@ import { PANEL_TITLES, type PanelId } from "./side-panel-state.ts";
 export function SidePanel({
   open,
   onClose,
+  onBack,
   chat,
   people,
   cabinet,
@@ -16,6 +17,7 @@ export function SidePanel({
 }: {
   open: PanelId | null;
   onClose: () => void;
+  onBack?: () => void;
   chat: ReactNode;
   people: ReactNode;
   cabinet?: ReactNode;
@@ -30,6 +32,17 @@ export function SidePanel({
     >
       <span className={styles.grabber} aria-hidden="true" />
       <div className={styles.header}>
+        {onBack ? (
+          <Button
+            variant="icon"
+            size="sm"
+            shape="pill"
+            aria-label="Quay lại danh sách sự kiện"
+            onClick={onBack}
+          >
+            <Icon icon={ArrowLeft} />
+          </Button>
+        ) : null}
         <h2 className={styles.title}>{open ? PANEL_TITLES[open] : ""}</h2>
         <Button variant="icon" size="sm" shape="pill" aria-label="Đóng" shortcut="Esc" onClick={onClose}>
           <Icon icon={X} />

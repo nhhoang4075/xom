@@ -1,17 +1,18 @@
 "use client";
 
 import type { Meetup } from "@xom/protocol";
-import { Button } from "@xom/ui";
+import { Button, Icon } from "@xom/ui";
+import { Check, CircleHelp, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./calendar-view.module.css";
 
 type Answer = NonNullable<Meetup["myRsvp"]>;
 
-const ANSWERS: readonly { value: Answer; label: string }[] = [
-  { value: "yes", label: "Tham gia" },
-  { value: "maybe", label: "Có thể" },
-  { value: "no", label: "Không" },
+const ANSWERS: readonly { value: Answer; label: string; icon: typeof Check }[] = [
+  { value: "yes", label: "Tham gia", icon: Check },
+  { value: "maybe", label: "Có thể", icon: CircleHelp },
+  { value: "no", label: "Không", icon: X },
 ];
 
 export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (meetup: Meetup) => void }) {
@@ -33,16 +34,20 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
   return (
     <div>
       <div className={styles.answers}>
-        {ANSWERS.map(({ value, label }) => (
+        {ANSWERS.map(({ value, label, icon }) => (
           <Button
             key={value}
             size="sm"
-            variant={meetup.myRsvp === value ? "primary" : "secondary"}
+            data-answer={value}
+            aria-pressed={meetup.myRsvp === value}
+            variant="secondary"
             loading={busy === value}
             disabled={busy !== null}
             onClick={() => void pick(value)}
           >
-            {label} · {meetup.rsvpCounts[value]}
+            <Icon icon={icon} size={16} />
+            {label}
+            <span className={styles.count}>{meetup.rsvpCounts[value]}</span>
           </Button>
         ))}
       </div>

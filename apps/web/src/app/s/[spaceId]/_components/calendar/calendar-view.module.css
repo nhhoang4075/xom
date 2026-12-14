@@ -245,10 +245,6 @@
   overscroll-behavior: contain;
 }
 
-.detailBack {
-  flex: none;
-}
-
 .detailHeader {
   display: flex;
   flex-direction: column;
@@ -322,14 +318,59 @@
 .answers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--xom-space-1);
+  gap: var(--xom-space-2);
 }
 
-.answers :global(.xom-btn) {
-  width: 100%;
+.answers [data-answer] {
   min-width: 0;
   padding-inline: var(--xom-space-1);
   font-size: var(--xom-text-xs);
+}
+
+.answers :global(.xom-btn-content) {
+  gap: var(--xom-space-1);
+}
+
+.answers [data-answer="yes"] {
+  --answer-color: var(--xom-color-success-text);
+  --answer-bg: var(--xom-color-success-soft);
+}
+
+.answers [data-answer="maybe"] {
+  --answer-color: var(--xom-color-warning-text);
+  --answer-bg: var(--xom-color-warning-soft);
+}
+
+.answers [data-answer="no"] {
+  --answer-color: var(--xom-color-danger-text);
+  --answer-bg: var(--xom-color-danger-soft);
+}
+
+.answers [data-answer] svg {
+  color: var(--answer-color);
+}
+
+.answers [data-answer][aria-pressed="true"] {
+  color: var(--answer-color);
+  border-color: currentColor;
+  background: var(--answer-bg);
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--xom-space-4);
+  padding-inline: var(--xom-space-0_5);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+  color: var(--xom-color-text-muted);
+  font-family: var(--xom-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.answers [aria-pressed="true"] .count {
+  background: var(--answer-color);
+  color: var(--xom-color-surface);
 }
 
 .people {
