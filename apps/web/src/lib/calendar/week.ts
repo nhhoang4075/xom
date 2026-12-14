@@ -19,6 +19,19 @@ export function weekRange(now: Date, weekOffset = 0): { from: Date; to: Date } {
   return { from, to };
 }
 
+export function monthRange(date: Date): { from: Date; to: Date } {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  return { from: new Date(year, month, 1), to: new Date(year, month + 1, 1) };
+}
+
+export function shiftMonth(date: Date, delta: number): Date {
+  const year = date.getFullYear();
+  const month = date.getMonth() + delta;
+  const last = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(date.getDate(), last));
+}
+
 export function meetupStatus(meetup: Meetup, now: number): MeetupStatus {
   if (meetup.cancelledAt) return "cancelled";
   if (now < Date.parse(meetup.startsAt)) return "upcoming";

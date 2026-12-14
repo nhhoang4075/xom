@@ -1,15 +1,18 @@
 "use client";
 
 import type { Meetup, Space } from "@xom/protocol";
-import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { Button, EmptyState, Icon, SegmentedControl, Skeleton } from "@xom/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useMeetups } from "#src/hooks/use-meetups.ts";
 import {
+  dayKey,
   dayLabel,
   groupByDay,
   meetupStatus,
+  monthRange,
   repeatLabel,
+  shiftMonth,
   timeRange,
   weekLabel,
   weekRange,
@@ -18,6 +21,7 @@ import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 import { MeetupDetail } from "./meetup-detail.tsx";
 import { MeetupDialog } from "./meetup-dialog.tsx";
+import { MonthGrid } from "./month-grid.tsx";
 
 const SKELETON_KEYS = ["a", "b", "c"] as const;
 
@@ -36,10 +40,22 @@ export function CalendarView({
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
 }) {
-  const [weekOffset, setWeekOffset] = useState(0);
+  const [mode, setMode] = useState<"week" | "month">("week");
+  const [cursor, setCursor] = useState<Date | null>(null);
   const [creating, setCreating] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const range = useMemo(() => weekRange(now, weekOffset), [now, weekOffset]);
+  const date = cursor ?? now;
+  const monthly = mode === "month";
+  const range = useMemo(() => (monthly ? monthRange(date) : weekRange(date)), [date, monthly]);
+
+  function navigate(delta: number) {
+    setCursor(
+      monthly
+        ? shiftMonth(date, delta)
+        : new Date(date.getFullYear(), date.getMonth(), date.getDate() + delta * 7),
+    );
+  }
+
   const { meetups, loading, error, reload, replace, remove } = useMeetups(
     spaceId,
     range.from,
@@ -56,7 +72,8 @@ export function CalendarView({
 
   const zoneName = (id: string | null) => (id ? model.zones.get(id)?.name : undefined);
   const selected = meetups.find((meetup) => meetup.meetupId === selectedId);
-  const groups = groupByDay(meetups);
+  const days = groupByDay(meetups).filter((group) => group.date >= range.from && group.date < range.to);
+  const groups = monthly ? days.filter((group) => group.key === dayKey(date)) : days;
   const canCreate = role === "owner" || role === "admin" || role === "member";
   const manages = (meetup: Meetup) =>
     meetup.host.userId === model.selfUserId || role === "owner" || role === "admin";
@@ -82,27 +99,15 @@ export function CalendarView({
   return (
     <div className={styles.view}>
       <div className={styles.bar}>
-        <div className={styles.week}>
-          <Button
-            variant="icon"
-            size="sm"
-            shape="pill"
-            aria-label="Tuần trước"
-            onClick={() => setWeekOffset((value) => value - 1)}
-          >
-            <Icon icon={ChevronLeft} size={16} />
-          </Button>
-          <span className={styles.range}>{weekLabel(range.from, range.to)}</span>
-          <Button
-            variant="icon"
-            size="sm"
-            shape="pill"
-            aria-label="Tuần sau"
-            onClick={() => setWeekOffset((value) => value + 1)}
-          >
-            <Icon icon={ChevronRight} size={16} />
-          </Button>
-        </div>
+        <SegmentedControl
+          label="Chế độ xem lịch"
+          value={mode}
+          onValueChange={setMode}
+          options={[
+            { value: "week", label: "Tuần" },
+            { value: "month", label: "Tháng" },
+          ]}
+        />
         {canCreate ? (
           <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
             <Icon icon={Plus} size={16} />
@@ -110,8 +115,44 @@ export function CalendarView({
           </Button>
         ) : null}
       </div>
+      <div className={styles.bar}>
+        <div className={styles.week}>
+          <Button
+            variant="icon"
+            size="sm"
+            shape="pill"
+            aria-label={monthly ? "Tháng trước" : "Tuần trước"}
+            onClick={() => navigate(-1)}
+          >
+            <Icon icon={ChevronLeft} size={16} />
+          </Button>
+          <span className={styles.range}>
+            {monthly ? `Tháng ${date.getMonth() + 1}/${date.getFullYear()}` : weekLabel(range.from, range.to)}
+          </span>
+          <Button
+            variant="icon"
+            size="sm"
+            shape="pill"
+            aria-label={monthly ? "Tháng sau" : "Tuần sau"}
+            onClick={() => navigate(1)}
+          >
+            <Icon icon={ChevronRight} size={16} />
+          </Button>
+        </div>
+        <Button variant="ghost" size="sm" onClick={() => setCursor(null)}>
+          Hôm nay
+        </Button>
+      </div>
       {error ? <p className={styles.error}>{error}</p> : null}
       <div className={styles.list} aria-busy={loading}>
+        {monthly ? (
+          <MonthGrid
+            selected={date}
+            today={now}
+            eventDays={new Set(days.map((day) => day.key))}
+            onSelect={setCursor}
+          />
+        ) : null}
         {loading
           ? SKELETON_KEYS.map((key) => <Skeleton key={key} variant="card" />)
           : groups.map((group) => (
@@ -148,20 +189,33 @@ export function CalendarView({
               </section>
             ))}
         {!loading && !error && groups.length === 0 ? (
-          <EmptyState
-            illustration={<Icon icon={CalendarDays} size={24} />}
-            message="Chưa có sự kiện nào tuần này"
-          />
+          monthly ? (
+            <section className={styles.group}>
+              <h3 className={styles.day}>{dayLabel(date, now)}</h3>
+              <span className={styles.meta}>Chưa có sự kiện nào trong ngày.</span>
+            </section>
+          ) : (
+            <EmptyState
+              illustration={<Icon icon={CalendarDays} size={24} />}
+              message="Chưa có sự kiện nào tuần này"
+            />
+          )
         ) : null}
       </div>
       <MeetupDialog
+        key={dayKey(date)}
+        initialDate={dayKey(date)}
         spaceId={spaceId}
         model={model}
         open={creating}
         onOpenChange={setCreating}
         onCreated={(meetup) => {
-          replace(meetup);
-          void reload();
+          const start = new Date(meetup.startsAt);
+          setCursor(start);
+          if (start >= range.from && start < range.to) {
+            replace(meetup);
+            void reload();
+          }
         }}
       />
     </div>

@@ -1,12 +1,15 @@
 import { expect, test } from "bun:test";
 import type { Meetup } from "@xom/protocol";
 import {
+  dayKey,
   dayLabel,
   groupByDay,
   localDateTime,
   meetupStatus,
+  monthRange,
   repeatLabel,
   rruleOf,
+  shiftMonth,
   timeRange,
   weekRange,
 } from "#src/lib/calendar/week.ts";
@@ -56,4 +59,14 @@ test("time ranges, repeat rules and local date times", () => {
   expect(repeatLabel("FREQ=DAILY")).toBe("Lặp hằng ngày");
   expect(repeatLabel(null)).toBeNull();
   expect(localDateTime("2026-12-16", "20:00").getHours()).toBe(20);
+});
+
+test("calendar months use local boundaries and clamp the selected day across months", () => {
+  const december = new Date(2026, 11, 31, 23);
+  const { from, to } = monthRange(december);
+  expect(dayKey(from)).toBe("2026-12-01");
+  expect(dayKey(to)).toBe("2027-01-01");
+  expect(dayKey(shiftMonth(december, 1))).toBe("2027-01-31");
+  expect(dayKey(shiftMonth(new Date(2028, 2, 31), -1))).toBe("2028-02-29");
+  expect(dayKey(shiftMonth(new Date(2027, 0, 31), 1))).toBe("2027-02-28");
 });

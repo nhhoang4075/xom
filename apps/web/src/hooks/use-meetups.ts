@@ -1,7 +1,7 @@
 "use client";
 
 import type { Meetup } from "@xom/protocol";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 
 export type MeetupsState = {
@@ -17,18 +17,20 @@ export function useMeetups(spaceId: string, from: Date, to: Date, visible: boole
   const [meetups, setMeetups] = useState<Meetup[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
   const fromIso = from.toISOString();
   const toIso = to.toISOString();
 
   const reload = useCallback(async () => {
+    const id = ++requestId.current;
     setError(null);
     try {
       const result = await api.listMeetups(spaceId, fromIso, toIso);
-      setMeetups(result.items);
+      if (requestId.current === id) setMeetups(result.items);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không tải được lịch.");
+      if (requestId.current === id) setError(e instanceof Error ? e.message : "Không tải được lịch.");
     } finally {
-      setLoading(false);
+      if (requestId.current === id) setLoading(false);
     }
   }, [spaceId, fromIso, toIso]);
 
@@ -36,6 +38,9 @@ export function useMeetups(spaceId: string, from: Date, to: Date, visible: boole
     if (!visible) return;
     setLoading(true);
     void reload();
+    return () => {
+      requestId.current++;
+    };
   }, [visible, reload]);
 
   const replace = useCallback((meetup: Meetup) => {

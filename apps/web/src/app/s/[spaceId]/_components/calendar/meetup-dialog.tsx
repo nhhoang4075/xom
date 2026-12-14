@@ -4,7 +4,7 @@ import type { CreateMeetupRequest, Meetup } from "@xom/protocol";
 import { Button, Dialog, Field, SegmentedControl, Select, Switch, TextareaField } from "@xom/ui";
 import { type FormEvent, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
-import { dayKey, localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
+import { localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 import { MeetupTime } from "./meetup-time.tsx";
@@ -24,12 +24,14 @@ function defaultSlot(): { start: Date; end: Date } {
 
 export function MeetupDialog({
   spaceId,
+  initialDate,
   model,
   open,
   onOpenChange,
   onCreated,
 }: {
   spaceId: string;
+  initialDate: string;
   model: WorldModel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,7 +40,7 @@ export function MeetupDialog({
   const { start, end } = defaultSlot();
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<Meetup["kind"]>("meeting");
-  const [date, setDate] = useState(dayKey(start));
+  const [date, setDate] = useState(initialDate);
   const [from, setFrom] = useState(clockOf(start));
   const [to, setTo] = useState(clockOf(end));
   const [repeat, setRepeat] = useState<Repeat>("none");
