@@ -55,7 +55,7 @@ export function AccountCluster({
     <div className={`${surface.surface} ${surface.pill} ${styles.cluster}`}>
       <Soon>
         <button type="button" className={styles.wallet} disabled aria-label="Ví Xu">
-          <XuCoin />
+          <XuCoin size={24} />
           <span className={styles.amount}>—</span>
         </button>
       </Soon>

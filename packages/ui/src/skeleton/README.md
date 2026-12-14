@@ -9,7 +9,7 @@ A placeholder block shaped like a line, a card or a video tile. Spec: `spec/10-u
 | Prop | Type | Default | Notes |
 |---|---|---|---|
 | `variant` | `"line" \| "card" \| "tile"` | `"line"` |  |
-| native props | `span` props |  | Use `className` or `style` for other sizes. |
+| native props | `span` props |  | Use `className` or `style` for other sizes. The variant sizes sit in `:where()` (zero specificity), so a single class from the caller always wins. |
 
 ## States
 
