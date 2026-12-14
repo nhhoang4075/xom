@@ -10,7 +10,7 @@ import {
 } from "@xom/adapters";
 
 import { createDb } from "@xom/db";
-import { startFundPublication, waitForPhaseBFundMigration } from "@xom/services";
+import { startFundPublication, waitForLatestMigration } from "@xom/services";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
@@ -22,7 +22,7 @@ import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
-await waitForPhaseBFundMigration({ db, logger: consoleLogger });
+await waitForLatestMigration({ db, logger: consoleLogger });
 
 const notifier = createNotifier(process.env);
 const presenceStore = createPresenceStore(process.env);

@@ -2,18 +2,11 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasPhaseBFundSchema } from "@xom/db";
 import { SQL } from "bun";
 import { drizzle } from "drizzle-orm/bun-sql";
 import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { readReward } from "#src/economy/rewards.ts";
-import {
-  getFund,
-  grantReward,
-  listFundLedger,
-  readSpaceLevel,
-  waitForPhaseBFundMigration,
-} from "#src/index.ts";
+import { getFund, grantReward, listFundLedger, readSpaceLevel } from "#src/index.ts";
 import { createDb, dropDatabaseFor, runMigrationsFor } from "#test/db.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 
@@ -99,14 +92,11 @@ test("0030 backfills the fund while a legacy reward waits and preserves its ledg
   const legacy = new SQL(databaseUrl, { max: 1 });
   const blocker = await current.client.reserve();
   const raw = current.client;
-  const startup = new AbortController();
   let blockingMigration = false;
   let migrationWork: Promise<void> | undefined;
   let legacyWork: Promise<unknown> | undefined;
-  let startupWork: Promise<void> | undefined;
 
   try {
-    expect(await hasPhaseBFundSchema(current.db)).toBe(false);
     const userId = await makeUser(current.db, "fund_migration_owner");
     const spaceId = await makeSpace(current.db, userId);
     const historicalSpaceId = await makeSpace(current.db, userId);
@@ -140,21 +130,6 @@ test("0030 backfills the fund while a legacy reward waits and preserves its ledg
       ) AS blocked`,
       "migration 0030 to lock wallets and wait on ledger_entries",
     );
-    expect(await hasPhaseBFundSchema(current.db)).toBe(false);
-    const startupWaiting = Promise.withResolvers<void>();
-    let startupReady = false;
-    startupWork = waitForPhaseBFundMigration(
-      { db: current.db, logger: { info: () => startupWaiting.resolve(), warn() {}, error() {} } },
-      startup.signal,
-    ).then(() => {
-      startupReady = true;
-    });
-    await Promise.race([
-      startupWaiting.promise,
-      startupWork.then(() => {
-        throw new Error("Startup completed before migration 0030 committed");
-      }),
-    ]);
 
     legacyWork = grantLegacyReward(legacy, walletIds, userId, "legacy-blocked");
     void legacyWork.catch(() => {});
@@ -162,11 +137,9 @@ test("0030 backfills the fund while a legacy reward waits and preserves its ledg
       () => raw`SELECT ${migrationPid} = ANY(pg_blocking_pids(${legacyPid})) AS blocked`,
       "the legacy reward to wait on migration 0030",
     );
-    expect(startupReady).toBe(false);
     await blocker`COMMIT`;
     blockingMigration = false;
-    await Promise.all([migrationWork, legacyWork, startupWork]);
-    expect(await hasPhaseBFundSchema(current.db)).toBe(true);
+    await Promise.all([migrationWork, legacyWork]);
 
     expect(await getFund(current, userId, spaceId)).toEqual({
       balance: 1520,
@@ -260,10 +233,9 @@ test("0030 backfills the fund while a legacy reward waits and preserves its ledg
       },
     ]);
   } finally {
-    startup.abort();
     if (blockingMigration) await blocker`ROLLBACK`;
     blocker.release();
-    await Promise.allSettled([migrationWork, legacyWork, startupWork]);
+    await Promise.allSettled([migrationWork, legacyWork]);
     await Promise.all([current.close(), migration.close(), legacy.close()]);
   }
 }, 15_000);

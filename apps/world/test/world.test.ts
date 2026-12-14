@@ -4,6 +4,9 @@
  * game time; the only real waits are a few ms for loopback frames to be handled.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
   ConsoleMailer,
   DiskObjectStore,
@@ -46,6 +49,8 @@ import {
 } from "@xom/services";
 import { SQL } from "bun";
 import { and, eq, isNull } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/bun-sql";
+import { migrate } from "drizzle-orm/bun-sql/migrator";
 import type { WorldConfig } from "#src/config/config.ts";
 import { startWorld, type WorldServer } from "#src/server.ts";
 
@@ -1228,6 +1233,7 @@ describe("reward BusEvents", () => {
     const stop = new AbortController();
     const migrationDir = new URL("../../../packages/db/drizzle/", import.meta.url);
     const phaseBFund = "0030_phase_b_fund";
+    const priorMigrations = await mkdtemp(join(tmpdir(), "xom-world-fund-rollout-"));
     let starting: Promise<WorldServer> | undefined;
     let client: Client | undefined;
     try {
@@ -1235,20 +1241,20 @@ describe("reward BusEvents", () => {
       const journal: { entries: { tag: string }[] } = await Bun.file(
         new URL("meta/_journal.json", migrationDir),
       ).json();
-      const applyMigration = async (tag: string) => {
-        const queries = (await Bun.file(new URL(`${tag}.sql`, migrationDir)).text()).split(
-          "--> statement-breakpoint",
-        );
-        await database.client.begin(async (tx) => {
-          for (const query of queries) {
-            if (query.trim()) await tx.unsafe(query);
-          }
-        });
-      };
-      for (const { tag } of journal.entries) {
-        if (tag === phaseBFund) break;
-        await applyMigration(tag);
-      }
+      const fundIndex = journal.entries.findIndex(({ tag }) => tag === phaseBFund);
+      expect(fundIndex).toBeGreaterThan(0);
+      const entries = journal.entries.slice(0, fundIndex);
+      await mkdir(join(priorMigrations, "meta"));
+      await Promise.all(
+        entries.map(({ tag }) =>
+          copyFile(new URL(`${tag}.sql`, migrationDir), join(priorMigrations, `${tag}.sql`)),
+        ),
+      );
+      await Bun.write(
+        join(priorMigrations, "meta", "_journal.json"),
+        JSON.stringify({ ...journal, entries }),
+      );
+      await migrate(drizzle({ client: database.client }), { migrationsFolder: priorMigrations });
 
       const ownerId = Bun.randomUUIDv7();
       const fundId = Bun.randomUUIDv7();
@@ -1293,11 +1299,11 @@ describe("reward BusEvents", () => {
           timers: false,
           logger: { ...quiet, info: () => waiting.resolve("waiting") },
         },
-        AbortSignal.any([stop.signal, AbortSignal.timeout(4_000)]),
+        AbortSignal.any([stop.signal, AbortSignal.timeout(6_000)]),
       );
       expect(await Promise.race([starting.then(() => "started"), waiting.promise])).toBe("waiting");
       await expect(fetch(health)).rejects.toThrow();
-      await applyMigration(phaseBFund);
+      await runMigrations(url);
 
       const ready = await starting;
       expect((await fetch(health)).ok).toBe(true);
@@ -1315,6 +1321,7 @@ describe("reward BusEvents", () => {
       await database.close();
       await admin.unsafe(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
       await admin.close();
+      await rm(priorMigrations, { recursive: true, force: true });
     }
   }, 10_000);
 

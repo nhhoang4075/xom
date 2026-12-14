@@ -1,2 +1,2 @@
-export * from "./phase-b-fund-schema.ts";
+export * from "./latest-migration.ts";
 export * from "./shared-spaces.ts";

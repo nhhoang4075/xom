@@ -24,6 +24,11 @@
 - **Reference rollout order:** Pause old fund writers before applying the migration. Activate upgraded World with the level subscription before resuming upgraded API and worker on the shared Redis EventBus. This avoids credits from writers that cannot queue transitions and events acknowledged by World instances that cannot forward them. [Owner approval](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7674403403) · [Approved proposal](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7669416414)
 - **Rollout exception (project owner decided 13/12/2026):** Railway deploys api, World and worker independently on the first rollout. The api pre-deploy step applies migration `0030_phase_b_fund`; it does not serialize the other services. During that rollout a live level-up notification may be lost, and connected clients may show the previous level until their next snapshot. REST, snapshots and the ledger stay correct. [Owner decision](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7675492422)
 
+## Database schema readiness (Nguyễn Huy Hoàng requested 14/12/2026, PR #444)
+
+- **Original approach:** Worker and World waited for the schema objects introduced by the Phase B fund migration.
+- **Decision and reason:** Both services wait for the latest migration shipped in their own image to commit. This covers future migrations automatically when Railway starts the services independently. The API pre-deploy step continues to own migration execution. [Owner review](https://github.com/nhhoang4075/xom/pull/444#issuecomment-7695713283)
+
 ## Product scope
 
 - **Casual table tennis (#319–#321, requested 12/12/2026):** the existing `team_office` pantry table gains a press interaction at each end. The requester identified the existing table by screenshot and asked to implement all three issues. The original item had only drawing and collision. The arcade rules and short reconnect grace give members a quick way to play together using the existing World connection. See 12 §4.3a and 04 §10a.
