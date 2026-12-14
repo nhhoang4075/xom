@@ -1,10 +1,11 @@
 "use client";
 
-import type { CreateMeetupRequest, Meetup, Zone } from "@xom/protocol";
-import { Button, Dialog, Field, SegmentedControl, Select, Switch } from "@xom/ui";
+import type { CreateMeetupRequest, Meetup } from "@xom/protocol";
+import { Button, Dialog, Field, SegmentedControl, Select, Switch, TextareaField } from "@xom/ui";
 import { type FormEvent, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { dayKey, localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
+import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 
 const NO_ZONE = "none";
@@ -22,13 +23,13 @@ function defaultSlot(): { start: Date; end: Date } {
 
 export function MeetupDialog({
   spaceId,
-  zones,
+  model,
   open,
   onOpenChange,
   onCreated,
 }: {
   spaceId: string;
-  zones: readonly Zone[];
+  model: WorldModel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (meetup: Meetup) => void;
@@ -40,7 +41,8 @@ export function MeetupDialog({
   const [from, setFrom] = useState(clockOf(start));
   const [to, setTo] = useState(clockOf(end));
   const [repeat, setRepeat] = useState<Repeat>("none");
-  const [zoneId, setZoneId] = useState(NO_ZONE);
+  const [selectedZone, setZoneId] = useState(NO_ZONE);
+  const zoneId = model.isZoneAreaOpen(selectedZone) ? selectedZone : NO_ZONE;
   const [reserveZone, setReserveZone] = useState(false);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -126,19 +128,20 @@ export function MeetupDialog({
           onValueChange={setZoneId}
           options={[
             { value: NO_ZONE, label: "Không chọn phòng" },
-            ...zones.map((zone) => ({ value: zone.zoneId, label: zone.name })),
+            ...Array.from(model.zones.values(), (zone) => {
+              const disabled = !model.isZoneAreaOpen(zone.zoneId);
+              return { value: zone.zoneId, label: disabled ? `${zone.name} · Chưa mở` : zone.name, disabled };
+            }),
           ]}
         />
         <Switch
           label="Giữ phòng cho sự kiện"
-          checked={reserveZone}
+          checked={zoneId !== NO_ZONE && reserveZone}
           disabled={zoneId === NO_ZONE}
           onCheckedChange={setReserveZone}
         />
-        <textarea
-          className={styles.textarea}
-          aria-label="Mô tả"
-          placeholder="Mô tả"
+        <TextareaField
+          label="Mô tả"
           maxLength={5000}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
