@@ -46,7 +46,7 @@ export function createMapPingHandler(
       return reject(conn, msg.type, "validation_failed");
 
     const zoneId = avatar.zoneId;
-    if (zoneId === null || sim.map.zoneIdAt(Math.floor(x / TILE_PX), Math.floor(y / TILE_PX)) !== zoneId)
+    if (sim.map.zoneIdAt(Math.floor(x / TILE_PX), Math.floor(y / TILE_PX)) !== zoneId)
       return reject(conn, msg.type, "not_in_zone");
 
     const until = nextAllowedAt.get(conn.userId);
@@ -55,7 +55,7 @@ export function createMapPingHandler(
     nextAllowedAt.set(conn.userId, now + COOLDOWN_MS);
 
     const shown: Shown = { type: "map_ping:shown", x, y, zoneId, t: now, expiresAt: now + DISPLAY_MS };
-    for (const userId of sim.occupantsOf(zoneId)) {
+    for (const userId of zoneId === null ? sim.lobbyOccupants() : sim.occupantsOf(zoneId)) {
       const recipient = conns.get(userId);
       if (
         recipient?.state === "joined" &&

@@ -1,21 +1,21 @@
 .popover.popover {
   width: fit-content;
   min-width: 0;
-  padding: var(--xom-space-2);
+  padding: var(--xom-space-1);
   border-radius: var(--xom-radius-full);
 }
 
 .pill {
   display: flex;
   align-items: center;
-  gap: var(--xom-space-1);
+  gap: 2px;
 }
 
 .emote {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border: 0;
   border-radius: var(--xom-radius-full);
@@ -37,8 +37,8 @@
 
 .image {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   pointer-events: none;
   user-select: none;
 }

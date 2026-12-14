@@ -6,6 +6,8 @@ import {
   TABLE_TENNIS_WIDTH,
   type TableTennisMatch,
 } from "@xom/protocol/realtime";
+import { Icon } from "@xom/ui";
+import type { LucideIcon } from "lucide-react";
 import { type CSSProperties, type ReactNode, type Ref, useEffect, useRef } from "react";
 import styles from "./table-tennis-dialog.module.css";
 
@@ -14,14 +16,15 @@ const BALL_LIFT_MAX_PX = 22;
 const BALL_PEAK_Z = 180;
 const PADDLE_HALF = TABLE_TENNIS_PADDLE_WIDTH / 2;
 export const PADDLE_PERCENT = (TABLE_TENNIS_PADDLE_WIDTH / TABLE_TENNIS_WIDTH) * 100;
-export const percentX = (x: number) => `${(x / TABLE_TENNIS_WIDTH) * 100}%`;
+export const percentX = (x: number) => (x / TABLE_TENNIS_WIDTH) * 100;
+const percentY = (y: number) => (y / TABLE_TENNIS_LENGTH) * 100;
 export const clampVisualX = (x: number) =>
   Math.max(PADDLE_HALF, Math.min(TABLE_TENNIS_WIDTH - PADDLE_HALF, x));
 
 function ballStyle(x: number, y: number, z: number): CSSProperties {
   return {
-    left: percentX(x),
-    top: `${(y / TABLE_TENNIS_LENGTH) * 100}%`,
+    "--x": percentX(x),
+    "--y": percentY(y),
     "--ball-lift": `${Math.min(BALL_LIFT_MAX_PX, (z / BALL_PEAK_Z) * BALL_LIFT_MAX_PX)}px`,
     "--ball-scale": `${1 + z / 420}`,
     "--shadow-scale": `${Math.max(0.55, 1 - z / 320)}`,
@@ -30,6 +33,8 @@ function ballStyle(x: number, y: number, z: number): CSSProperties {
 }
 
 export type StatusTone = "neutral" | "win" | "warn";
+
+export type CourtStatus = { text: string; tone: StatusTone; icon?: LucideIcon };
 
 export type CourtPaddle = {
   x: number;
@@ -58,7 +63,7 @@ export function TableTennisCourt({
   lastShot: TableTennisMatch["lastShot"];
   lastBounce: TableTennisMatch["lastBounce"];
   rally: number;
-  status: { text: string; tone: StatusTone };
+  status: CourtStatus;
   target?: number | null;
   children?: ReactNode;
 }) {
@@ -87,7 +92,7 @@ export function TableTennisCourt({
           className={styles.target}
           data-target=""
           aria-hidden="true"
-          style={{ left: percentX(clampVisualX(target)), width: `${PADDLE_PERCENT}%` }}
+          style={{ "--x": percentX(clampVisualX(target)), width: `${PADDLE_PERCENT}%` } as CSSProperties}
         />
       ) : null}
       {near ? <Paddle side="self" paddle={near} /> : null}
@@ -96,10 +101,12 @@ export function TableTennisCourt({
           key={lastBounce.seq}
           className={styles.bounceRing}
           aria-hidden="true"
-          style={{
-            left: percentX(lastBounce.x),
-            top: `${(flipY(lastBounce.y) / TABLE_TENNIS_LENGTH) * 100}%`,
-          }}
+          style={
+            {
+              "--x": percentX(lastBounce.x),
+              "--y": percentY(flipY(lastBounce.y)),
+            } as CSSProperties
+          }
         />
       ) : null}
       {ball ? (
@@ -118,6 +125,7 @@ export function TableTennisCourt({
       <div className={styles.status} role="status">
         {status.text ? (
           <span className={styles.statusPill} data-tone={status.tone}>
+            {status.icon ? <Icon icon={status.icon} size={16} /> : null}
             {status.text}
           </span>
         ) : null}
@@ -136,13 +144,13 @@ function Paddle({ side, paddle }: { side: "self" | "opponent"; paddle: CourtPadd
         data-side={side}
         data-swung={paddle.swingSeq > 0 || undefined}
         aria-hidden="true"
-        style={{ left: percentX(paddle.x), width: `${PADDLE_PERCENT}%` }}
+        style={{ "--x": percentX(paddle.x), width: `${PADDLE_PERCENT}%` } as CSSProperties}
       />
       {paddle.name ? (
         <span
           className={styles.paddleName}
           data-side={side}
-          style={{ left: percentX(clampVisualX(paddle.x)) }}
+          style={{ "--x": percentX(clampVisualX(paddle.x)) } as CSSProperties}
         >
           {paddle.name}
         </span>

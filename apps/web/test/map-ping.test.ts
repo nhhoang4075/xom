@@ -57,6 +57,22 @@ describe("map ping", () => {
     expect(pings.visible("room", 1004)).toEqual([]);
   });
 
+  test("a lobby ping is armed, validated and shown only in the lobby", () => {
+    const mode = new MapPingSelection();
+    const target = { x: 40, y: 50 };
+    expect(mode.toggle(null)).toBe(true);
+    expect(mode.select(target, null)).toEqual({ kind: "ping", point: target });
+    mode.toggle(null);
+    expect(mode.select(target, "room")).toEqual({ kind: "skip" });
+    const pings = new MapPingBuffer();
+    const ping = { x: 8, y: 9, t: 1000, expiresAt: 4000, zoneId: null };
+    pings.show(ping, "room", 1000);
+    expect(pings.visible(null, 1000)).toEqual([]);
+    pings.show(ping, null, 1000);
+    expect(pings.visible(null, 1500)).toEqual([ping]);
+    expect(pings.visible("room", 1500)).toEqual([]);
+  });
+
   test("projects the location at each zoom and hides markers outside the camera", () => {
     const viewport = { width: 800, height: 600 };
     expect(mapPingViewportPoint({ x: 300, y: 250 }, { x: 100, y: 100, ...viewport }, viewport)).toEqual({

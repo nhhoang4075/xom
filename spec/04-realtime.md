@@ -191,7 +191,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `avatar:look_changed` | `userId, look` | whole space | |
 | `presence:changed` | `userId, presence` | whole space (per privacy settings) | batched per tick |
 | `emote:shown` | `userId, emoteKey` | whole space | |
-| `map_ping:shown` | `x, y, zoneId, t, expiresAt` | joined occupants of the room | |
+| `map_ping:shown` | `x, y, zoneId \| null, t, expiresAt` | joined occupants of the room, or of the lobby when `zoneId` is `null` | |
 | `zone:entered` | `zoneId, userId, via, context?` | whole space; `context` only in the copy for the person entering | |
 | `zone:left` | `zoneId, userId` | whole space | |
 | `zone:blocked` | `zoneId, reason, canKnock` | the blocked person | 1/2 seconds per zone |
@@ -230,7 +230,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `activity` | Set by the server: `focusing` when there is a focus session (unless `UserSettings.privacy.showFocusing = false`), `in_meetup`, `sharing_screen` |
 | Privacy | With `privacy.presenceVisibleTo = nobody` others see `offline` but the avatar still walks on the map (proposed; see open points) |
 | Emote | `emote:send {emoteKey}` → `emote:shown` to the whole space; shown above the avatar's head for 3 seconds using the matching Fluent Emoji 3D image. Keys 1–6 follow 13-avatar §2 in order — `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` (`EMOTE_KEYS`); any other key → `message:rejected {code: validation_failed}` and nothing is shown |
-| Map ping | `map_ping:send {x, y}` marks a point, never a person. World requires a joined sender and a point inside the sender’s current room. It emits `map_ping:shown {x, y, zoneId, t, expiresAt}` only to joined occupants of that room, including the sender. The server caps accepted pings at one per second per user and sets expiry to three seconds. No storage or cross-room fan-out. |
+| Map ping | `map_ping:send {x, y}` marks a point, never a person. World requires a joined sender and a point inside the sender’s current room, or a point outside every room when the sender stands in the lobby. It emits `map_ping:shown {x, y, zoneId, t, expiresAt}` (`zoneId` is `null` for the lobby) only to joined occupants of that room, or only to joined avatars standing in the lobby, including the sender. The server caps accepted pings at one per second per user and sets expiry to three seconds. No storage or cross-room fan-out. |
 
 ## 8. Zones, room lock, asking to enter, media
 
@@ -459,3 +459,4 @@ Minh (outside)          world                    An (in the zone)
 | 31 | 14/12/2026 | §11a adds `limit_reached` for playable MP4s when LiveKit stops early (#340). The two-hour `time_limit` stays in force. A new value in `recorder:state.reason`, `recording.stopped.reason` and `recording.egress_ended.outcome`, so `PROTOCOL_VERSION` stays 5 (project owner decided, see `_decisions.md`) |
 | 32 | 14/12/2026 | §13: the api publishes `chat.removed` after a chat message is deleted over REST; world turns it into `chat:removed` (§9); describes the event behind the existing delete flow, so `PROTOCOL_VERSION` stays 5 (#279) |
 | 33 | 14/12/2026 | §11 additive radio control intents and playback anchors (F-GAM-10, owner approved, see `_decisions.md`) |
+| 34 | 14/12/2026 | §4 and §7: a map ping also works in the lobby; `map_ping:shown.zoneId` is nullable and the audience is the avatars standing in the lobby (project owner decided, see `_decisions.md`) |

@@ -173,6 +173,10 @@ export class WorldScene extends Phaser.Scene {
     );
   }
 
+  pointerWorldPoint(): WorldPointer | null {
+    return this.hoverPoint(this.cameras.main);
+  }
+
   private hoverPoint(cam: Phaser.Cameras.Scene2D.Camera): WorldPointer | null {
     const pointer = this.input.activePointer;
     if (!this.pointerInside || (pointer.wasTouch && !pointer.isDown)) return null;

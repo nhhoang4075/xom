@@ -1,7 +1,7 @@
 import { Skeleton } from "@xom/ui";
 import styles from "./file-list-skeleton.module.css";
 
-const ROW_KEYS = ["first", "second", "third", "fourth"] as const;
+const ROW_KEYS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh"] as const;
 
 export function FileListSkeleton() {
   return (

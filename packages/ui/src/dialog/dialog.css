@@ -11,6 +11,10 @@
   backdrop-filter: blur(var(--xom-blur-scrim));
 }
 
+.xom-dialog-scrim[data-scrim="plain"] {
+  backdrop-filter: none;
+}
+
 .xom-dialog-scrim[data-state="open"] {
   animation: xom-dialog-fade var(--xom-duration-slow) var(--xom-ease-out);
 }
@@ -60,6 +64,13 @@
   border-bottom: 1px solid transparent;
 }
 
+.xom-dialog-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  padding-right: var(--xom-space-8);
+}
+
 .xom-dialog-title {
   margin: 0;
   color: var(--xom-color-text);
@@ -69,6 +80,10 @@
   line-height: var(--xom-text-xl-lh);
   letter-spacing: var(--xom-text-xl-tracking);
   font-weight: var(--xom-font-weight-medium);
+}
+
+.xom-dialog-heading .xom-dialog-title {
+  padding-right: 0;
 }
 
 .xom-dialog-description {

@@ -4,13 +4,19 @@
 
 .count {
   position: absolute;
-  top: calc(-1 * var(--xom-space-1));
-  right: calc(-1 * var(--xom-space-2));
-  min-width: var(--xom-space-5);
-  height: var(--xom-space-5);
-  padding: 0 var(--xom-space-1);
-  border: 1px solid var(--xom-color-surface-raised);
-  font-size: var(--xom-text-2xs);
+  top: 0;
+  right: -2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1.5px solid var(--xom-color-surface-raised);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.trigger .count[data-tone] {
+  --badge-background: var(--xom-color-accent);
+  --badge-foreground: var(--xom-color-text-inverse);
 }
 
 .head {

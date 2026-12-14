@@ -97,7 +97,7 @@ export function AvatarEditor() {
           {pending ? (
             <div className={styles.buttons}>
               <Button variant="primary" loading={busy} onClick={handleSave}>
-                Lưu ảnh đại diện
+                Lưu ảnh
               </Button>
               <Button disabled={busy} onClick={handleCancel}>
                 Huỷ

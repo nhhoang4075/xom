@@ -273,15 +273,15 @@ export const EmoteShown = defineMessage(
 export const MapPingSend = defineMessage(
   "map_ping:send",
   { x: Px, y: Px },
-  { direction: "c2s", summary: "Mark a point in your current room.", rate: perSecond(1) },
+  { direction: "c2s", summary: "Mark a point in your current room or in the lobby.", rate: perSecond(1) },
 );
 
 export const MapPingShown = defineMessage(
   "map_ping:shown",
-  { x: Px, y: Px, zoneId: Id, t: EpochMs, expiresAt: EpochMs },
+  { x: Px, y: Px, zoneId: Id.nullable(), t: EpochMs, expiresAt: EpochMs },
   {
     direction: "s2c",
-    summary: "A temporary question-mark map ping.",
-    audience: "joined occupants of the room",
+    summary: "A temporary exclamation-mark map ping.",
+    audience: "joined occupants of the room or of the lobby",
   },
 );

@@ -3,6 +3,7 @@
 import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
+import { VolumeControls } from "#src/components/volume-controls.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
 import { useMedia } from "#src/providers/use-media.ts";
@@ -73,35 +74,9 @@ export function DeviceSettingsDialog({
             ]}
           />
         </div>
-        <div className={styles.volume}>
-          <label htmlFor="device-volume" className={styles.label}>
-            Âm lượng
-          </label>
-          <input
-            id="device-volume"
-            type="range"
-            min={0}
-            max={100}
-            value={settings.volume}
-            className={styles.slider}
-            onChange={(e) => patch({ volume: Number(e.target.value) })}
-          />
-          <span className={styles.value}>{settings.volume}</span>
-        </div>
-        <div className={styles.volume}>
-          <label htmlFor="device-radio-volume" className={styles.label}>
-            Âm lượng radio
-          </label>
-          <input
-            id="device-radio-volume"
-            type="range"
-            min={0}
-            max={100}
-            value={settings.radioVolume}
-            className={styles.slider}
-            onChange={(e) => patch({ radioVolume: Number(e.target.value) })}
-          />
-          <span className={styles.value}>{settings.radioVolume}</span>
+        <div className={styles.group}>
+          <span className={styles.label}>Âm lượng</span>
+          <VolumeControls />
         </div>
       </div>
     </Dialog>

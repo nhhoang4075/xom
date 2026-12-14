@@ -22,13 +22,6 @@
   cursor: not-allowed;
 }
 
-.coin {
-  width: 16px;
-  height: 16px;
-  border-radius: var(--xom-radius-full);
-  background: var(--xom-color-coin);
-}
-
 .amount {
   font-family: var(--xom-font-mono);
 }

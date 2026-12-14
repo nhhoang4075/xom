@@ -18,9 +18,16 @@
       "maximum": 1000000
     },
     "zoneId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      "anyOf": [
+        {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "t": {
       "type": "integer",
@@ -41,5 +48,5 @@
     "t",
     "expiresAt"
   ],
-  "description": "A temporary question-mark map ping."
+  "description": "A temporary exclamation-mark map ping."
 }

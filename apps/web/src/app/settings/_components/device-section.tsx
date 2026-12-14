@@ -3,6 +3,7 @@
 import { SegmentedControl, Select, Switch } from "@xom/ui";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { Soon } from "#src/components/soon.tsx";
+import { VolumeControls } from "#src/components/volume-controls.tsx";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
 import { deviceIdOf, deviceOptions, selectedDevice } from "#src/lib/device/device-select.ts";
@@ -23,15 +24,8 @@ export function DeviceSection() {
           onValueChange={(value) => patch({ cameraDeviceId: deviceIdOf(value) })}
         />
       </SettingRow>
-      <SettingRow title="Âm lượng radio" control="action">
-        <input
-          aria-label="Âm lượng radio"
-          type="range"
-          min={0}
-          max={100}
-          value={settings.radioVolume}
-          onChange={(e) => patch({ radioVolume: Number(e.target.value) })}
-        />
+      <SettingRow title="Âm lượng" hint="Kéo hiệu ứng về 0 để tắt tiếng ping và các âm báo." control="action">
+        <VolumeControls />
       </SettingRow>
       <SettingRow title="Micro" control="select">
         <Select

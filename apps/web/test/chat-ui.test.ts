@@ -23,6 +23,7 @@ describe("groupMessages", () => {
       msg("d", "u2", base + 400_000),
     ]);
     expect(out.map((m) => m.startsGroup)).toEqual([true, false, true, true]);
+    expect(out.map((m) => m.endsGroup)).toEqual([false, true, true, true]);
   });
 
   test("a deleted message never joins a group", () => {

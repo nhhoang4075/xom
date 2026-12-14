@@ -39,28 +39,3 @@
 .soon {
   max-width: 100%;
 }
-
-.volume {
-  display: flex;
-  align-items: center;
-  gap: var(--xom-space-3);
-}
-
-.volume .label {
-  flex: none;
-  width: 112px;
-  white-space: nowrap;
-}
-
-.slider {
-  flex: 1;
-  min-width: 0;
-  accent-color: var(--xom-color-accent);
-}
-
-.value {
-  width: 28px;
-  font-family: var(--xom-font-mono);
-  font-size: var(--xom-text-xs);
-  text-align: right;
-}

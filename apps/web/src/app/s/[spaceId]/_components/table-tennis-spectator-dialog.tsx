@@ -2,7 +2,8 @@
 
 import type { ServerMessage } from "@xom/protocol/realtime";
 import { Dialog } from "@xom/ui";
-import type { StatusTone } from "./table-tennis-court.tsx";
+import { Pause, Play, Trophy, WifiOff } from "lucide-react";
+import type { CourtStatus } from "./table-tennis-court.tsx";
 import { TableTennisCourt } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisScoreboard } from "./table-tennis-scoreboard.tsx";
@@ -12,21 +13,18 @@ export type TableTennisSpectatorMatch = Extract<
   { type: "table_tennis:spectator_state" }
 >["match"];
 
-export function spectatorStatus(
-  match: TableTennisSpectatorMatch,
-  connected: boolean,
-): { text: string; tone: StatusTone } {
-  if (!connected) return { text: "Đang kết nối lại…", tone: "warn" };
+export function spectatorStatus(match: TableTennisSpectatorMatch, connected: boolean): CourtStatus {
+  if (!connected) return { text: "Đang kết nối lại…", tone: "warn", icon: WifiOff };
   switch (match.phase) {
     case "serve":
-      return { text: `${match[match.serving].name} giao`, tone: "neutral" };
+      return { text: `${match[match.serving].name} giao`, tone: "neutral", icon: Play };
     case "playing":
       return { text: "", tone: "neutral" };
     case "paused":
-      return { text: "Tạm dừng", tone: "warn" };
+      return { text: "Tạm dừng", tone: "warn", icon: Pause };
     case "result":
       return match.winner
-        ? { text: `${match[match.winner].name} thắng`, tone: "win" }
+        ? { text: `${match[match.winner].name} thắng`, tone: "win", icon: Trophy }
         : { text: "Hết trận", tone: "neutral" };
   }
 }
@@ -45,8 +43,9 @@ export function TableTennisSpectatorDialog({
     <Dialog
       title="Xem bóng bàn"
       open
-      closeLabel="Thôi xem"
+      closeLabel="Đóng"
       closeButtonSize="lg"
+      scrim="plain"
       onOpenChange={(open) => {
         if (!open) onClose();
       }}

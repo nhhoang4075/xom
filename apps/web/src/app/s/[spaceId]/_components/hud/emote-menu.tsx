@@ -40,8 +40,8 @@ export function EmoteMenu({ onSend }: { onSend?: ((emoteKey: EmoteKey) => void) 
               <img
                 src={emoteImageUrl(option.key)}
                 alt=""
-                width={28}
-                height={28}
+                width={22}
+                height={22}
                 draggable={false}
                 className={menu.image}
               />

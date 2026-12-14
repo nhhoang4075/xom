@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, Fragment, type ReactNode } from "react";
 import { Icon } from "#src/icon/icon.tsx";
 import { groupMenuItems, type MenuItem } from "./menu-items.ts";
 
@@ -40,9 +40,21 @@ export function MenuEntries({ items, Item, Separator }: MenuEntriesProps) {
     </Item>
   );
 
+  const plain = regular.filter((item) => !item.group);
+  const groups = [...new Set(regular.flatMap((item) => (item.group ? [item.group] : [])))];
+
   return (
     <>
-      {regular.map(entry)}
+      {plain.map(entry)}
+      {groups.map((group) => (
+        <Fragment key={group}>
+          {plain.length > 0 ? <Separator className="xom-menu-separator" /> : null}
+          <div className="xom-menu-heading" role="presentation">
+            {group}
+          </div>
+          {regular.filter((item) => item.group === group).map(entry)}
+        </Fragment>
+      ))}
       {regular.length > 0 && danger.length > 0 ? <Separator className="xom-menu-separator" /> : null}
       {danger.map(entry)}
     </>

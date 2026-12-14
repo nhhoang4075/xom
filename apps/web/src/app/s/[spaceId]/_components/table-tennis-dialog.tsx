@@ -2,38 +2,37 @@
 
 import { TABLE_TENNIS_SWING_COOLDOWN_MS } from "@xom/core/sim";
 import { TABLE_TENNIS_WIDTH, type TableTennisMatch, type TableTennisSeat } from "@xom/protocol/realtime";
-import { Button, Dialog } from "@xom/ui";
+import { Button, Dialog, Icon } from "@xom/ui";
+import { CircleHelp, Hourglass, LogOut, Pause, Play, RotateCcw, Trophy, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
-import type { StatusTone } from "./table-tennis-court.tsx";
+import type { CourtStatus } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
 import { TableTennisScoreboard } from "./table-tennis-scoreboard.tsx";
 
 const AIM_INTERVAL_MS = 50;
 
-function matchStatus(
-  match: TableTennisMatch,
-  seat: TableTennisSeat,
-  connected: boolean,
-): { text: string; tone: StatusTone } {
-  if (!connected) return { text: "Đang kết nối lại…", tone: "warn" };
+function matchStatus(match: TableTennisMatch, seat: TableTennisSeat, connected: boolean): CourtStatus {
+  if (!connected) return { text: "Đang kết nối lại…", tone: "warn", icon: WifiOff };
   switch (match.phase) {
     case "waiting":
-      return { text: "Chờ đối thủ", tone: "neutral" };
+      return { text: "Chờ đối thủ", tone: "neutral", icon: Hourglass };
     case "serve":
-      return { text: match.serving === seat ? "Bạn giao" : "Đối thủ giao", tone: "neutral" };
+      return { text: match.serving === seat ? "Bạn giao" : "Đối thủ giao", tone: "neutral", icon: Play };
     case "playing":
       return { text: "", tone: "neutral" };
     case "paused":
-      return { text: "Tạm dừng", tone: "warn" };
+      return { text: "Tạm dừng", tone: "warn", icon: Pause };
     case "result":
     case "ended":
       if (match.winner)
         return match.winner === seat
-          ? { text: "Bạn thắng", tone: "win" }
+          ? { text: "Bạn thắng", tone: "win", icon: Trophy }
           : { text: "Đối thủ thắng", tone: "neutral" };
-      return { text: match.departed ? "Đối thủ rời bàn" : "Hết trận", tone: "neutral" };
+      return match.departed
+        ? { text: "Đối thủ rời bàn", tone: "neutral", icon: LogOut }
+        : { text: "Hết trận", tone: "neutral" };
   }
 }
 
@@ -114,6 +113,14 @@ export function TableTennisDialog({
       open
       closeLabel="Rời bàn"
       closeButtonSize="lg"
+      scrim="plain"
+      headerAction={
+        canOpenGuide ? (
+          <Button variant="icon" size="sm" shape="pill" aria-label="Hướng dẫn và tập thử" onClick={onGuide}>
+            <Icon icon={CircleHelp} size={16} />
+          </Button>
+        ) : undefined
+      }
       onOpenChange={(open) => {
         if (!open) onLeave();
       }}
@@ -121,12 +128,14 @@ export function TableTennisDialog({
         result ? (
           <Button
             size="lg"
-            variant="primary"
+            variant="icon"
+            shape="pill"
             className={styles.rematch}
+            aria-label={self?.ready ? "Chờ đối thủ" : "Chơi lại"}
             onClick={() => onRematch(match.matchId)}
             disabled={!connected || self?.ready}
           >
-            {self?.ready ? "Chờ đối thủ" : "Chơi lại"}
+            <Icon icon={self?.ready ? Hourglass : RotateCcw} size={20} />
           </Button>
         ) : undefined
       }
@@ -159,12 +168,6 @@ export function TableTennisDialog({
             }}
           />
         </div>
-
-        {canOpenGuide ? (
-          <Button variant="ghost" size="sm" className={styles.guideLink} onClick={onGuide}>
-            Hướng dẫn và tập thử
-          </Button>
-        ) : null}
       </div>
     </Dialog>
   );

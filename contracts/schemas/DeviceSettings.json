@@ -71,6 +71,12 @@
       "minimum": 0,
       "maximum": 100
     },
+    "effectsVolume": {
+      "default": 60,
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
     "lastZoomLevel": {
       "type": "string",
       "enum": [

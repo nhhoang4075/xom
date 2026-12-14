@@ -8,7 +8,7 @@
 
 | Prop | Type | Default | Notes |
 |---|---|---|---|
-| `items` | `MenuItem[]` | required | `key`, `label`, `onSelect`, optional `icon`, `shortcut`, `danger`, `disabled`. |
+| `items` | `MenuItem[]` | required | `key`, `label`, `onSelect`, optional `icon`, `shortcut`, `danger`, `disabled`, `group` (a heading; grouped items come after the ungrouped ones, each group behind a divider). |
 | `trigger` | `ReactElement` | required for `Menu` |  |
 | `children` | `ReactElement` | required for `ContextMenu` | The right-click area. |
 | `align`, `open`, `onOpenChange` |  |  |  |

@@ -181,6 +181,7 @@ export default function SpacePage() {
   const rerender = useCallback(() => setRev((n) => n + 1), []);
   const [hudHidden, setHudHidden] = useHudHidden();
   const hudHiddenNow = useRef(hudHidden);
+  const canPingRef = useRef(false);
   hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
   const closeRadio = useCallback(() => {
@@ -216,6 +217,18 @@ export default function SpacePage() {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [cancelPing, pingSelection]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== "KeyG" || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      const point = viewRef.current?.pointerWorldPoint();
+      if (!point || !canPingRef.current) return;
+      e.preventDefault();
+      clientRef.current?.send({ type: "map_ping:send", x: Math.floor(point.x), y: Math.floor(point.y) });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const updateTableTennis = useCallback(
     (match: TableTennisMatch | null) => {
       tableTennisRef.current = match;
@@ -384,14 +397,12 @@ export default function SpacePage() {
         if (msg.type === "message:rejected" && msg.refType === "table_tennis:join") {
           const tableKey = tableTennisJoinKey.current;
           if (msg.code === "conflict" && tableKey)
-            toast.info("Bàn đang có trận hoặc chỗ này đã có người", {
+            toast.info("Bàn đang có trận đấu", {
               action: { label: "Xem trận", onClick: () => spectatorRef.current.watch(tableKey) },
             });
           else
             toast.info(
-              msg.code === "conflict"
-                ? "Bàn đang có trận hoặc chỗ này đã có người"
-                : "Hãy đứng ở một đầu bàn bóng bàn để chơi",
+              msg.code === "conflict" ? "Bàn đang có trận đấu" : "Hãy đứng ở một đầu bàn bóng bàn để chơi",
             );
         }
         if (msg.type === "files:changed" && msg.zoneId === null) {
@@ -687,7 +698,8 @@ export default function SpacePage() {
   const bandText =
     status === "reconnecting" ? "Mất kết nối. Đang thử lại…" : status === "closed" ? "Đã ngắt kết nối." : "";
   const loading = !model.ready || !space;
-  const canPing = status === "open" && !loading && !hudHidden && !tableTennis && zoneId !== null;
+  const canPing = status === "open" && !loading && !hudHidden && !tableTennis;
+  canPingRef.current = canPing;
 
   return (
     <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
@@ -873,9 +885,7 @@ export default function SpacePage() {
                 setHudHidden(!hudHidden);
               }}
               pingArmed={pingArmed}
-              onTogglePing={
-                canPing && zoneId !== null ? () => setPingArmed(pingSelection.toggle(zoneId)) : undefined
-              }
+              onTogglePing={canPing ? () => setPingArmed(pingSelection.toggle(zoneId)) : undefined}
               onChangePosition={changePosition}
               changePositionOpen={changePositionOpen}
               onChangePositionOpenChange={handleChangePositionOpenChange}
