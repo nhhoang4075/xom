@@ -446,7 +446,7 @@ export function RadioDiscDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Đĩa nhạc" closeLabel="Đóng cửa hàng" size="md">
-      <RadioDiscShop spaceId={spaceId} />
+      <RadioDiscShop spaceId={spaceId} embedded />
     </Dialog>
   );
 }

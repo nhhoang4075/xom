@@ -1,9 +1,12 @@
 "use client";
 
 import { PurchaseRadioDiscResponse, RadioDiscAudio, RadioDiscCatalog } from "@xom/protocol";
-import { Button } from "@xom/ui";
+import { Button, Dialog, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { Disc3, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { XuCoin } from "#src/components/xu-coin.tsx";
 import { request, seg } from "#src/lib/api/client.ts";
+import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
 
 type Catalog = ReturnType<typeof RadioDiscCatalog.parse>;
@@ -13,8 +16,9 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : "Có lỗi xảy ra. Hãy thử lại.";
 }
 
-export function RadioDiscShop({ spaceId }: { spaceId: string }) {
+export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; embedded?: boolean }) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<Disc | null>(null);
   const [buying, setBuying] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -41,11 +45,14 @@ export function RadioDiscShop({ spaceId }: { spaceId: string }) {
 
   const load = useCallback(async () => {
     const current = ++catalogRequest.current;
+    setLoading(true);
     try {
       const data = RadioDiscCatalog.parse(await request("GET", base));
       if (live.current && current === catalogRequest.current) setCatalog(data);
     } catch (cause) {
       if (live.current && current === catalogRequest.current) setError(message(cause));
+    } finally {
+      if (live.current && current === catalogRequest.current) setLoading(false);
     }
   }, [base]);
 
@@ -133,73 +140,105 @@ export function RadioDiscShop({ spaceId }: { spaceId: string }) {
     }
   }
 
+  function refresh() {
+    setError("");
+    setNotice("");
+    void load();
+  }
+
   return (
-    <section className={styles.shop} aria-label="Đĩa nhạc">
-      <h3>Đĩa nhạc</h3>
-      <p>Nghe thử trước khi mua. Đĩa mua bằng quỹ xóm thuộc về cả xóm.</p>
-      {error ? <p role="alert">{error}</p> : null}
-      {notice ? <p role="status">{notice}</p> : null}
-      {!catalog ? (
-        error ? (
-          <Button
-            onClick={() => {
-              setError("");
-              void load();
-            }}
-          >
-            Thử lại
-          </Button>
-        ) : (
-          <p role="status">Đang tải đĩa nhạc…</p>
-        )
-      ) : catalog.discs.length === 0 ? (
-        <p>Chưa có đĩa nhạc mở bán.</p>
-      ) : (
-        <ul className={styles.list}>
-          {catalog.discs.map((disc) => (
-            <li key={disc.discId} className={styles.disc}>
-              <strong>{disc.title}</strong>
-              <span>
-                {disc.artist} · {disc.owned ? "Xóm đã sở hữu" : `${disc.price} Xu`}
-              </span>
-              <div className={styles.actions}>
-                <Button size="sm" onClick={() => void listen(disc)}>
-                  {preview === disc.discId ? "Dừng nghe thử" : "Nghe thử"}
-                </Button>
-                {catalog.canPurchase && !disc.owned ? (
-                  <Button
-                    size="sm"
-                    disabled={buying}
-                    onClick={() => {
-                      purchaseKey.current = crypto.randomUUID();
-                      setSelection(disc);
-                      setNotice("");
-                      setError("");
-                    }}
-                  >
-                    Mua
-                  </Button>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {selection ? (
-        <fieldset className={styles.disc}>
-          <legend>Xác nhận mua đĩa</legend>
-          <p>
-            Dùng {selection.price} Xu từ quỹ xóm để mua “{selection.title}”?
+    <section className={styles.shop} data-embedded={embedded || undefined} aria-label="Đĩa nhạc">
+      {!embedded ? (
+        <div className={styles.heading}>
+          <Icon icon={Disc3} size={16} />
+          <h3>Đĩa nhạc</h3>
+        </div>
+      ) : null}
+      <div className={styles.content} aria-busy={loading}>
+        {error ? (
+          <p className={styles.error} role="alert">
+            {error}
           </p>
-          <div className={styles.actions}>
-            <Button disabled={buying} onClick={() => setSelection(null)}>
-              Hủy
-            </Button>
-            <Button variant="accent" disabled={buying} onClick={() => void buy()}>
-              {buying ? "Đang mua…" : "Xác nhận mua"}
-            </Button>
+        ) : null}
+        {notice ? (
+          <p className={styles.owned} role="status">
+            {notice}
+          </p>
+        ) : null}
+        {!catalog ? (
+          error ? (
+            <Button onClick={refresh}>Thử lại</Button>
+          ) : (
+            <div className={styles.list} role="status" aria-label="Đang tải đĩa nhạc">
+              <Skeleton variant="card" />
+              <Skeleton variant="card" />
+              <Skeleton variant="card" />
+            </div>
+          )
+        ) : catalog.discs.length === 0 ? (
+          <div className={styles.empty}>
+            <EmptyState
+              illustration={<span className={styles.radio} />}
+              message="Chưa có đĩa nhạc mở bán"
+              action={{ label: "Tải lại", onClick: refresh, loading }}
+            />
           </div>
-        </fieldset>
+        ) : (
+          <>
+            <div className={styles.hint}>
+              <span>Nghe thử trước khi mua</span>
+              <Button
+                variant="icon"
+                size="sm"
+                aria-label="Tải lại đĩa nhạc"
+                disabled={loading}
+                onClick={refresh}
+              >
+                <Icon icon={RefreshCw} size={16} />
+              </Button>
+            </div>
+            <RadioDiscList
+              catalog={catalog}
+              preview={preview}
+              buying={buying}
+              onListen={(disc) => void listen(disc)}
+              onBuy={(disc) => {
+                stopPreview();
+                purchaseKey.current = crypto.randomUUID();
+                setSelection(disc);
+                setNotice("");
+                setError("");
+              }}
+            />
+          </>
+        )}
+      </div>
+      <div className={styles.fund}>
+        <XuCoin />
+        <span>Đĩa mua bằng quỹ xóm thuộc về cả xóm.</span>
+      </div>
+      {selection ? (
+        <Dialog
+          title="Xác nhận mua đĩa"
+          open
+          onOpenChange={(open) => {
+            if (!open && !buying) setSelection(null);
+          }}
+          actions={
+            <>
+              <Button disabled={buying} onClick={() => setSelection(null)}>
+                Huỷ
+              </Button>
+              <Button variant="primary" loading={buying} onClick={() => void buy()}>
+                Xác nhận mua
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirm}>
+            Dùng <strong>{selection.price} Xu</strong> từ quỹ xóm để mua “{selection.title}”?
+          </p>
+        </Dialog>
       ) : null}
     </section>
   );
