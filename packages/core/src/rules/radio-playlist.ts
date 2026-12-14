@@ -95,6 +95,19 @@ export function controlRadio(
   now: number,
   control: RadioControl,
 ): RadioState | undefined {
+  if (control.action === "select") {
+    const index = tracks.findIndex((track) => track.key === control.trackId);
+    if (index < 0) return;
+    if (
+      state.playing &&
+      state.startedAt !== null &&
+      (state.endsAt === undefined || now < state.endsAt) &&
+      radioPlayhead(tracks, state.startedAt, now, state.repeatIndex)?.index === index
+    )
+      return state;
+    const prefix = tracks.slice(0, index).reduce((sum, track) => sum + track.durationMs, 0);
+    return anchorRadio(state, tracks, now, now - prefix);
+  }
   if (!state.playing || state.startedAt === null) {
     return control.action === "repeat" ? { ...state, repeatMode: control.mode } : undefined;
   }

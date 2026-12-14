@@ -1362,3 +1362,7 @@ Focusing the first icon button when opening a surface could open its tooltip and
 - **Decided:** pressing G while the map has focus pings the tile under the pointer straight away, without arming the mode. It sends the same `map_ping:send`, so rate limit and room rules are unchanged. With no pointer over the map (touch, pointer outside) it does nothing.
 - **Who:** project owner nhh4075, 14/12/2026: "bấm phím G sẽ ping ở vị trí con trỏ".
 - **Reason:** faster than arming the mode and clicking.
+
+## Direct Radio track selection (14/12/2026)
+
+The project owner requested clicking a specific track to play it. Previously listeners had to advance sequentially. Use the same nearby member permissions as next, preserve repeat mode and let World start the selected track. Selecting the playing track leaves the playhead unchanged so a member cannot use selection to seek.

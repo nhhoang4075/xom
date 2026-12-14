@@ -67,3 +67,29 @@ test("seeking stays within the current track and repeat off never wraps manually
   expect(controlRadio({ ...state, repeatMode: "off" }, tracks, now, { action: "next" })).toBeUndefined();
   expect(controlRadio(state, tracks, now, { action: "next" })?.startedAt).toBe(now);
 });
+
+test("select starts the requested track, keeps repeat mode and ignores missing tracks", () => {
+  const tracks = [builtIn, first, second];
+  const now = 1_000_000;
+  const stopped = radioState(false, now);
+  const select = { action: "select" as const, trackId: second.key };
+  expect(controlRadio(stopped, tracks, now, { ...select, trackId: "missing" })).toBeUndefined();
+  const selected = controlRadio({ ...stopped, repeatMode: "one" }, tracks, now, select);
+  expect(selected).toMatchObject({
+    playing: true,
+    startedAt: now - 30_000,
+    repeatIndex: 2,
+    repeatMode: "one",
+  });
+  if (!selected) throw new Error("Missing selected track");
+  expect(controlRadio(selected, tracks, now + 5000, select)).toEqual(selected);
+  expect(controlRadio(selected, tracks, now + 5000, { ...select, trackId: builtIn.key })).toMatchObject({
+    startedAt: now + 5000,
+    repeatIndex: 0,
+  });
+  expect(controlRadio({ ...stopped, repeatMode: "off" }, tracks, now, select)).toMatchObject({
+    startedAt: now - 30_000,
+    endsAt: now + 30_000,
+    repeatMode: "off",
+  });
+});
