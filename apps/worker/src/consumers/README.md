@@ -7,6 +7,7 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | File | Responsibility |
 | --- | --- |
 | `index.ts` | Exports the `consumers` array registered by `main.ts`. |
+| `focus-rewards.ts` | Consumes `focus.ended` and credits counted work under the user's effective local day and shared daily cap. |
 | `gathering-rewards.ts` | Records a close check in PostgreSQL before acknowledging the exit. Uses the persisted exit timestamp to schedule or run it after the two-minute dip tolerance. |
 | `collab-rewards.ts` | Checks committed whiteboard update evidence when a batch arrives after its gathering has closed. Gathering closure checks evidence committed earlier. |
 | `chat-mention-notifier.ts` | Consumes `chat.sent` and creates a mention notification for each eligible recipient. |
@@ -20,10 +21,6 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 3. Let `handle` throw on failure, so the event is redelivered. Do not swallow the error.
 4. Add the consumer to the `consumers` array in `index.ts`.
 5. Do all DB writes through `packages/services`; the worker does not import `drizzle-orm`.
-
-## Open work
-
-Phase A adds the focus reward when F-FOC-01 emits `focus.ended`.
 
 ## Testing
 
