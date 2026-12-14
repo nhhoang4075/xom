@@ -19,6 +19,7 @@ Purpose: the Xu (coin) and XP economy: wallets, the ledger, rewards for activity
 | `gathering-checks.ts` | `recordGatheringCheck`, `runGatheringCheck`, `dueGatheringChecks` | Keeps each exit check pending through restarts and partial rewards. Backs off after failures and marks the check terminal on completion or logged expiry. |
 | `collab-rewards.ts` | `rewardGatheringContributions`, `rewardCollabContribution` | Counts committed whiteboard updates in the gathering's zone and time range, both at closure and when a late batch arrives. |
 | `purchase.ts` | `purchaseSpaceItem`, `PurchaseInput`, `PurchaseResult` | Buys a furniture item with the space fund and places it or stores it. |
+| `catalog.ts` | `listItems`, `getItem`, `listSpaceItems`, `listSpacePurchases` | Read-only catalog and space inventory/purchase history for F-ECO-04 (`GET /items`, `GET /items/:itemKey`, `GET /spaces/:spaceId/items`, `GET /spaces/:spaceId/purchases`). `listSpacePurchases` uses signed cursor kind `space_purchases` and denies guests (`space.view_ledger`). |
 | `errors.ts` | `InsufficientFundsError`, `NotForSaleError` | Economy errors. |
 | `reconcile.ts` | `findUnbalancedWallets` | Read-only check: wallet balance against the sum of its ledger deltas. |
 
