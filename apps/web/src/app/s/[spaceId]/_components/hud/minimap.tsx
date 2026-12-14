@@ -7,6 +7,7 @@ import { Minus, Plus } from "lucide-react";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { MapPreview } from "#src/components/map-preview.tsx";
 import { useMediaQuery } from "#src/hooks/use-media-query.ts";
+import { type MapPing, type MapPoint, mapPingKey } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
 import styles from "./minimap.module.css";
@@ -29,12 +30,16 @@ export function Minimap({
   viewRef,
   active,
   walkEnabled,
+  pingArmed,
+  onDestination,
 }: {
   model: WorldModel;
   templateKey: string | undefined;
   viewRef: RefObject<WorldView | null>;
   active: boolean;
   walkEnabled: boolean;
+  pingArmed: boolean;
+  onDestination: (point: MapPoint) => void;
 }) {
   const wide = useMediaQuery(MINIMAP_QUERY);
   const running = active && wide;
@@ -42,6 +47,7 @@ export function Minimap({
   const previewRef = useRef<SVGSVGElement | null>(null);
   const [dots, setDots] = useState<Dot[]>([]);
   const [frame, setFrame] = useState<ViewRect | null>(null);
+  const [pings, setPings] = useState<readonly MapPing[]>([]);
 
   useEffect(() => {
     if (!running) return;
@@ -49,6 +55,8 @@ export function Minimap({
     let last = 0;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
+      const nextPings = model.mapPingsAt(now);
+      setPings((prev) => (prev === nextPings ? prev : nextPings));
       if (now - last < REFRESH_MS) return;
       last = now;
       const next = [...model.avatars.values()].map((a) => {
@@ -90,21 +98,35 @@ export function Minimap({
             .map((d) => (
               <circle key={d.id} className={styles.self} cx={d.x} cy={d.y} r={radius * 1.3} />
             ))}
+          {pings.map((ping) => (
+            <text
+              key={mapPingKey(ping)}
+              className={styles.ping}
+              x={ping.x}
+              y={ping.y}
+              fontSize={TILE_PX * 5}
+              textAnchor="middle"
+              dominantBaseline="central"
+            >
+              ?
+            </text>
+          ))}
         </MapPreview>
         <button
           type="button"
           className={styles.destination}
-          aria-label="Đi tới trên bản đồ nhỏ"
+          aria-label={pingArmed ? "Chọn vị trí ping trên bản đồ nhỏ" : "Đi tới trên bản đồ nhỏ"}
+          data-ping-armed={pingArmed || undefined}
           disabled={!running || !walkEnabled}
           onClick={(event) => {
             const preview = previewRef.current;
-            if (!preview) return;
+            if (!preview || (pingArmed && event.detail === 0)) return;
             const destination = minimapDestination(
               preview,
               event.detail === 0 ? null : { x: event.clientX, y: event.clientY },
             );
             if (!destination) return;
-            model.walkTo(destination);
+            onDestination(destination);
             viewRef.current?.canvas.focus();
           }}
         />

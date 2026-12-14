@@ -18,6 +18,10 @@ describe("BusEvent", () => {
       seen.add(d.type);
     }
   });
+  test("wallet changes can be published by API and worker", () => {
+    expect(busEventDefs.find(({ type }) => type === "wallet.changed")?.producer).toEqual(["api", "worker"]);
+  });
+
   test("the union covers every definition, each event has an example", () => {
     expect(BusEvent.options.map((o): string => o.shape.type.value).sort()).toEqual(
       busEventDefs.map((d) => d.type).sort(),
@@ -35,4 +39,20 @@ describe("BusEvent", () => {
       expect(BusEvent.safeParse({ ...ex, data: {} }).success).toBe(d.type === "space.deleted");
     });
   }
+});
+
+test("a playable MP4 at the provider limit keeps its metadata and stop reason (F-MED-11)", () => {
+  const ended = busExamples["recording.egress_ended"];
+  const stopped = busExamples["recording.stopped"];
+  const result = { ...ended, data: { ...ended.data, outcome: "limit_reached" as const } };
+  const stop = { ...stopped, data: { ...stopped.data, reason: "limit_reached" as const, byUserId: null } };
+  for (const event of [result, stop]) {
+    expect(parseStreamFields(toStreamFields(event))).toEqual(event);
+  }
+  expect(BusEvent.safeParse({ ...ended, data: { ...ended.data, outcome: "time_limit" } }).success).toBe(
+    false,
+  );
+  expect(BusEvent.safeParse({ ...stopped, data: { ...stopped.data, reason: "complete" } }).success).toBe(
+    false,
+  );
 });

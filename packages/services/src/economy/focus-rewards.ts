@@ -1,11 +1,9 @@
 import {
   DAY_MS,
-  FOCUS_RATE,
-  FOCUS_RATE_NEW_ACCOUNT,
-  focusCoinsForDayMinutes,
-  focusWorkByDay,
+  dayKey,
+  focusMinutesByDay,
+  focusReward,
   isNewAccount,
-  MINUTE_MS,
   rewardIdempotencyKey,
 } from "@xom/core/rules";
 import { schema } from "@xom/db";
@@ -23,7 +21,7 @@ type FocusEnded = Extract<BusEvent, { type: "focus.ended" }>;
 
 function focusSessionWork(row: FocusSession, timeZoneAt: (at: number) => string) {
   const from = row.startedAt.getTime();
-  return focusWorkByDay({
+  return focusMinutesByDay({
     segments: row.rhythmSegments ?? [{ rhythm: row.rhythm, anchorAt: from, startedAt: from }],
     from,
     to: row.endedAt?.getTime() ?? from,
@@ -59,17 +57,11 @@ export async function rewardFocusSession(deps: RewardEngineDeps, event: FocusEnd
   const slices = focusSessionWork(source.session, timeZoneAt);
   if (slices.length === 0) return;
 
+  // The daily curve belongs to the user, not their current memberships.
+  // Prior completed sessions count toward it even if the user has since left the space.
   const earlier = await deps.db
     .select({ session: focusSessions })
     .from(focusSessions)
-    .innerJoin(
-      spaceMembers,
-      and(
-        eq(spaceMembers.spaceId, focusSessions.spaceId),
-        eq(spaceMembers.userId, focusSessions.userId),
-        ne(spaceMembers.role, "guest"),
-      ),
-    )
     .where(
       and(
         eq(focusSessions.userId, userId),
@@ -79,22 +71,21 @@ export async function rewardFocusSession(deps: RewardEngineDeps, event: FocusEnd
       ),
     );
 
-  const previousWork = new Map<number, number>();
+  const previousMinutes = new Map<number, number>();
   for (const { session } of earlier) {
-    for (const { day, workMs } of focusSessionWork(session, timeZoneAt)) {
-      previousWork.set(day, (previousWork.get(day) ?? 0) + workMs);
+    for (const { day, minutes } of focusSessionWork(session, timeZoneAt)) {
+      previousMinutes.set(day, (previousMinutes.get(day) ?? 0) + minutes);
     }
   }
 
   const key = rewardIdempotencyKey("focus", focusSessionId, userId);
-  for (const { day, workMs, atMs } of slices) {
-    const previousMs = previousWork.get(day) ?? 0;
-    const rate = isNewAccount(source.accountCreatedAt.getTime(), atMs) ? FOCUS_RATE_NEW_ACCOUNT : FOCUS_RATE;
-    const amount =
-      focusCoinsForDayMinutes((previousMs + workMs) / MINUTE_MS, rate) -
-      focusCoinsForDayMinutes(previousMs / MINUTE_MS, rate);
-    const dayKey = new Date(day * DAY_MS).toISOString().slice(0, 10);
-    const idempotencyKey = slices.length > 1 ? `${key}:${dayKey}` : key;
+  for (const { day, minutes, atMs } of slices) {
+    const amount = focusReward({
+      minutesBeforeToday: previousMinutes.get(day) ?? 0,
+      minutes,
+      newAccount: isNewAccount(source.accountCreatedAt.getTime(), atMs),
+    });
+    const idempotencyKey = slices.length > 1 ? `${key}:${dayKey(atMs, timeZoneAt(atMs))}` : key;
     if (!eligible && !(await readReward(deps.db, idempotencyKey))) continue;
     await applyCappedReward(deps, {
       userId,

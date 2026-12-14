@@ -6,7 +6,7 @@
     "amount": {
       "type": "integer",
       "exclusiveMinimum": 0,
-      "maximum": 100000
+      "maximum": 9007199254740991
     }
   },
   "required": [

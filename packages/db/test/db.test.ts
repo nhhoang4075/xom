@@ -4,7 +4,6 @@
  * TEST_DB_NAME (default xom_contract_test): use a different name per worktree when tests run in parallel.
  */
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
 import { FURNITURE_ITEMS } from "@xom/core/catalog/items";
 import { templateBuiltinItems, templateMap } from "@xom/core/sim";
 import { SQL } from "bun";
@@ -56,6 +55,44 @@ async function makeSpace(ownerId: string) {
     .values({ spaceId, zoneKey: "meeting-a", name: "Phòng họp A" })
     .returning();
   return { spaceId, zoneId: zone!.id };
+}
+
+async function testUpgrade(
+  targetFile: string,
+  check: (up: SQL, applyTarget: () => Promise<void>) => Promise<void>,
+) {
+  const upName = `${DB_NAME}_upgrade`;
+  const upUrl = ADMIN_URL.replace(/\/[^/]*$/, `/${upName}`);
+  const admin = new SQL(ADMIN_URL, { max: 1 });
+  await admin.unsafe(`DROP DATABASE IF EXISTS ${upName} WITH (FORCE)`);
+  await admin.unsafe(`CREATE DATABASE ${upName}`);
+  await admin.close();
+  const up = new SQL(upUrl, { max: 1 });
+  try {
+    const dir = `${import.meta.dir}/../drizzle`;
+    const journal: { entries: { tag: string }[] } = await Bun.file(`${dir}/meta/_journal.json`).json();
+    const files = journal.entries.map(({ tag }) => `${tag}.sql`);
+    const apply = async (file: string) => {
+      const text = await Bun.file(`${dir}/${file}`).text();
+      await up.begin(async (tx) => {
+        for (const statement of text.split("--> statement-breakpoint")) {
+          if (statement.trim()) await tx.unsafe(statement);
+        }
+      });
+    };
+    const target = files.indexOf(targetFile);
+    expect(target).toBeGreaterThan(0);
+    for (const file of files.slice(0, target)) await apply(file);
+    await check(up, () => apply(targetFile));
+  } finally {
+    await up.close();
+    const cleanup = new SQL(ADMIN_URL, { max: 1 });
+    try {
+      await cleanup.unsafe(`DROP DATABASE IF EXISTS ${upName} WITH (FORCE)`);
+    } finally {
+      await cleanup.close();
+    }
+  }
 }
 
 beforeAll(async () => {
@@ -139,7 +176,11 @@ describe("migrations", () => {
       "space_items",
       "user_items",
       "wallets",
+      "radio_discs",
+      "radio_disc_unlocks",
+      "radio_tracks",
       "ledger_entries",
+      "wallet_changes",
       "reward_examinations",
       "votes",
       "vote_ballots",
@@ -218,28 +259,7 @@ describe("migrations", () => {
   });
 
   test("upgrade 0011 -> 0012: pair rows are removed, solo rows survive", async () => {
-    const upName = `${DB_NAME}_upgrade`;
-    const upUrl = ADMIN_URL.replace(/\/[^/]*$/, `/${upName}`);
-    const admin = new SQL(ADMIN_URL, { max: 1 });
-    await admin.unsafe(`DROP DATABASE IF EXISTS ${upName} WITH (FORCE)`);
-    await admin.unsafe(`CREATE DATABASE ${upName}`);
-    await admin.close();
-    const up = new SQL(upUrl, { max: 1 });
-    try {
-      const dir = `${import.meta.dir}/../drizzle`;
-      const files = readdirSync(dir)
-        .filter((f) => /^\d{4}_.*\.sql$/.test(f))
-        .sort();
-      const apply = async (f: string) => {
-        const text = await Bun.file(`${dir}/${f}`).text();
-        await up.begin(async (tx) => {
-          for (const stmt of text.split("--> statement-breakpoint")) if (stmt.trim()) await tx.unsafe(stmt);
-        });
-      };
-      const target = files.findIndex((f) => f.startsWith("0012_"));
-      expect(target).toBeGreaterThan(0);
-      for (const f of files.slice(0, target)) await apply(f);
-
+    await testUpgrade("0012_drop_pair_add_quest_participants.sql", async (up, applyTarget) => {
       await up`INSERT INTO users (id, handle, email, display_name) VALUES
         ('00000000-0000-7000-8000-000000000001', 'up_one', 'u1@ex.vn', 'U1'),
         ('00000000-0000-7000-8000-000000000002', 'up_two', 'u2@ex.vn', 'U2')`;
@@ -251,7 +271,7 @@ describe("migrations", () => {
         ('q_pair', 'pair', 'pair', '00000000-0000-7000-8000-000000000001', '00000000-0000-7000-8000-000000000002', now(), '{}')`;
       await up`INSERT INTO quest_progress (quest_id, metric, value) SELECT id, 'focus_minutes', 4 FROM quests`;
 
-      await apply(files[target] as string);
+      await applyTarget();
 
       const st = await up`SELECT current, best FROM streaks`;
       expect(st.map((r: { current: number; best: number }) => [r.current, r.best])).toEqual([[3, 5]]);
@@ -259,12 +279,53 @@ describe("migrations", () => {
       expect(qs).toEqual([{ quest_key: "q_solo", scope: "user", kind: "weekly" }]);
       const pr = await up`SELECT count(*)::int AS n FROM quest_progress`;
       expect(pr[0].n).toBe(1);
-    } finally {
-      await up.close();
-      const admin2 = new SQL(ADMIN_URL, { max: 1 });
-      await admin2.unsafe(`DROP DATABASE IF EXISTS ${upName} WITH (FORCE)`);
-      await admin2.close();
-    }
+    });
+  });
+
+  test("upgrade 0029 -> 0030: backfills qualifying fund contributions for each wallet", async () => {
+    await testUpgrade("0030_phase_b_fund.sql", async (up, applyTarget) => {
+      const ownerId = uid();
+      const spaceId = uid();
+      const otherSpaceId = uid();
+      const userWalletId = uid();
+      const fundWalletId = uid();
+      const otherFundWalletId = uid();
+      await up`INSERT INTO users (id, handle, email, display_name)
+        VALUES (${ownerId}, 'fund_upgrade', 'fund-upgrade@ex.vn', 'Fund Upgrade')`;
+      await up.begin(async (tx) => {
+        await tx`INSERT INTO spaces (id, name, template_key, created_by) VALUES
+          (${spaceId}, 'Fund Upgrade', 'team_office', ${ownerId}),
+          (${otherSpaceId}, 'Other Fund', 'team_office', ${ownerId})`;
+        await tx`INSERT INTO space_members (space_id, user_id, role) VALUES
+          (${spaceId}, ${ownerId}, 'owner'), (${otherSpaceId}, ${ownerId}, 'owner')`;
+      });
+      await up`INSERT INTO wallets (id, owner_kind, user_id, space_id, currency, balance, lifetime_earned) VALUES
+        (${userWalletId}, 'user', ${ownerId}, NULL, 'coin', 1700, 2000),
+        (${fundWalletId}, 'space', NULL, ${spaceId}, 'coin', 1620, 1700),
+        (${otherFundWalletId}, 'space', NULL, ${otherSpaceId}, 'coin', 50, 50)`;
+      await up`INSERT INTO ledger_entries (wallet_id, delta, balance_after, reason, idempotency_key) VALUES
+        (${userWalletId}, 2000, 2000, 'adjustment', 'upgrade-user-adjustment'),
+        (${userWalletId}, -300, 1700, 'fund_contribution', 'upgrade-user-contribution'),
+        (${fundWalletId}, 1300, 1300, 'fund_share', 'upgrade-fund-share'),
+        (${fundWalletId}, 300, 1600, 'fund_contribution', 'upgrade-fund-contribution'),
+        (${fundWalletId}, -80, 1520, 'purchase', 'upgrade-fund-purchase'),
+        (${fundWalletId}, 30, 1550, 'refund', 'upgrade-fund-refund'),
+        (${fundWalletId}, 70, 1620, 'adjustment', 'upgrade-fund-adjustment'),
+        (${otherFundWalletId}, 50, 50, 'adjustment', 'upgrade-other-fund-adjustment')`;
+
+      await applyTarget();
+
+      const result = await up`SELECT id, balance::int AS balance, lifetime_earned::int AS "lifetimeEarned"
+        FROM wallets WHERE id IN (${userWalletId}, ${fundWalletId}, ${otherFundWalletId})`;
+      expect(result).toHaveLength(3);
+      expect(result).toEqual(
+        expect.arrayContaining([
+          { id: userWalletId, balance: 1700, lifetimeEarned: 2000 },
+          { id: fundWalletId, balance: 1620, lifetimeEarned: 1600 },
+          { id: otherFundWalletId, balance: 50, lifetimeEarned: 0 },
+        ]),
+      );
+    });
   });
 
   test("re-running migrations is a no-op", async () => {
@@ -447,6 +508,20 @@ describe("constraints", () => {
     ).toBe("23503");
     await db.update(s.recordings).set({ status: "cancelled", endReason: "declined" });
     const now = new Date();
+    const [limited] = await db
+      .insert(s.recordings)
+      .values({
+        ...base,
+        objectKey: key(),
+        status: "ready",
+        startedAt: new Date(now.getTime() - 60_000),
+        endedAt: now,
+        endReason: "limit_reached",
+        durationMs: 60_000,
+        sizeBytes: 1_000_000,
+      })
+      .returning();
+    expect(limited?.endReason).toBe("limit_reached");
     await db.insert(s.recordings).values({ ...base, objectKey: key(), status: "recording", startedAt: now });
     expect(
       await pgCode(db.insert(s.recordings).values({ ...base, objectKey: key(), status: "recording" })),
@@ -479,6 +554,58 @@ describe("constraints", () => {
           .values({ ...base, objectKey: key(), status: "failed", durationMs: 7_200_001 }),
       ),
     ).toBe("23514");
+  });
+
+  test("radio_tracks: one active track per playlist position, checked at commit so tracks can swap", async () => {
+    const u = await makeUser("radio");
+    const { spaceId } = await makeSpace(u);
+    const track = (position: number | null, durationMs: number | null = 60_000) => ({
+      spaceId,
+      title: "Bài nhạc",
+      objectKey: `spaces/${spaceId}/radio/${uid()}.mp3`,
+      mimeType: "audio/mpeg" as const,
+      sizeBytes: 1_000,
+      durationMs,
+      position,
+      uploadedBy: u,
+    });
+    const [first] = await db.insert(s.radioTracks).values(track(1)).returning();
+    const [second] = await db.insert(s.radioTracks).values(track(2)).returning();
+    if (!first || !second) throw new Error("radio tracks not inserted");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(1)))).toBe("23505");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(21)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(3, null)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(null)))).toBe("23514");
+    expect(await pgCode(db.insert(s.radioTracks).values(track(null, null)))).toBe("no error");
+
+    await db.transaction(async (tx) => {
+      await tx.update(s.radioTracks).set({ position: 2 }).where(eq(s.radioTracks.id, first.id));
+      await tx.update(s.radioTracks).set({ position: 1 }).where(eq(s.radioTracks.id, second.id));
+    });
+    const order = await db
+      .select({ id: s.radioTracks.id, position: s.radioTracks.position })
+      .from(s.radioTracks)
+      .where(sql`${s.radioTracks.spaceId} = ${spaceId} AND ${s.radioTracks.position} IS NOT NULL`)
+      .orderBy(s.radioTracks.position);
+    expect(order.map((row) => row.id)).toEqual([second.id, first.id]);
+    expect(
+      await pgCode(
+        db.transaction(async (tx) => {
+          await tx.update(s.radioTracks).set({ position: 1 }).where(eq(s.radioTracks.id, first.id));
+        }),
+      ),
+    ).toBe("23505");
+
+    expect(
+      await pgCode(
+        db.update(s.radioTracks).set({ deletedAt: new Date() }).where(eq(s.radioTracks.id, first.id)),
+      ),
+    ).toBe("23514");
+    await db
+      .update(s.radioTracks)
+      .set({ deletedAt: new Date(), position: null })
+      .where(eq(s.radioTracks.id, first.id));
+    expect(await pgCode(db.insert(s.radioTracks).values(track(2)))).toBe("no error");
   });
 
   test("file_opens keyed by (file, user)", async () => {
@@ -792,7 +919,7 @@ describe("migration 0018: backfill built-in space items of team_office", () => {
     });
 
     await runBackfill();
-    const expected = templateBuiltinItems("team_office");
+    const expected = templateBuiltinItems("team_office").filter((item) => item.itemKey !== "radio");
     expect(expected).toHaveLength(4);
     const zoneIdOf: Record<string, string | null> = {
       "meeting-a": old.zoneId,

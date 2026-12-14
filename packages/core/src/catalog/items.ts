@@ -135,7 +135,7 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
     minSpaceLevel: 1,
     utility: 4,
     scenery: 1,
-    builtin: false,
+    builtin: true,
     removable: true,
     zoneOnly: false,
     limit: { perZone: 1 },

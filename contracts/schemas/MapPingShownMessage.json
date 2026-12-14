@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MapPingShownMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "map_ping:shown"
+    },
+    "x": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "y": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "zoneId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "t": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "expiresAt": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "type",
+    "x",
+    "y",
+    "zoneId",
+    "t",
+    "expiresAt"
+  ],
+  "description": "A temporary question-mark map ping."
+}

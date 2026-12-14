@@ -419,10 +419,9 @@ export const LedgerEntry = named(
 );
 /** Kiểu của {@link LedgerEntry}. */
 export type LedgerEntry = z.output<typeof LedgerEntry>;
-/** Body góp Xu từ ví của mình vào quỹ xóm (tối đa 100.000 Xu mỗi lần). */
 export const FundContributionRequest = named(
   "FundContributionRequest",
-  z.object({ amount: z.int().positive().max(100_000) }),
+  z.object({ amount: z.int().positive() }),
 );
 /** Kiểu của {@link FundContributionRequest}. */
 export type FundContributionRequest = z.input<typeof FundContributionRequest>;

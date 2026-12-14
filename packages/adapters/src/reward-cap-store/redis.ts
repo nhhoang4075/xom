@@ -15,6 +15,11 @@ return current
 `;
 
 const RESERVE_CAP_LUA = `
+local expiresAt = tonumber(ARGV[9])
+if expiresAt then
+  local now = redis.call("TIME")
+  if tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000) >= expiresAt then return {} end
+end
 local receipt = redis.call("GET", KEYS[1])
 if receipt then return {tonumber(receipt), 1} end
 
@@ -82,10 +87,15 @@ export class RedisRewardCapStore implements RewardCapStore, Closable {
     return Number(res);
   }
 
+  async readReceipt(key: string): Promise<number | null> {
+    const raw = await this.redis.client.get(this.fullKey(key));
+    return raw === null ? null : Number(raw);
+  }
+
   async reserve(
-    { receipt, count, coins }: RewardCapReservation,
+    { receipt, count, coins, expiresAtMs }: RewardCapReservation,
     calculate: CalculateCappedCoins,
-  ): Promise<{ coins: number; replayed: boolean }> {
+  ): Promise<{ coins: number; replayed: boolean } | null> {
     const { client } = this.redis;
     const receiptKey = this.fullKey(receipt.key);
     const countKey = count ? this.fullKey(count.key) : receiptKey;
@@ -95,7 +105,9 @@ export class RedisRewardCapStore implements RewardCapStore, Closable {
     for (;;) {
       const keys = [receiptKey, countKey, coinsKey, retainedCountKey, retainedCoinsKey];
       const [prior, rawCount, rawCoins, retainedCount, retainedCoins] = await client.mget(...keys);
-      if (prior !== null && prior !== undefined) return { coins: Number(prior), replayed: true };
+      if (expiresAtMs === undefined && prior !== null && prior !== undefined) {
+        return { coins: Number(prior), replayed: true };
+      }
 
       const usedCount = Number(rawCount ?? retainedCount ?? 0);
       const earnedCoins = Number(rawCoins ?? retainedCoins ?? 0);
@@ -112,7 +124,9 @@ export class RedisRewardCapStore implements RewardCapStore, Closable {
         coins?.ttlSeconds ?? 0,
         count?.retained?.ttlSeconds ?? 0,
         coins?.retained?.ttlSeconds ?? 0,
-      )) as [coins: number, replayed: number] | null;
+        expiresAtMs ?? "",
+      )) as [coins: number, replayed: number] | [] | null;
+      if (result?.length === 0) return null;
       if (result) return { coins: result[0], replayed: result[1] === 1 };
     }
   }

@@ -2325,17 +2325,17 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       interact: [
         {
           type: "rect",
-          x: 16,
-          y: 110,
-          w: 64,
-          h: 26,
+          x: 14,
+          y: 104,
+          w: 66,
+          h: 32,
         },
         {
           type: "rect",
-          x: 16,
+          x: 14,
           y: 0,
-          w: 64,
-          h: 26,
+          w: 66,
+          h: 32,
         },
       ],
       trigger: "press",
@@ -2436,6 +2436,25 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       },
       interact: [],
     },
+    {
+      key: "radio",
+      at: {
+        x: 128,
+        y: 854,
+      },
+      colliders: {
+        default: [],
+      },
+      interact: [
+        {
+          type: "circle",
+          x: 16,
+          y: 8,
+          r: 64,
+        },
+      ],
+      templateObjectKey: "pantry-radio",
+    },
   ],
   builtinItems: [
     {
@@ -2469,6 +2488,14 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       ty: 3,
       dir: "down",
       zoneKey: "meeting-b",
+    },
+    {
+      templateObjectKey: "pantry-radio",
+      itemKey: "radio",
+      tx: 4,
+      ty: 26,
+      dir: "down",
+      zoneKey: "pantry",
     },
   ],
   doors: [

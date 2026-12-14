@@ -52,11 +52,13 @@ export const BUS_EVENT_VERSION = 1;
 /** Hằng số: các app được phát BusEvent (nguồn phát): `api`, `world`, `collab`, `worker`. */
 export const BUS_PRODUCERS = ["api", "world", "collab", "worker"] as const;
 
+type BusProducer = (typeof BUS_PRODUCERS)[number];
+
 /** Một dòng trong {@link busEventDefs}: `type`, tên schema (`id`), nguồn phát (`producer`), mô tả và schema zod. */
 export type BusEventDef = {
   type: string;
   id: string;
-  producer: (typeof BUS_PRODUCERS)[number];
+  producer: BusProducer | readonly [BusProducer, BusProducer, ...BusProducer[]];
   summary: string;
   schema: z.ZodObject;
 };
@@ -570,7 +572,7 @@ export const RewardGrantedEvent = defineBusEvent(
  */
 export const WalletChangedEvent = defineBusEvent(
   "wallet.changed",
-  "worker",
+  ["api", "worker"],
   "Số dư ví đổi (api hoặc worker phát); world gửi wallet:changed.",
   {
     owner: WalletOwner,
@@ -674,13 +676,13 @@ export const RecordingStartedEvent = defineBusEvent(
 export const RecordingStoppedEvent = defineBusEvent(
   "recording.stopped",
   "world",
-  "A running recording stopped; the egress keeps uploading until egress_ended.",
+  "A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.",
   { recordingId: Id, zoneId: Id, reason: z.enum(RECORDING_END_REASONS), byUserId: Id.nullable() },
 );
 export const RecordingEgressEndedEvent = defineBusEvent(
   "recording.egress_ended",
   "api",
-  "LiveKit reported that the recording's egress finished or failed (webhook egress_ended).",
+  "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration.",
   {
     recordingId: Id,
     egressId: z.string().min(1),

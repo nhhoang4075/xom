@@ -5,6 +5,7 @@ export * from "./collab-access.ts";
 export * from "./collab-doc-name.ts";
 export * from "./dm.ts";
 export * from "./economy.ts";
+export * from "./emote.ts";
 export * from "./files.ts";
 export * from "./focus.ts";
 export * from "./gathering.ts";

@@ -492,5 +492,6 @@ export const RECORDING_END_REASONS = [
   "emptied",
   "time_limit",
   "failed",
+  "limit_reached",
 ] as const;
-export const EGRESS_OUTCOMES = ["complete", "failed"] as const;
+export const EGRESS_OUTCOMES = ["complete", "failed", "limit_reached"] as const;

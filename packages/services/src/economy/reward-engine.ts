@@ -1,5 +1,5 @@
 import { BUS_RETENTION_MS } from "@xom/core/ports/event-bus";
-import type { RewardCapCounter, RewardCapStore } from "@xom/core/ports/reward-cap-store";
+import type { RewardCapCounter, RewardCapEntry, RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import {
   applyDailyCap,
   DAY_MS,
@@ -36,6 +36,8 @@ export interface ApplyCappedRewardInput {
   idempotencyKey: string;
   sourceBusEventId: string;
   atMs: number;
+  expiresAtMs?: number;
+  recoveryOnly?: boolean;
   refKind?: string;
   refId?: string;
 }
@@ -46,6 +48,7 @@ export interface ApplyCappedRewardResult {
   xp: number;
   cappedCoins: number;
   replayed: boolean;
+  expired?: true;
 }
 
 export function dailyCapKey(userId: string, atMs: number, timeZone: string, name: string): string {
@@ -137,25 +140,29 @@ function dailyCounter(key: string): RewardCapCounter {
   };
 }
 
-async function reserveReward(deps: RewardEngineDeps, input: ApplyCappedRewardInput) {
-  const { userId, atMs, reason } = input;
-  const receipt = { key: `cap:${input.idempotencyKey}:receipt`, ttlSeconds: REWARD_RETENTION_SECONDS };
+async function reserveReward(deps: RewardEngineDeps, input: ApplyCappedRewardInput, receipt: RewardCapEntry) {
+  const { userId, atMs, reason, expiresAtMs } = input;
+  const expired = () => expiresAtMs !== undefined && deps.clock.now().getTime() >= expiresAtMs;
+  if (expired()) return null;
+  const expiration = expiresAtMs === undefined ? {} : { expiresAtMs };
 
   const [user] = await deps.db
     .select({ createdAt: users.createdAt })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!user) return deps.capStore.reserve({ receipt }, () => 0);
+  const settings = user && (await getUserSettings(deps, userId, atMs));
+  if (expired()) return null;
+  if (!user || !settings) return deps.capStore.reserve({ receipt, ...expiration }, () => 0);
 
-  const { timeZone } = await getUserSettings(deps, userId, atMs);
+  const { timeZone } = settings;
   const newAccount = isNewAccount(user.createdAt.getTime(), atMs);
   const count = getCountCounter(input, timeZone);
   const coins = REWARD_RULES[reason].countsTowardDailyCap
     ? dailyCounter(dailyCapKey(userId, atMs, timeZone, "coins"))
     : undefined;
 
-  return deps.capStore.reserve({ receipt, count, coins }, (usedCount, earnedToday) => {
+  return deps.capStore.reserve({ receipt, count, coins, ...expiration }, (usedCount, earnedToday) => {
     if (count && !withinCountLimit(reason, usedCount, newAccount)) return 0;
     return applyDailyCap({ amount: input.amount, reason, earnedToday, newAccount });
   });
@@ -163,6 +170,10 @@ async function reserveReward(deps: RewardEngineDeps, input: ApplyCappedRewardInp
 
 function zeroReward(replayed: boolean): ApplyCappedRewardResult {
   return { userCoins: 0, fundCoins: 0, xp: 0, cappedCoins: 0, replayed };
+}
+
+function expiredReward(): ApplyCappedRewardResult {
+  return { ...zeroReward(false), expired: true };
 }
 
 export async function applyCappedReward(
@@ -175,14 +186,17 @@ export async function applyCappedReward(
   let reward = await readReward(deps.db, idempotencyKey);
   let replayed = Boolean(reward);
   if (!reward) {
-    const reservation = await reserveReward(deps, input);
-    if (reservation.coins === 0) {
+    const receipt = { key: `cap:${idempotencyKey}:receipt`, ttlSeconds: REWARD_RETENTION_SECONDS };
+    const reservation = input.recoveryOnly ? null : await reserveReward(deps, input, receipt);
+    const coins = reservation?.coins ?? (await deps.capStore.readReceipt(receipt.key));
+    if (coins === null) return expiredReward();
+    if (coins === 0) {
       const examined = await recordZeroReward(deps, idempotencyKey);
-      if (!examined.reward) return zeroReward(examined.replayed || reservation.replayed);
+      if (!examined.reward) return zeroReward(examined.replayed || (reservation?.replayed ?? true));
       reward = examined.reward;
       replayed = true;
     } else {
-      const granted = await grantReward(deps, { ...input, coins: reservation.coins, xp: reservation.coins });
+      const granted = await grantReward(deps, { ...input, coins, xp: coins });
       if (granted.xp === 0) return zeroReward(true);
       replayed = granted.replayed;
       reward = await readReward(deps.db, idempotencyKey);

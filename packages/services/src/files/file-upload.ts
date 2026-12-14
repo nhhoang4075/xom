@@ -7,7 +7,13 @@ import {
   matchesMagicBytes,
 } from "@xom/core/rules/files";
 import { schema } from "@xom/db";
-import { type CreateFileRequest, type CreateFileResponse, type FileDto, MAX_FILE_BYTES } from "@xom/protocol";
+import {
+  CHAT_IMAGE_CONTENT_TYPES,
+  type CreateFileRequest,
+  type CreateFileResponse,
+  type FileDto,
+  MAX_FILE_BYTES,
+} from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import {
@@ -37,12 +43,13 @@ export async function createFile(
 ): Promise<CreateFileResponse> {
   const { role } = await requireMember(deps, spaceId, actorId);
   rejectShelf(input.zoneId);
-  if (input.source !== "upload")
-    throw new AppError("validation_failed", "File gửi trong chat chưa được lưu vào tủ.");
   if (!can(role, "file.upload")) throw forbidden("Khách không tải file lên được.");
   if (input.sizeBytes > MAX_FILE_BYTES) throw new AppError("file_too_large", TOO_LARGE);
   const { contentType } = input;
-  if (!isAllowedFileType(contentType, input.name))
+  if (
+    !isAllowedFileType(contentType, input.name) ||
+    (input.source === "chat" && !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(contentType))
+  )
     throw new AppError("file_type_not_allowed", TYPE_NOT_ALLOWED);
 
   const fileId = deps.ids.uuid();
@@ -57,12 +64,12 @@ export async function createFile(
       id: fileId,
       spaceId,
       zoneId: null,
-      folder: input.folder,
+      folder: input.source === "chat" ? "Từ chat" : input.folder,
       name: input.name,
       objectKey,
       sizeBytes: input.sizeBytes,
       mime: contentType,
-      source: "upload",
+      source: input.source,
       uploadedBy: actorId,
       createdAt: now,
       updatedAt: now,

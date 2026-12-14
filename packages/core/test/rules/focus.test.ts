@@ -5,7 +5,6 @@ import {
   focusApply,
   focusMinutesByDay,
   focusNextDeadline,
-  focusWorkByDay,
   FOCUS_CHECK_INTERVAL_MS as H,
   rhythmPhaseAt,
   startFocus,
@@ -171,7 +170,7 @@ describe("focus reward work by local day", () => {
     const switchAt = from + 26 * M;
     const to = switchAt + 4 * M;
     expect(
-      focusWorkByDay({
+      focusMinutesByDay({
         segments: [
           { rhythm: "25_5", anchorAt: from, startedAt: from },
           { rhythm: "free", anchorAt: switchAt, startedAt: switchAt },
@@ -179,21 +178,21 @@ describe("focus reward work by local day", () => {
         from,
         to,
         timeZoneAt: () => "Asia/Ho_Chi_Minh",
-      }).map(({ workMs }) => workMs),
-    ).toEqual([25 * M, 4 * M]);
+      }).map(({ minutes }) => minutes),
+    ).toEqual([25, 4]);
   });
 
   test("switches to the effective timezone at the prior zone's midnight", () => {
     const boundary = Date.parse("2026-12-13T17:00:00Z");
     const from = boundary - 3 * M;
     const to = boundary + 8 * 60 * M;
-    const parts = focusWorkByDay({
+    const parts = focusMinutesByDay({
       segments: [{ rhythm: "free", anchorAt: from, startedAt: from }],
       from,
       to,
       timeZoneAt: (at) => (at < boundary ? "Asia/Ho_Chi_Minh" : "UTC"),
     });
-    expect(parts.map(({ workMs }) => workMs)).toEqual([423 * M, 60 * M]);
+    expect(parts.map(({ minutes }) => minutes)).toEqual([423, 60]);
     expect(parts.map(({ atMs }) => atMs)).toEqual([Date.parse("2026-12-14T00:00:00Z") - 1, to - 1]);
   });
 
@@ -202,7 +201,7 @@ describe("focus reward work by local day", () => {
     const middle = from + 2.5 * M;
     const to = from + 5 * M;
     expect(
-      focusWorkByDay({
+      focusMinutesByDay({
         segments: [
           { rhythm: "free", startedAt: from, anchorAt: from },
           { rhythm: "25_5", startedAt: middle, anchorAt: middle },
@@ -210,7 +209,7 @@ describe("focus reward work by local day", () => {
         from,
         to,
         timeZoneAt: () => "UTC",
-      }).map(({ workMs }) => workMs),
-    ).toEqual([5 * M]);
+      }).map(({ minutes }) => minutes),
+    ).toEqual([5]);
   });
 });

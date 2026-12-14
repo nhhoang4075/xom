@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { afterAll, beforeAll, describe, expect, spyOn, test } from "bun:test";
 import {
   FakeClock,
   FakeNotifier,
@@ -21,6 +21,7 @@ const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/
 const quiet = { info() {}, warn() {}, error() {} };
 
 let db: Db;
+let client: SQL;
 let closeDb: () => Promise<void>;
 
 async function recreateDb() {
@@ -38,6 +39,7 @@ beforeAll(async () => {
   await runMigrations(url.toString());
   const conn = createDb(url.toString());
   db = conn.db;
+  client = conn.client;
   closeDb = conn.close;
 });
 
@@ -204,6 +206,46 @@ describe("worker reward consumers", () => {
       await Promise.all([h.stop(), jh.stop()]);
     }
   }, 10_000);
+
+  test("recovery scans back off when PostgreSQL is unavailable and resume afterward", async () => {
+    const clock = new FakeClock(new Date("2026-12-10T09:00:00Z"));
+    const logger = { ...quiet };
+    const errors = spyOn(logger, "error");
+    const select = spyOn(db, "select");
+    const unavailable = () => {
+      throw new Error("PostgreSQL connection unavailable");
+    };
+    select.mockImplementationOnce(unavailable).mockImplementationOnce(unavailable);
+    const recovery = await startGatheringCloseJob(
+      new MemoryJobQueue(),
+      {
+        db,
+        clock,
+        ids: randomIds,
+        eventBus: new MemoryEventBus(),
+        capStore: new MemoryRewardCapStore(clock),
+      },
+      logger,
+    );
+    try {
+      await waitFor(() => errors.mock.calls.length === 1);
+      clock.advance(4_999);
+      await Bun.sleep(1_100);
+      expect(select).toHaveBeenCalledTimes(1);
+      clock.advance(1);
+
+      await waitFor(() => errors.mock.calls.length === 2);
+      clock.advance(9_999);
+      await Bun.sleep(1_100);
+      expect(select).toHaveBeenCalledTimes(2);
+      clock.advance(1);
+      await waitFor(() => select.mock.calls.length === 3);
+    } finally {
+      await recovery.stop();
+      select.mockRestore();
+    }
+    expect(errors).toHaveBeenCalledTimes(2);
+  }, 10_000);
 });
 
 describe("focus reward consumer", () => {
@@ -312,6 +354,127 @@ describe("focus reward consumer", () => {
       expect(wallets.find(({ currency }) => currency === "xp")?.balance).toBe(2);
     } finally {
       await h.stop();
+    }
+  });
+});
+
+describe("daily Focus accounting across spaces", () => {
+  test.each([
+    {
+      label: "normal account after leaving its first space",
+      daysOld: 10,
+      first: 300,
+      second: 60,
+      guest: false,
+      totals: [48, 48],
+    },
+    {
+      label: "new account at its 120-minute cap",
+      daysOld: 1,
+      first: 120,
+      second: 60,
+      guest: false,
+      totals: [24, 24],
+    },
+    { label: "guest does not earn", daysOld: 10, first: 30, second: 30, guest: true, totals: [0, 0] },
+    {
+      label: "fractional carry across spaces",
+      daysOld: 10,
+      first: 2.5,
+      second: 2.5,
+      guest: false,
+      totals: [0, 1],
+    },
+  ])("$label", async ({ daysOld, first, second, guest, totals }) => {
+    const start = Date.parse("2026-12-12T08:00:00Z");
+    const clock = new FakeClock(new Date(start + (first + second) * MINUTE_MS));
+    const userId = Bun.randomUUIDv7();
+    const tag = userId.slice(-12);
+    const spaceIds = [Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    await db.insert(schema.users).values({
+      id: userId,
+      handle: `focus_${tag}`,
+      email: `focus_${tag}@ex.vn`,
+      displayName: "Focus Tester",
+      createdAt: new Date(start - daysOld * 24 * 60 * MINUTE_MS),
+    });
+    await db.insert(schema.userSettings).values({ userId, settings: { timeZone: "UTC" } });
+    const ownerId = Bun.randomUUIDv7();
+    await db.insert(schema.users).values({
+      id: ownerId,
+      handle: `owner_${tag}`,
+      email: `owner_${tag}@ex.vn`,
+      displayName: "Space Owner",
+    });
+    await db.transaction(async (tx) => {
+      for (const spaceId of spaceIds) {
+        await tx.insert(schema.spaces).values({
+          id: spaceId,
+          name: "Focus daily accounting",
+          templateKey: "team_office",
+          createdBy: ownerId,
+        });
+        await tx.insert(schema.spaceMembers).values([
+          { spaceId, userId: ownerId, role: "owner" },
+          { spaceId, userId, role: guest ? "guest" : "member" },
+        ]);
+      }
+    });
+
+    const deps: WorkerDeps = {
+      db,
+      clock,
+      ids: randomIds,
+      eventBus: new MemoryEventBus(),
+      capStore: new MemoryRewardCapStore(clock),
+      notifier: new FakeNotifier(),
+      presenceStore: new MemoryPresenceStore(clock),
+      logger: quiet,
+    };
+    const focus = consumers.find(({ name }) => name === "focus-rewards");
+    if (!focus) throw new Error("Focus consumer is not registered");
+
+    let startedAt = start;
+    for (const [index, minutes] of [first, second].entries()) {
+      const spaceId = spaceIds[index]!;
+      const endedAt = startedAt + minutes * MINUTE_MS;
+      const focusSessionId = Bun.randomUUIDv7();
+      await db.insert(schema.focusSessions).values({
+        id: focusSessionId,
+        userId,
+        spaceId,
+        rhythm: "free",
+        startedAt: new Date(startedAt),
+        lastConfirmedAt: new Date(startedAt),
+        endedAt: new Date(endedAt),
+        endReason: "stopped",
+        focusedSeconds: minutes * 60,
+      });
+      const event = {
+        busEventId: focusSessionId,
+        type: "focus.ended",
+        v: 1,
+        t: endedAt,
+        spaceId,
+        data: {
+          focusSessionId,
+          userId,
+          rhythm: "free",
+          startedAt,
+          endedAt,
+          focusedMinutes: Math.floor(minutes),
+          reason: "stopped",
+        },
+      } satisfies BusEvent;
+      await focus.handle(event as never, deps);
+      const wallets = (await db.select().from(schema.wallets)).filter((wallet) => wallet.userId === userId);
+      // XP tracks gross reward before the space fund takes its share of Xu.
+      expect(wallets.find(({ currency }) => currency === "xp")?.balance ?? 0).toBe(totals[index]!);
+      if (guest) expect(wallets).toEqual([]);
+      if (index === 0 && !guest) {
+        await client`DELETE FROM space_members WHERE space_id = ${spaceId} AND user_id = ${userId}`;
+      }
+      startedAt = endedAt;
     }
   });
 });

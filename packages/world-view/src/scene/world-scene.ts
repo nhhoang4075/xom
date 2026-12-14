@@ -13,10 +13,12 @@ import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { floorDepth } from "#src/scene/depth.ts";
 import { drawBandOf } from "#src/scene/draw-band.ts";
+import { loadEmoteArt } from "#src/scene/emote-textures.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
 import { PathOverlay } from "#src/scene/path-overlay.ts";
+import { loadSpaceItemArt, SpaceItemSprites } from "#src/scene/space-item-sprites.ts";
 import { addTileLayers, loadTilesets } from "#src/scene/tile-layers.ts";
 import { WallSprites } from "#src/scene/wall-sprites.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
@@ -28,6 +30,7 @@ export interface WorldSceneOptions {
   source: WorldViewSource;
   colors: WorldColors;
   assetsUrl: string;
+  emoteImageUrl: (emoteKey: string) => string;
   collisionDebug: boolean;
   onTap?: ((point: { x: number; y: number }) => void) | undefined;
 }
@@ -36,6 +39,7 @@ export class WorldScene extends Phaser.Scene {
   private zones!: ZoneOverlay;
   private avatars!: AvatarSprites;
   private items!: ItemSprites;
+  private spaceItems!: SpaceItemSprites;
   private doors!: DoorStates;
   private ghosts!: OcclusionGhosts;
   private collisionOverlay!: CollisionOverlay;
@@ -57,6 +61,8 @@ export class WorldScene extends Phaser.Scene {
   preload(): void {
     loadTilesets(this, this.opts.map, this.opts.assetsUrl);
     loadItemSheets(this, this.opts.map, this.opts.assetsUrl);
+    loadSpaceItemArt(this, this.opts.assetsUrl);
+    loadEmoteArt(this, this.opts.emoteImageUrl);
   }
 
   create(): void {
@@ -69,6 +75,7 @@ export class WorldScene extends Phaser.Scene {
     const walkable = createMap(collision);
     const band = drawBandOf(walkable);
     this.items = new ItemSprites(this, map, band);
+    this.spaceItems = new SpaceItemSprites(this);
     if (this.items.missing > 0)
       console.info(
         `world-view: ${this.items.missing} of ${map.items.length} items have no sheet, not drawn (run \`bun run assets:build\`)`,
@@ -197,6 +204,7 @@ export class WorldScene extends Phaser.Scene {
     this.zones.update(source.zones(), cam.zoom);
     this.path.update(source.path(), cam.zoom, performance.now());
     this.items.update(this.doors);
+    this.spaceItems.update(source.spaceItems(), performance.now());
     this.collisionOverlay.update(avatars);
     const self = this.avatars.selfSprite();
     this.ghosts.update(self ? [self] : []);

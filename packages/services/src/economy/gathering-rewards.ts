@@ -1,5 +1,6 @@
 import {
   detectGatherings,
+  GATHERING_CHECK_WINDOW_MS,
   GATHERING_DEFAULTS,
   REWARD_RULES,
   rewardIdempotencyKey,
@@ -44,9 +45,11 @@ export interface ClosedGathering {
 
 export async function closeEndedGatherings(
   deps: RewardEngineDeps,
-  input: { spaceId: string; zoneId: string; sourceAtMs?: number; nowMs?: number },
-): Promise<{ closed: ClosedGathering[]; hasOngoing: boolean }> {
+  input: { spaceId: string; zoneId: string; sourceAtMs?: number; nowMs?: number; expiresAtMs?: number },
+): Promise<{ closed: ClosedGathering[]; hasOngoing: boolean; expired?: true }> {
   const { spaceId, zoneId, sourceAtMs } = input;
+  const checkExpired = () =>
+    input.expiresAtMs !== undefined && deps.clock.now().getTime() >= input.expiresAtMs;
   const nowMs = input.nowMs ?? deps.clock.now().getTime();
   const { saved, hasOngoing } = await deps.db.transaction(async (tx) => {
     const [zone] = await tx
@@ -146,6 +149,7 @@ export async function closeEndedGatherings(
         continue;
       }
 
+      if (checkExpired()) continue;
       const [row] = await tx
         .insert(gatherings)
         .values({
@@ -188,6 +192,7 @@ export async function closeEndedGatherings(
   });
 
   const closed: ClosedGathering[] = [];
+  let expired = saved.length === 0 && checkExpired();
   for (const { row, memberIds, created } of saved) {
     if (!row.endedAt) continue;
     const gathering = {
@@ -197,6 +202,10 @@ export async function closeEndedGatherings(
       startedAt: row.startedAt.getTime(),
       endedAt: row.endedAt.getTime(),
     };
+    const expiresAtMs = Math.min(
+      input.expiresAtMs ?? Infinity,
+      gathering.endedAt + GATHERING_CHECK_WINDOW_MS,
+    );
     await deps.eventBus.publish(
       {
         busEventId: row.id,
@@ -224,13 +233,17 @@ export async function closeEndedGatherings(
         idempotencyKey: rewardIdempotencyKey("gathering", row.id, userId),
         sourceBusEventId: row.id,
         atMs: gathering.endedAt,
+        expiresAtMs,
         refKind: "gathering",
         refId: row.id,
       });
+      if (result.expired) expired = true;
       if (result.cappedCoins > 0 && !result.replayed) rewardedUserIds.push(userId);
     }
-    await rewardGatheringContributions(deps, gathering);
+    if ((await rewardGatheringContributions(deps, gathering, expiresAtMs)) === "expired") {
+      expired = true;
+    }
     if (created || rewardedUserIds.length > 0) closed.push({ ...gathering, rewardedUserIds });
   }
-  return { closed, hasOngoing };
+  return { closed, hasOngoing, ...(expired ? { expired: true } : {}) };
 }
