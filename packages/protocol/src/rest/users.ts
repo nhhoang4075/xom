@@ -261,6 +261,7 @@ export const DeviceSettings = named(
     screenShareMode: z.enum(SCREEN_SHARE_MODES),
     volume: z.int().min(0).max(100),
     radioVolume: z.int().min(0).max(100).default(40),
+    effectsVolume: z.int().min(0).max(100).default(60),
     lastZoomLevel: z.enum(ZOOM_LEVELS),
     panels: z.object({ sidebarOpen: z.boolean(), sidebarTab: z.string().max(32).nullable() }),
   }),
@@ -279,6 +280,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   screenShareMode: "text",
   volume: 80,
   radioVolume: 40,
+  effectsVolume: 60,
   lastZoomLevel: "near",
   panels: { sidebarOpen: true, sidebarTab: null },
 };

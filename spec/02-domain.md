@@ -540,6 +540,7 @@ Keys follow the contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 | `screenShareMode` | `text` · `video` | `text` |
 | `volume` | 0–100 | 80 |
 | `radioVolume` | 0–100 | 40 |
+| `effectsVolume` | 0–100 (0 turns the effect sounds off) | 60 |
 | `lastZoomLevel` | `near` · `mid` · `far` | `near` |
 | `panels` | `sidebarOpen`, last `sidebarTab` | the UI default |
 
@@ -551,7 +552,6 @@ Not yet in the contract, to be added when building the matching feature:
 | `skipPrejoin` | bool | `false` | device check screen (S9) |
 | `noiseSuppression` | bool | `true` | device check screen (S9) |
 | image background (`image:<key>` alongside `backgroundBlur`) | | | virtual background with an image |
-| effects volume | 0–100 | 60 | sound effects |
 
 ### 6.4 Default notification matrix (`notify[type][channel]`)
 

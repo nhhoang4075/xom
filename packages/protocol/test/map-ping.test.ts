@@ -16,6 +16,8 @@ describe("map ping protocol", () => {
 
   test("limits sending to one message per second and declares the room audience", () => {
     expect(messageDefByType.get("map_ping:send")?.rate).toEqual({ max: 1, perMs: 1_000 });
-    expect(messageDefByType.get("map_ping:shown")?.audience).toBe("joined occupants of the room");
+    expect(messageDefByType.get("map_ping:shown")?.audience).toBe(
+      "joined occupants of the room or of the lobby",
+    );
   });
 });

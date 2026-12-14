@@ -16,6 +16,7 @@ function room(spaceId = "space-a") {
     },
     avatarOf: (id: string) => avatars.get(id),
     occupantsOf: (id: string) => occupants.get(id) ?? [],
+    lobbyOccupants: () => [...avatars].filter(([, avatar]) => avatar.zoneId === null).map(([id]) => id),
   };
   const runtime = { conns, sim } as unknown as SpaceRuntime;
   const add = (id: string, zoneId: string | null, state: Conn["state"] = "joined") => {
@@ -93,10 +94,44 @@ describe("map pings", () => {
     }
   });
 
-  test("rejects invalid coordinates, room boundaries, lobby and nonjoined or replaced sockets", () => {
+  test("a lobby ping reaches only joined lobby occupants and never a room", () => {
+    const { runtime, add } = room();
+    const sender = add("sender", null);
+    add("peer", null);
+    add("inside", "room-a");
+    add("joining", null, "joining");
+    const { ping, received, rejected } = setup();
+
+    ping.handle(sender, runtime, request(64, 12), 5_000);
+
+    expect(rejected).toEqual([]);
+    expect(received.map((item) => item.userId)).toEqual(["sender", "peer"]);
+    expect(received[0]?.message).toEqual({
+      type: "map_ping:shown",
+      x: 64,
+      y: 12,
+      zoneId: null,
+      t: 5_000,
+      expiresAt: 8_000,
+    });
+  });
+
+  test("rejects a lobby sender pointing into a room and a room sender pointing into the lobby", () => {
+    const { runtime, add } = room();
+    const lobby = add("lobby", null);
+    const sender = add("sender", "room-a");
+    const { ping, received, rejected } = setup();
+
+    ping.handle(lobby, runtime, request(12, 12), 5_000);
+    ping.handle(sender, runtime, request(64, 12), 5_000);
+
+    expect(received).toEqual([]);
+    expect(rejected.map(({ code }) => code)).toEqual(["not_in_zone", "not_in_zone"]);
+  });
+
+  test("rejects invalid coordinates, room boundaries and nonjoined or replaced sockets", () => {
     const { runtime, add, avatars } = room();
     const sender = add("sender", "room-a");
-    const lobby = add("lobby", null);
     const joining = add("joining", "room-a", "joining");
     const noAvatar = add("no-avatar", "room-a");
     avatars.delete(noAvatar.userId);
@@ -114,7 +149,7 @@ describe("map pings", () => {
     ] as const)
       ping.handle(sender, runtime, request(x, y), 5_000);
     ping.handle(sender, runtime, request(32, 12), 5_000);
-    ping.handle(lobby, runtime, request(64, 12), 5_000);
+    ping.handle(sender, runtime, request(64, 12), 5_000);
     ping.handle(joining, runtime, request(12, 12), 5_000);
     ping.handle(noAvatar, runtime, request(12, 12), 5_000);
     ping.handle(replaced, runtime, request(12, 12), 5_000);

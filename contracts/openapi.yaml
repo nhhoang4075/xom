@@ -8626,6 +8626,11 @@ components:
           type: integer
           minimum: 0
           maximum: 100
+        effectsVolume:
+          default: 60
+          type: integer
+          minimum: 0
+          maximum: 100
         lastZoomLevel:
           type: string
           enum:
@@ -11445,7 +11450,7 @@ components:
         - type
         - x
         - "y"
-      description: Mark a point in your current room.
+      description: Mark a point in your current room or in the lobby.
     MapPingShownMessage:
       type: object
       properties:
@@ -11461,9 +11466,11 @@ components:
           minimum: 0
           maximum: 1000000
         zoneId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
         t:
           type: integer
           minimum: 0
@@ -11479,7 +11486,7 @@ components:
         - zoneId
         - t
         - expiresAt
-      description: A temporary question-mark map ping.
+      description: A temporary exclamation-mark map ping.
     MarkNotificationsReadRequest:
       anyOf:
         - type: object

@@ -171,6 +171,12 @@ export class SpaceSim {
     return occupantsOf(this.state, zoneId);
   }
 
+  lobbyOccupants(): string[] {
+    const ids: string[] = [];
+    for (const [userId, avatar] of this.state.avatars) if (avatar.zoneId === null) ids.push(userId);
+    return ids;
+  }
+
   pendingKnockUserIds(zoneId: string): string[] {
     return pendingKnockUserIds(this.state, zoneId);
   }
