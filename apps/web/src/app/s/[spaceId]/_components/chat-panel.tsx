@@ -10,6 +10,7 @@ import {
 } from "@xom/protocol";
 import { SegmentedControl } from "@xom/ui";
 import { useEffect, useRef, useState } from "react";
+import { useDmThreads } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage, MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
 import { uploadPrivateChatImage } from "#src/lib/chat/private-image-upload.ts";
@@ -96,6 +97,8 @@ export function ChatPanel({
   const zoneId = model.selfZoneId;
   const channel: "space" | "zone" | "direct" =
     directTarget || tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
+
+  const threadList = useDmThreads(visible && channel === "direct" && !directTarget);
 
   useEffect(() => {
     onActiveChannelChange({ channel, zoneId: channel === "zone" ? zoneId : null, visible });
@@ -375,6 +378,7 @@ export function ChatPanel({
           selfUserId={model.selfUserId}
           selfDisplayName={model.self?.displayName ?? ""}
           store={dmStore}
+          threadList={threadList}
           openUser={directTarget}
           onOpenUser={onOpenUser}
           onUploading={onDmUploading}

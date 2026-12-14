@@ -3,7 +3,7 @@
 import type { UserSummary } from "@xom/protocol";
 import { useState } from "react";
 import { useDmSend } from "#src/hooks/use-dm-send.ts";
-import { useDmThreadHistory, useDmThreads } from "#src/hooks/use-dm-threads.ts";
+import { useDmThreadHistory, type useDmThreads } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
@@ -19,6 +19,7 @@ export function DmHistoryView({
   onSend,
   onOpenUser,
   visible,
+  threadList,
   openUser,
 }: {
   selfUserId: string;
@@ -28,12 +29,12 @@ export function DmHistoryView({
   onSend: (toUserId: string, text: string, clientMsgId: string, chatImageIds: readonly string[]) => boolean;
   onOpenUser: (user: UserSummary) => void;
   visible: boolean;
+  threadList: ReturnType<typeof useDmThreads>;
   openUser: { user: UserSummary; nonce: number } | null;
 }) {
   const selectedUser = openUser?.user ?? null;
   const [draft, setDraft] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  const threadList = useDmThreads(visible && selectedUser === null);
   const history = useDmThreadHistory(store, selectedUser, visible);
   const dmSend = useDmSend(store, selectedUser?.userId ?? null, selfDisplayName, onSend);
 
