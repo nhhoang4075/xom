@@ -4,6 +4,7 @@ import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { Clock, MapPin, Repeat, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { meetupStatus, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
@@ -122,11 +123,20 @@ export function MeetupDetail({
       )}
       {rsvps.length > 0 ? (
         <div className={styles.detailSection}>
-          <span className={styles.section}>Người đã trả lời</span>
+          <span className={styles.section}>Người đã trả lời · {rsvps.length}</span>
           <ul className={styles.people}>
             {rsvps.map((rsvp) => (
               <li key={rsvp.user.userId} className={styles.person}>
-                {rsvp.user.displayName} · {ANSWER_LABELS[rsvp.answer]}
+                <Avatar
+                  userId={rsvp.user.userId}
+                  photoKey={rsvp.user.photoKey}
+                  displayName={rsvp.user.displayName}
+                  size={24}
+                />
+                <span className={styles.personName}>{rsvp.user.displayName}</span>
+                <span className={styles.reply} data-answer={rsvp.answer}>
+                  {ANSWER_LABELS[rsvp.answer]}
+                </span>
               </li>
             ))}
           </ul>

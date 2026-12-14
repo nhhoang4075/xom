@@ -2,7 +2,7 @@
 
 import type { Meetup } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { Check, CircleHelp, X } from "lucide-react";
+import { Check, Clock, X } from "lucide-react";
 import { useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./calendar-view.module.css";
@@ -11,7 +11,7 @@ type Answer = NonNullable<Meetup["myRsvp"]>;
 
 const ANSWERS: readonly { value: Answer; label: string; icon: typeof Check }[] = [
   { value: "yes", label: "Tham gia", icon: Check },
-  { value: "maybe", label: "Có thể", icon: CircleHelp },
+  { value: "maybe", label: "Có thể", icon: Clock },
   { value: "no", label: "Không", icon: X },
 ];
 
@@ -37,7 +37,7 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
         {ANSWERS.map(({ value, label, icon }) => (
           <Button
             key={value}
-            size="sm"
+            size="md"
             data-answer={value}
             aria-pressed={meetup.myRsvp === value}
             variant="secondary"
@@ -47,7 +47,6 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
           >
             <Icon icon={icon} size={16} />
             {label}
-            <span className={styles.count}>{meetup.rsvpCounts[value]}</span>
           </Button>
         ))}
       </div>
