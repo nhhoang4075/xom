@@ -2,7 +2,7 @@
 
 import type { CreateMeetupRequest, Meetup } from "@xom/protocol";
 import { Button, Dialog, Field, SegmentedControl, Select, Switch, TextareaField } from "@xom/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
@@ -50,6 +50,7 @@ export function MeetupDialog({
   const [reserveZone, setReserveZone] = useState(false);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
+  const createAttempt = useRef<{ body: string; idempotencyKey: string } | null>(null);
   const showLoading = useDelayedLoading(busy);
   const [error, setError] = useState<string | null>(null);
 
@@ -74,7 +75,13 @@ export function MeetupDialog({
       rrule: rruleOf(repeat),
     };
     try {
-      onCreated(await api.createMeetup(spaceId, body));
+      const serializedBody = JSON.stringify(body);
+      if (createAttempt.current?.body !== serializedBody) {
+        createAttempt.current = { body: serializedBody, idempotencyKey: crypto.randomUUID() };
+      }
+      const created = await api.createMeetup(spaceId, body, createAttempt.current.idempotencyKey);
+      createAttempt.current = null;
+      onCreated(created);
       onOpenChange(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không tạo được sự kiện.");

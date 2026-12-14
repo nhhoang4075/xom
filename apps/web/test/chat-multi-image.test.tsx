@@ -73,7 +73,7 @@ test("DM conversations show the multi-image upload control", () => {
       text=""
       onTextChange={noOp}
       onSend={noOp}
-      onBack={noOp}
+      onUploading={noOp}
       onDelete={noOp}
     />,
   );
