@@ -339,8 +339,8 @@ export const Vote = named(
     state: z.enum(VOTE_STATES),
     yes: z.int().nonnegative(),
     no: z.int().nonnegative(),
-    /** Số phiếu đồng ý cần để qua (quá nửa thành viên). */
     needed: z.int().positive(),
+    minYes: z.int().positive(),
     myBallot: z.enum(["yes", "no"]).nullable(),
     closesAt: IsoDateTime,
     createdAt: IsoDateTime,
