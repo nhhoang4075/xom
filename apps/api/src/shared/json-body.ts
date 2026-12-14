@@ -4,9 +4,21 @@ import type { NextFunction, Request, Response } from "express";
 export const BODY_ERROR = Symbol("bodyError");
 export type RequestWithBodyError = Request & { [BODY_ERROR]?: AppError };
 
+export function isLiveKitWebhook(req: {
+  method?: string | undefined;
+  url?: string | undefined;
+  headers: { "content-type"?: string | undefined };
+}) {
+  return (
+    req.method === "POST" &&
+    /^\/v1\/webhooks\/livekit\/?$/i.test(req.url?.split("?")[0] ?? "") &&
+    /^application\/(?:webhook\+)?json(?:;|$)/i.test(req.headers["content-type"] ?? "")
+  );
+}
+
 export function requireJsonBody() {
   return (req: Request, _res: unknown, next: () => void) => {
-    if (req.path.startsWith("/dev/objects/")) return next();
+    if (req.path.startsWith("/dev/objects/") || isLiveKitWebhook(req)) return next();
     const hasBody =
       Number(req.headers["content-length"] ?? 0) > 0 || req.headers["transfer-encoding"] !== undefined;
     if (hasBody && !req.is("application/json")) throw new AppError("bad_request", "Chỉ nhận JSON.");

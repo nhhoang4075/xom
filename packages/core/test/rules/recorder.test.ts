@@ -1,9 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { RECORDING_CONSENT_MS } from "@xom/protocol/realtime";
-import { can, canRequestRecording, canStopRecording } from "#src/rules/permissions.ts";
+import {
+  can,
+  canDeleteRecording,
+  canReadRecording,
+  canRequestRecording,
+  canStopRecording,
+} from "#src/rules/permissions.ts";
 import { canEnterRecording, recordingAutoStop, recordingConsent } from "#src/rules/recorder.ts";
 
 describe("recorder permissions", () => {
+  test("members read recordings and only staff can delete them", () => {
+    for (const role of ["owner", "admin", "member", "guest"] as const) {
+      expect(canReadRecording(role)).toBe(role !== "guest");
+      expect(canDeleteRecording(role)).toBe(role === "owner" || role === "admin");
+    }
+  });
   test("only staff and a member hosting a live meetup may ask, and all need consent", () => {
     for (const role of ["owner", "admin", "member", "guest"] as const) {
       for (const isLiveMeetupHost of [true, false]) {

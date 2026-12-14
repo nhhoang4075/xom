@@ -20,6 +20,7 @@ export * from "./mailer/console.ts";
 export * from "./mailer/resend.ts";
 export * from "./media/fake.ts";
 export * from "./media/livekit.ts";
+export * from "./media/livekit-webhook.ts";
 export * from "./notifier/fake.ts";
 export * from "./notifier/web-push.ts";
 export * from "./object-store/disk.ts";

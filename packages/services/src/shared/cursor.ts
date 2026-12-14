@@ -14,6 +14,7 @@ export type CursorKind =
   | "dm_threads"
   | "dm_messages"
   | "files"
+  | "recordings"
   | "files_trash"
   | "notifications"
   | "comments"
