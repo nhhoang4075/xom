@@ -24,7 +24,7 @@ export function RadioDiscList({
     <ul className={styles.list}>
       {catalog.discs.map((disc) => {
         const playing = preview === disc.discId;
-        const action = playing ? "Dừng nghe thử" : "Nghe thử";
+        const action = disc.owned ? (playing ? "Dừng phát" : "Phát") : playing ? "Dừng nghe thử" : "Nghe thử";
         return (
           <li key={disc.discId} className={styles.disc} data-playing={playing || undefined}>
             <div className={styles.track}>

@@ -42,7 +42,10 @@ export const PurchaseRadioDiscResponse = named(
     alreadyOwned: z.boolean(),
   }),
 );
-export const RadioDiscAudio = named("RadioDiscAudio", z.object({ url: z.url(), expiresAt: IsoDateTime }));
+export const RadioDiscAudio = named(
+  "RadioDiscAudio",
+  z.object({ url: z.url(), aacUrl: z.url().optional(), expiresAt: IsoDateTime }),
+);
 export type PurchaseRadioDiscRequest = z.infer<typeof PurchaseRadioDiscRequest>;
 
 export const radioDiscEndpoints = [

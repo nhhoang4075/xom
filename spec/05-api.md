@@ -350,6 +350,8 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 #### Premium radio discs
 
+`RadioDiscAudio.url` is the MP3 fallback. Optional `aacUrl` signs the matching M4A object under the same access rules and lifetime. Preview responses never include either full recording.
+
 | Method | Path | Auth | Permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership and purchase capability; no audio keys. |
@@ -442,3 +444,4 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 14/12/2026 | §8 `POST /spaces/:spaceId/photo-uploads` issues WebP/JPEG owner/admin tickets with matching extensions; public `GET /photos/*key` serves space photos through a 1-hour signed redirect without per-space authorization (project owner decided; see `_decisions.md`) |
 | 14/12/2026 | §8 private chat image URL identifies one image in a multi-image message by `chatMessageId` and optional `chatImageId`; omitting the selector preserves the #442 single-image behavior (project owner approved, see `_decisions.md`) |
 | 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |
+| 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |

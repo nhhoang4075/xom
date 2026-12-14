@@ -139,15 +139,18 @@ export async function getRadioDiscAudio(
     if (!unlock) throw forbidden("Xóm chưa sở hữu đĩa nhạc này.");
   }
 
-  const key = `radio-discs/${discId}/${variant}.mp3`;
-  const meta = await deps.objectStore.head(key);
-  if (!meta || meta.sizeBytes <= 0 || meta.contentType !== "audio/mpeg") {
-    throw notFound("Âm thanh chưa có sẵn.");
+  const base = `radio-discs/${discId}/${variant}`;
+  const ttlSeconds = variant === "preview" ? 120 : 900;
+  async function sign(extension: string, contentType: string) {
+    const key = `${base}.${extension}`;
+    const meta = await deps.objectStore.head(key);
+    if (!meta || meta.sizeBytes <= 0 || meta.contentType !== contentType) return null;
+    return deps.objectStore.presignGet(key, { contentType, contentDisposition: "inline", ttlSeconds });
   }
-  const { url, expiresAt } = await deps.objectStore.presignGet(key, {
-    contentType: "audio/mpeg",
-    contentDisposition: "inline",
-    ttlSeconds: variant === "preview" ? 120 : 900,
-  });
-  return { url, expiresAt: expiresAt.toISOString() };
+  const [mp3, aac] = await Promise.all([
+    sign("mp3", "audio/mpeg"),
+    sign("m4a", "audio/mp4").catch(() => null),
+  ]);
+  if (!mp3) throw notFound("Âm thanh chưa có sẵn.");
+  return { url: mp3.url, expiresAt: mp3.expiresAt.toISOString(), ...(aac && { aacUrl: aac.url }) };
 }

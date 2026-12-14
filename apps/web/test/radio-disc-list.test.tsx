@@ -50,6 +50,8 @@ describe("RadioDiscList", () => {
     const html = renderList({ owned: true });
 
     expect(html).toContain("Đã sở hữu");
+    expect(html).toContain('aria-label="Phát Bên hiên"');
+    expect(renderList({ owned: true, preview: "disc-1" })).toContain('aria-label="Dừng phát Bên hiên"');
     expect(html).not.toContain("120 Xu");
   });
 

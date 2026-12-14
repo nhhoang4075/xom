@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { ObjectMeta, SignedGetOptions } from "@xom/core/ports/object-store";
+import { RadioDiscAudio } from "@xom/protocol";
 import { and, eq } from "drizzle-orm";
 import { adjustWallet, getRadioDiscAudio, listRadioDiscs, purchaseRadioDisc } from "#src/index.ts";
 import { schema } from "#test/db.ts";
@@ -84,7 +86,10 @@ describe("premium radio discs", () => {
 
   test("preview and full audio are separate and full audio stays scoped", async () => {
     const f = await fixture();
-    const signed: string[] = [];
+    const signed: Record<string, SignedGetOptions> = {};
+    const checked: string[] = [];
+    let aac: ObjectMeta | null = { sizeBytes: 42, contentType: "audio/mp4" };
+    const base = `radio-discs/${f.discId}`;
     const audioDeps = {
       db: deps.db,
       objectStore: {
@@ -92,14 +97,21 @@ describe("premium radio discs", () => {
         presignPut: deps.objectStore.presignPut.bind(deps.objectStore),
         readHead: deps.objectStore.readHead.bind(deps.objectStore),
         delete: deps.objectStore.delete.bind(deps.objectStore),
-        head: async () => ({ sizeBytes: 42, contentType: "audio/mpeg" }),
-        presignGet: async (key: string) => {
-          signed.push(key);
+        head: async (key: string) => {
+          checked.push(key);
+          return key.endsWith(".m4a") ? aac : { sizeBytes: 42, contentType: "audio/mpeg" };
+        },
+        presignGet: async (key: string, options: SignedGetOptions) => {
+          signed[key] = options;
           return { url: `https://example.test/${key}`, expiresAt: new Date() };
         },
       },
     };
-    await getRadioDiscAudio(audioDeps, f.member, f.spaceId, f.discId, "preview");
+    const preview = RadioDiscAudio.parse(
+      await getRadioDiscAudio(audioDeps, f.member, f.spaceId, f.discId, "preview"),
+    );
+    expect(preview.url).toBe(`https://example.test/${base}/preview.mp3`);
+    expect(preview.aacUrl).toBe(`https://example.test/${base}/preview.m4a`);
     await expect(getRadioDiscAudio(audioDeps, f.member, f.spaceId, f.discId, "full")).rejects.toMatchObject({
       code: "forbidden",
     });
@@ -114,7 +126,30 @@ describe("premium radio discs", () => {
     await expect(
       getRadioDiscAudio(audioDeps, f.outsider, f.otherSpace, f.discId, "full"),
     ).rejects.toMatchObject({ code: "forbidden" });
-    await getRadioDiscAudio(audioDeps, f.member, f.spaceId, f.discId, "full");
-    expect(signed).toEqual([`radio-discs/${f.discId}/preview.mp3`, `radio-discs/${f.discId}/full.mp3`]);
+    expect(checked).toEqual([`${base}/preview.mp3`, `${base}/preview.m4a`]);
+    const full = RadioDiscAudio.parse(
+      await getRadioDiscAudio(audioDeps, f.member, f.spaceId, f.discId, "full"),
+    );
+    expect(full.url).toBe(`https://example.test/${base}/full.mp3`);
+    expect(full.aacUrl).toBe(`https://example.test/${base}/full.m4a`);
+    const inline = { contentDisposition: "inline" };
+    expect(signed).toEqual({
+      [`${base}/preview.mp3`]: { ...inline, contentType: "audio/mpeg", ttlSeconds: 120 },
+      [`${base}/preview.m4a`]: { ...inline, contentType: "audio/mp4", ttlSeconds: 120 },
+      [`${base}/full.mp3`]: { ...inline, contentType: "audio/mpeg", ttlSeconds: 900 },
+      [`${base}/full.m4a`]: { ...inline, contentType: "audio/mp4", ttlSeconds: 900 },
+    });
+    for (const invalid of [
+      null,
+      { sizeBytes: 0, contentType: "audio/mp4" },
+      { sizeBytes: 42, contentType: "audio/mpeg" },
+    ]) {
+      aac = invalid;
+      const fallback = RadioDiscAudio.parse(
+        await getRadioDiscAudio(audioDeps, f.member, f.spaceId, f.discId, "preview"),
+      );
+      expect(fallback.url).toBe(preview.url);
+      expect(fallback).not.toHaveProperty("aacUrl");
+    }
   });
 });

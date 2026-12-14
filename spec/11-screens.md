@@ -9,6 +9,8 @@
 
 Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Click a track or activate it with Enter or Space to play it for everyone. Dragging or opening its menu does not select it. Keep the bundled track locked against edits but playable. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
 
+The disc shop plays the preview for unowned discs and the full recording for discs owned by the xóm. Prefer AAC when supported and fall back to MP3. Playback is local and stops on leaving the shop.
+
 ## 1. Screen map
 
 | # | Screen | Route (proposed) | Who gets in | Features | Mobile web |
@@ -405,3 +407,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 14/12/2026 | 1.9 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
 | 14/12/2026 | 2.0 | L6: 72-hour vote deadline (was 48, matching `02-domain.md` §3.9), the proposer counts as yes, the new passing rule and vote card counts (project owner decided, see `_decisions.md`) |
 | 14/12/2026 | 2.1 | Calendar month view and direct conversation navigation (owner decision, see `_decisions.md`) |
+| 15/12/2026 | 2.2 | Shop playback of AAC and MP3 discs (F-ECO-10). |

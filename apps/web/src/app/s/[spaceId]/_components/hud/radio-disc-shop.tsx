@@ -6,6 +6,7 @@ import { RefreshCw } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { request, seg } from "#src/lib/api/client.ts";
+import { playDisc } from "#src/lib/media/play-disc.ts";
 import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
 
@@ -106,24 +107,33 @@ function ShopContent({
     requestedDisc.current = disc.discId;
     const current = generation.current;
     try {
-      const { url } = RadioDiscAudio.parse(await request("GET", `${base}/${seg(disc.discId)}/preview`));
+      const variant = disc.owned ? "stream" : "preview";
+      const sources = RadioDiscAudio.parse(await request("GET", `${base}/${seg(disc.discId)}/${variant}`));
       if (generation.current !== current) return;
-      const clip = new Audio(url);
+      const clip = new Audio();
       audio.current = clip;
       clip.onended = () => {
         if (generation.current === current) stopPreview();
       };
-      clip.onerror = () => {
+      const failed = () => {
         if (generation.current !== current) return;
         stopPreview();
-        setError("Không phát được đoạn nghe thử.");
+        setError("Không phát được đĩa nhạc.");
       };
-      clip.ontimeupdate = () => {
-        if (generation.current === current && clip.currentTime * 1000 >= disc.previewDurationMs)
-          stopPreview();
-      };
-      await clip.play();
-      if (generation.current === current) setPreview(disc.discId);
+      if (!disc.owned)
+        clip.ontimeupdate = () => {
+          if (generation.current === current && clip.currentTime * 1000 >= disc.previewDurationMs)
+            stopPreview();
+        };
+      try {
+        await playDisc(clip, sources, () => generation.current === current);
+      } catch {
+        failed();
+        return;
+      }
+      if (generation.current !== current) return;
+      clip.onerror = failed;
+      setPreview(disc.discId);
     } catch (cause) {
       if (generation.current !== current) return;
       stopPreview();
@@ -217,7 +227,7 @@ function ShopContent({
         ) : (
           <>
             <div className={styles.hint}>
-              <span>Bấm để nghe thử</span>
+              <span>{catalog.discs.every((disc) => disc.owned) ? "Bấm để nghe" : "Bấm để nghe thử"}</span>
               <Button
                 variant="icon"
                 size="sm"
