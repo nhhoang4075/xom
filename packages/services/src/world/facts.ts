@@ -1,4 +1,4 @@
-import type { SimFact } from "@xom/core/sim";
+import type { RecordingFact, SimFact } from "@xom/core/sim";
 import type { Deps } from "#src/shared/deps.ts";
 import { insertChatRows } from "#src/world/chat-messages.ts";
 import {
@@ -13,7 +13,7 @@ type ZoneVisitFact = Extract<SimFact, { kind: "zone_entered" | "zone_left" }>;
 
 export interface QueuedFact {
   spaceId: string;
-  fact: Exclude<SimFact, ZoneVisitFact> | (ZoneVisitFact & { zoneVisitId: string });
+  fact: Exclude<SimFact, ZoneVisitFact | RecordingFact> | (ZoneVisitFact & { zoneVisitId: string });
 }
 
 export async function writeFactBatch(

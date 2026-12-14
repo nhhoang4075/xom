@@ -40,6 +40,7 @@ export function allocShortId(state: Pick<SimState, "nextShortId" | "freedShortId
 
 function standable(state: ZoneEntryState, p: SpawnParams, x: number, y: number, elevation = 0): boolean {
   const subject: Subject = {
+    userId: p.userId,
     role: p.role,
     zoneId: null,
     zoneAccess: new Set(p.zoneAccess ?? []),

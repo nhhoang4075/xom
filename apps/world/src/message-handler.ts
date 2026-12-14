@@ -9,6 +9,7 @@ import {
   currentMembers,
   loadMemberProfile,
   loadMentionMembers,
+  loadRecorderItem,
   loadZoneSettings,
   readSpaceLevel,
   setCoffeeRadio,
@@ -34,6 +35,7 @@ export interface MessageHandlerDeps {
   runtimes: SpaceRuntimes;
   mediaGrants: MediaGrants;
   presenceWriter: PresenceWriter;
+  recorderEnabled?: boolean;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
   reject: (
     conn: Conn,
@@ -52,6 +54,7 @@ export function createMessageHandler({
   runtimes,
   mediaGrants,
   presenceWriter,
+  recorderEnabled = false,
   sendTo,
   reject,
   closeConn,
@@ -243,6 +246,23 @@ export function createMessageHandler({
         }
       }
       runtimes.emit(rt, result, t);
+      return;
+    }
+    if (msg.type === "recorder:request") {
+      if (!recorderEnabled)
+        return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "recorder is not configured" });
+      const item = await loadRecorderItem(
+        { db },
+        {
+          spaceId: conn.spaceId,
+          spaceItemId: msg.spaceItemId,
+          userId: conn.userId,
+          at: new Date(now()),
+        },
+      );
+      if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      const t = now();
+      runtimes.emit(rt, rt.sim.requestRecording(conn.userId, msg, item, t), t);
       return;
     }
     if (msg.type === "media:renew") {

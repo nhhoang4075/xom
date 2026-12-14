@@ -1,6 +1,7 @@
 import { canKnock as knockAllowed } from "#src/rules/zone.ts";
 import { pushedDoorZones } from "#src/sim/door/door-push.ts";
 import { type BlockReason, stepPosition } from "#src/sim/movement.ts";
+import { offerRecording } from "#src/sim/recorder/recorder-ask.ts";
 import { toUser } from "#src/sim/space/sim-replies.ts";
 import {
   type Avatar,
@@ -48,4 +49,5 @@ function notifyBlocked(
     to: toUser(av.userId),
     message: { type: "zone:blocked", zoneId, reason, canKnock: canKnockNow, t: now },
   });
+  if (reason === "recording") offerRecording(state, av.userId, zoneId, now, r);
 }

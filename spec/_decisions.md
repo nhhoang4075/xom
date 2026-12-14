@@ -1434,3 +1434,18 @@ The project owner requested clicking a specific track to play it. Previously lis
 - **Decided:** the recorder of meeting room B is a built-in item of the `team_office` template, like the document cabinet and the whiteboard: free, from level 1, `templateObjectKey` `meeting-b-recorder` at tile (16, 5). New xóm get it when they are created; existing xóm get it through migration `0038_backfill_meeting_b_recorder`, not by an admin placing it. It is not for sale and `removable: false` (it belongs to the room, like the cabinet). Spec 02 §3.8 and 12 §4.5 are updated, and 11 L6 no longer uses it as the example of a purchase over 500 Xu.
 - **Who:** project owner on #340, 13/12/2026 ([comment](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7669747073)).
 - **Reason:** gives the drawn camera a real device in every `team_office` xóm. Buying recorders with the fund and the recording fee (the proposed 50 Xu per hour, unchanged) wait for the economy work.
+
+## World recording consent and recovery (13/12/2026)
+
+- **Original:** Spec 04 §11a covered unanimous consent, normal stops and provider limits. It left the timing of new arrivals, conflicting commands, event eligibility, unexpected provider reports, restarts and unsuccessful stops unclear.
+- **Who:** Project owner nhhoang4075 [approved](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7674977293) all eight [cases proposed by baocode2](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7671030133) on 13/12/2026 for #413.
+- **Reason:** Keep everyone in the zone covered by consent, distinguish provider failure from a normal finish and make interrupted recordings traceable during recovery.
+- **Decided:**
+  1. While the row is `recording`, log and ignore LiveKit `complete`. Leave the recording state unchanged.
+  2. LiveKit `failed` during REC ends the recording with reason `failed`.
+  3. A newcomer blocked during REC has 60 seconds to answer. Reject late replies.
+  4. Anyone entering during the pending vote must consent by the same deadline as the other occupants.
+  5. Return `conflict` for a refusal by an occupant after REC starts or a stop before REC starts.
+  6. The host exception applies only to a current, uncancelled, nonrecurring event in that zone. Recurring events await #378.
+  7. On startup cancel pending requests and stop active recordings with `emptied`. Only a single World instance can assume all live rows belong to a previous run. Revisit this before scaling so one instance cannot stop another's recordings.
+  8. After three failed `Recorder.stop` attempts, still move the recording to `processing`. An MP4 may be incomplete and the egress may still be running. Log the recording ID, egress ID and attempt count for cleanup. Omit raw provider errors and credentials.
