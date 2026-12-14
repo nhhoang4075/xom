@@ -1480,6 +1480,57 @@ describe("PATCH /spaces/:spaceId/zones/:zoneId", () => {
   });
 });
 
+describe("POST /me/purchases", () => {
+  test("F-ECO-07: buys a paid style with personal Xu, replays the same key, then the look accepts any colour of it", async () => {
+    const { http, auth } = await login("wear-buyer@ex.vn");
+    const userId = auth.user.userId as string;
+    await deps.db
+      .insert(schema.items)
+      .values({ itemKey: "hair_10", kind: "wearable", layer: "hair", name: "Kiểu tóc 10", price: 30 })
+      .onConflictDoNothing();
+    await adjustWallet(deps, {
+      owner: { userId },
+      currency: "coin",
+      delta: 40,
+      idempotencyKey: `seed:${userId}`,
+    });
+    const look = (variant: string) => ({
+      body: { itemKey: "body_01" },
+      outfit: { itemKey: "outfit_01", variant: "01" },
+      hair: { itemKey: "hair_10", variant },
+    });
+    const buy = (key?: string) =>
+      http("/me/purchases", {
+        method: "POST",
+        json: { itemKey: "hair_10" },
+        ...(key ? { headers: { "Idempotency-Key": key } } : {}),
+      });
+
+    expect((await http("/me/look", { method: "PUT", json: { look: look("03") } })).status).toBe(403);
+    expect((await buy()).status).toBe(400);
+    const first = await buy("wear-buy-0001");
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({
+      itemKey: "hair_10",
+      walletOwner: "user",
+      price: 30,
+      buyer: { userId },
+    });
+    const replay = await buy("wear-buy-0001");
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    const again = await buy("wear-buy-0002");
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe("conflict");
+    expect((await http("/me/wallets")).body).toMatchObject({ coins: 10 });
+    for (const variant of ["01", "07"])
+      expect((await http("/me/look", { method: "PUT", json: { look: look(variant) } })).status).toBe(200);
+    expect(
+      (await http("/me/purchases", { method: "POST", json: { itemKey: "hair_10" }, bearer: false })).status,
+    ).toBe(401);
+  });
+});
+
 describe("PUT /me/look", () => {
   test("200 with the saved look, 400 for an unknown item, 401 without a token", async () => {
     const { http } = await login("look-owner@ex.vn");

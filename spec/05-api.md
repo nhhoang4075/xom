@@ -342,7 +342,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item with the xóm fund (no item has upgrades since the document shelf was removed on 13/12/2026). **Idempotency-Key**; 201 |
 | POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin; members propose through a vote (per 02-domain) | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201; 202 + vote_required if price > 500 Xu (proposed). 409 insufficient_funds, slot_limit_reached, level_required. |
 | GET | `/spaces/:spaceId/purchases` | Bearer | member (per 02-domain) | query | `ListSpacePurchasesResponse` | Purchase history of the space |
-| POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201 |
+| POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201. 404 not_found for an unknown or non-wearable item; 409 conflict for a free or retired style or one already owned (nothing is charged); 409 insufficient_funds with `balance` and `price` |
 | GET | `/spaces/:spaceId/votes` | Bearer | member (per 02-domain) | query | `ListVotesResponse` | Purchase votes |
 | GET | `/votes/:voteId` | Bearer | member (per 02-domain) | — | `Vote` | One vote |
 | PUT | `/votes/:voteId/ballot` | Bearer | member (guests do not vote) (per 02-domain) | `BallotRequest` | `Vote` | Casts a ballot (casting again overwrites) |
