@@ -240,6 +240,8 @@ channels:
         $ref: "#/components/messages/SpaceDeletedBusEvent"
       LookChangedBusEvent:
         $ref: "#/components/messages/LookChangedBusEvent"
+      ChatRemovedBusEvent:
+        $ref: "#/components/messages/ChatRemovedBusEvent"
       PostCreatedBusEvent:
         $ref: "#/components/messages/PostCreatedBusEvent"
       CommentCreatedBusEvent:
@@ -414,6 +416,7 @@ operations:
       - $ref: "#/channels/busActivity/messages/MemberLeftBusEvent"
       - $ref: "#/channels/busActivity/messages/SpaceDeletedBusEvent"
       - $ref: "#/channels/busActivity/messages/LookChangedBusEvent"
+      - $ref: "#/channels/busActivity/messages/ChatRemovedBusEvent"
       - $ref: "#/channels/busActivity/messages/PostCreatedBusEvent"
       - $ref: "#/channels/busActivity/messages/CommentCreatedBusEvent"
       - $ref: "#/channels/busActivity/messages/ReactionAddedBusEvent"
@@ -940,6 +943,7 @@ components:
         - $ref: "#/components/schemas/MemberLeftBusEvent"
         - $ref: "#/components/schemas/SpaceDeletedBusEvent"
         - $ref: "#/components/schemas/LookChangedBusEvent"
+        - $ref: "#/components/schemas/ChatRemovedBusEvent"
         - $ref: "#/components/schemas/PostCreatedBusEvent"
         - $ref: "#/components/schemas/CommentCreatedBusEvent"
         - $ref: "#/components/schemas/ReactionAddedBusEvent"
@@ -1113,6 +1117,75 @@ components:
         - type
         - chatMessage
       description: A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.
+    ChatRemovedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: chat.removed
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            chatMessageId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            channel:
+              type: string
+              enum:
+                - space
+                - zone
+                - dm
+            zoneId:
+              anyOf:
+                - type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                - type: "null"
+            dmUserIds:
+              anyOf:
+                - type: array
+                  items:
+                    - type: string
+                      format: uuid
+                      pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    - type: string
+                      format: uuid
+                      pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  additionalItems: false
+                  minItems: 2
+                  maxItems: 2
+                - type: "null"
+          required:
+            - chatMessageId
+            - channel
+            - zoneId
+            - dmUserIds
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A ChatMessage was deleted over REST; world sends chat:removed to its recipients.
     ChatRemovedMessage:
       type: object
       properties:
@@ -7192,6 +7265,7 @@ components:
                 - emptied
                 - time_limit
                 - failed
+                - limit_reached
             - type: "null"
         t:
           type: integer
@@ -7204,7 +7278,7 @@ components:
         - recording
         - reason
         - t
-      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early)."
     RecorderStopMessage:
       type: object
       properties:
@@ -7317,6 +7391,7 @@ components:
               enum:
                 - complete
                 - failed
+                - limit_reached
             sizeBytes:
               anyOf:
                 - type: integer
@@ -7342,7 +7417,7 @@ components:
         - t
         - spaceId
         - data
-      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
     RecordingStartedBusEvent:
       type: object
       properties:
@@ -7441,6 +7516,7 @@ components:
                 - emptied
                 - time_limit
                 - failed
+                - limit_reached
             byUserId:
               anyOf:
                 - type: string
@@ -7459,7 +7535,7 @@ components:
         - t
         - spaceId
         - data
-      description: A running recording stopped; the egress keeps uploading until egress_ended.
+      description: A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.
     RectShape:
       type: object
       properties:
@@ -11229,7 +11305,7 @@ components:
     RecorderState:
       name: recorder:state
       title: recorder:state
-      summary: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+      summary: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RecorderStateMessage"
@@ -13005,6 +13081,26 @@ components:
               look:
                 *look
       x-xom-producer: api
+    ChatRemovedBusEvent:
+      name: chat.removed
+      title: chat.removed
+      summary: A ChatMessage was deleted over REST; world sends chat:removed to its recipients.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/ChatRemovedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: chat.removed
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              chatMessageId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a06
+              channel: zone
+              zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+              dmUserIds: null
+      x-xom-producer: api
     PostCreatedBusEvent:
       name: post.created
       title: post.created
@@ -13457,7 +13553,7 @@ components:
     RecordingStoppedBusEvent:
       name: recording.stopped
       title: recording.stopped
-      summary: A running recording stopped; the egress keeps uploading until egress_ended.
+      summary: A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RecordingStoppedBusEvent"
@@ -13477,7 +13573,7 @@ components:
     RecordingEgressEndedBusEvent:
       name: recording.egress_ended
       title: recording.egress_ended
-      summary: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+      summary: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RecordingEgressEndedBusEvent"

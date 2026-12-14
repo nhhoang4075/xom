@@ -27,6 +27,8 @@ export * from "./presence/memory.ts";
 export * from "./presence/redis.ts";
 export * from "./rate-limiter/memory.ts";
 export * from "./rate-limiter/redis.ts";
+export * from "./recorder/fake.ts";
+export * from "./recorder/livekit.ts";
 export * from "./redis/client.ts";
 export * from "./redis/zone-rhythm-store.ts";
 export * from "./reward-cap-store/memory.ts";

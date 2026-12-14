@@ -39,6 +39,7 @@ export const INTERPOLATION_DELAY_MS = 100;
 export const SNAP_DISTANCE_PX = 96;
 const MAX_INTERPOLATION_SAMPLES = 8;
 const MAX_CHAT = 200;
+const MAX_REMOVED_CHAT_IDS = 500;
 
 export type Dir = (typeof DIRS)[number];
 
@@ -71,7 +72,7 @@ export interface AvatarView {
   shortId: number;
   handle: string;
   displayName: string;
-  presence: string;
+  presence: Avatar["presence"];
   zoneId: string | null;
   dir: Dir;
   moving: boolean;
@@ -200,7 +201,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     shortId: av.shortId,
     handle: av.handle,
     displayName: av.displayName,
-    presence: av.presence.state,
+    presence: av.presence,
     zoneId: av.zoneId,
     dir: av.dir,
     moving: av.moving,
@@ -221,6 +222,7 @@ export class WorldModel {
   readonly zones = new Map<string, ZoneView>();
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
+  removedChatIds = new Set<string>();
   readonly bubbles = new Map<string, BubbleView>();
   readonly emotes = new Map<string, EmoteView>();
   knocks: KnockView[] = [];
@@ -538,7 +540,7 @@ export class WorldModel {
       }
       case "presence:changed": {
         const a = this.byUser(msg.userId);
-        if (a) a.presence = msg.presence.state;
+        if (a) a.presence = msg.presence;
         return "state";
       }
       case "map_ping:shown":
@@ -660,6 +662,11 @@ export class WorldModel {
       }
       case "chat:removed": {
         this.chat = this.chat.filter((m) => m.chatMessageId !== msg.chatMessageId);
+        this.removedChatIds.add(msg.chatMessageId);
+        if (this.removedChatIds.size > MAX_REMOVED_CHAT_IDS) {
+          const oldest = this.removedChatIds.values().next().value;
+          if (oldest !== undefined) this.removedChatIds.delete(oldest);
+        }
         for (const [userId, bubble] of this.bubbles)
           if (bubble.chatMessageId === msg.chatMessageId) this.bubbles.delete(userId);
         return "state";

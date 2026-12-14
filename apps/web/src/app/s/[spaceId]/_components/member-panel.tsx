@@ -1,7 +1,7 @@
 "use client";
 
-import type { Member, UserSummary } from "@xom/protocol";
-import { Badge, Button, Field, Icon, List, ListRow } from "@xom/ui";
+import type { Member, Presence, UserSummary } from "@xom/protocol";
+import { Badge, Button, Field, Icon, List, ListRow, PRESENCE_LABELS } from "@xom/ui";
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -14,13 +14,7 @@ const ROLE_BADGES = {
   guest: { label: "Khách", tone: "guest" },
 } as const;
 
-const PRESENCE_TEXT: Record<string, string> = {
-  online: "Trực tuyến",
-  away: "Vắng mặt",
-  busy: "Bận",
-};
-
-type Row = { member: Member; presence: "online" | "away" | "busy" | "offline"; group: string };
+type Row = { member: Member; presence: Presence; group: string };
 
 function normalize(value: string): string {
   return value
@@ -55,7 +49,7 @@ export function MemberPanel({
           ? (model.zones.get(avatar.zoneId)?.name ?? "Phòng")
           : "Sảnh"
         : "Ngoại tuyến";
-      const presence = (avatar?.presence ?? "offline") as Row["presence"];
+      const presence: Presence = avatar?.presence ?? { state: "offline", activity: null };
       return { member, presence, group };
     })
     .sort((x, y) => x.member.user.displayName.localeCompare(y.member.user.displayName, "vi"));
@@ -90,14 +84,15 @@ export function MemberPanel({
                 <ListRow
                   key={member.user.userId}
                   title={member.user.displayName}
-                  description={PRESENCE_TEXT[presence] ?? "Ngoại tuyến"}
+                  description={PRESENCE_LABELS[presence.state]}
                   leading={
                     <Avatar
                       photoKey={member.user.photoKey}
                       displayName={member.user.displayName}
                       userId={member.user.userId}
                       size={40}
-                      presence={presence}
+                      presence={presence.state}
+                      activity={presence.activity}
                     />
                   }
                   badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}

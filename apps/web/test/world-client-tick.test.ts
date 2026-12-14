@@ -106,6 +106,42 @@ function sentMessages(ws: FakeSocket) {
   });
 }
 
+describe("WorldClient presence (spec/04 §7)", () => {
+  test("a rate rejection retries the latest intent without an ack id", async () => {
+    const ws = await joinWithSnapshot();
+    client?.setPresence("busy");
+    ws.onmessage?.({
+      data: serverFrame({
+        type: "message:rejected",
+        refType: "presence:set",
+        code: "rate_limited",
+        retryAfterMs: 100,
+      }),
+    });
+    const changes = () => sentMessages(ws).filter((m) => m.type === "presence:set");
+    expect(changes()).toHaveLength(1);
+    await Bun.sleep(1100);
+    expect(changes().map((m) => m.state)).toEqual(["busy", "busy"]);
+    expect(client?.pendingAckCount).toBe(0);
+  });
+
+  test("manual presence shares the idle rate limit, keeps the latest choice and needs no ack", async () => {
+    const ws = await joinWithSnapshot();
+    const changes = () => sentMessages(ws).filter((m) => m.type === "presence:set");
+    client?.setPresence("online");
+    client?.setPresence("busy");
+    client?.setPresence("online");
+    client?.setPresence("busy");
+    expect(changes()).toEqual([{ type: "presence:set", state: "online" }]);
+    await Bun.sleep(1100);
+    expect(changes()).toEqual([
+      { type: "presence:set", state: "online" },
+      { type: "presence:set", state: "busy" },
+    ]);
+    expect(client?.pendingAckCount).toBe(0);
+  });
+});
+
 describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
   test("move sends avatar:move tagged with the given tick and no seq", async () => {
     const ws = await joinWithSnapshot();

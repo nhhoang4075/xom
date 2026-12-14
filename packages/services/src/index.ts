@@ -15,6 +15,7 @@ export * from "#src/collab/contribution-cleanup.ts";
 export * from "#src/collab/whiteboard-library.ts";
 export * from "#src/economy/collab-rewards.ts";
 export * from "#src/economy/errors.ts";
+export * from "#src/economy/focus-rewards.ts";
 export * from "#src/economy/fund.ts";
 export * from "#src/economy/fund-publication.ts";
 export * from "#src/economy/gathering-checks.ts";

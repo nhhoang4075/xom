@@ -388,6 +388,17 @@ export const LookChangedEvent = defineBusEvent("look.changed", "api", "User đ�
   userId: Id,
   look: Look,
 });
+export const ChatRemovedEvent = defineBusEvent(
+  "chat.removed",
+  "api",
+  "A ChatMessage was deleted over REST; world sends chat:removed to its recipients.",
+  {
+    chatMessageId: Id,
+    channel: ChatChannel,
+    zoneId: Id.nullable(),
+    dmUserIds: z.tuple([Id, Id]).nullable(),
+  },
+);
 /**
  * `post.created`: có bài đăng mới.
  * Nguồn phát: api. Người nhận: worker (fan-out bảng tin, thông báo).
@@ -676,13 +687,13 @@ export const RecordingStartedEvent = defineBusEvent(
 export const RecordingStoppedEvent = defineBusEvent(
   "recording.stopped",
   "world",
-  "A running recording stopped; the egress keeps uploading until egress_ended.",
+  "A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.",
   { recordingId: Id, zoneId: Id, reason: z.enum(RECORDING_END_REASONS), byUserId: Id.nullable() },
 );
 export const RecordingEgressEndedEvent = defineBusEvent(
   "recording.egress_ended",
   "api",
-  "LiveKit reported that the recording's egress finished or failed (webhook egress_ended).",
+  "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration.",
   {
     recordingId: Id,
     egressId: z.string().min(1),
@@ -718,6 +729,7 @@ export const BusEvent = named(
     MemberLeftEvent,
     SpaceDeletedEvent,
     LookChangedEvent,
+    ChatRemovedEvent,
     PostCreatedEvent,
     CommentCreatedEvent,
     ReactionAddedEvent,

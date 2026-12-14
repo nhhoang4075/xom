@@ -81,8 +81,8 @@ export function focusReward(input: {
   newAccount?: boolean;
 }): number {
   const rate = input.newAccount ? FOCUS_RATE_NEW_ACCOUNT : FOCUS_RATE;
-  const before = Math.max(0, Math.floor(input.minutesBeforeToday));
-  const after = before + Math.max(0, Math.floor(input.minutes));
+  const before = Math.max(0, input.minutesBeforeToday);
+  const after = before + Math.max(0, input.minutes);
   return focusCoinsForDayMinutes(after, rate) - focusCoinsForDayMinutes(before, rate);
 }
 
