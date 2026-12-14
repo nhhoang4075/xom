@@ -921,7 +921,9 @@ describe("migration 0018: backfill built-in space items of team_office", () => {
     });
 
     await runBackfill();
-    const expected = templateBuiltinItems("team_office").filter((item) => item.itemKey !== "radio");
+    const expected = templateBuiltinItems("team_office").filter(
+      (item) => item.itemKey !== "radio" && item.itemKey !== "recorder",
+    );
     expect(expected).toHaveLength(4);
     const zoneIdOf: Record<string, string | null> = {
       "meeting-a": old.zoneId,
@@ -963,5 +965,75 @@ describe("migration 0018: backfill built-in space items of team_office", () => {
     await runBackfill();
     expect(await ids()).toEqual(before);
     expect(await itemsOf(otherId)).toHaveLength(0);
+  });
+});
+
+describe("migration 0035: supply the meeting room B recorder", () => {
+  const file = Bun.file(`${import.meta.dir}/../drizzle/0038_backfill_meeting_b_recorder.sql`);
+  const runBackfill = async () => raw.unsafe(await file.text());
+  const itemsOf = (spaceId: string) =>
+    db.select().from(s.spaceItems).where(eq(s.spaceItems.spaceId, spaceId));
+
+  test("refreshes the old catalog and supplies one free device only to eligible spaces", async () => {
+    const owner = await makeUser("recorder");
+    const roomB = async () => {
+      const { spaceId } = await makeSpace(owner);
+      const [room] = await db
+        .insert(s.zones)
+        .values({ spaceId, zoneKey: "meeting-b", name: "Studio" })
+        .returning();
+      if (!room) throw new Error("missing test room");
+      return { spaceId, zoneId: room.id };
+    };
+    const eligible = await roomB();
+    const missing = await makeSpace(owner);
+    const deleted = await roomB();
+    await db.update(s.spaces).set({ deletedAt: new Date() }).where(eq(s.spaces.id, deleted.spaceId));
+    const other = await roomB();
+    await db.update(s.spaces).set({ templateKey: "club_house" }).where(eq(s.spaces.id, other.spaceId));
+    const existing = await roomB();
+    const stale = await roomB();
+    await db.insert(s.spaceItems).values([
+      { ...existing, itemKey: "recorder", tx: 3, ty: 4 },
+      {
+        ...stale,
+        itemKey: "whiteboard",
+        tx: 3,
+        ty: 5,
+        builtin: true,
+        templateObjectKey: "meeting-b-recorder",
+      },
+    ]);
+    const before = await itemsOf(existing.spaceId);
+    const preserved = await itemsOf(stale.spaceId);
+    await db
+      .update(s.items)
+      .set({ price: 600, minSpaceLevel: 2, data: { builtin: false }, retiredAt: new Date() })
+      .where(eq(s.items.itemKey, "recorder"));
+    await runBackfill();
+    const entry = FURNITURE_ITEMS.find((f) => f.itemKey === "recorder");
+    if (!entry) throw new Error("missing catalog recorder");
+    const [catalog] = await db.select().from(s.items).where(eq(s.items.itemKey, "recorder"));
+    expect(catalog).toMatchObject(furnitureToRow(entry));
+    const rows = await itemsOf(eligible.spaceId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      ...eligible,
+      itemKey: "recorder",
+      tx: 16,
+      ty: 5,
+      dir: "down",
+      builtin: true,
+      templateObjectKey: "meeting-b-recorder",
+      ledgerEntryId: null,
+      storedAt: null,
+      placedBy: null,
+      level: 1,
+    });
+    await runBackfill();
+    expect(await itemsOf(eligible.spaceId)).toEqual(rows);
+    expect(await itemsOf(existing.spaceId)).toEqual(before);
+    expect(await itemsOf(stale.spaceId)).toEqual(preserved);
+    for (const row of [deleted, other, missing]) expect(await itemsOf(row.spaceId)).toEqual([]);
   });
 });

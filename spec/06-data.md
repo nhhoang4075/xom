@@ -334,3 +334,4 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.30 (14/12/2026): `votes.required_yes` is the early-pass threshold; at the deadline a vote passes with more yes than no and at least `min(3, required_yes)` yes (no schema change; project owner decided, see `_decisions.md`).
 - v0.31 (14/12/2026): one chat message can have up to five ordered image attachments; `chat_message_files` and `chat_message_images` preserve existing references at position 0 (`0036_chat_message_attachments`), and `chat.sent` moves to event version 2 (project owner approved, see `_decisions.md`).
 - v0.32 (15/12/2026): link playlist entries to disc unlocks (0037).
+- v0.33 (15/12/2026): `0038_backfill_meeting_b_recorder` gives existing `team_office` xóm the built-in recorder of meeting room B (project owner decided on #340, see `_decisions.md`).

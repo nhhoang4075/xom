@@ -131,7 +131,7 @@ describe("migration 0014: avatar look layers", () => {
 
   test("every old wearable is kept, retired and moved to the nearest new layer; furniture is untouched", async () => {
     const items =
-      await raw`SELECT item_key, layer, retired_at IS NOT NULL AS retired FROM items WHERE item_key NOT IN ('cabinet', 'calendar', 'whiteboard', 'radio') ORDER BY item_key`;
+      await raw`SELECT item_key, layer, retired_at IS NOT NULL AS retired FROM items WHERE kind = 'wearable' OR item_key = 'test_table' ORDER BY item_key`;
     expect(
       items.map((r: { item_key: string; layer: string | null; retired: boolean }) => [
         r.item_key,

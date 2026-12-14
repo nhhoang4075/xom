@@ -90,11 +90,13 @@ describe("checkPurchase", () => {
     });
     expect(checkPurchase({ ...base, itemKey: "whiteboard", totalContributed: 1500 }).ok).toBe(true);
   });
-  test("recorder needs level 2", () => {
-    expect(checkPurchase({ ...base, itemKey: "recorder", zoneId: "z" })).toEqual({
-      ok: false,
-      reason: "level_too_low",
-    });
+  test("the built-in recorder cannot be bought at any space level", () => {
+    for (const totalContributed of [0, 1500, 1_000_000]) {
+      expect(checkPurchase({ ...base, itemKey: "recorder", zoneId: "z", totalContributed })).toEqual({
+        ok: false,
+        reason: "not_for_sale",
+      });
+    }
   });
   test("insufficient funds (exactly the price can still be bought)", () => {
     expect(checkPurchase({ ...base, fundBalance: 29 })).toEqual({ ok: false, reason: "insufficient_funds" });

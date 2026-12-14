@@ -1427,3 +1427,10 @@ The project owner requested clicking a specific track to play it. Previously lis
 - **Also decided (14/12/2026):** the owner asked why three buttons showed at once (Hoàn tác, a disabled "Lưu diện mạo", "Thiếu 80 Xu") and then said "ok làm đi" to dropping the disabled save button; the first version of this entry kept it next to the buy button. "Hoàn tác" keeps its name.
 - **Also decided (14/12/2026):** the confirmation title drops the item name and reads "Bạn đồng ý bỏ ra {giá} Xu?" (owner, seeing "Mua Trang phục 14 với 80 Xu?": "bỏ cái tên khỏi text trên đi", then "Bạn đồng ý bỏ ra ... Xu để mua món đồ này?", then "Bạn đồng ý bỏ ra 80 Xu?"); the preview already shows which style is being bought.
 - **Reason:** the screen follows the F-ECO-07 decisions on #357 (one purchase unlocks every colour, no refund, personal Xu only, granted styles for current wearers) with as little text as possible.
+
+## Built-in recorder for meeting room B (project owner nhhoang4075 decided 13/12/2026)
+
+- **Original:** the `team_office` map already drew a camera in meeting room B, but the catalog treated the `recorder` as a level 2 purchase for 600 Xu, so creating a xóm left the camera without a device and nobody could record.
+- **Decided:** the recorder of meeting room B is a built-in item of the `team_office` template, like the document cabinet and the whiteboard: free, from level 1, `templateObjectKey` `meeting-b-recorder` at tile (16, 5). New xóm get it when they are created; existing xóm get it through migration `0038_backfill_meeting_b_recorder`, not by an admin placing it. It is not for sale and `removable: false` (it belongs to the room, like the cabinet). Spec 02 §3.8 and 12 §4.5 are updated, and 11 L6 no longer uses it as the example of a purchase over 500 Xu.
+- **Who:** project owner on #340, 13/12/2026 ([comment](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7669747073)).
+- **Reason:** gives the drawn camera a real device in every `team_office` xóm. Buying recorders with the fund and the recording fee (the proposed 50 Xu per hour, unchanged) wait for the economy work.

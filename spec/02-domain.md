@@ -224,7 +224,7 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 | Checks before buying (`checkPurchase`) | the item exists and is on sale → xóm level ≥ `minSpaceLevel` → a `zoneOnly` item must be placed in a zone → an item slot is free → `perSpace`/`perZone` limits → number of whiteboards for the level → enough in the fund (equal to the price can still buy) |
 | One transaction | Lock the fund wallet `FOR UPDATE` → write the `purchase` ledger entry → subtract the balance → create `space_items` → commit → emit `item.purchased` |
 | Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → `purchase:{key}`; resending the same key returns the old result |
-| Recorder | 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
+| Recorder | The built-in recorder in meeting room B of `team_office` is free from level 1. Deferred economy proposal for purchases and use — 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
 
 **Premium radio discs (F-ECO-10).** The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Owner/Admin may add each owned disc once to the active playlist outside the 20 private upload slots. Adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
 
@@ -601,7 +601,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
 | `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
 | `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
-| `recorder` | Máy quay | `recorder` | 600 + 50/hour | 1×1 | floor, in a zone | 2 | 6 | 0 | | 1/space | P2 |
+| `recorder` | Máy quay | `recorder` | not sold | 1×1 | floor, meeting room B | 1 | 6 | 0 | ✅ (`team_office`) | 1/space | P2 |
 | `potted_plant` | Chậu cây | — | 30 | 1×1 | floor | 1 | 0 | 2 | | | P0 |
 | `wall_clock` | Đồng hồ treo tường | — | 40 | 1×1 | wall | 1 | 0 | 2 | | | P0 |
 | `rug` | Thảm | — | 40 | 2×2 | floor (can be walked through) | 1 | 0 | 2 | | | P0 |
@@ -667,3 +667,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.8 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
 | 1.9 | 14/12/2026 | §3.9: a vote passes early with more than half of the list, or at the deadline with more yes than no and at least 3 yes (fewer in a xóm of under 4 voters); the proposer counts as a yes (project owner decided, see `_decisions.md`) |
 | 1.10 | 15/12/2026 | Owned discs in the shared Radio playlist. |
+| 1.11 | 15/12/2026 | §3 and §7 align the recorder catalog with the free built-in device in `team_office` (owner decision on #340). |
