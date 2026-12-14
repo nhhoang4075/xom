@@ -468,7 +468,6 @@ describe("daily Focus accounting across spaces", () => {
       } satisfies BusEvent;
       await focus.handle(event as never, deps);
       const wallets = (await db.select().from(schema.wallets)).filter((wallet) => wallet.userId === userId);
-      // XP tracks gross reward before the space fund takes its share of Xu.
       expect(wallets.find(({ currency }) => currency === "xp")?.balance ?? 0).toBe(totals[index]!);
       if (guest) expect(wallets).toEqual([]);
       if (index === 0 && !guest) {

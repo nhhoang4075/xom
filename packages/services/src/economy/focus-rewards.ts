@@ -57,8 +57,6 @@ export async function rewardFocusSession(deps: RewardEngineDeps, event: FocusEnd
   const slices = focusSessionWork(source.session, timeZoneAt);
   if (slices.length === 0) return;
 
-  // The daily curve belongs to the user, not their current memberships.
-  // Prior completed sessions count toward it even if the user has since left the space.
   const earlier = await deps.db
     .select({ session: focusSessions })
     .from(focusSessions)
