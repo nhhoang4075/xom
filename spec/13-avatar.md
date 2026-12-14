@@ -122,9 +122,10 @@ Example:
 | Rule | Details |
 |---|---|
 | Server-side check | Each part: the item exists, `kind: 'wearable'`, `layer` matches the field name, `variant` exists in the item (a `body` item has no `variant`); an item with `price > 0` must be in the user's `user_items`. If wrong, `PUT /me/look` returns an error and saves nothing; reading a stored Look replaces a wrong layer with that layer's default. Pure rule: `checkLook` in `packages/core/src/rules/look.ts`; reading `users.look` into a valid Look: `lookOf` in `packages/services/src/users/look.ts` |
-| Price | Every current item has `price: 0`; the project owner will set prices later (`_decisions.md`, 02/12/2026) |
+| Price | Set per style in §7 and `wearables.ts` (project owner, 13/12/2026, `_decisions.md`): bodies and the starter set are free, the other styles cost 30 to 150 Xu |
 | Default on account creation | Each layer picks a free style and a variant by a hash of `userId` (`fnv1a("userId:layer")`, `fnv1a("userId:layer:variant")`), so a crowd does not look identical; `hair` by default always has hair; the user edits it on the Look screen |
-| Buying items | Buying a `wearable` item with the personal Xu wallet → `user_items`; **buy once, use every colour variant** of that style (proposed) |
+| Buying items | Buying a `wearable` item with the personal Xu wallet → `user_items`; **buy once, use every colour variant** of that style. Personal Xu only (never the xóm fund), no level requirement, no refund and no resale (`POST /me/purchases`) |
+| Styles that became paid | A user whose stored look wore a style when it became paid owns it: a migration inserts `user_items` (no ledger entry) for those parts, so their look stays valid |
 | Sent over the network | The Look travels with the avatar in the snapshot; on change, world broadcasts it to the whole space (message name decided by `04-realtime.md`). The Look is not sent in per-tick deltas |
 | Cache key | `lookKey = "look:" + fnv1a(normalised JSON of the Look)`. Two people with the same Look share a texture |
 | Item removed from the catalog | Do not delete the `itemKey` (keys are stable forever); mark `retired: true`, people who own it can still wear it, no longer sold. The character set change of 02/12/2026 applied exactly this rule to every old item: migration `0014` marked them `retired` and moved them to the nearest new layer (no row deleted) |
@@ -136,10 +137,24 @@ Counts (per-item details in `wearables.ts`; how files are counted in §5):
 | Layer | Styles | Colour variants per style | Sheet files | Price (Xu) |
 |---|---|---|---|---|
 | `body` | 3 (three skin tones) | none | 3 | 0 |
-| `outfit` | 12 | 3 to 10 | 53 | 0 |
-| `hair` | 24 | 7 | 168 | 0 |
+| `outfit` | 12 | 3 to 10 | 53 | 0 for the starter set, 60 to 150 for the rest |
+| `hair` | 24 | 7 | 168 | 0 for the starter set, 30 to 100 for the rest |
 
-v1 total: 39 styles, 224 sheet files (drawn). Every item is free until the project owner sets prices; the old proposal (8 layers, 49 items, price 40–200 Xu) no longer applies. Price reference when setting them: focus session 1 Xu/5 minutes ≈ 12 Xu/hour (`_decisions.md`). Rebalance after beta.
+v1 total: 39 styles, 224 sheet files (drawn). Prices decided by the project owner on 13/12/2026 (`_decisions.md`). Price reference: focus session 1 Xu/5 minutes ≈ 12 Xu/hour. Rebalance after beta.
+
+| Styles | Price (Xu) |
+|---|---|
+| `body_01` to `body_03` | 0 |
+| Starter outfits `outfit_01` to `outfit_04` | 0 |
+| Starter hair `hair_01`, `hair_02`, `hair_03`, `hair_04`, `hair_06`, `hair_07`, `hair_08`, `hair_09` | 0 |
+| `hair_10` to `hair_13` | 30 |
+| `hair_14` to `hair_17` | 50 |
+| `outfit_05`, `outfit_07` | 60 |
+| `hair_18` to `hair_21` | 70 |
+| `outfit_11`, `outfit_14` | 80 |
+| `outfit_16`, `outfit_19`, `hair_23` to `hair_26` | 100 |
+| `outfit_20` | 120 |
+| `outfit_21` | 150 |
 
 ## 8. Composing layers at run time (Phaser 4)
 
@@ -212,3 +227,4 @@ Notes from the hand edit: the body form (proportions, legs, arms) is now as inte
 | 18/10/2026 | Added section 10: decided body shape, Sprite Lab tool, work waiting on the paid set |
 | 02/12/2026 | Rewrote §1 to §9 for the Sprite Lab character set: three pre-coloured layers `body`, `outfit`, `hair`, no more recolouring by key colour ramps (§4, §5); new `Look` (§6); real catalog of 39 styles, 224 files, price 0 (§7); file names `<layer>-XX-YY.png` (§9); `right` rows left empty and mirrored. Decided by the project owner, see `_decisions.md` |
 | 13/12/2026 | §2 and §9 specify the six shortcuts and shared Fluent Emoji 3D images (project owner decided, see `_decisions.md`) |
+| 13/12/2026 | §6–§7: wearable prices, the starter set, the purchase rules and the grant for styles that became paid (project owner on #357, see `_decisions.md`) |

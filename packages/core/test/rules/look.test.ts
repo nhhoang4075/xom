@@ -19,6 +19,14 @@ describe("fnv1a", () => {
 });
 
 describe("defaultLook (spec/13 §6)", () => {
+  test("a new account only ever gets free styles", () => {
+    for (let i = 0; i < 300; i++) {
+      const look = defaultLook(`019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6${String(i).padStart(3, "0")}`);
+      for (const part of [look.body, look.outfit, look.hair])
+        expect([part?.itemKey, getWearable(part?.itemKey ?? "")?.price]).toEqual([part?.itemKey, 0]);
+    }
+  });
+
   test("is the same for the same user, and is a valid look of free items", () => {
     expect(defaultLook(USER)).toEqual(defaultLook(USER));
     const look = defaultLook(USER);

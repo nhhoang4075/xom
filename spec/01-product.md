@@ -283,7 +283,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | CHT | 01, 02, 03, 04 | — |
 | FIL | 01 document cabinet, 04 deletion | — |
 | FOC | 01, 02 | — |
-| ECO | — | 01–04 and 06 (wallet, rewards, fund, shop, fund ledger) scheduled in phases A–C below; 05 voting later |
+| ECO | — | 01–04, 06 and 07 (wallet, rewards, fund, shop, fund ledger, wearables) scheduled in phases A–D below; 05 voting later |
 | GAM | — | 01 xóm level and 02 gatherings scheduled in phases A–B below; 03 construction projects later |
 
 - **No economy in the v1 table**: focus sessions (F-FOC-01) still run but no Xu is computed until phase A starts; acceptance criteria that mention Xu, the fund or rewards apply from the phase that builds them.
@@ -294,11 +294,12 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 | A: earning | worker consumers with the daily cap (Redis `cap:*`), rewards from gatherings and whiteboard contributions, `wallet:changed`, the wallet endpoints; the focus reward joins when F-FOC-01 emits `focus.ended` | F-ECO-01, F-ECO-02 (partly), F-GAM-02 |
 | B: fund | the fund, contribution and fund ledger endpoints, xóm level from total contributions | F-ECO-03, F-ECO-06, F-GAM-01 |
 | C: shop | the purchase endpoint: the Owner/Admin buys an item up to 500 Xu from the fund and places it, `item.purchased` | F-ECO-04 |
+| D: wearables | prices of wearable styles, buying a style with personal Xu, listing my items (project owner decided 13/12/2026, see `_decisions.md`) | F-ECO-07 |
 
   **Logic only**: the phases cover the worker, services, REST endpoints and realtime messages; the web screens of the economy (wallet chip and page, fund panel, shop) are not part of them and are built later by the project owner.
 
-  Later: F-ECO-05 voting and so the purchase of items above 500 Xu, F-GAM-03, F-ECO-07–09, and every P1/P2 of ECO and GAM.
-- **All P1 and P2 belong to later versions by default**, except the parts already finished, which stay in the code.
+  Later: F-ECO-05 voting and so the purchase of items above 500 Xu, F-GAM-03, F-ECO-08–09, and other unscheduled P1/P2 of ECO and GAM.
+- **All P1 and P2 belong to later versions by default**, except explicitly scheduled features and the parts already finished, which stay in the code.
 - Parts already built that belong to later versions (wallet and ledger, follows and feed, pure-rule items in `packages/core`, moderation, the join request/approval flow in the contract…) **stay as they are**, not yet wired into the v1 UI.
 
 ## 5. Non-functional requirements
@@ -378,3 +379,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.14 | 13/12/2026 | F-FIL-02, 03, 06 dropped: no room document shelf, every file is in the document cabinet (decided by the project owner, see `_decisions.md`) |
 | 0.15 | 13/12/2026 | F-WLD-12 adopts the approved emote order and both thumb gestures (#373). |
 | 0.16 | 14/12/2026 | F-ECO-05: a vote also passes at the deadline with more yes than no and at least 3 yes (decided by the project owner, see `_decisions.md`) |
+| 0.17 | 14/12/2026 | §4.15: F-ECO-07 (buying wearables with personal Xu) scheduled as phase D after phase C (decided by the project owner on 13/12/2026, see `_decisions.md`) |

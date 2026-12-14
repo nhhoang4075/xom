@@ -1379,3 +1379,16 @@ The project owner requested clicking a specific track to play it. Previously lis
 - **Who:** project owner nhhoang4075, 14/12/2026: "Mục tiêu là thúc đẩy sự hợp tác vui vẻ, không đặt nặng tính khắt khe. Xử lý cái bỏ phiếu", then chose option 1 (majority of ballots cast, at least 3 yes) over "silence means yes" and "count only recently active members".
 - **Reason:** the goal is friendly cooperation, not strict control. Counting only ballots cast keeps a busy xóm able to decide, and the minimum of 3 yes stops one or two people from spending a big part of the fund alone.
 - **Cost:** in a large quiet xóm a purchase usually waits the full 72 hours. A small active group can decide for an inactive majority; the fund ledger stays public and every member is notified when a vote opens.
+
+## Wearables: prices and the personal purchase flow, F-ECO-07 (project owner approved 13/12/2026)
+
+- **Original:** `spec/13-avatar.md` §6–§7: every wearable costs 0 until the project owner sets prices; buy once, use every colour variant (proposed). `spec/01-product.md` §4.15 lists F-ECO-07 under "Later".
+- **Decided** (project owner on #357, 13/12/2026: "Tôi làm mà hình cửa hàng, đồng ý với các đề xuất"):
+  1. F-ECO-07 is phase D, after phase C.
+  2. Bodies are always free; a starter set of 4 outfits and 8 hair styles is free; every other style costs 30 to 150 Xu. Per-style prices are in `packages/core/src/catalog/wearables.ts` and `13-avatar.md` §7.
+  3. One purchase of a style unlocks every colour variant of it.
+  4. Someone whose stored look already wears a style that becomes paid is granted that style by a migration (`user_items` with no ledger entry).
+  5. No refunds, no resale, personal Xu only (never the xóm fund), no level requirement; a retired style stays wearable by its owners and is no longer sold.
+  6. The project owner builds the shop screens (S19 shop and collection tabs, #361; the in-xóm shop tab, #362).
+- **Who:** project owner, relayed on #357 on 13/12/2026.
+- **Reason:** a starter set keeps the onboarding look free, and the price range fits the focus reward of about 12 Xu per hour.
