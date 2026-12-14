@@ -9,7 +9,7 @@ apps/api/src/spaces/spaces.module.ts 1
 apps/api/test/api.test.ts 66
 apps/web/src/hooks/use-optimistic-patch.ts 8
 apps/web/src/lib/optimistic-patch.ts 17
-apps/web/src/lib/photo.ts 6
+apps/web/src/lib/photo.ts 5
 apps/web/src/lib/world/chat-error.ts 1
 apps/web/src/providers/toast-store.ts 6
 apps/web/src/providers/toast.tsx 3
