@@ -161,6 +161,14 @@ describe("DTO", () => {
     expect(CreateFileRequest.safeParse({ ...base, folder: "   " }).success).toBe(false);
     expect(CreateFileRequest.safeParse({ ...base, folder: "a/b" }).success).toBe(false);
   });
+  test("private chat image selection is optional on the existing v1 route", () => {
+    const endpoint = endpointById("getPrivateChatImage");
+    expect(endpoint.path).toBe("/chat-messages/:chatMessageId/image");
+    expect(endpoint.query?.parse({})).toEqual({});
+    expect(endpoint.query?.parse({ chatImageId: "0194d6c0-0000-7000-8000-000000000002" })).toEqual({
+      chatImageId: "0194d6c0-0000-7000-8000-000000000002",
+    });
+  });
   test("PurchaseResult distinguishes completed / vote_required", () => {
     expect(PurchaseResult.safeParse({ outcome: "vote_required" }).success).toBe(false);
   });

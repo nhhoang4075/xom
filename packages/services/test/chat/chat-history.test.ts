@@ -5,6 +5,7 @@ import {
   checkDm,
   createSpace,
   deleteChatMessage,
+  insertChatRows,
   listDmMessages,
   listDmThreads,
   listSpaceChat,
@@ -35,6 +36,51 @@ async function setupSpace() {
 }
 
 describe("chat history and DM over REST", () => {
+  test("stores and returns ordered space image IDs", async () => {
+    const s = await setupSpace();
+    const now = deps.clock.now();
+    const fileIds = [deps.ids.uuid(), deps.ids.uuid()];
+    await deps.db.insert(schema.files).values(
+      fileIds.map((id, index) => ({
+        id,
+        spaceId: s.spaceId,
+        name: `image-${index}.png`,
+        objectKey: `spaces/${s.spaceId}/files/${id}`,
+        sizeBytes: 8,
+        mime: "image/png",
+        source: "chat" as const,
+        uploadedBy: s.owner,
+        completedAt: now,
+      })),
+    );
+    const chatMessageId = deps.ids.uuid();
+    await insertChatRows(deps.db, [
+      {
+        spaceId: s.spaceId,
+        message: {
+          chatMessageId,
+          channel: "space",
+          spaceId: s.spaceId,
+          zoneId: null,
+          senderId: s.owner,
+          toUserId: null,
+          text: "",
+          mentions: [],
+          mentionAll: false,
+          fileIds,
+          chatImageIds: [],
+          t: now.getTime(),
+        },
+      },
+    ]);
+    const history = await listSpaceChat(deps, s.owner, s.spaceId, {
+      channel: "space",
+      limit: 50,
+    });
+    expect(history.items[0]?.fileIds).toEqual(fileIds);
+    expect(history.items[0]?.chatImageIds).toEqual([]);
+  });
+
   test("private zone history and mention candidates follow membership and zone access", async () => {
     const s = await setupSpace();
     const allowed = await s.join("member", "allowed");

@@ -208,6 +208,7 @@ describe("migrations", () => {
       "recordings",
       "chat_messages",
       "chat_images",
+      "chat_message_files",
       "chat_message_images",
       "reports",
       "space_bans",
@@ -647,9 +648,6 @@ describe("constraints", () => {
           .insert(s.chatMessages)
           .values({ channel: "dm", dmUserLow: hi, dmUserHigh: lo, authorId: a, body: "x" }),
       ),
-    ).toBe("23514");
-    expect(
-      await pgCode(db.insert(s.chatMessages).values({ channel: "space", spaceId, authorId: a, body: "" })),
     ).toBe("23514");
   });
 

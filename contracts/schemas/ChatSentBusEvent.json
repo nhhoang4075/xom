@@ -14,7 +14,7 @@
     },
     "v": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "t": {
       "type": "integer",
@@ -78,17 +78,23 @@
             }
           ]
         },
-        "fileId": {
-          "anyOf": [
-            {
-              "type": "string",
-              "format": "uuid",
-              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            },
-            {
-              "type": "null"
-            }
-          ]
+        "fileIds": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          }
+        },
+        "chatImageIds": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          }
         },
         "length": {
           "type": "integer",
@@ -114,7 +120,8 @@
         "senderId",
         "zoneId",
         "toUserId",
-        "fileId",
+        "fileIds",
+        "chatImageIds",
         "length",
         "mentions",
         "mentionAll"

@@ -7,6 +7,7 @@ import type { BusEvent } from "@xom/protocol";
 import { and, eq, inArray } from "drizzle-orm";
 import {
   canAttachChatImage,
+  canAttachChatImages,
   completeFile,
   createFile,
   deleteFile,
@@ -466,6 +467,10 @@ test("chat uploads must be verified before attachment and previews do not count 
   putObject(`spaces/${spaceId}/files/${fileId}`, png);
   expect(await completeFile(d, memberId, fileId)).toMatchObject({ source: "chat", folder: "Từ chat" });
   expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(true);
+  expect(await canAttachChatImages(d, spaceId, memberId, [fileId])).toBe(true);
+  expect(await canAttachChatImages(d, spaceId, memberId, [fileId, Bun.randomUUIDv7()])).toBe(false);
+  expect(await canAttachChatImages(d, spaceId, memberId, [fileId, fileId])).toBe(false);
+  expect(await canAttachChatImages(d, spaceId, memberId, Array(6).fill(fileId))).toBe(false);
   expect(await canAttachChatImage(d, spaceId, otherId, fileId)).toBe(false);
   expect(await canAttachChatImage(d, Bun.randomUUIDv7(), memberId, fileId)).toBe(false);
   expect(await codeOf(getChatImage(d, strangerId, fileId))).toBe("not_found");

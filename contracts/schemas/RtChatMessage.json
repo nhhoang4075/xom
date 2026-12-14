@@ -73,22 +73,23 @@
     "mentionAll": {
       "type": "boolean"
     },
-    "fileId": {
-      "anyOf": [
-        {
-          "type": "string",
-          "format": "uuid",
-          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        },
-        {
-          "type": "null"
-        }
-      ]
+    "fileIds": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      }
     },
-    "chatImageId": {
-      "type": "string",
-      "format": "uuid",
-      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    "chatImageIds": {
+      "maxItems": 5,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      }
     },
     "t": {
       "type": "integer",
@@ -106,7 +107,8 @@
     "text",
     "mentions",
     "mentionAll",
-    "fileId",
+    "fileIds",
+    "chatImageIds",
     "t"
   ],
   "description": "ChatMessage in realtime (time is epoch ms)."

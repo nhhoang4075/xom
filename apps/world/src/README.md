@@ -63,7 +63,7 @@ The client side of this flow (prediction, the lead controller that decides how f
 
 - Dedup is in memory; it must move to Redis before more than one world process runs (spec/04 §4).
 - `media:revoked` with `removed` and `expired` is not sent yet (a stage zone never grants `canPublish` because nothing records who is on stage). A connection that resumes inside a zone gets the space grant again but no new zone grant until the client sends `media:renew`.
-- Files in chat (`fileId`) are rejected as `unavailable`; they need the REST upload flow first.
+- Chat `fileIds` are checked individually against the sender and xóm before world accepts the message. Private `chatImageIds` are checked and bound individually to the verified send-time audience before delivery.
 
 ## Testing
 

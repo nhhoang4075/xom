@@ -90,9 +90,18 @@
 }
 
 .draft {
-  position: relative;
+  display: flex;
   flex: 0 0 100%;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--xom-space-2);
   padding: var(--xom-space-2) var(--xom-space-2) var(--xom-space-1);
+}
+
+.imageCount {
+  align-self: center;
+  color: var(--xom-color-text-subtle);
+  font-size: var(--xom-text-xs);
 }
 
 .thumb {

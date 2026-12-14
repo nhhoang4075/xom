@@ -5,8 +5,16 @@ import { useState } from "react";
 import { useChatImageUrl } from "#src/hooks/use-chat-image-url.ts";
 import styles from "./chat-message-list.module.css";
 
-export function ChatImage({ fileId, chatMessageId }: { fileId?: string; chatMessageId?: string }) {
-  const { url, failed: loadFailed } = useChatImageUrl({ fileId, chatMessageId });
+export function ChatImage({
+  fileId,
+  chatMessageId,
+  chatImageId,
+}: {
+  fileId?: string;
+  chatMessageId?: string;
+  chatImageId?: string;
+}) {
+  const { url, failed: loadFailed } = useChatImageUrl({ fileId, chatMessageId, chatImageId });
   const [imageFailed, setFailed] = useState(false);
   const failed = loadFailed || imageFailed;
   const [open, setOpen] = useState(false);

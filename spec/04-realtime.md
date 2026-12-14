@@ -16,7 +16,7 @@
 | Time | `t` = epoch ms in server time. The client estimates the clock offset with `connection:ping`/`pong` |
 | ID | UUIDv7 as a string; only `avatars:delta` uses `shortId` (0–65535) for compactness |
 | Size | Client frames ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, proposed). The server has no hard limit but the snapshot should be < 64 KB with 50 people |
-| Version | `PROTOCOL_VERSION = 5` (§14) |
+| Version | `PROTOCOL_VERSION = 6` (§14) |
 | The server decides | The client only sends intent. Positions, zones, permissions, Xu are all computed by the server |
 
 Shared codec (`@xom/protocol/codec`):
@@ -162,7 +162,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `table_tennis:swing` | `matchId, spin` | 8/second | | §10a |
 | `table_tennis:leave`, `table_tennis:rematch` | `matchId` | 4/second each | | §10a |
 | `table_tennis:watch`, `table_tennis:unwatch` | `tableKey` | 4/second each | | §10a |
-| `chat:send` | `clientMsgId, channel, text, mentions?, mentionAll?, toUserId?, fileId?, chatImageId?` | 5/10 seconds | ✓ | §9 |
+| `chat:send` | `clientMsgId, channel, text, mentions?, mentionAll?, toUserId?, fileIds?, chatImageIds?` | 5/10 seconds | ✓ | §9 |
 | `focus:start` | `clientMsgId, rhythm, label?` | 2/5 seconds | ✓ | §10 |
 | `focus:stop` | `clientMsgId` | 2/5 seconds | ✓ | §10 |
 | `focus:confirm` | `focusSessionId, checkId` | 1/second | | §10 |
@@ -280,18 +280,19 @@ The server also removes the participant itself, so access does not depend on the
 
 | Channel | The client sends | Who receives `chat:message` | History |
 |---|---|---|---|
-| `space` | `{channel: "space", text, mentions?, mentionAll?}` | the whole space (except that people who muted space chat in `MemberSettings` get no notification, they still see messages) | REST `GET /v1/spaces/:spaceId/chat-messages?channel=space` |
-| `zone` | `{channel: "zone", text, mentions?, mentionAll?}`, **does not send `zoneId`** | people standing in the zone according to the server position | `chat:history` on entry; more over REST (private zone: must have permission to enter) |
-| `dm` | `{channel: "dm", toUserId, text, mentions: [], mentionAll?}` | the two people, in every tab and every space (through the Redis user topic) | REST `GET /v1/me/dm-threads/:userId` |
+| `space` | `{channel: "space", text, mentions?, mentionAll?, fileIds?}` | the whole space (except that people who muted space chat in `MemberSettings` get no notification, they still see messages) | REST `GET /v1/spaces/:spaceId/chat-messages?channel=space` |
+| `zone` | `{channel: "zone", text, mentions?, mentionAll?, chatImageIds?}`, **does not send `zoneId`** | people standing in the zone according to the server position | `chat:history` on entry; more over REST (private zone: must have permission to enter) |
+| `dm` | `{channel: "dm", toUserId, text, mentions: [], mentionAll?, chatImageIds?}` | the two people, in every tab and every space (through the Redis user topic) | REST `GET /v1/me/dm-threads/:userId` |
 
 - `mentions` is an array of user IDs with at most 10 submitted IDs; omitted means `[]` until the web sends the field. The server removes duplicate IDs, the sender and nonmembers. In a private zone, it also removes members without permission to enter. Nonempty DM mentions and more than 10 submitted IDs get `validation_failed`. The readable `@name` stays in `text`; only the validated IDs count. `RtChatMessage` and `chat:history` carry the validated `mentions` array.
-- `mentionAll` is an optional boolean that defaults to `false`. Only the Owner or Admin of the space may set it to `true` in a space or zone channel; other roles get `forbidden`. A `dm` with `mentionAll: true` gets `validation_failed`. In a space channel, `@all` means every member of the space; in a zone channel, it means everyone standing in that zone according to the server position. The worker creates notifications from `chat.sent` for this audience and follows existing notification settings. `RtChatMessage`, `chat:history` and REST `ChatMessageDto` carry `mentionAll`.
-- World writes `chat_messages`, emits `chat.sent` without content but with validated `mentions` and `mentionAll`, and acks with `refId = chatMessageId`.
+- `mentionAll` is an optional boolean that defaults to `false`. Only the Owner or Admin of the space may set it to `true` in a space or zone channel; other roles get `forbidden`. A `dm` with `mentionAll: true` gets `validation_failed`. In a space channel, `@all` means every member of the space; in a zone channel, it means everyone standing in that zone according to the server position. The worker creates notifications from `chat.sent` for this audience and follows existing notification settings. `RtChatMessage`, `chat:history` and REST v2 `ChatMessageV2Dto` carry `mentionAll`.
+- World writes `chat_messages`, emits `chat.sent` without content but with validated `mentions`, `mentionAll`, `fileIds` and `chatImageIds`, and acks with `refId = chatMessageId`. `chat.sent` uses envelope version 2 because its image reference changed type.
 - `toUserId` is forbidden for channels other than `dm`. A DM blocked by `UserSettings.privacy.dmFrom` → `forbidden`.
-- Checked PNG, JPEG, WebP or GIF images can be attached with an optional caption. Text-only messages still require nonempty text after trimming. In `space`, upload over REST with `source: chat` and use `fileId`; the file stays in the cabinet folder "Từ chat" (From chat).
-- In `zone` and `dm`, attach a verified private `chatImageId` instead of the cabinet `fileId`. Only one accepted message can claim each image. World binds it to the actual send-time audience: the room's recipients according to World for `zone`, or the sender and the intended peer for `dm`. If the sender changes room or DM peer, the earlier upload cannot be attached to the new audience. Normal chat restrictions still apply.
-- Realtime and history carry the opaque image reference, never an object key, bytes or signed URL. Each inline URL lasts five minutes and requires both the send-time audience and current permission to read the parent message, including room history, private-zone or DM rules. A deleted message never produces a new URL. Inline rendering does not record an open.
-- `text` is trimmed and at most 2000 characters. It may be empty only when the matching image field is present and verification succeeds. For Xóm images, keep `GET /v1/files/:fileId/chat-image`. For private images, use `GET /v1/chat-messages/:chatMessageId/image`.
+- Up to five checked PNG, JPEG, WebP or GIF images can be attached with an optional caption. `fileIds` and `chatImageIds` each contain at most five unique IDs; they cannot both be nonempty. Space messages use `fileIds`; Room and DM messages use `chatImageIds`. Text-only messages still require nonempty text after trimming. The 5 per 10 seconds chat rate limit is unchanged.
+- In `space`, upload each image over REST with `source: chat` and use `fileIds`; each file stays in the cabinet folder "Từ chat" (From chat). In `zone` and `dm`, upload each image through the private chat image endpoint and use `chatImageIds` instead of cabinet files. Each ID is checked for the same membership, ownership and destination rules as a single image. Only one accepted message can claim each private image. World binds all images to the actual send-time audience: the room's recipients according to World for `zone`, or the sender and intended peer for `dm`. If the sender changes room or DM peer, an earlier upload cannot be attached to the new audience. Normal chat restrictions still apply.
+- Realtime and history carry ordered image ID lists, never object keys, bytes or signed URLs. Each private inline URL lasts five minutes and requires both the send-time audience and current permission to read the parent message, including room history, private-zone or DM rules. A deleted message never produces a new URL. Inline rendering does not record an open.
+- `text` is trimmed and at most 2000 characters. It may be empty only when the matching nonempty image list is present and every image passes verification. For Xóm images, keep `GET /v1/files/:fileId/chat-image`. For private images, use `GET /v1/chat-messages/:chatMessageId/image?chatImageId=:chatImageId`; omitting the selector keeps the single-image behavior for older clients.
+- The composer previews up to five images and allows removing each before sending. One image renders large; two to five render in a grid.
 - Bubbles: `space`/`zone` messages show for 4 seconds above the avatar's head, hidden at the overview level (the client does it itself from `chat:message`).
 - Deleting a message: REST → `chat:removed`.
 
@@ -397,7 +398,7 @@ Minh (outside)          world                    An (in the zone)
 | Event retention | By **age of 7 days** (trimmed with `XADD … MINID ~ <now - 7 days>`), not by count, so that a slow or stopped worker does not lose reward events. Safety ceiling **500,000 entries** (approximate): because `XADD` accepts only one of `MAXLEN` or `MINID`, the adapter reads `XLEN` after each `XADD` and `XTRIM MAXLEN ~` when over the ceiling; hitting the ceiling is a **warning** (log/callback), not silent. Both the 7 days and the 500,000 are options with defaults |
 | Redelivery | When a handler throws or the payload is broken, the event stays pending and is redelivered after exponential backoff + full jitter: wait a random 0..min(10 minutes, 30 seconds × 2^n), n = number of deliveries that have happened - 1 (first retry n = 0). The formula is shared as `fullJitterDelay` (`packages/core/src/rules/backoff.ts`, the same function as "Reconnecting" in §2). At-least-once delivery, so the receiver deduplicates by `busEventId` |
 | Dead-letter | At most **5 deliveries** (the first + 4 retries). If the 5th delivery still fails, write an entry to the stream `<stream>:dead` (for example `bus:activity:dead`) containing the original fields + `error` (shortened) + `deliveries` + `failedAt`, then `XACK` on the main stream. The dead stream has its own entry count limit (default 5000) |
-| Envelope | `{busEventId (UUIDv7), type, v: 1, t (epoch ms), spaceId \| null, data}` |
+| Envelope | `{busEventId (UUIDv7), type, v, t (epoch ms), spaceId \| null, data}`; `v` defaults to 1, while `chat.sent` uses 2 after its breaking attachment field change |
 | Names | `entity.pastTense` |
 | Deduplication | Worker uses `busEventId` (or a key derived from it) as the `idempotencyKey` when writing the ledger |
 | Schema | `packages/protocol/src/bus/index.ts`, `contracts/schemas/<Name>BusEvent.json`, channel `busActivity` in `asyncapi.yaml` |
@@ -461,3 +462,4 @@ Minh (outside)          world                    An (in the zone)
 | 33 | 14/12/2026 | §11 additive radio control intents and playback anchors (F-GAM-10, owner approved, see `_decisions.md`) |
 | 34 | 14/12/2026 | §4 and §7: a map ping also works in the lobby; `map_ping:shown.zoneId` is nullable and the audience is the avatars standing in the lobby (project owner decided, see `_decisions.md`) |
 | 35 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
+| 36 | 14/12/2026 | §9 changes chat attachments from one image ID to ordered lists of up to five. Realtime message fields change type, so `PROTOCOL_VERSION = 6` under §14; `chat.sent` moves to envelope version 2 under §13 (project owner approved, see `_decisions.md`) |

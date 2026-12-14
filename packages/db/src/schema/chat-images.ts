@@ -1,6 +1,18 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { createdAt, id, tstz } from "./_common.ts";
+import { chatMessages } from "./collab.ts";
 
 export const chatImages = pgTable(
   "chat_images",
@@ -38,7 +50,8 @@ export const chatImages = pgTable(
 export const chatMessageImages = pgTable(
   "chat_message_images",
   {
-    chatMessageId: uuid("chat_message_id").primaryKey(),
+    chatMessageId: uuid("chat_message_id").notNull(),
+    position: integer("position").notNull(),
     chatImageId: uuid("chat_image_id")
       .notNull()
       .references(() => chatImages.id, { onDelete: "cascade" }),
@@ -47,8 +60,15 @@ export const chatMessageImages = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    primaryKey({ columns: [t.chatMessageId, t.position] }),
+    foreignKey({
+      name: "chat_message_images_chat_message_id_chat_messages_id_fk",
+      columns: [t.chatMessageId],
+      foreignColumns: [chatMessages.id],
+    }).onDelete("cascade"),
     uniqueIndex("chat_message_images_image_key").on(t.chatImageId),
     index("chat_message_images_sent_idx").on(t.sentAt),
     check("chat_message_images_audience", sql`cardinality(${t.recipientIds}) > 0`),
+    check("chat_message_images_position", sql`${t.position} BETWEEN 0 AND 4`),
   ],
 );
