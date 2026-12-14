@@ -502,14 +502,15 @@ export async function setRsvp(
     });
 
   const meetup = await hydrateOne(deps, row, actorId);
-  await deps.eventBus.publish({
-    busEventId: deps.ids.uuid(),
-    type: "meetup.rsvp_changed",
-    v: BUS_EVENT_VERSION,
-    t: now.getTime(),
-    spaceId: row.spaceId,
-    data: { meetupId: row.id, counts: meetup.rsvpCounts },
-  });
+  if (row.visibility !== "invited")
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "meetup.rsvp_changed",
+      v: BUS_EVENT_VERSION,
+      t: now.getTime(),
+      spaceId: row.spaceId,
+      data: { meetupId: row.id, counts: meetup.rsvpCounts },
+    });
   return meetup;
 }
 

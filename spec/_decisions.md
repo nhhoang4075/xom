@@ -10,7 +10,7 @@ Extend local disc listening to shared playback on request. Reference the unlock 
 ## Live RSVP counts for calendar meetups (project owner approved 15/12/2026)
 
 - **Original:** spec/04 defined no realtime path for RSVP counts.
-- **Decided:** api publishes `meetup.rsvp_changed` after saving an RSVP, with the updated counts; world broadcasts `meetup:rsvp_changed` to the whole space; the answer list continues to reload over REST. The new realtime message is additive under spec/04 §14, so `PROTOCOL_VERSION` stays 6.
+- **Decided:** api publishes `meetup.rsvp_changed` after saving an RSVP, with the updated counts; world broadcasts `meetup:rsvp_changed` to the whole space; the answer list continues to reload over REST. The new realtime message is additive under spec/04 §14, so `PROTOCOL_VERSION` stays 6. Meetups with `visibility = invited` are not broadcast, so people who may not see them never receive their counts (a security review finding on #457); their counts load over REST.
 - **Who:** project owner, 15/12/2026: “ok làm đi”.
 - **Reason:** F-CAL-03 requires answer counts to update within 2 seconds for everyone with the space open.
 

@@ -144,6 +144,30 @@ describe("calendar meetups", () => {
     expect((await listRsvps(eventDeps, member, created.meetupId)).items).toHaveLength(1);
   });
 
+  test("setRsvp does not broadcast counts of an invited-only meetup", async () => {
+    const s = await setup();
+    const member = await s.join("member", "m1");
+    const other = await s.join("member", "m2");
+    const events: BusEvent[] = [];
+    const eventBus: EventBus = {
+      publish: async (event) => {
+        events.push(event);
+      },
+      subscribe: async () => ({ stop: async () => {} }),
+    };
+    const eventDeps = { ...deps, eventBus };
+    const created = await createMeetup(eventDeps, member, s.spaceId, {
+      ...input(),
+      visibility: "invited",
+      inviteeIds: [other],
+    });
+    events.length = 0;
+
+    await setRsvp(eventDeps, other, created.meetupId, { answer: "yes" });
+
+    expect(events.filter((event) => event.type === "meetup.rsvp_changed")).toHaveLength(0);
+  });
+
   test("duration limits, permissions, invited visibility, and zone overlap", async () => {
     const s = await setup();
     const member = await s.join("member", "m1");

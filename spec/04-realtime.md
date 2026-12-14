@@ -217,7 +217,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
 | `meetup:starting` | `meetup` | people who answered yes/maybe and are online | 1 time, 10 minutes before |
 | `meetup:started` / `meetup:ended` | `meetup` / `meetupId, zoneId` | whole space | |
-| `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space | once per saved RSVP |
+| `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space (not sent for invited-only meetups) | once per saved RSVP |
 | `thanks:given` | `thanksId, fromUserId, toUserId, fileId` | the two people + people in the same zone | |
 | `notification:created` | `notification, unreadCount` | every tab of the user | |
 | `recorder:consent_requested` | `recordingId, zoneId, spaceItemId, byUserId, expiresAt` | everyone in the zone, or one newcomer blocked with `reason: recording` | |
