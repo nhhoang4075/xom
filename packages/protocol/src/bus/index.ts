@@ -33,6 +33,7 @@ import {
   LedgerReason,
   Look,
   MapKey,
+  MeetupRsvpCounts,
   PushDeliveryId,
   Rhythm,
   Role,
@@ -484,6 +485,15 @@ export const MeetupUpdatedEvent = defineBusEvent(
 export const MeetupCancelledEvent = defineBusEvent("meetup.cancelled", "api", "Huỷ sự kiện.", {
   meetupId: Id,
 });
+export const MeetupRsvpChangedEvent = defineBusEvent(
+  "meetup.rsvp_changed",
+  "api",
+  "A meetup RSVP was saved with updated answer counts.",
+  {
+    meetupId: Id,
+    counts: MeetupRsvpCounts,
+  },
+);
 /**
  * `vote.opened`: mở bình chọn mua món lớn từ quỹ.
  * Nguồn phát: api. Người nhận: worker (thông báo).
@@ -749,6 +759,7 @@ export const BusEvent = named(
     MeetupCreatedEvent,
     MeetupUpdatedEvent,
     MeetupCancelledEvent,
+    MeetupRsvpChangedEvent,
     VoteOpenedEvent,
     VoteClosedEvent,
     GatheringEndedEvent,

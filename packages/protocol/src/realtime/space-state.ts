@@ -8,6 +8,7 @@ import {
   ItemState,
   LedgerReason,
   MapKey,
+  MeetupRsvpCounts,
   RadioControl,
   SpaceItem,
   Tile,
@@ -154,6 +155,16 @@ export const MeetupStarted = defineMessage(
   {
     direction: "s2c",
     summary: "The meetup started: a sign on the map in the hosting zone.",
+    audience: "the whole space",
+  },
+);
+
+export const MeetupRsvpChanged = defineMessage(
+  "meetup:rsvp_changed",
+  { meetupId: Id, counts: MeetupRsvpCounts },
+  {
+    direction: "s2c",
+    summary: "The meetup RSVP answer counts changed.",
     audience: "the whole space",
   },
 );

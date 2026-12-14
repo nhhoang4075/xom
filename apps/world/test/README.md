@@ -15,6 +15,7 @@ Purpose: check the realtime server end to end and the tick timer on its own.
 | `zone-access.test.ts` | Real world server with an event bus: a `zone.configured` event with `accessChanged` reloads `zone_access` and sends `zone:access_changed` to the affected user; a rename reaches connected and later users, and a late event does not restore an old name. | yes |
 | `look-changed.test.ts` | Real world server with an event bus: `updateMyLook` sends `avatar:look_changed` to every space where the user has an avatar and to no other, a later snapshot has the new look, and a user who is in no space sends nothing. | yes |
 | `chat-removed.test.ts` | Real world server with an event bus: `deleteChatMessage` sends `chat:removed` to every connection of the message's space and none of another space, and a deleted DM reaches both people but not a bystander. | yes |
+| `meetup-rsvp-sync.test.ts` | `meetup.rsvp_changed` sends `meetup:rsvp_changed` once to joined connections in the open space. | no |
 | `member-left.test.ts` | A `member.left` BusEvent closes that user's connection in that space within 2 s, for each bus available (memory, and Redis when `TEST_REDIS_URL` is set). | yes |
 
 ## Setup

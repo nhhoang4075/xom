@@ -136,9 +136,12 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `ZoneVisit` | — | One stay of an avatar in a zone, from entering to leaving. The base data for gatherings and attendance | study_session |
 | `Gathering` | **tụ họp** | A period in which ≥ 3 members are in the same zone for ≥ 30 minutes, doing anything. Computed by the worker | study group session, "phiên nhóm" (group session) |
 | `Meetup` | **sự kiện** | An entry on the "Lịch" (Calendar): a meeting, work, fun… with a time and a hosting zone. Can repeat; each repetition is an **occurrence** (`occurrence`) | event, calendar event, "hẹn phiên" (session appointment) |
+| `MeetupRsvpCounts` | — | The number of meetup responses for each answer: `yes`, `maybe` and `no` | |
 | `MeetupStatus` | sắp diễn ra / đang diễn ra / đã xong / đã huỷ | `upcoming` · `live` · `ended` · `cancelled`, computed from the time and `cancelledAt` | |
 | `MeetupKind` | loại sự kiện | `meeting`, `work`, `fun`, `other` | |
 | `Rsvp` | trả lời | `yes` ("tham gia", attending), `maybe` ("có thể"), `no` ("không") | |
+| `meetup.rsvp_changed` | — | BusEvent published by api after an RSVP is saved, with the updated `MeetupRsvpCounts` | |
+| `meetup:rsvp_changed` | — | Realtime message sent by world to the whole space when `MeetupRsvpCounts` change | |
 | `Attendance` | có mặt | People who actually entered the hosting zone during the event time, computed from `ZoneVisit` | check-in |
 | `Thanks` | cảm ơn | One user thanks another (may attach a file) | like, kudos |
 | `Streak` | chuỗi | The number of consecutive days with activity. "Chuỗi của tôi" (My streak) (there is only the personal streak; the pair streak has been dropped) | |

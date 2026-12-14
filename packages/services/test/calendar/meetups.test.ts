@@ -116,6 +116,34 @@ describe("calendar meetups", () => {
     expect(cancelled.cancelledAt).not.toBeNull();
   });
 
+  test("setRsvp publishes the saved answer counts", async () => {
+    const s = await setup();
+    const member = await s.join("member", "m1");
+    const other = await s.join("member", "m2");
+    const events: BusEvent[] = [];
+    const eventBus: EventBus = {
+      publish: async (event) => {
+        events.push(event);
+      },
+      subscribe: async () => ({ stop: async () => {} }),
+    };
+    const eventDeps = { ...deps, eventBus };
+    const created = await createMeetup(eventDeps, member, s.spaceId, input());
+
+    const updated = await setRsvp(eventDeps, other, created.meetupId, { answer: "yes" });
+
+    expect(events.at(-1)).toMatchObject({
+      type: "meetup.rsvp_changed",
+      spaceId: s.spaceId,
+      data: {
+        meetupId: created.meetupId,
+        counts: { yes: 1, maybe: 0, no: 0 },
+      },
+    });
+    expect(updated.rsvpCounts).toEqual({ yes: 1, maybe: 0, no: 0 });
+    expect((await listRsvps(eventDeps, member, created.meetupId)).items).toHaveLength(1);
+  });
+
   test("duration limits, permissions, invited visibility, and zone overlap", async () => {
     const s = await setup();
     const member = await s.join("member", "m1");

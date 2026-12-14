@@ -7508,6 +7508,7 @@ components:
         - $ref: "#/components/schemas/MeetupCreatedBusEvent"
         - $ref: "#/components/schemas/MeetupUpdatedBusEvent"
         - $ref: "#/components/schemas/MeetupCancelledBusEvent"
+        - $ref: "#/components/schemas/MeetupRsvpChangedBusEvent"
         - $ref: "#/components/schemas/VoteOpenedBusEvent"
         - $ref: "#/components/schemas/VoteClosedBusEvent"
         - $ref: "#/components/schemas/GatheringEndedBusEvent"
@@ -12130,24 +12131,7 @@ components:
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
         rsvpCounts:
-          type: object
-          properties:
-            "yes":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            maybe:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            "no":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-          required:
-            - "yes"
-            - maybe
-            - "no"
+          $ref: "#/components/schemas/MeetupRsvpCounts"
         myRsvp:
           anyOf:
             - type: string
@@ -12497,6 +12481,86 @@ components:
         - user
         - answer
         - updatedAt
+    MeetupRsvpChangedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: meetup.rsvp_changed
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            meetupId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            counts:
+              $ref: "#/components/schemas/MeetupRsvpCounts"
+          required:
+            - meetupId
+            - counts
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A meetup RSVP was saved with updated answer counts.
+    MeetupRsvpChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: meetup:rsvp_changed
+        meetupId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        counts:
+          $ref: "#/components/schemas/MeetupRsvpCounts"
+      required:
+        - type
+        - meetupId
+        - counts
+      description: The meetup RSVP answer counts changed.
+    MeetupRsvpCounts:
+      type: object
+      properties:
+        "yes":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        maybe:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        "no":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - "yes"
+        - maybe
+        - "no"
+      description: Counts of meetup responses by answer.
     MeetupStartedBusEvent:
       type: object
       properties:
@@ -15149,6 +15213,7 @@ components:
         - $ref: "#/components/schemas/FilesChangedMessage"
         - $ref: "#/components/schemas/MeetupStartingMessage"
         - $ref: "#/components/schemas/MeetupStartedMessage"
+        - $ref: "#/components/schemas/MeetupRsvpChangedMessage"
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"

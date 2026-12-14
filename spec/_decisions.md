@@ -7,6 +7,13 @@
 
 Extend local disc listening to shared playback on request. Reference the unlock in the existing Radio timeline so adding a disc keeps playback aligned and never duplicates a purchase or consumes a private upload slot.
 
+## Live RSVP counts for calendar meetups (project owner approved 15/12/2026)
+
+- **Original:** spec/04 defined no realtime path for RSVP counts.
+- **Decided:** api publishes `meetup.rsvp_changed` after saving an RSVP, with the updated counts; world broadcasts `meetup:rsvp_changed` to the whole space; the answer list continues to reload over REST. The new realtime message is additive under spec/04 §14, so `PROTOCOL_VERSION` stays 6.
+- **Who:** project owner, 15/12/2026: “ok làm đi”.
+- **Reason:** F-CAL-03 requires answer counts to update within 2 seconds for everyone with the space open.
+
 ## Curated disc playback (project owner, 15/12/2026)
 
 The owner chose AAC at 160 kbps for smaller streams and MP3 for compatibility. Encode both directly from the source to avoid another lossy conversion. Keep the original MP3 URL for older clients. The shop plays the authorized full recording for owners of a disc using the existing stream endpoint.

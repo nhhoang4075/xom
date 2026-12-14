@@ -26,12 +26,14 @@ const ANSWER_LABELS: Record<MeetupRsvp["answer"], string> = {
 
 export function MeetupDetail({
   meetup,
+  rsvpRevision,
   zoneName,
   canManage,
   onChange,
   onCancelled,
 }: {
   meetup: Meetup;
+  rsvpRevision: number;
   zoneName: string | undefined;
   canManage: boolean;
   onChange: (meetup: Meetup) => void;
@@ -50,15 +52,18 @@ export function MeetupDetail({
   });
 
   const latestRequest = useRef(0);
+  const latestRsvpRevision = useRef(rsvpRevision);
+  latestRsvpRevision.current = rsvpRevision;
   const loadRsvps = useCallback(async () => {
     const id = ++latestRequest.current;
+    const revision = rsvpRevision;
     try {
       const result = await api.listRsvps(meetup.meetupId);
-      if (id === latestRequest.current) setRsvps(result.items);
+      if (id === latestRequest.current && revision === latestRsvpRevision.current) setRsvps(result.items);
     } catch {
       return;
     }
-  }, [meetup.meetupId]);
+  }, [meetup.meetupId, rsvpRevision]);
 
   useEffect(() => {
     void loadRsvps();

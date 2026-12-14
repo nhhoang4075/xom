@@ -84,7 +84,12 @@ export class CalendarController {
     const { meetupId } = contract("setRsvp").params(req.params);
     const body = contract("setRsvp").body(req.body ?? {});
     return contract("setRsvp").response(
-      await setRsvp({ db: this.db, clock: this.clock }, actor, meetupId, body),
+      await setRsvp(
+        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+        actor,
+        meetupId,
+        body,
+      ),
     );
   }
 
