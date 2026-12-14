@@ -118,15 +118,17 @@ export function LookEditor({ saved }: { saved: Look }) {
           <Button variant="ghost" disabled={!changed || saving} onClick={() => setLook(saved)}>
             Hoàn tác
           </Button>
-          <Button
-            variant={missing ? "secondary" : "accent"}
-            disabled={!changed || missing !== undefined}
-            loading={saving}
-            loadingLabel="Đang lưu…"
-            onClick={() => void save()}
-          >
-            Lưu diện mạo
-          </Button>
+          {missing ? null : (
+            <Button
+              variant="accent"
+              disabled={!changed}
+              loading={saving}
+              loadingLabel="Đang lưu…"
+              onClick={() => void save()}
+            >
+              Lưu diện mạo
+            </Button>
+          )}
           {missing ? <BuyAction key={missing.itemKey} item={missing} coins={coins} /> : null}
         </div>
       </div>
