@@ -54,6 +54,8 @@ export type DialogProps = {
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   actions?: ReactNode;
+  headerAction?: ReactNode;
+  scrim?: "blur" | "plain";
   closeLabel?: string;
   closeButtonSize?: ButtonSize;
   children?: ReactNode;
@@ -68,6 +70,8 @@ export function Dialog({
   defaultOpen,
   onOpenChange,
   actions,
+  headerAction,
+  scrim = "blur",
   closeLabel = "Đóng",
   closeButtonSize = "sm",
   children,
@@ -79,7 +83,7 @@ export function Dialog({
     <DialogPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger> : null}
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="xom-dialog-scrim">
+        <DialogPrimitive.Overlay className="xom-dialog-scrim" data-scrim={scrim}>
           <DialogPrimitive.Content
             {...returnFocus}
             onOpenAutoFocus={(event) => {
@@ -100,7 +104,14 @@ export function Dialog({
           >
             <DialogLayerContext.Provider value={true}>
               <div className="xom-dialog-header">
-                <DialogPrimitive.Title className="xom-dialog-title">{title}</DialogPrimitive.Title>
+                {headerAction ? (
+                  <div className="xom-dialog-heading">
+                    <DialogPrimitive.Title className="xom-dialog-title">{title}</DialogPrimitive.Title>
+                    {headerAction}
+                  </div>
+                ) : (
+                  <DialogPrimitive.Title className="xom-dialog-title">{title}</DialogPrimitive.Title>
+                )}
                 {description ? (
                   <DialogPrimitive.Description className="xom-dialog-description">
                     {description}

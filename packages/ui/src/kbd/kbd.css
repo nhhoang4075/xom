@@ -1,0 +1,24 @@
+.xom-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding: 0 var(--xom-space-1_5);
+  border: 1px solid var(--xom-color-border-strong);
+  border-bottom-width: 2px;
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-surface);
+  color: var(--xom-color-text);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.xom-kbd svg {
+  width: 1em;
+  height: 1em;
+}

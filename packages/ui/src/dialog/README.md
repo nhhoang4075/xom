@@ -12,7 +12,7 @@
 | `description` | `string` |  | Required by `ConfirmDialog`. |
 | `size` | `"md" \| "wide"` | `"md"` | 440 or 560 px. |
 | `trigger` | `ReactElement` |  | Optional; `open` and `onOpenChange` also work alone. |
-| `actions`, `children`, `closeLabel`, `closeButtonSize` |  | Close label defaults to `"Đóng"` and size to `"sm"`. | `Dialog` only. |
+| `actions`, `headerAction`, `children`, `closeLabel`, `closeButtonSize` |  | `headerAction` sits beside the title (for a small help button). `scrim="plain"` drops the background blur (cheaper over a live canvas). Close label defaults to `"Đóng"` and size to `"sm"`. | `Dialog` only. |
 | `confirmLabel`, `cancelLabel`, `onConfirm` |  | required | `ConfirmDialog` only. Name the action, for example "Xoá tài liệu" and "Giữ lại". |
 | `tone`, `loading` | `"primary" \| "danger"`, `boolean` | `"primary"`, `false` | `ConfirmDialog` only. The dialog stays open until the caller closes it, so it can wait for the server. |
 

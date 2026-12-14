@@ -1,0 +1,39 @@
+.xom-lightbox-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xom-z-dialog);
+  background: rgb(0 0 0 / 0.82);
+}
+
+.xom-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: var(--xom-z-dialog);
+  display: grid;
+  place-items: center;
+  padding: var(--xom-space-4);
+  outline: 0;
+}
+
+.xom-lightbox-image {
+  display: block;
+  width: auto;
+  max-width: 82vw;
+  max-height: 82dvh;
+  border-radius: var(--xom-radius-md);
+  object-fit: contain;
+  cursor: default;
+}
+
+.xom-btn.xom-lightbox-close[data-variant] {
+  position: absolute;
+  top: var(--xom-space-4);
+  right: var(--xom-space-4);
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+.xom-btn.xom-lightbox-close[data-variant]:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.3);
+  color: #fff;
+}

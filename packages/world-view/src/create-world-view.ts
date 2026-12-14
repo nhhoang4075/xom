@@ -25,6 +25,7 @@ export interface WorldView {
   zoomIn(): void;
   zoomOut(): void;
   viewRect(): ViewRect | null;
+  pointerWorldPoint(): { x: number; y: number } | null;
   destroy(): void;
 }
 
@@ -64,6 +65,7 @@ export function createWorldView(options: WorldViewOptions): WorldView {
     zoomIn: () => scene.zoomStep("in"),
     zoomOut: () => scene.zoomStep("out"),
     viewRect: () => scene.viewRect(),
+    pointerWorldPoint: () => scene.pointerWorldPoint(),
     destroy: () => game.destroy(true),
   };
 }

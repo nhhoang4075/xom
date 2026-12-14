@@ -6,6 +6,8 @@ export * from "./dialog/index.ts";
 export * from "./empty-state/index.ts";
 export * from "./field/index.ts";
 export * from "./icon/index.ts";
+export * from "./kbd/index.ts";
+export * from "./lightbox/index.ts";
 export * from "./list/index.ts";
 export * from "./logo/index.ts";
 export * from "./menu/index.ts";
