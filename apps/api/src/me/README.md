@@ -22,6 +22,7 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | `POST /v1/push-subscriptions` | Registers this browser; an existing endpoint transfers to the signed-in user. |
 | `DELETE /v1/push-subscriptions` | Deletes this browser's subscription only if it belongs to the signed-in user. |
 | `GET /v1/me/wallets` | Xu, XP, user level, XP of the next level and the Xu earned today (`getMyWallets`). |
+| `GET /v1/me/items` | The wearables the person owns, newest first, retired styles included (`listMyItems`). |
 | `GET /v1/me/ledger` | The person's own ledger, newest first, optional `currency`, signed cursor (`listMyLedger`). |
 | `GET /v1/me/spaces` | The spaces where the person is a member. |
 | `POST /v1/connection-tokens` | Body `{ spaceId }`. Issues a short-lived, single-use connection token for that space; the client uses it to open the WebSocket on `apps/world`. |
