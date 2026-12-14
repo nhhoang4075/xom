@@ -1,7 +1,7 @@
 export type MapPoint = { x: number; y: number };
 
 export interface MapPing extends MapPoint {
-  zoneId: string;
+  zoneId: string | null;
   t: number;
   expiresAt: number;
 }
@@ -15,7 +15,6 @@ export class MapPingBuffer {
 
   show(ping: MapPing, zoneId: string | null, now: number): void {
     if (
-      zoneId === null ||
       ping.zoneId !== zoneId ||
       ![ping.x, ping.y, ping.t, ping.expiresAt].every(Number.isFinite) ||
       ping.expiresAt <= now
@@ -42,17 +41,20 @@ type Target = { kind: "walk" | "ping"; point: MapPoint } | { kind: "skip" };
 
 export class MapPingSelection {
   private zoneId: string | null = null;
+  private active = false;
 
   get armed(): boolean {
-    return this.zoneId !== null;
+    return this.active;
   }
 
-  toggle(zoneId: string): boolean {
-    this.zoneId = this.armed ? null : zoneId;
-    return this.armed;
+  toggle(zoneId: string | null): boolean {
+    this.active = !this.active;
+    this.zoneId = this.active ? zoneId : null;
+    return this.active;
   }
 
   cancel(): void {
+    this.active = false;
     this.zoneId = null;
   }
 

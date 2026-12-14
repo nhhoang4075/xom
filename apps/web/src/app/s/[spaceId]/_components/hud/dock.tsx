@@ -6,7 +6,7 @@ import {
   Archive,
   CalendarDays,
   ChevronDown,
-  CircleHelp,
+  CircleAlert,
   Coins,
   Ellipsis,
   Eye,
@@ -216,7 +216,7 @@ export function Dock({
           {
             key: "map-ping",
             label: pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ",
-            icon: CircleHelp,
+            icon: CircleAlert,
             onSelect: onTogglePing,
           },
         ]
@@ -310,17 +310,13 @@ export function Dock({
           {onTogglePing ? (
             <DockButton
               label={pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ"}
-              icon={CircleHelp}
+              icon={CircleAlert}
+              shortcut="G"
               pressed={pingArmed}
               onClick={onTogglePing}
             />
           ) : (
-            <DockButton
-              label={inZone ? "Ping bản đồ" : "Ping bản đồ (chỉ dùng trong phòng)"}
-              tooltip={inZone ? "Ping bản đồ" : "Ping bản đồ (chỉ dùng trong phòng)"}
-              icon={CircleHelp}
-              disabled
-            />
+            <DockButton label="Ping bản đồ" icon={CircleAlert} disabled />
           )}
           <i className={styles.separator} aria-hidden="true" />
           <Soon>

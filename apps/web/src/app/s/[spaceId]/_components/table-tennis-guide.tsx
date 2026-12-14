@@ -6,29 +6,189 @@ import {
   type TableTennisPracticeView,
   TICK_MS,
 } from "@xom/core/sim";
-import { Button, Dialog } from "@xom/ui";
-import { useEffect, useState } from "react";
+import { Button, Dialog, Icon, Kbd } from "@xom/ui";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpLeft,
+  ArrowUpRight,
+  Gamepad2,
+  Hand,
+  type LucideIcon,
+  Mouse,
+  MoveHorizontal,
+  RotateCcw,
+  TableTennis,
+  Target,
+  TennisBall,
+  Timer,
+  Tornado,
+  Zap,
+} from "lucide-react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { useMediaQuery } from "#src/hooks/use-media-query.ts";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
+import { ShootingStar } from "#src/lib/icons/shooting-star.ts";
 import type { StatusTone } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
 
 const TOUCH_QUERY = "(pointer: coarse)";
 
-const POINTER_STEPS = [
-  "Di chuyển vợt: bấm ← → hoặc A D, hoặc kéo chuột trên bàn.",
-  "Đánh bóng: bấm Space, ↑ hoặc W. Giữ ← hoặc → khi đánh để bóng xoáy.",
-  "Giao bóng: đến lượt bạn thì đánh để giao, sau 5 giây bóng tự giao.",
-  "Đánh đúng lúc bóng tới giữa vợt để đập mạnh.",
-] as const;
+const arrow = (glyph: LucideIcon, label: string) => (
+  <Kbd aria-label={label}>
+    <Icon icon={glyph} size={16} />
+  </Kbd>
+);
 
-const TOUCH_STEPS = [
-  "Di chuyển vợt: kéo trên bàn hoặc trên thanh trượt bên dưới.",
-  "Đánh bóng: vuốt nhanh lên hoặc chạm nút Đập bóng. Vuốt chéo để bóng xoáy.",
-  "Giao bóng: đến lượt bạn thì chạm bàn để giao, sau 5 giây bóng tự giao.",
-  "Đánh đúng lúc bóng tới giữa vợt để đập mạnh.",
-] as const;
+const LEFT = arrow(ArrowLeft, "Mũi tên trái");
+const RIGHT = arrow(ArrowRight, "Mũi tên phải");
+const UP = arrow(ArrowUp, "Mũi tên lên");
+
+type GuideOption = { id: string; nodes: ReactNode };
+type GuideStep = { icon: LucideIcon; title: string; options: GuideOption[]; note?: string };
+
+const glyph = (icon: LucideIcon, label: string) => <Icon icon={icon} size={20} label={label} />;
+
+const hint = (icon: LucideIcon, text: string) => (
+  <>
+    <Icon icon={icon} size={20} />
+    <span>{text}</span>
+  </>
+);
+
+const POINTER_STEPS: readonly GuideStep[] = [
+  {
+    icon: MoveHorizontal,
+    title: "Di chuyển vợt",
+    options: [
+      {
+        id: "arrows",
+        nodes: (
+          <>
+            {LEFT}
+            {RIGHT}
+          </>
+        ),
+      },
+      {
+        id: "ad",
+        nodes: (
+          <>
+            <Kbd>A</Kbd>
+            <Kbd>D</Kbd>
+          </>
+        ),
+      },
+      { id: "mouse", nodes: <>{glyph(Mouse, "Kéo chuột trên bàn")}</> },
+    ],
+  },
+  {
+    icon: TableTennis,
+    title: "Đánh bóng",
+    options: [
+      {
+        id: "space",
+        nodes: (
+          <>
+            <Kbd>Space</Kbd>
+          </>
+        ),
+      },
+      { id: "up", nodes: <>{UP}</> },
+      {
+        id: "w",
+        nodes: (
+          <>
+            <Kbd>W</Kbd>
+          </>
+        ),
+      },
+    ],
+  },
+  {
+    icon: Tornado,
+    title: "Đánh xoáy",
+    options: [
+      {
+        id: "left",
+        nodes: (
+          <>
+            {LEFT}
+            <Kbd>+</Kbd>
+            <Kbd>Space</Kbd>
+          </>
+        ),
+      },
+      {
+        id: "right",
+        nodes: (
+          <>
+            {RIGHT}
+            <Kbd>+</Kbd>
+            <Kbd>Space</Kbd>
+          </>
+        ),
+      },
+    ],
+  },
+  {
+    icon: TennisBall,
+    title: "Giao bóng",
+    options: [
+      {
+        id: "space",
+        nodes: (
+          <>
+            <Kbd>Space</Kbd>
+          </>
+        ),
+      },
+    ],
+    note: "5s",
+  },
+  {
+    icon: ShootingStar,
+    title: "Đập mạnh",
+    options: [{ id: "target", nodes: hint(Target, "Đánh đúng lúc bóng tới giữa vợt") }],
+  },
+];
+
+const TOUCH_STEPS: readonly GuideStep[] = [
+  {
+    icon: MoveHorizontal,
+    title: "Di chuyển vợt",
+    options: [{ id: "drag", nodes: <>{glyph(Hand, "Kéo trên bàn hoặc thanh trượt")}</> }],
+  },
+  {
+    icon: TableTennis,
+    title: "Đánh bóng",
+    options: [
+      { id: "swipe", nodes: <>{glyph(ArrowUp, "Vuốt nhanh lên")}</> },
+      { id: "button", nodes: <>{glyph(Zap, "Nút đập bóng")}</> },
+    ],
+  },
+  {
+    icon: Tornado,
+    title: "Đánh xoáy",
+    options: [
+      { id: "left", nodes: <>{glyph(ArrowUpLeft, "Vuốt chéo trái")}</> },
+      { id: "right", nodes: <>{glyph(ArrowUpRight, "Vuốt chéo phải")}</> },
+    ],
+  },
+  {
+    icon: TennisBall,
+    title: "Giao bóng",
+    options: [{ id: "tap", nodes: <>{glyph(Hand, "Chạm bàn")}</> }],
+    note: "5s",
+  },
+  {
+    icon: ShootingStar,
+    title: "Đập mạnh",
+    options: [{ id: "target", nodes: hint(Target, "Đánh đúng lúc bóng tới giữa vợt") }],
+  },
+];
 
 function practiceStatus(view: TableTennisPracticeView): { text: string; tone: StatusTone } {
   if (view.phase === "done") {
@@ -55,22 +215,25 @@ export function TableTennisGuide({ onClose, onPlay }: { onClose: () => void; onP
   };
 
   const finish = onPlay ? (
-    <Button size="lg" variant="primary" onClick={onPlay}>
-      {practicing ? "Vào bàn" : "Bỏ qua, vào bàn"}
+    <Button size="lg" variant="primary" className={styles.guideAction} onClick={onPlay}>
+      <Icon icon={Gamepad2} size={20} />
+      Vào chơi
     </Button>
   ) : null;
 
   return (
     <Dialog
       title="Cách chơi bóng bàn"
+      scrim="plain"
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
       actions={
         <div className={styles.guideActions}>
-          <Button size="lg" onClick={start}>
-            {practicing ? "Tập lại" : `Tập ${TABLE_TENNIS_PRACTICE_BALLS} bóng`}
+          <Button size="lg" className={styles.guideAction} onClick={start}>
+            <Icon icon={practicing ? RotateCcw : Target} size={20} />
+            {practicing ? "Tập lại" : "Luyện tập"}
           </Button>
           {finish}
         </div>
@@ -80,14 +243,39 @@ export function TableTennisGuide({ onClose, onPlay }: { onClose: () => void; onP
         {practicing ? (
           <PracticeCourt key={round} />
         ) : (
-          <ol className={styles.guideSteps}>
+          <ul className={styles.guideSteps}>
             {steps.map((step) => (
-              <li key={step}>{step}</li>
+              <GuideRow key={step.title} step={step} />
             ))}
-          </ol>
+          </ul>
         )}
       </div>
     </Dialog>
+  );
+}
+
+function GuideRow({ step }: { step: GuideStep }) {
+  return (
+    <li className={styles.guideStep}>
+      <span className={styles.guideIcon}>
+        <Icon icon={step.icon} size={20} />
+      </span>
+      <span className={styles.guideTitle}>{step.title}</span>
+      <span className={styles.guideKeys}>
+        {step.options.map((option, index) => (
+          <Fragment key={option.id}>
+            {index > 0 ? <span className={styles.guideOr}>/</span> : null}
+            <span className={styles.guideCombo}>{option.nodes}</span>
+          </Fragment>
+        ))}
+        {step.note ? (
+          <span className={styles.guideNote}>
+            <Icon icon={Timer} size={16} />
+            {step.note}
+          </span>
+        ) : null}
+      </span>
+    </li>
   );
 }
 

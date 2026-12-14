@@ -1328,3 +1328,37 @@ The project owner approved the reviewed Radio panel and requested end-to-end imp
 ## Initial focus in panels and dialogs (project owner, 14/12/2026)
 
 Focusing the first icon button when opening a surface could open its tooltip and consume the first Escape. The owner requested a shared fix. Focus the container when the initial target would open a tooltip. Keep first-field focus, safe confirmation actions and explicit keyboard navigation. Escape dismisses the top layer and closing Radio restores map focus so E works while standing still.
+## Xóm administration: Overview and Xóm tabs merged (project owner decided 14/12/2026)
+
+- **Original:** S14 had separate Tổng quan (statistics) and Xóm (settings) tabs.
+- **Decided:** one tab named "Xóm" that shows the overview (member count, founding date and later the statistics) above the settings form. The URL without `tab` opens it.
+- **Who:** project owner nhhoang4075, 14/12/2026: "Tổng quan và \"Xóm\" có ít thứ vậy? Gộp chung đi".
+- **Reason:** each tab held too little content to justify a separate page.
+
+## Map ping also works in the lobby (project owner decided 14/12/2026)
+
+- **Original:** a map ping needed a room; in the lobby the dock button was disabled and World answered `not_in_zone`.
+- **Decided:** a sender standing in the lobby may ping a point outside every room. `map_ping:shown.zoneId` is `null` and World sends it to joined avatars standing in the lobby. Limits are unchanged (one per second per user, three seconds on screen, no storage, no cross-room fan-out). The marker is now a pixel exclamation mark.
+- **Who:** project owner nhhoang4075, 14/12/2026: "hiện tại ở sảnh k ping được, tôi muốn ping được cả ở sảnh".
+- **Reason:** people in the shared lobby need to point at a spot the same way people in a room do.
+
+## Map ping plays a short sound (project owner decided 14/12/2026)
+
+- **Original:** the first version of the map ping had no sound.
+- **Decided:** when a ping appears (own or others', in the room or lobby) the client plays a short two-note chime (sine notes at 784 Hz then 1175 Hz, 90 ms apart, fading in under half a second) generated in the browser, at low volume, once per ping. No audio asset.
+- **Who:** project owner nhh4075, 14/12/2026: "tôi muốn có âm thanh".
+- **Reason:** a silent ping is easy to miss while looking elsewhere.
+
+## Sound effects volume setting (project owner decided 14/12/2026)
+
+- **Original:** spec/02 §6 listed "effects volume 0-100, default 60" as a device setting to add when sound effects were built; there was no way to turn the map ping sound off.
+- **Decided:** add `effectsVolume` (0-100, default 60, 0 is off) to `DeviceSettings` with a slider "Âm lượng hiệu ứng" in the device settings page and dialog. The map ping sound scales with it. This closes the earlier TODO about a sound-off setting.
+- **Who:** project owner nhh4075, 14/12/2026: "thêm công tắc tắt âm thanh trong cài đặt".
+- **Reason:** every sound cue must be switchable off (spec/10 §8); one slider matches the existing spec row and also sets the loudness.
+
+## Map ping shortcut: G key (project owner decided 14/12/2026)
+
+- **Original:** the map ping was only started from the dock button (one-shot mode) and then a click or tap.
+- **Decided:** pressing G while the map has focus pings the tile under the pointer straight away, without arming the mode. It sends the same `map_ping:send`, so rate limit and room rules are unchanged. With no pointer over the map (touch, pointer outside) it does nothing.
+- **Who:** project owner nhh4075, 14/12/2026: "bấm phím G sẽ ping ở vị trí con trỏ".
+- **Reason:** faster than arming the mode and clicking.

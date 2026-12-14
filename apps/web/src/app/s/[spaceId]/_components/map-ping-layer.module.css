@@ -8,17 +8,47 @@
 
 .marker {
   position: absolute;
-  display: grid;
-  width: var(--xom-size-control-md);
-  height: var(--xom-size-control-md);
-  transform: translate(-50%, -50%);
-  place-items: center;
-  box-sizing: border-box;
-  border: 2px solid var(--xom-color-surface);
-  border-radius: var(--xom-radius-full);
-  color: var(--xom-color-surface);
-  background: var(--xom-color-text);
-  font-weight: 800;
+  display: block;
+  transform: translate(-50%, -100%);
+  animation: ping-life 3s steps(6) both;
+}
+
+.sprite {
+  display: block;
+  animation: ping-bob 1s steps(4) infinite;
+}
+
+@keyframes ping-life {
+  0% {
+    opacity: 0;
+    scale: 0.5;
+  }
+
+  10% {
+    opacity: 1;
+    scale: 1;
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ping-bob {
+  50% {
+    translate: 0 -8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marker,
+  .sprite {
+    animation: none;
+  }
 }
 
 .hint {

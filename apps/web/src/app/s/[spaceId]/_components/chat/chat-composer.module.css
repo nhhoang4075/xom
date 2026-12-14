@@ -2,11 +2,12 @@
   position: relative;
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--xom-space-1);
   margin: var(--xom-space-2) var(--xom-space-3) var(--xom-space-3);
-  padding: var(--xom-space-1) var(--xom-space-1) var(--xom-space-1) var(--xom-space-3);
-  border: 1px solid var(--xom-color-border-control);
+  padding: var(--xom-space-1);
+  border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-md);
   background: var(--xom-color-surface);
 }
@@ -25,13 +26,14 @@
   display: flex;
   flex: 1;
   min-width: 0;
+  padding-left: var(--xom-space-1);
 }
 
 .mirror,
 .input {
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--xom-size-control-sm);
+  min-height: calc(var(--xom-text-md-lh) + var(--xom-space-1_5) * 2);
   max-height: calc(var(--xom-text-md-lh) * 5 + var(--xom-space-1_5) * 2);
   padding: var(--xom-space-1_5) 0;
   border: 0;
@@ -76,4 +78,100 @@
 .send[data-ready] {
   background: var(--xom-color-accent);
   color: var(--xom-color-on-accent);
+}
+
+.send[data-ready]:hover:not(:disabled) {
+  background: var(--xom-color-accent-hover);
+  color: var(--xom-color-on-accent);
+}
+
+.send[data-ready]:active:not(:disabled) {
+  background: var(--xom-color-accent-pressed);
+}
+
+.draft {
+  position: relative;
+  flex: 0 0 100%;
+  padding: var(--xom-space-2) var(--xom-space-2) var(--xom-space-1);
+}
+
+.thumb {
+  position: relative;
+  display: inline-grid;
+  overflow: hidden;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-bg-subtle);
+}
+
+.thumb img {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+}
+
+.thumb[data-uploading] img {
+  opacity: 0.45;
+}
+
+.uploading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--xom-color-text);
+}
+
+.uploading svg {
+  animation: draft-spin 900ms linear infinite;
+}
+
+.thumbBox {
+  position: relative;
+  display: inline-block;
+}
+
+.removeDraft {
+  position: absolute;
+  top: calc(-1 * var(--xom-space-1_5));
+  right: calc(-1 * var(--xom-space-1_5));
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-surface);
+  box-shadow: var(--xom-shadow-xs);
+  color: var(--xom-color-text-muted);
+  cursor: pointer;
+}
+
+.removeDraft:hover:not(:disabled) {
+  background: var(--xom-color-surface-hover);
+  color: var(--xom-color-text);
+}
+
+.removeDraft:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.removeDraft:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@keyframes draft-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uploading svg {
+    animation: none;
+  }
 }

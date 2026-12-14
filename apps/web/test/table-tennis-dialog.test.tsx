@@ -103,7 +103,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     });
     const targetLeft = (
       browser.document.querySelector("[data-target]") as unknown as { style: CSSStyleDeclaration }
-    ).style.left;
+    ).style.getPropertyValue("--x");
     expect(Number.parseFloat(targetLeft)).toBeCloseTo(56);
     expect(browser.document.querySelector("[data-side=self][data-swung]")).toBeNull();
     await Bun.sleep(85);
@@ -248,8 +248,8 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     expect(ball.dataset.spin).toBe("left");
     expect(ball.style.getPropertyValue("--ball-lift")).toBe(`${(160 / 180) * 22}px`);
     expect(ball.style.getPropertyValue("--shadow-scale")).toBe("0.55");
-    expect(ball.style.top).toBe(`${((1600 - 600) / 1600) * 100}%`);
-    expect(doc.querySelector("span[style*='left: 30%'][style*='top: 68.75%']")).not.toBeNull();
+    expect(ball.style.getPropertyValue("--y")).toBe(`${((1600 - 600) / 1600) * 100}`);
+    expect(doc.querySelector("span[style*='--x: 30'][style*='--y: 68.75']")).not.toBeNull();
     expect(doc.querySelector("[data-side=opponent][data-swung]")).not.toBeNull();
     expect(doc.querySelector("[data-side=self][data-swung]")).not.toBeNull();
     await act(async () => root.render(render({ ...rallying, lastShot: "smash", rally: 2 })));
@@ -264,7 +264,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     expect(browser.document.querySelector("[role=status]")?.textContent).toBe("Bạn thắng");
     const buttons = [...browser.document.querySelectorAll("button")];
     await act(async () => {
-      buttons.find((b) => b.textContent === "Chơi lại")?.click();
+      buttons.find((b) => b.getAttribute("aria-label") === "Chơi lại")?.click();
       buttons.find((b) => b.getAttribute("aria-label") === "Rời bàn")?.click();
     });
     expect(rematches).toEqual([match.matchId]);

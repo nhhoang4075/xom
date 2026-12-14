@@ -1,0 +1,33 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-2);
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+}
+
+.label {
+  flex: none;
+  width: 72px;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.slider {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--xom-color-accent);
+}
+
+.value {
+  width: 28px;
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xs);
+  text-align: right;
+}

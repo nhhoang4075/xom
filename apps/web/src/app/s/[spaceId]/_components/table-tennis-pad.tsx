@@ -2,7 +2,7 @@
 
 import { Button } from "@xom/ui";
 import { Zap } from "lucide-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import type { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
 import { clampVisualX, PADDLE_PERCENT, percentX, TableTennisCourt } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
@@ -29,10 +29,14 @@ export function TableTennisPad({
         <div className={styles.railRow}>
           <div ref={controls.railRef} className={styles.rail} aria-hidden="true">
             <div className={styles.railTrack} />
-            <div
-              className={styles.railThumb}
-              style={{ left: percentX(clampVisualX(thumbX)), width: `${PADDLE_PERCENT}%` }}
-            />
+            <div className={styles.railPos}>
+              <div
+                className={styles.railThumb}
+                style={
+                  { "--x": percentX(clampVisualX(thumbX)), width: `${PADDLE_PERCENT}%` } as CSSProperties
+                }
+              />
+            </div>
           </div>
           <Button
             variant="icon"

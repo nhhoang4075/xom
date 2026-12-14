@@ -159,7 +159,7 @@ test("a spectator sees both named paddles, resumes after reconnect and stops cle
       });
       await act(async () =>
         [...browser.document.querySelectorAll("button")]
-          .find((button) => button.getAttribute("aria-label") === "Thôi xem")
+          .find((button) => button.getAttribute("aria-label") === "Đóng")
           ?.click(),
       );
       expect(sent.at(-1)).toEqual({ type: "table_tennis:unwatch", tableKey: "pantry-table-tennis" });

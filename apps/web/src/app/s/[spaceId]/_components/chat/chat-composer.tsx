@@ -2,7 +2,7 @@
 
 import { MAX_CHAT_MENTIONS } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { CornerDownLeft, Paperclip } from "lucide-react";
+import { CornerDownLeft, Loader2, Paperclip, X } from "lucide-react";
 import {
   type ChangeEvent,
   type KeyboardEvent,
@@ -41,7 +41,14 @@ export function ChatComposer({
   candidates?: readonly MentionCandidate[];
   canMentionAll?: boolean;
   disabled?: boolean;
-  image?: { accept: string; hasImage: boolean; onSelect: (file: File) => void } | undefined;
+  image?:
+    | {
+        accept: string;
+        hasImage: boolean;
+        onSelect: (file: File) => void;
+        preview?: { url: string; uploading: boolean; onRemove: () => void } | undefined;
+      }
+    | undefined;
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -156,6 +163,29 @@ export function ChatComposer({
           onActiveChange={setActive}
           onPick={pick}
         />
+      ) : null}
+      {image?.preview ? (
+        <div className={styles.draft}>
+          <div className={styles.thumbBox}>
+            <div className={styles.thumb} data-uploading={image.preview.uploading || undefined}>
+              <img src={image.preview.url} alt="Ảnh đính kèm" />
+              {image.preview.uploading ? (
+                <span className={styles.uploading} role="status" aria-label="Đang tải ảnh">
+                  <Icon icon={Loader2} size={16} />
+                </span>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              className={styles.removeDraft}
+              aria-label="Bỏ ảnh"
+              disabled={image.preview.uploading}
+              onClick={image.preview.onRemove}
+            >
+              <Icon icon={X} size={16} />
+            </button>
+          </div>
+        </div>
       ) : null}
       {image ? (
         <>

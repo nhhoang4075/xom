@@ -27,7 +27,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 const TOGGLES = [
   { key: "muteSpace", label: "Tắt thông báo" },
-  { key: "muteSpaceChat", label: "Tắt chat cả xóm" },
+  { key: "muteSpaceChat", label: "Tắt thông báo chat" },
   { key: "pinned", label: "Ghim lên đầu" },
 ] as const;
 
@@ -69,11 +69,14 @@ function SpaceRow({
         {role ? <Badge>{role}</Badge> : null}
         {space.myRole && can(space.myRole, "space.update") ? (
           <Link
-            className={styles.adminLink}
+            className="xom-btn"
+            data-variant="secondary"
+            data-size="sm"
+            data-shape="rounded"
             href={`/s/${space.spaceId}/admin`}
-            aria-label={`Quản trị xóm ${space.name}`}
+            aria-label={`Quản lý xóm ${space.name}`}
           >
-            Quản trị
+            <span className="xom-btn-content">Quản lý</span>
           </Link>
         ) : null}
       </div>

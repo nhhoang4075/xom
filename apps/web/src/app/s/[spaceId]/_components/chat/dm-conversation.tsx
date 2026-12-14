@@ -125,18 +125,17 @@ export function DmConversation({
           {imageError}
         </p>
       ) : null}
-      {preview ? (
-        <div className={styles.imageDraft}>
-          <img src={preview} alt="Ảnh đính kèm riêng" />
-          <button type="button" disabled={busy} onClick={() => setFile(null)}>
-            Bỏ ảnh
-          </button>
-        </div>
-      ) : null}
       <ChatComposer
         image={
           onSend
-            ? { accept: CHAT_IMAGE_CONTENT_TYPES.join(","), hasImage: !!file, onSelect: selectImage }
+            ? {
+                accept: CHAT_IMAGE_CONTENT_TYPES.join(","),
+                hasImage: !!file,
+                onSelect: selectImage,
+                preview: preview
+                  ? { url: preview, uploading: busy, onRemove: () => setFile(null) }
+                  : undefined,
+              }
             : undefined
         }
         value={text}

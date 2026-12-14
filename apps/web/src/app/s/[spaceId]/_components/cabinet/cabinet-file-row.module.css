@@ -6,3 +6,29 @@
   width: var(--xom-size-icon-md);
   color: var(--xom-color-text-muted);
 }
+
+.thumb {
+  display: block;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-bg-subtle);
+  object-fit: cover;
+}
+
+.thumb[data-loading] {
+  animation: thumb-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes thumb-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .thumb[data-loading] {
+    animation: none;
+  }
+}

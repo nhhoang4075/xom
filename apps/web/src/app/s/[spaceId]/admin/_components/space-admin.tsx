@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { can } from "@xom/core/rules";
 import type { Space } from "@xom/protocol";
 import { EmptyState, Icon, Skeleton } from "@xom/ui";
-import { ArrowLeft, Flag, House, Link2, Map as MapIcon, Settings, Shield, Users } from "lucide-react";
+import { ArrowLeft, Flag, House, Link2, Map as MapIcon, Shield, Users } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "#src/components/avatar.tsx";
 import page from "#src/components/page.module.css";
@@ -19,12 +19,11 @@ import { AdminDate, AdminLoadError, visibilityLabels } from "./admin-view.tsx";
 import styles from "./space-admin.module.css";
 
 const tabs = [
-  { id: "overview", label: "Tổng quan", icon: House },
+  { id: "space", label: "Xóm", icon: House },
   { id: "members", label: "Thành viên", icon: Users },
   { id: "invites", label: "Lời mời", icon: Link2 },
   { id: "rooms", label: "Phòng", icon: MapIcon },
   { id: "moderation", label: "Kiểm duyệt", icon: Flag },
-  { id: "space", label: "Xóm", icon: Settings },
 ] as const;
 
 function revealTab(link: HTMLAnchorElement | null) {
@@ -73,7 +72,7 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
   ) {
     return (
       <main className={page.page}>
-        <h1 className={page.title3xl}>Quản trị xóm</h1>
+        <h1 className={page.title3xl}>Quản lý xóm</h1>
         <AdminLoadError message="Không tải được thông tin xóm." retry={() => void spaceQuery.refetch()} />
       </main>
     );
@@ -97,7 +96,7 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
   const key = ["spaceAdmin", me.userId, spaceId] as const;
 
   return (
-    <main className={`${page.page} ${styles.page}`} aria-label="Quản trị xóm">
+    <main className={`${page.page} ${styles.page}`} aria-label="Quản lý xóm">
       <aside className={styles.sidebar}>
         <Link className={styles.back} href={`/s/${spaceId}`}>
           <Icon icon={ArrowLeft} size={16} />
@@ -110,11 +109,11 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
             <span className={styles.meta}>{visibilityLabels[space.visibility]}</span>
           </div>
         </div>
-        <nav className={styles.nav} aria-label="Quản trị xóm">
+        <nav className={styles.nav} aria-label="Quản lý xóm">
           {tabs.map(({ id, label, icon }) => (
             <Link
               key={id}
-              href={id === "overview" ? `/s/${spaceId}/admin` : `/s/${spaceId}/admin?tab=${id}`}
+              href={id === "space" ? `/s/${spaceId}/admin` : `/s/${spaceId}/admin?tab=${id}`}
               aria-current={active.id === id ? "page" : undefined}
               ref={active.id === id ? revealTab : undefined}
               scroll={false}
@@ -133,7 +132,6 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
         <h1 id="admin-section" className={page.title3xl}>
           {active.label}
         </h1>
-        {active.id === "overview" && <Overview space={space} />}
         {active.id === "members" && (
           <AdminMembers
             spaceId={spaceId}
@@ -151,7 +149,12 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
             <EmptyState illustration={<Icon icon={Flag} size={24} />} message="Kiểm duyệt chưa khả dụng." />
           </div>
         )}
-        {active.id === "space" && <AdminSpaceSettings space={space} queryKey={[...key, "space"]} />}
+        {active.id === "space" && (
+          <>
+            <Overview space={space} />
+            <AdminSpaceSettings space={space} queryKey={[...key, "space"]} />
+          </>
+        )}
       </section>
     </main>
   );

@@ -369,26 +369,25 @@ export function ChatPanel({
             </p>
           ) : null}
           {sendError ? <p className={styles.error}>{sendError}</p> : null}
-          {attachmentsEnabled && selected && previewUrl ? (
-            <div className={styles.imageDraft}>
-              <img src={previewUrl} alt="Ảnh đính kèm" />
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => {
-                  uploaded.current = null;
-                  setAttached(null);
-                }}
-              >
-                Bỏ ảnh
-              </button>
-            </div>
-          ) : null}
-          {uploading ? <p role="status">Đang tải ảnh…</p> : null}
           <ChatComposer
             image={
               attachmentsEnabled
-                ? { accept: CHAT_IMAGE_CONTENT_TYPES.join(","), hasImage: !!selected, onSelect: selectImage }
+                ? {
+                    accept: CHAT_IMAGE_CONTENT_TYPES.join(","),
+                    hasImage: !!selected,
+                    onSelect: selectImage,
+                    preview:
+                      selected && previewUrl
+                        ? {
+                            url: previewUrl,
+                            uploading,
+                            onRemove: () => {
+                              uploaded.current = null;
+                              setAttached(null);
+                            },
+                          }
+                        : undefined,
+                  }
                 : undefined
             }
             disabled={uploading}

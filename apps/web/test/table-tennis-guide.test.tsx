@@ -50,7 +50,9 @@ async function withBrowser(touch: boolean, run: (browser: Window) => Promise<voi
 }
 
 const buttonByText = (browser: Window, text: string) =>
-  [...browser.document.querySelectorAll("button")].find((button) => button.textContent === text);
+  [...browser.document.querySelectorAll("button")].find(
+    (button) => button.textContent === text || button.getAttribute("aria-label") === text,
+  );
 
 test("the guide shows pointer controls, runs a local three-ball practice and only joins on request", async () => {
   await withBrowser(false, async (browser) => {
@@ -78,11 +80,12 @@ test("the guide shows pointer controls, runs a local three-ball practice and onl
       );
       const text = () => browser.document.body.textContent ?? "";
       expect(text()).toContain("Cách chơi bóng bàn");
-      expect(text()).toContain("bấm ← → hoặc A D");
-      expect(text()).not.toContain("vuốt nhanh lên");
+      expect(text()).toContain("Di chuyển vợt");
+      expect([...browser.document.querySelectorAll("kbd")].map((key) => key.textContent)).toContain("Space");
+      expect(browser.document.querySelector("[aria-label='Vuốt nhanh lên']")).toBeNull();
       expect(browser.document.querySelector("input[type=range]")).toBeNull();
 
-      await act(async () => buttonByText(browser, "Tập 3 bóng")?.click());
+      await act(async () => buttonByText(browser, "Luyện tập")?.click());
       const status = () => browser.document.querySelector("[role=status]")?.textContent;
       expect(status()).toBe("Bóng 1/3");
       const input = browser.document.querySelector("input");
@@ -98,7 +101,7 @@ test("the guide shows pointer controls, runs a local three-ball practice and onl
       const target = browser.document.querySelector("[data-target]") as unknown as {
         style: CSSStyleDeclaration;
       };
-      expect(Number.parseFloat(target.style.left)).toBeCloseTo(44);
+      expect(Number.parseFloat(target.style.getPropertyValue("--x"))).toBeCloseTo(44);
       await act(async () => {
         input.dispatchEvent(
           new browser.KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }),
@@ -111,7 +114,7 @@ test("the guide shows pointer controls, runs a local three-ball practice and onl
       expect(status()).toBe("");
       expect(plays).toBe(0);
 
-      await act(async () => buttonByText(browser, "Vào bàn")?.click());
+      await act(async () => buttonByText(browser, "Vào chơi")?.click());
       expect(plays).toBe(1);
       expect(closes).toBe(0);
     } finally {
@@ -141,10 +144,10 @@ test("on touch the guide explains flicks and opened from the table it offers no 
         ),
       );
       const text = browser.document.body.textContent ?? "";
-      expect(text).toContain("vuốt nhanh lên hoặc chạm nút Đập bóng");
-      expect(text).not.toContain("A D");
-      expect(buttonByText(browser, "Bỏ qua, vào bàn")).toBeUndefined();
-      expect(buttonByText(browser, "Vào bàn")).toBeUndefined();
+      expect(text).toContain("Di chuyển vợt");
+      expect(browser.document.querySelector("[aria-label='Vuốt nhanh lên']")).not.toBeNull();
+      expect(browser.document.querySelector("kbd")).toBeNull();
+      expect(buttonByText(browser, "Vào chơi")).toBeUndefined();
       await act(async () =>
         [...browser.document.querySelectorAll("button")]
           .find((button) => button.getAttribute("aria-label") === "Đóng")

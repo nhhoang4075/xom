@@ -61,17 +61,3 @@
     gap: var(--xom-space-3);
   }
 }
-
-.adminLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--xom-color-accent);
-  font-size: var(--xom-text-sm);
-  text-underline-offset: 3px;
-}
-
-.adminLink:focus-visible {
-  outline: 2px solid var(--xom-color-focus-ring);
-  outline-offset: 2px;
-}

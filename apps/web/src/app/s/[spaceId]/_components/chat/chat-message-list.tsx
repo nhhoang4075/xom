@@ -67,6 +67,7 @@ export function ChatMessageList({
             className={styles.row}
             data-mine={mine || undefined}
             data-starts={message.startsGroup || undefined}
+            data-ends={message.endsGroup || undefined}
             key={message.id}
           >
             <span className={styles.photo}>

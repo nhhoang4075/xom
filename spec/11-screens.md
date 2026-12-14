@@ -231,7 +231,7 @@ Dialog 560: name, kind (segmented with icons), date, start–end time, repeat (n
 
 ### S14 · Xóm administration
 
-A page with vertical tabs: Tổng quan (Overview) (online statistics by hour, weekly gatherings, F-ADM-06) · Thành viên (Members) (table: photo, name, role, join date, latest activity; change role, remove, ban) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, public/private, mode, allowed list; **only the owner and admins rename rooms**; room names do not change with events, an event only shows "Đang có lịch: …" (Scheduled now: …) on the room chip) · Kiểm duyệt (Moderation) (reports of posts, documents) · Xóm (Xóm) (name, description, visibility, vanity link from level 3, delete the xóm).
+A page with vertical tabs: Xóm (Xóm) (overview: member count, founding date, online statistics by hour, weekly gatherings, F-ADM-06; then name, description, visibility, vanity link from level 3, delete the xóm) · Thành viên (Members) (table: photo, name, role, join date, latest activity; change role, remove, ban) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, public/private, mode, allowed list; **only the owner and admins rename rooms**; room names do not change with events, an event only shows "Đang có lịch: …" (Scheduled now: …) on the room chip) · Kiểm duyệt (Moderation) (reports of posts, documents).
 
 ### S15 · Map editor (P1)
 
@@ -401,3 +401,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 13/12/2026 | 1.5 | S9: the document shelf panel is removed; the cabinet capacity is a bar and the cabinet also opens with E; L5 uploads to the cabinet (decided by the project owner, see `_decisions.md`) |
 | 13/12/2026 | 1.6 | S10: the dock has "Ping bản đồ" (#401, project owner approved, see `_decisions.md`) |
 | 14/12/2026 | 1.7 | Radio panel and role-aware seek (F-GAM-10, owner approved, see `_decisions.md`) |
+| 14/12/2026 | 1.8 | S14: the Tổng quan and Xóm tabs are merged into one "Xóm" tab (project owner decided, see `_decisions.md`) |

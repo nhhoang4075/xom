@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import { SpaceAdmin } from "./_components/space-admin.tsx";
 
-export const metadata: Metadata = { title: "Quản trị xóm | Xóm" };
+export const metadata: Metadata = { title: "Quản lý xóm | Xóm" };
 
 export default async function SpaceAdminPage({
   params,
