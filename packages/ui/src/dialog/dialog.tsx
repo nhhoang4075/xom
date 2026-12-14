@@ -14,6 +14,35 @@ const FIRST_FOCUS = [".xom-dialog-body", ".xom-dialog-actions"]
   .map((area) => `${area} :is(input, select, textarea, button, a[href], [tabindex]):not([disabled])`)
   .join(", ");
 
+function findFirstFocusTarget(content: HTMLElement): HTMLElement | undefined {
+  return [...content.querySelectorAll<HTMLElement>(FIRST_FOCUS)].find((element) => {
+    if (element.matches(":disabled, [disabled], [aria-disabled='true']") || element.tabIndex < 0) {
+      return false;
+    }
+
+    let ancestor: HTMLElement | null = element;
+    while (ancestor) {
+      if (
+        ancestor.hasAttribute("hidden") ||
+        ancestor.hasAttribute("inert") ||
+        ancestor.getAttribute("aria-hidden") === "true"
+      ) {
+        return false;
+      }
+
+      const style = window.getComputedStyle(ancestor);
+      if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") {
+        return false;
+      }
+
+      if (ancestor === content) break;
+      ancestor = ancestor.parentElement;
+    }
+
+    return true;
+  });
+}
+
 export type DialogSize = "md" | "wide";
 
 export type DialogProps = {
@@ -56,9 +85,13 @@ export function Dialog({
             onOpenAutoFocus={(event) => {
               returnFocus.onOpenAutoFocus();
               const content = event.target as HTMLElement;
-              if (content.querySelector(FIRST_FOCUS)) return;
+              const firstTarget = findFirstFocusTarget(content);
               event.preventDefault();
-              content.focus();
+              if (firstTarget && !firstTarget.hasAttribute("data-xom-tooltip-trigger")) {
+                firstTarget.focus();
+              } else {
+                content.focus();
+              }
             }}
             {...(description ? {} : { "aria-describedby": undefined })}
             className="xom-dialog"

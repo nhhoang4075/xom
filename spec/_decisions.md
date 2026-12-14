@@ -1304,3 +1304,8 @@ Issue #297 (F-COL-07).
 ## 14/12/2026 — Shared Radio controls (F-GAM-10)
 
 The project owner approved the reviewed Radio panel and requested end-to-end implementation. The original station looped the entire playlist and interaction toggled it immediately. Interaction now opens Radio. Members within reach may toggle, advance and choose repeat mode. Seeking changes the playhead for everyone, so only Owner/Admin may seek, committing once on release. World owns the timeline to keep listeners and reconnects aligned.
+
+
+## Initial focus in panels and dialogs (project owner, 14/12/2026)
+
+Focusing the first icon button when opening a surface could open its tooltip and consume the first Escape. The owner requested a shared fix. Focus the container when the initial target would open a tooltip. Keep first-field focus, safe confirmation actions and explicit keyboard navigation. Escape dismisses the top layer and closing Radio restores map focus so E works while standing still.

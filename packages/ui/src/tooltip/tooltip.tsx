@@ -21,6 +21,7 @@ export function Tooltip({ content, shortcut, side = "top", open, onOpenChange, c
       <TooltipPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <TooltipPrimitive.Trigger
           asChild
+          data-xom-tooltip-trigger=""
           onFocus={(event) => {
             if (!event.currentTarget.matches(":focus-visible")) event.preventDefault();
           }}
