@@ -2395,17 +2395,27 @@ test("F-MED-11: only verified terminal webhooks matching the stored egress publi
     expect((await send(ended(ok, "EGRESS_COMPLETE", "1000000", { egressId: failed.egressId }))).status).toBe(
       400,
     );
-    const providerLimit = await send(ended(limit, "EGRESS_LIMIT_REACHED", "1800000000000"));
+    const providerLimit = await send(ended(limit, "EGRESS_LIMIT_REACHED", "7200000000000"));
     const excessDuration = await send(ended(over, "EGRESS_COMPLETE", "7200001000000"));
-    expect(providerLimit.status).toBe(503);
+    expect(providerLimit.status).toBe(204);
     expect(excessDuration.status).toBe(503);
-    expect(providerLimit.body.error.message).not.toBe(excessDuration.body.error.message);
-    expect(events).toHaveLength(0);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      type: "recording.egress_ended",
+      spaceId,
+      data: {
+        recordingId: limit.id,
+        egressId: limit.egressId,
+        outcome: "limit_reached",
+        durationMs: 7200000,
+        sizeBytes: 3456,
+      },
+    });
     expect((await send(body)).status).toBe(204);
     expect((await send(body, signWebhook(body), "application/json")).status).toBe(204);
     expect((await send(ended(failed, "EGRESS_FAILED", "0"))).status).toBe(204);
-    expect(events).toHaveLength(2);
-    expect(events[0]).toMatchObject({
+    expect(events).toHaveLength(3);
+    expect(events[1]).toMatchObject({
       type: "recording.egress_ended",
       spaceId,
       data: {
@@ -2416,7 +2426,7 @@ test("F-MED-11: only verified terminal webhooks matching the stored egress publi
         sizeBytes: 3456,
       },
     });
-    expect(events[1]).toMatchObject({
+    expect(events[2]).toMatchObject({
       type: "recording.egress_ended",
       spaceId,
       data: {
