@@ -961,7 +961,7 @@ export default function SpacePage() {
               calendar={
                 <CalendarView
                   spaceId={spaceId}
-                  selfUserId={model.selfUserId}
+                  model={model}
                   role={space?.myRole ?? null}
                   visible={panel === "calendar"}
                 />

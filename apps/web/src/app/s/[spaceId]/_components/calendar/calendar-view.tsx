@@ -1,11 +1,10 @@
 "use client";
 
-import type { Meetup, Space, Zone } from "@xom/protocol";
+import type { Meetup, Space } from "@xom/protocol";
 import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useMeetups } from "#src/hooks/use-meetups.ts";
-import { api } from "#src/lib/api/endpoints.ts";
 import {
   dayLabel,
   groupByDay,
@@ -15,6 +14,7 @@ import {
   weekLabel,
   weekRange,
 } from "#src/lib/calendar/week.ts";
+import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 import { MeetupDetail } from "./meetup-detail.tsx";
 import { MeetupDialog } from "./meetup-dialog.tsx";
@@ -23,19 +23,18 @@ const SKELETON_KEYS = ["a", "b", "c"] as const;
 
 export function CalendarView({
   spaceId,
-  selfUserId,
+  model,
   role,
   visible,
 }: {
   spaceId: string;
-  selfUserId: string;
+  model: WorldModel;
   role: Space["myRole"];
   visible: boolean;
 }) {
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [zones, setZones] = useState<Zone[]>([]);
   const [now, setNow] = useState(() => new Date());
   const range = useMemo(() => weekRange(now, weekOffset), [now, weekOffset]);
   const { meetups, loading, error, reload, replace, remove } = useMeetups(
@@ -52,25 +51,12 @@ export function CalendarView({
     return () => window.clearInterval(timer);
   }, [visible]);
 
-  useEffect(() => {
-    let active = true;
-    api
-      .zones(spaceId)
-      .then((result) => {
-        if (active) setZones(result.items);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [spaceId]);
-
-  const zoneName = (id: string | null) => zones.find((zone) => zone.zoneId === id)?.name;
+  const zoneName = (id: string | null) => (id ? model.zones.get(id)?.name : undefined);
   const selected = meetups.find((meetup) => meetup.meetupId === selectedId);
   const groups = groupByDay(meetups);
   const canCreate = role === "owner" || role === "admin" || role === "member";
   const manages = (meetup: Meetup) =>
-    meetup.host.userId === selfUserId || role === "owner" || role === "admin";
+    meetup.host.userId === model.selfUserId || role === "owner" || role === "admin";
 
   if (selected) {
     return (
@@ -104,8 +90,9 @@ export function CalendarView({
           >
             <Icon icon={ChevronLeft} size={16} />
           </Button>
-          <span>
-            {weekOffset === 0 ? "Tuần này" : "Tuần"} · {weekLabel(range.from, range.to)}
+          <span className={styles.range}>
+            <strong>{weekOffset === 0 ? "Tuần này" : "Tuần"}</strong>
+            {weekLabel(range.from, range.to)}
           </span>
           <Button
             variant="icon"
@@ -118,7 +105,7 @@ export function CalendarView({
           </Button>
         </div>
         {canCreate ? (
-          <Button size="sm" onClick={() => setCreating(true)}>
+          <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
             <Icon icon={Plus} size={16} />
             Tạo sự kiện
           </Button>
@@ -129,7 +116,7 @@ export function CalendarView({
         {loading
           ? SKELETON_KEYS.map((key) => <Skeleton key={key} variant="card" />)
           : groups.map((group) => (
-              <section key={group.key}>
+              <section key={group.key} className={styles.group}>
                 <h3 className={styles.day}>{dayLabel(group.date, now)}</h3>
                 {group.items.map((meetup) => {
                   const status = meetupStatus(meetup, now.getTime());
@@ -147,11 +134,13 @@ export function CalendarView({
                       <span className={styles.stripe} aria-hidden="true" />
                       <span className={styles.text}>
                         <span className={styles.title}>{meetup.title}</span>
-                        {status === "live" ? <span className={styles.live}>Đang diễn ra</span> : null}
+                        {status !== "upcoming" ? (
+                          <span className={styles.status} data-status={status}>
+                            {status === "live" ? "Đang diễn ra" : status === "ended" ? "Đã xong" : "Đã huỷ"}
+                          </span>
+                        ) : null}
                         <span className={styles.meta}>
-                          {[timeRange(meetup), place, repeat, status === "cancelled" ? "Đã huỷ" : null]
-                            .filter(Boolean)
-                            .join(" · ")}
+                          {[timeRange(meetup), place, repeat].filter(Boolean).join(" · ")}
                         </span>
                       </span>
                     </button>
@@ -163,13 +152,12 @@ export function CalendarView({
           <EmptyState
             illustration={<Icon icon={CalendarDays} size={24} />}
             message="Chưa có sự kiện nào tuần này"
-            {...(canCreate ? { action: { label: "Tạo sự kiện", onClick: () => setCreating(true) } } : {})}
           />
         ) : null}
       </div>
       <MeetupDialog
         spaceId={spaceId}
-        zones={zones}
+        model={model}
         open={creating}
         onOpenChange={setCreating}
         onCreated={(meetup) => {

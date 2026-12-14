@@ -74,20 +74,29 @@ export function MeetupDetail({
 
   return (
     <div className={styles.detail}>
-      <div>
+      <div className={styles.detailBack}>
         <Button variant="ghost" size="sm" onClick={onBack}>
           <Icon icon={ArrowLeft} size={16} />
           Lịch
         </Button>
       </div>
-      <h3 className={styles.heading}>{meetup.title}</h3>
-      {status === "live" ? <span className={styles.live}>Đang diễn ra</span> : null}
-      {status === "cancelled" ? <span className={styles.meta}>Đã huỷ</span> : null}
-      {status === "ended" ? <span className={styles.meta}>Đã xong</span> : null}
+      <div className={styles.detailHeader}>
+        <h3 className={styles.heading}>{meetup.title}</h3>
+        <div className={styles.labels}>
+          <span className={styles.kindChip} data-kind={meetup.kind}>
+            {KIND_LABELS[meetup.kind]}
+          </span>
+          {status !== "upcoming" ? (
+            <span className={styles.status} data-status={status}>
+              {status === "live" ? "Đang diễn ra" : status === "ended" ? "Đã xong" : "Đã huỷ"}
+            </span>
+          ) : null}
+        </div>
+      </div>
       <ul className={styles.facts}>
         <li className={styles.fact}>
           <Icon icon={Clock} size={16} />
-          {when} · {timeRange(meetup)} · {KIND_LABELS[meetup.kind]}
+          {when} · {timeRange(meetup)}
         </li>
         {repeat ? (
           <li className={styles.fact}>
@@ -108,7 +117,7 @@ export function MeetupDetail({
       </ul>
       {meetup.description ? <p className={styles.description}>{meetup.description}</p> : null}
       {status === "cancelled" ? null : (
-        <>
+        <div className={styles.detailSection}>
           <span className={styles.section}>Trả lời của bạn</span>
           <RsvpButtons
             meetup={meetup}
@@ -117,10 +126,10 @@ export function MeetupDetail({
               void loadRsvps();
             }}
           />
-        </>
+        </div>
       )}
       {rsvps.length > 0 ? (
-        <>
+        <div className={styles.detailSection}>
           <span className={styles.section}>Người đã trả lời</span>
           <ul className={styles.people}>
             {rsvps.map((rsvp) => (
@@ -129,7 +138,7 @@ export function MeetupDetail({
               </li>
             ))}
           </ul>
-        </>
+        </div>
       ) : null}
       {error ? <p className={styles.error}>{error}</p> : null}
       {canManage && status !== "cancelled" && status !== "ended" ? (
