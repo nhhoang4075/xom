@@ -8,6 +8,7 @@ import {
   acceptInvite,
   createInvite,
   createSpace,
+  createSpacePhotoUpload,
   getMemberSettings,
   getSpace,
   joinSpace,
@@ -103,6 +104,21 @@ export class SpacesController {
           objectStore: this.objectStore,
           logger: { warn: (message, error) => this.logger.warn(message, { err: error }) },
         },
+        actor,
+        spaceId,
+        body,
+      ),
+    );
+  }
+
+  @Post("spaces/:spaceId/photo-uploads")
+  @HttpCode(201)
+  async photoUpload(@Req() req: Request, @AuthUserId() actor: string) {
+    const { spaceId } = contract("createSpacePhotoUpload").params(req.params);
+    const body = contract("createSpacePhotoUpload").body(req.body);
+    return contract("createSpacePhotoUpload").response(
+      await createSpacePhotoUpload(
+        { db: this.db, clock: this.clock, ids: this.ids, objectStore: this.objectStore },
         actor,
         spaceId,
         body,

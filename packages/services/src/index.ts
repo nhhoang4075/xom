@@ -50,6 +50,7 @@ export * from "#src/social/follows.ts";
 export * from "#src/spaces/discovery.ts";
 export * from "#src/spaces/invites.ts";
 export * from "#src/spaces/members.ts";
+export * from "#src/spaces/space-photo.ts";
 export * from "#src/spaces/space-settings.ts";
 export * from "#src/spaces/space-timezone.ts";
 export * from "#src/spaces/spaces.ts";

@@ -462,14 +462,14 @@ export const usersEndpoints = [
     method: "GET",
     path: "/photos/*key",
     tag: tagUsers,
-    summary: "Redirect to a public profile photo",
+    summary: "Redirect to a public profile or space photo",
     auth: "public",
-    permission: "anyone can view a profile photo",
+    permission: "anyone can view a profile or space photo",
     params: z.object({ key: z.string() }),
     response: null,
     status: 302,
     notes:
-      "Accepts only user profile photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read is needed. All space photo keys return 404 until image authorization for private spaces is decided.",
+      "Accepts exact user profile photo keys and space photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read or per-space authorization is needed.",
   }),
   defineEndpoint({
     operationId: "getMySettings",

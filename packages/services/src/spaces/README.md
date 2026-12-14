@@ -1,6 +1,6 @@
 # Space use cases
 
-Purpose: spaces (Xóm), their members, roles, invites, member settings and pinning. A space is created from a template and owned by one `owner`.
+Purpose: spaces, their members, roles, invites, member settings and pinning. A space is created from a template and owned by one `owner`.
 
 ## Files
 
@@ -11,6 +11,7 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 | `discovery.ts` | `listSpaces`, `joinSpace` | Discovering public spaces and joining one without an invite. |
 | `zones.ts` | `listZones` | The zones of a space for its members. |
 | `space-settings.ts` | `updateSpace` | `PATCH /spaces/:spaceId` (F-ADM-01, F-ADM-03). |
+| `space-photo.ts` | `createSpacePhotoUpload` | Issues a signed WebP or JPEG photo upload ticket to an owner or admin. |
 | `space-timezone.ts` | `spaceTimezoneState`, `spaceTimezoneColumns`, `effectiveSpaceTimezone`, `creatorTimezone` | Reading and writing the xóm time zone columns, and the creator's time zone. |
 | `members.ts` | `listMembers`, `updateMemberRole`, `removeMember`, `loadMember`, `toMember` | Member list, role changes, leaving and being removed. |
 | `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
@@ -45,7 +46,8 @@ Purpose: spaces (Xóm), their members, roles, invites, member settings and pinni
 - `slug`: needs xóm level 3 (spec/05 §8). The xóm level stays 1 until GAM-01 (not in v1), so any new slug gives 403 `level_required`; sending the current slug changes nothing.
 - `joinPolicy`: only for `public` and `unlisted` (spec/02 §2.3); with `private` (stored or sent in the same request) it gives `validation_failed`. `approval` gives `validation_failed` too: TODO(spec/02 §2.3) the approval flow (#124) is not in v1.
 - `timezone`: owner only (`forbidden` for admin). The rule is `requestSpaceTimezone` in `packages/core`: at most once per day of the effective time zone, over the limit 409 `quota_exceeded`; the new value is stored in `pending_timezone` with `timezone_effective_at` = the next 00:00 of the old time zone, and `timezone_changed_at` = now. The response shows the time zone still in effect. A xóm with no time zone takes the requested one at once.
-- `photoKey`: `null` removes the photo; otherwise it must be `spaces/{spaceId}/photo/{uuid}.webp` of this xóm (spec/06 R2), exist in the object store, be at most 2 MB and be `image/webp`, else `validation_failed`. After the commit the old object is deleted; a failed delete is only logged. There is no upload endpoint for xóm photos yet.
+- `photoKey`: `null` removes the photo; otherwise it must be `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg` for this space, exist in the object store, be at most 2 MB and have the matching `image/webp` or `image/jpeg` content type, else `validation_failed`. After the commit the old object is deleted; a failed delete is only logged.
+- `createSpacePhotoUpload` issues a five-minute ticket to an owner or admin, using the shared `PhotoUploadRequest` schema and 2 MB photo limit. The key extension matches the MIME type.
 - A pending time zone is settled when read (`effectiveSpaceTimezone`, the one function every reader uses): once `timezone_effective_at` has passed, `Space.timezone` is the new one. The next write of the row (any field) also saves the settled columns. There is no worker job for it.
 - A request that changes nothing returns the xóm without writing.
 

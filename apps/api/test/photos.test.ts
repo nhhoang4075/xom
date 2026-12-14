@@ -13,6 +13,7 @@ const SPACE_ID = "0194d6c0-0000-7000-8000-000000000003";
 const SPACE_PHOTO_ID = "0194d6c0-0000-7000-8000-000000000004";
 const PHOTO_KEY = `users/${USER_ID}/photo/${PHOTO_ID}.webp`;
 const SPACE_PHOTO_KEY = `spaces/${SPACE_ID}/photo/${SPACE_PHOTO_ID}.webp`;
+const SPACE_JPEG_PHOTO_KEY = `spaces/${SPACE_ID}/photo/${SPACE_PHOTO_ID}.jpg`;
 const NOW = new Date("2026-12-12T00:00:00.000Z");
 const clock = { now: () => new Date(NOW) };
 
@@ -96,12 +97,32 @@ describe("GET /photos/*key", () => {
     expect(objectStore.getObject(PHOTO_KEY)?.data.toString()).toBe("photo bytes");
   });
 
-  test("returns 404 for invalid and space photo keys", async () => {
+  test("redirects public space photos with the content type matched to the extension", async () => {
+    const controller = new PhotosController(objectStore);
+    for (const [key, contentType] of [
+      [SPACE_PHOTO_KEY, "image/webp"],
+      [SPACE_JPEG_PHOTO_KEY, "image/jpeg"],
+    ] as const) {
+      objectStore.saveObject(key, Buffer.from("space photo bytes"), contentType);
+      const { state, response } = responseForRedirect();
+      await controller.getPhoto(requestFor(key), response);
+
+      expect(state.status).toBe(302);
+      expect(state.headers.get("cache-control")).toBe("public, max-age=1800");
+      const signedUrl = new URL(state.headers.get("location") as string);
+      expect(signedUrl.pathname).toBe(`/dev/objects/${key}`);
+      expect(signedUrl.searchParams.get("type")).toBe(contentType);
+      expect(signedUrl.searchParams.get("disposition")).toBe("inline");
+    }
+  });
+
+  test("returns 404 for invalid photo keys", async () => {
     const controller = new PhotosController(objectStore);
     const invalidKeys = [
       `users/not-a-uuid/photo/${PHOTO_ID}.webp`,
       `other/${USER_ID}/photo/${PHOTO_ID}.webp`,
-      SPACE_PHOTO_KEY,
+      `spaces/not-a-uuid/photo/${SPACE_PHOTO_ID}.webp`,
+      `spaces/${SPACE_ID}/photo/${SPACE_PHOTO_ID}.jpeg`,
     ];
     for (const key of invalidKeys) {
       const { response } = responseForRedirect();

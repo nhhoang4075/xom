@@ -989,7 +989,7 @@ nhhoang4075 approved the seven points Bảo raised on #128 (comment on #128, 10/
 - **`joinPolicy` on a `private` xóm** (stored as private, or set to private in the same request): 400 `validation_failed`. Reason: private xóms are invite only (`02-domain.md` §2.3).
 - **Time zone edge cases.** Sending the value already chosen changes nothing and is not counted. Going back to the effective time zone while another one is pending cancels the pending one and counts as a change. A xóm with no time zone takes the requested one at once.
 - **Pending to effective.** Original: not stated. Decision: computed on read (once `timezone_effective_at` has passed, `Space.timezone` is the new one), saved by the next write of the row; no worker job. Every reader uses the one function `effectiveSpaceTimezone`. Reason: no extra job for a value that is cheap to compute.
-- **`photoKey`.** Same rules as the profile photo: at most 2 MB, `image/webp`, must exist in the object store, the old object is deleted after the change. The endpoint that hands out an upload URL for xóm photos is separate work.
+- **`photoKey` (original WebP-only rule, superseded 14/12/2026; see “Space photo upload formats” below).** Same rules as the profile photo: at most 2 MB, `image/webp`, must exist in the object store, the old object is deleted after the change. A separate upload endpoint uses a WebP-only space-specific request schema.
 - **`spaces.timezone` NOT NULL.** Left to a later PR; this one only fills existing xóms (`0017_backfill_space_timezone`).
 
 ## Document cabinet: restore and search in v1 (project owner decided 09/12/2026)
@@ -1100,8 +1100,27 @@ Issue #297 (F-COL-07).
 
 - **Original:** `spec/06-data.md` defines private object storage and signed reads, but `spec/05-api.md` had no photo read endpoint; the web built public file URLs from `photoKey`.
 - **Changed to:** add public `GET /photos/*key`, accept only exact user profile photo keys, and redirect to `ObjectStore.presignGet` with a 1-hour expiry and `Cache-Control: public, max-age=1800`. No database read is needed for user photos.
-- **Space photos:** the route returns 404 for space photo keys. `02-domain.md` §2.3 restricts private space visibility to members and invitees, while an `<img>` request cannot send the in-memory Bearer token and a public cached redirect cannot verify membership. The code leaves `TODO(spec/02 §2.3)` until an image authorization flow is decided.
-- **Reason:** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos must follow space visibility.
+- **Superseded on 14/12/2026:** the route returned 404 for space photo keys because an `<img>` request cannot send the in-memory Bearer token and a public cached redirect could not verify membership in a private space. The project owner later decided that space photos are public assets.
+- **Original reason (superseded):** a private R2 bucket needs the API to issue signed reads; user profile photos are public, but private space photos were intended to follow space visibility.
+
+## Space photos (project owner decided 14/12/2026)
+
+- **Original:** `GET /photos/*key` returned 404 for space photo keys to protect the privacy of private spaces.
+- **Decided:** space photos are served publicly like user profile photos. `GET /photos/*key` accepts `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg` and redirects to a 1-hour signed read URL with `Cache-Control: public, max-age=1800`; the extension selects the content type and no per-space authorization is required.
+- **Who:** project owner, 14/12/2026: “It is only a photo. Why should the whole photo be private?”
+- **Reason:** it is only an image, and the key is unguessable.
+
+## Space photo upload ticket (WebP-only rule superseded 14/12/2026)
+
+- **Original:** the space photo key and update rules allowed only `image/webp`, while no upload-ticket endpoint existed.
+- **Superseded:** the WebP-only choice is superseded by the “Space photo upload formats” decision below. Keep this entry as history.
+
+## Space photo upload formats (project owner decided 14/12/2026)
+
+- **Original:** space photo upload tickets accepted only `image/webp` under a WebP-only request schema.
+- **Decided:** `POST /spaces/:spaceId/photo-uploads` reuses the shared `PhotoUploadRequest` and `PhotoUploadResponse`, accepting `image/webp` and `image/jpeg` with the same 2 MB limit as user photo uploads. Tickets last five minutes. Keys use `spaces/{spaceId}/photo/{uuidv7}.webp` for `image/webp` and `.jpg` for `image/jpeg`; `PATCH /spaces/:spaceId` validates the key belongs to that space, that the object exists and is within the size limit, and that its content type matches the extension. Public photo reads select the content type from the extension.
+- **Who:** project owner, 14/12/2026: “ok giữ webp và jpeg” (“okay, keep WebP and JPEG”). This decision supersedes the WebP-only rule above.
+- **Reason:** accept both formats already supported for user profile photos while keeping each object's key extension and stored content type aligned.
 
 ## Table tennis: manual serve, timed smash, spin, ball height and rally (project owner approved 12/12/2026)
 
