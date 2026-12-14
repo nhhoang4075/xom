@@ -11,7 +11,7 @@ const DB_NAME = `${process.env.TEST_DB_NAME ?? "xom_contract_test"}_chat_attachm
 const ADMIN_URL = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
 const URL = ADMIN_URL.replace(/\/[^/]*$/, `/${DB_NAME}`);
 const FOLDER = join(import.meta.dir, "../drizzle");
-const LAST_TAG = "0035_chat_message_attachments";
+const LAST_TAG = "0036_chat_message_attachments";
 const USER = "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6001";
 const PEER = "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6002";
 const SPACE = "019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6010";
@@ -57,10 +57,8 @@ beforeAll(async () => {
     ('${USER}', 'attach_owner', 'attach-owner@ex.vn', 'Owner'),
     ('${PEER}', 'attach_peer', 'attach-peer@ex.vn', 'Peer')`);
   await raw.unsafe(
-    `INSERT INTO spaces (id, name, template_key, created_by) VALUES ('${SPACE}', 'Attachments', 'team_office', '${USER}')`,
-  );
-  await raw.unsafe(
-    `INSERT INTO space_members (space_id, user_id, role) VALUES ('${SPACE}', '${USER}', 'owner')`,
+    `INSERT INTO spaces (id, name, template_key, created_by) VALUES ('${SPACE}', 'Attachments', 'team_office', '${USER}');
+     INSERT INTO space_members (space_id, user_id, role) VALUES ('${SPACE}', '${USER}', 'owner')`,
   );
   await raw.unsafe(`INSERT INTO files (id, space_id, name, object_key, size_bytes, mime, source, uploaded_by, completed_at)
     VALUES ('${FILE}', '${SPACE}', 'image.png', 'spaces/${SPACE}/files/${FILE}', 8, 'image/png', 'chat', '${USER}', now())`);
@@ -86,7 +84,7 @@ afterAll(async () => {
   await admin.close();
 });
 
-describe("migration 0035: chat message attachments", () => {
+describe("migration 0036: chat message attachments", () => {
   test("moves each existing single attachment to position zero", async () => {
     const files = await raw`SELECT chat_message_id, position, file_id FROM chat_message_files`;
     const images =
@@ -97,7 +95,7 @@ describe("migration 0035: chat message attachments", () => {
         chat_message_id: PRIVATE_MESSAGE,
         position: 0,
         chat_image_id: PRIVATE_IMAGE,
-        recipient_ids: [USER, PEER],
+        recipient_ids: `{${USER},${PEER}}`,
       },
     ]);
     const rows = await raw`SELECT id, body FROM chat_messages ORDER BY id`;
