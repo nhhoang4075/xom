@@ -11,19 +11,19 @@
   visibility: visible;
 }
 
-.xom-skeleton[data-variant="line"] {
+:where(.xom-skeleton[data-variant="line"]) {
   width: 100%;
   height: var(--xom-space-3);
   border-radius: var(--xom-radius-xs);
 }
 
-.xom-skeleton[data-variant="card"] {
+:where(.xom-skeleton[data-variant="card"]) {
   width: 100%;
   height: var(--xom-space-24);
   border-radius: var(--xom-radius-lg);
 }
 
-.xom-skeleton[data-variant="tile"] {
+:where(.xom-skeleton[data-variant="tile"]) {
   width: var(--xom-size-tile-sm-w);
   height: var(--xom-size-tile-sm-h);
   border-radius: var(--xom-radius-md);
