@@ -99,18 +99,6 @@ function DockButton({
   );
 }
 
-function SoonButton({ label, icon }: { label: string; icon: LucideIcon }) {
-  return (
-    <span className={styles.item}>
-      <Soon>
-        <Button variant="icon" size="md" shape="pill" className={styles.button} aria-label={label} disabled>
-          <Icon icon={icon} />
-        </Button>
-      </Soon>
-    </span>
-  );
-}
-
 export function Dock({
   panel,
   unread,
@@ -200,7 +188,14 @@ export function Dock({
               if (moreButtonRef.current) onToggle("cabinet", moreButtonRef.current);
             },
           },
-          soonMenuItem("calendar", "Lịch", CalendarDays),
+          {
+            key: "calendar",
+            label: PANEL_TITLES.calendar,
+            icon: CalendarDays,
+            onSelect: () => {
+              if (moreButtonRef.current) onToggle("calendar", moreButtonRef.current);
+            },
+          },
           {
             key: "shop",
             label: PANEL_TITLES.shop,
@@ -353,7 +348,12 @@ export function Dock({
             pressed={panel === "cabinet"}
             onClick={(button) => onToggle("cabinet", button)}
           />
-          <SoonButton label="Lịch" icon={CalendarDays} />
+          <DockButton
+            label={PANEL_TITLES.calendar}
+            icon={CalendarDays}
+            pressed={panel === "calendar"}
+            onClick={(button) => onToggle("calendar", button)}
+          />
           <DockButton
             label={PANEL_TITLES.shop}
             icon={ShoppingBag}

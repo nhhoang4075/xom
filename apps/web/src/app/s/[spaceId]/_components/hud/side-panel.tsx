@@ -11,6 +11,7 @@ export function SidePanel({
   chat,
   people,
   cabinet,
+  calendar,
   shop,
 }: {
   open: PanelId | null;
@@ -18,6 +19,7 @@ export function SidePanel({
   chat: ReactNode;
   people: ReactNode;
   cabinet?: ReactNode;
+  calendar?: ReactNode;
   shop?: ReactNode;
 }) {
   return (
@@ -41,6 +43,9 @@ export function SidePanel({
       </div>
       <div className={styles.body} hidden={open !== "cabinet"}>
         {cabinet ?? null}
+      </div>
+      <div className={styles.body} hidden={open !== "calendar"}>
+        {calendar ?? null}
       </div>
       {open === "shop" ? <div className={styles.body}>{shop}</div> : null}
     </aside>

@@ -47,6 +47,7 @@ import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
 import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
+import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
@@ -957,6 +958,14 @@ export default function SpacePage() {
                 />
               }
               people={<MemberPanel model={model} members={members} onMessage={startDm} />}
+              calendar={
+                <CalendarView
+                  spaceId={spaceId}
+                  selfUserId={model.selfUserId}
+                  role={space?.myRole ?? null}
+                  visible={panel === "calendar"}
+                />
+              }
               cabinet={
                 <CabinetView
                   spaceId={spaceId}

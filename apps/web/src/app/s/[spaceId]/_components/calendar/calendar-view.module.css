@@ -1,0 +1,227 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+  height: 100%;
+  min-height: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xom-space-2);
+}
+
+.week {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.day {
+  margin: var(--xom-space-2) 0 var(--xom-space-1);
+  padding: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.event {
+  display: flex;
+  align-items: stretch;
+  gap: var(--xom-space-3);
+  width: 100%;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+  background: transparent;
+  color: var(--xom-color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.event:hover {
+  background: var(--xom-color-surface-hover);
+}
+
+.title {
+  color: var(--xom-color-text-muted);
+}
+
+.event[data-status="cancelled"] .title,
+.event[data-status="ended"] .event[data-status="cancelled"] .title {
+  text-decoration: line-through;
+}
+
+.stripe {
+  flex: none;
+  width: 3px;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-accent);
+}
+
+.event[data-kind="work"] .stripe {
+  background: var(--xom-color-success);
+}
+
+.event[data-kind="fun"] .stripe {
+  background: var(--xom-color-warning);
+}
+
+.event[data-kind="other"] .stripe {
+  background: var(--xom-color-border-strong);
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--xom-text-md);
+  line-height: var(--xom-text-md-lh);
+  font-weight: var(--xom-font-weight-medium);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.live {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0 var(--xom-space-2);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-success-soft);
+  color: var(--xom-color-success-text);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.error {
+  margin: 0;
+  color: var(--xom-color-danger-text);
+  font-size: var(--xom-text-sm);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+  overflow-y: auto;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--xom-text-lg);
+  line-height: var(--xom-text-lg-lh);
+  font-weight: var(--xom-font-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1_5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.fact {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.section {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xom-space-1_5);
+}
+
+.people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xom-space-1_5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.person {
+  padding: 0 var(--xom-space-2);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-md-lh);
+}
+
+.actions {
+  display: flex;
+  gap: var(--xom-space-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--xom-space-3);
+}
+
+.textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 72px;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+  background: transparent;
+  color: var(--xom-color-text);
+  font: inherit;
+  resize: vertical;
+}

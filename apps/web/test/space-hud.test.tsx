@@ -150,7 +150,8 @@ describe("Dock", () => {
     ]) {
       expect(html).toContain(label);
     }
-    expect(html).toMatch(/aria-label="Lịch"[^>]*disabled/);
+    expect(html).toMatch(/aria-label="Lịch"/);
+    expect(html).not.toMatch(/aria-label="Lịch"[^>]*disabled/);
     expect(html).toMatch(/aria-label="Chia sẻ màn hình[^"]*"[^>]*disabled/);
   });
 
