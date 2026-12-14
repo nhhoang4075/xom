@@ -1,4 +1,5 @@
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
+import { isEmoteKey } from "@xom/core/rules/emote";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
   AutoWalk,
@@ -6,6 +7,8 @@ import {
   builtInDoorGates,
   ClockSync,
   coffeeRadioDistance,
+  coffeeRadioDrawnReach,
+  coffeeRadioReaches,
   type DoorGate,
   type DoorHooks,
   type DoorZoneSubject,
@@ -17,7 +20,6 @@ import {
   type PathPoint,
   type PongReading,
   pathContext,
-  RADIO_INTERACTION_PX,
   type SimMap,
   syncDoors,
   zoneAtFoot,
@@ -70,7 +72,7 @@ export interface AvatarView {
   shortId: number;
   handle: string;
   displayName: string;
-  presence: string;
+  presence: Avatar["presence"];
   zoneId: string | null;
   dir: Dir;
   moving: boolean;
@@ -112,6 +114,11 @@ export type MyKnock = {
 export interface BubbleView {
   chatMessageId: string;
   text: string;
+  at: number;
+}
+
+export interface EmoteView {
+  key: string;
   at: number;
 }
 
@@ -194,7 +201,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     shortId: av.shortId,
     handle: av.handle,
     displayName: av.displayName,
-    presence: av.presence.state,
+    presence: av.presence,
     zoneId: av.zoneId,
     dir: av.dir,
     moving: av.moving,
@@ -216,6 +223,7 @@ export class WorldModel {
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
   readonly bubbles = new Map<string, BubbleView>();
+  readonly emotes = new Map<string, EmoteView>();
   knocks: KnockView[] = [];
   blocked: BlockedView | null = null;
   myKnock: MyKnock | null = null;
@@ -412,8 +420,9 @@ export class WorldModel {
     const items = nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, elevation);
     const radio = this.coffeeRadio;
     if (this.role !== "guest" && radio && this.radioAction) {
-      const distancePx = coffeeRadioDistance(radio, { x, y, zoneId: me.zoneId, elevation });
-      if (distancePx <= RADIO_INTERACTION_PX) items.push({ ...this.radioAction, distancePx });
+      const feet = { x, y, zoneId: me.zoneId, elevation };
+      if (coffeeRadioReaches(radio, feet, coffeeRadioDrawnReach()))
+        items.push({ ...this.radioAction, distancePx: coffeeRadioDistance(radio, feet) });
     }
     return items.sort((a, b) => a.distancePx - b.distancePx).slice(0, MAX_NEARBY_INTERACTABLES);
   }
@@ -471,6 +480,7 @@ export class WorldModel {
         this.clock.recordTick(msg.t, msg.tick);
         this.avatars.clear();
         this.bubbles.clear();
+        this.emotes.clear();
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
         for (const z of msg.zones) this.zones.set(z.zoneId, { ...z });
@@ -517,7 +527,10 @@ export class WorldModel {
       }
       case "avatar:left": {
         const gone = this.avatars.get(msg.shortId);
-        if (gone) this.bubbles.delete(gone.userId);
+        if (gone) {
+          this.bubbles.delete(gone.userId);
+          this.emotes.delete(gone.userId);
+        }
         this.avatars.delete(msg.shortId);
         return "state";
       }
@@ -528,7 +541,7 @@ export class WorldModel {
       }
       case "presence:changed": {
         const a = this.byUser(msg.userId);
-        if (a) a.presence = msg.presence.state;
+        if (a) a.presence = msg.presence;
         return "state";
       }
       case "map_ping:shown":
@@ -624,6 +637,10 @@ export class WorldModel {
         if (msg.userId === this.selfUserId && msg.outcome === "accepted")
           this.admitted.set(msg.zoneId, now + KNOCK_ADMIT_TTL_MS);
         return "state";
+      }
+      case "emote:shown": {
+        if (isEmoteKey(msg.emoteKey)) this.emotes.set(msg.userId, { key: msg.emoteKey, at: now });
+        return "none";
       }
       case "chat:message": {
         const m = msg.chatMessage;

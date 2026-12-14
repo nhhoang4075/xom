@@ -283,3 +283,13 @@ describe("codec", () => {
     expect(bytes.byteLength).toBeLessThan(600);
   });
 });
+
+test("recorder:state distinguishes a provider limit from the two-hour stop (F-MED-11)", () => {
+  const idle = serverExamples["recorder:state"];
+  for (const reason of ["limit_reached", "time_limit"] as const) {
+    const message = { ...idle, recording: null, reason };
+    const result = decodeServerMessage(encodeServerMessage(message));
+    expect(result.ok && result.message).toEqual(message);
+  }
+  expect(ServerMessage.safeParse({ ...idle, reason: "LIMIT_REACHED" }).success).toBe(false);
+});

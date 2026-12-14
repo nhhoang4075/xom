@@ -13,6 +13,7 @@ import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { floorDepth } from "#src/scene/depth.ts";
 import { drawBandOf } from "#src/scene/draw-band.ts";
+import { loadEmoteArt } from "#src/scene/emote-textures.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
@@ -29,6 +30,7 @@ export interface WorldSceneOptions {
   source: WorldViewSource;
   colors: WorldColors;
   assetsUrl: string;
+  emoteImageUrl: (emoteKey: string) => string;
   collisionDebug: boolean;
   onTap?: ((point: { x: number; y: number }) => void) | undefined;
 }
@@ -60,6 +62,7 @@ export class WorldScene extends Phaser.Scene {
     loadTilesets(this, this.opts.map, this.opts.assetsUrl);
     loadItemSheets(this, this.opts.map, this.opts.assetsUrl);
     loadSpaceItemArt(this, this.opts.assetsUrl);
+    loadEmoteArt(this, this.opts.emoteImageUrl);
   }
 
   create(): void {

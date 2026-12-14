@@ -1,5 +1,6 @@
 import type { ItemState, SpaceItem } from "@xom/protocol";
 import { TILE_PX } from "./map.ts";
+import { type PlacedShape, pointInShape } from "./shapes.ts";
 export const COFFEE_RADIO_OBJECT_KEY = "pantry-radio";
 
 export const COFFEE_STATION = "coffee_lofi";
@@ -31,4 +32,18 @@ export function coffeeRadioDistance(
   if (!center || !item.zoneId || item.zoneId !== avatar.zoneId || avatar.elevation !== 0)
     return Number.POSITIVE_INFINITY;
   return Math.hypot(avatar.x - center.x, avatar.y - center.y);
+}
+
+export const COFFEE_RADIO_HOME = { tx: 4, ty: 26 } as const;
+
+export function coffeeRadioReaches(
+  item: SpaceItem,
+  avatar: { x: number; y: number; zoneId: string | null; elevation: number },
+  drawn: readonly PlacedShape[],
+): boolean {
+  const distance = coffeeRadioDistance(item, avatar);
+  if (distance === Number.POSITIVE_INFINITY) return false;
+  const atHome = item.tx === COFFEE_RADIO_HOME.tx && item.ty === COFFEE_RADIO_HOME.ty;
+  if (!atHome || drawn.length === 0) return distance <= RADIO_INTERACTION_PX;
+  return drawn.some((shape) => pointInShape(shape, avatar.x, avatar.y - 1));
 }

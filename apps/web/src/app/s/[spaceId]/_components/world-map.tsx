@@ -5,6 +5,7 @@ import type { WorldView } from "@xom/world-view";
 import { useEffect, useMemo, useRef } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
 import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
+import { emoteImageUrl } from "#src/lib/world/emote-art.ts";
 import type { MapPoint } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
@@ -57,6 +58,7 @@ export function WorldMap({
         source,
         colors: readWorldColors(),
         assetsUrl: ASSETS_URL,
+        emoteImageUrl,
         collisionDebug: collisionDebugNow.current,
         onTap: (point) => onMapTapNow.current(point),
       });

@@ -11,6 +11,7 @@ import type { Notifier } from "@xom/core/ports/notifier";
 import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
+import type { Recorder } from "@xom/core/ports/recorder";
 import type { RewardCapStore } from "@xom/core/ports/reward-cap-store";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { UserTopic } from "@xom/core/ports/user-topic";
@@ -39,6 +40,8 @@ import { MemoryPresenceStore } from "#src/presence/memory.ts";
 import { RedisPresenceStore } from "#src/presence/redis.ts";
 import { MemoryRateLimiter } from "#src/rate-limiter/memory.ts";
 import { RedisRateLimiter } from "#src/rate-limiter/redis.ts";
+import { FakeRecorder } from "#src/recorder/fake.ts";
+import { LiveKitRecorder } from "#src/recorder/livekit.ts";
 import { SharedRedis } from "#src/redis/client.ts";
 import { MemoryRewardCapStore } from "#src/reward-cap-store/memory.ts";
 import { RedisRewardCapStore } from "#src/reward-cap-store/redis.ts";
@@ -91,7 +94,7 @@ export function createHumanCheck(env: Env): HumanCheck {
   return new FakeHumanCheck();
 }
 
-export function createMedia(env: Env): MediaProvider {
+function liveKitOptions(env: Env) {
   const names = ["LIVEKIT_URL", "LIVEKIT_API_KEY", "LIVEKIT_API_SECRET"] as const;
   const set = names.filter((n) => env[n]);
   if (set.length === 0) {
@@ -99,9 +102,9 @@ export function createMedia(env: Env): MediaProvider {
       throw new Error(
         "LIVEKIT_URL, LIVEKIT_API_KEY and LIVEKIT_API_SECRET are required when APP_ENV is production",
       );
-    return new FakeMediaProvider();
+    return null;
   }
-  return new LiveKitMediaProvider({
+  return {
     url: need(
       env,
       "LIVEKIT_URL",
@@ -117,7 +120,25 @@ export function createMedia(env: Env): MediaProvider {
       "LIVEKIT_API_SECRET",
       "when LiveKit is configured (set all of LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET)",
     ),
-  });
+  };
+}
+
+export function createMedia(env: Env): MediaProvider {
+  const options = liveKitOptions(env);
+  return options ? new LiveKitMediaProvider(options) : new FakeMediaProvider();
+}
+
+export function createRecorder(env: Env): Recorder {
+  const options = liveKitOptions(env);
+  if (options) {
+    if (env.OBJECT_STORE !== "r2") throw new Error("LiveKit recording requires OBJECT_STORE=r2");
+    if (!isLocal(env) && !["https:", "wss:"].includes(new URL(options.url).protocol)) {
+      throw new Error("Recording requires a secure LiveKit URL in production");
+    }
+    return new LiveKitRecorder(options, r2Options(env, "R2_BUCKET"));
+  }
+  if (env.OBJECT_STORE !== "disk") throw new Error("Fake recording requires OBJECT_STORE=disk");
+  return new FakeRecorder(createDiskObjectStore(env, wallClock));
 }
 
 export function createIdentityProvider(env: Env): IdentityProvider {
@@ -142,6 +163,10 @@ export function createR2ObjectStore(
   clock: Clock = wallClock,
   bucketEnv = "R2_BUCKET",
 ): R2ObjectStore {
+  return new R2ObjectStore({ ...r2Options(env, bucketEnv), clock });
+}
+
+function r2Options(env: Env, bucketEnv: string) {
   const accountId = need(env, "R2_ACCOUNT_ID", "when OBJECT_STORE=r2");
   const accessKeyId = need(env, "R2_ACCESS_KEY_ID", "when OBJECT_STORE=r2");
   const secretAccessKey = requireSecret(env, "R2_SECRET_ACCESS_KEY");
@@ -149,26 +174,27 @@ export function createR2ObjectStore(
   if (env.R2_BUCKET?.trim() && env.R2_ASSETS_BUCKET?.trim() === env.R2_BUCKET.trim()) {
     throw new Error("R2_ASSETS_BUCKET must differ from R2_BUCKET");
   }
-  return new R2ObjectStore({
+  return {
     accountId,
     accessKeyId,
     secretAccessKey,
     bucket,
     ...(env.R2_ENDPOINT ? { endpoint: env.R2_ENDPOINT } : {}),
-    clock,
-  });
+  };
+}
+
+function createDiskObjectStore(env: Env, clock: Clock): DiskObjectStore {
+  if (!isLocal(env))
+    throw new Error("OBJECT_STORE=disk is only allowed when APP_ENV is dev or test (stores files locally)");
+  const secret = requireSecret(env, "OBJECT_STORE_SECRET");
+  const baseDir = env.OBJECT_STORE_DIR || ".data/objects";
+  const apiOrigin = env.API_ORIGIN || "http://localhost:3001";
+  return new DiskObjectStore({ baseDir, apiOrigin, secret, clock });
 }
 
 export function createObjectStore(env: Env, clock: Clock): ObjectStore {
   const kind = need(env, "OBJECT_STORE", "(disk | r2); there is no default");
-  if (kind === "disk") {
-    if (!isLocal(env))
-      throw new Error("OBJECT_STORE=disk is only allowed when APP_ENV is dev or test (stores files locally)");
-    const secret = requireSecret(env, "OBJECT_STORE_SECRET");
-    const baseDir = env.OBJECT_STORE_DIR || ".data/objects";
-    const apiOrigin = env.API_ORIGIN || "http://localhost:3001";
-    return new DiskObjectStore({ baseDir, apiOrigin, secret, clock });
-  }
+  if (kind === "disk") return createDiskObjectStore(env, clock);
   if (kind === "r2") {
     return createR2ObjectStore(env, clock);
   }

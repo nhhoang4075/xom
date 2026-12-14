@@ -1,3 +1,4 @@
+import { SECOND_MS } from "@xom/core/rules";
 import {
   type ClientMessage,
   decodeServerMessage,
@@ -6,6 +7,7 @@ import {
   type ServerMessage,
 } from "@xom/protocol";
 import { MAX_CLIENT_FRAME_BYTES } from "@xom/protocol/codec";
+import type { EmoteKey } from "@xom/world-view/emote";
 import { api } from "#src/lib/api/endpoints.ts";
 import { AckQueue, isAckable } from "#src/lib/world/ack-queue.ts";
 import { reconnectDelay } from "#src/lib/world/backoff.ts";
@@ -40,6 +42,9 @@ export class WorldClient {
   private closingReason: string | undefined;
   private reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   private pingTimer: ReturnType<typeof setInterval> | undefined;
+  private presenceTimer: ReturnType<typeof setTimeout> | undefined;
+  private nextPresenceAt = 0;
+  private desiredPresence: ClientPresenceState | undefined;
   private readonly ackQueue = new AckQueue();
   private readonly now: () => number;
   private generation = 0;
@@ -69,6 +74,7 @@ export class WorldClient {
     this.stopped = true;
     this.generation++;
     this.joined = false;
+    this.clearPresence();
     clearTimeout(this.reconnectTimer);
     clearInterval(this.pingTimer);
     const ws = this.ws;
@@ -99,8 +105,29 @@ export class WorldClient {
     return this.send({ type: "avatar:move", tick, dx, dy });
   }
 
+  emote(emoteKey: EmoteKey): boolean {
+    return this.send({ type: "emote:send", emoteKey });
+  }
+
   setPresence(state: ClientPresenceState): boolean {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.desiredPresence = state;
+    clearTimeout(this.presenceTimer);
+    this.presenceTimer = undefined;
+    const now = this.now();
+    if (now < this.nextPresenceAt) {
+      this.presenceTimer = setTimeout(() => this.setPresence(state), Math.ceil(this.nextPresenceAt - now));
+      return false;
+    }
+    this.nextPresenceAt = now + SECOND_MS;
     return this.send({ type: "presence:set", state });
+  }
+
+  private clearPresence(): void {
+    clearTimeout(this.presenceTimer);
+    this.presenceTimer = undefined;
+    this.nextPresenceAt = 0;
+    this.desiredPresence = undefined;
   }
 
   unstuck(clientMsgId = crypto.randomUUID()): boolean {
@@ -257,6 +284,15 @@ export class WorldClient {
         this.closingReason = msg.reason;
       } else if (msg.type === "message:acked") {
         this.ackQueue.resolve(msg.clientMsgId);
+      } else if (
+        msg.type === "message:rejected" &&
+        msg.refType === "presence:set" &&
+        msg.code === "rate_limited" &&
+        msg.retryAfterMs !== undefined &&
+        this.desiredPresence
+      ) {
+        this.nextPresenceAt = Math.max(this.nextPresenceAt, this.now() + msg.retryAfterMs);
+        this.setPresence(this.desiredPresence);
       } else if (msg.type === "message:rejected" && msg.clientMsgId) {
         this.ackQueue.resolve(msg.clientMsgId);
       }
@@ -266,6 +302,7 @@ export class WorldClient {
       if (this.ws !== ws || generation !== this.generation) return;
       this.ws = null;
       this.joined = false;
+      this.clearPresence();
       clearInterval(this.pingTimer);
       if (this.stopped) return;
       if (!this.retryable) {

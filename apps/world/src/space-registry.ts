@@ -4,6 +4,7 @@ import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
 import { SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
+import type { TableTennisMatch } from "@xom/protocol/realtime";
 import {
   loadCoffeeRadio,
   loadSpaceMap,
@@ -15,12 +16,14 @@ import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
 import type { Logger } from "./logger.ts";
+import { TableTennisSpectators } from "./table-tennis-spectators.ts";
 
 export const SPACE_DISPOSE_GRACE_MS = 60_000;
 
 export interface SpaceRuntime {
   spaceId: string;
   sim: SpaceSim;
+  spectators: TableTennisSpectators;
   conns: Map<string, Conn>;
   known: Set<string>;
   persistedZoneIds: Set<string>;
@@ -157,9 +160,14 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const emit = (rt: SpaceRuntime, res: SimResult, at: number, replyTo?: Conn) => {
+    let lastMatch: TableTennisMatch | undefined;
     for (const o of res.out) {
       route(rt, o, at, replyTo);
       const m = o.message;
+      if (m.type === "table_tennis:state" && m.match && m.match !== lastMatch) {
+        lastMatch = m.match;
+        rt.spectators.update(m.match);
+      }
       if (m.type === "message:acked" && o.to.kind === "users" && o.to.userIds[0])
         dedup.set(o.to.userIds[0], m, at);
     }
@@ -225,6 +233,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     const rt: SpaceRuntime = {
       spaceId,
       sim,
+      spectators: new TableTennisSpectators(encode, sendBytes),
       conns: new Map(),
       known: new Set(),
       persistedZoneIds,

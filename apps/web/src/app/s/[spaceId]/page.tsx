@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type { Member, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
+import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -28,6 +29,8 @@ import {
 } from "#src/lib/world/change-position-state.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
+import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
+import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
@@ -308,6 +311,7 @@ export default function SpacePage() {
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
         }
+        const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const previousZone = model.selfZoneId;
         const change = model.apply(msg, performance.now());
         if (msg.type === "space:snapshot" || previousZone !== model.selfZoneId) cancelPing();
@@ -374,7 +378,11 @@ export default function SpacePage() {
             client.send({ type: "table_tennis:leave", matchId: pendingTableTennisLeave.current });
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
-          const resend = presenceToResend(idlePresenceRef.current?.current, model.self?.presence);
+          const tracker = idlePresenceRef.current;
+          if (firstSnapshot && msg.self.resumed && model.self?.presence.state === "busy") {
+            tracker?.setManual("busy", Date.now());
+          }
+          const resend = presenceToResend(tracker?.current, model.self?.presence.state);
           if (resend) clientRef.current?.setPresence(resend);
         }
         if (change === "state") {
@@ -480,6 +488,22 @@ export default function SpacePage() {
       clearInterval(timer);
     };
   }, [heldKeys, tickRunner, model]);
+  const emoteSentAt = useRef<number | null>(null);
+  const sendEmote = useCallback((emoteKey: EmoteKey) => {
+    const now = performance.now();
+    if (!emoteSendAllowed(emoteSentAt.current, now)) return;
+    if (clientRef.current?.emote(emoteKey)) emoteSentAt.current = now;
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const emoteKey = emoteKeyForCode(e.code);
+      if (!emoteKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      sendEmote(emoteKey);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sendEmote]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "KeyH" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -672,7 +696,18 @@ export default function SpacePage() {
               />
             ) : null
           }
-          trailing={<AccountCluster me={me} />}
+          trailing={
+            <AccountCluster
+              me={me}
+              presence={status === "open" ? model.self?.presence : undefined}
+              onSetPresence={(state) => {
+                const tracker = idlePresenceRef.current;
+                if (!tracker || tracker.current === state) return;
+                tracker.setManual(state, Date.now());
+                clientRef.current?.setPresence(state);
+              }}
+            />
+          }
           notices={
             <>
               <MediaErrorNotice />
@@ -735,6 +770,7 @@ export default function SpacePage() {
               changePositionError={changePositionError}
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
               inZone={zoneId !== null}
+              onEmote={sendEmote}
             />
           }
           panel={

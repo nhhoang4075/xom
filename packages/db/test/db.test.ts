@@ -510,6 +510,20 @@ describe("constraints", () => {
     ).toBe("23503");
     await db.update(s.recordings).set({ status: "cancelled", endReason: "declined" });
     const now = new Date();
+    const [limited] = await db
+      .insert(s.recordings)
+      .values({
+        ...base,
+        objectKey: key(),
+        status: "ready",
+        startedAt: new Date(now.getTime() - 60_000),
+        endedAt: now,
+        endReason: "limit_reached",
+        durationMs: 60_000,
+        sizeBytes: 1_000_000,
+      })
+      .returning();
+    expect(limited?.endReason).toBe("limit_reached");
     await db.insert(s.recordings).values({ ...base, objectKey: key(), status: "recording", startedAt: now });
     expect(
       await pgCode(db.insert(s.recordings).values({ ...base, objectKey: key(), status: "recording" })),

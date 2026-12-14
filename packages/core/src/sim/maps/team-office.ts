@@ -85,4 +85,11 @@ export function buildTeamOfficeMapFrom(d: TeamOfficeData): MapData {
   };
 }
 
+export const COFFEE_RADIO_ITEM_KEY = "radio";
+
+export function coffeeRadioDrawnReach(d: TeamOfficeData = TEAM_OFFICE_DATA): readonly PlacedShape[] {
+  const radio = d.items.find((item) => item.key === COFFEE_RADIO_ITEM_KEY);
+  return radio ? placeShapes(radio.interact, radio.at) : [];
+}
+
 export const TEAM_OFFICE_MAP_DATA: MapData = buildTeamOfficeMap();

@@ -14,8 +14,8 @@ export const SPACE_ITEM_ART: readonly SpaceItemArt[] = [
     artPx: 16,
     restFrame: 0,
     active: { firstFrame: 1, frames: 8, frameMs: 125 },
-    liftPx: 42,
-    sortOffsetPx: 8,
+    liftPx: 10,
+    sortOffsetPx: 40,
     layer: 1,
   },
 ];
