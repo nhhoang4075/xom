@@ -332,10 +332,10 @@ Rule: full onboarding is not required before entering; remind to create a charac
 ### L6 · Buying an item with the fund (with a vote) · F-ECO-04, F-ECO-05, F-ECO-06
 
 1. Hà (admin) opens the shop → tab Đồ trong xóm (Xóm items) → projector 300 Xu → "Mua bằng quỹ" (Buy with fund) → confirmation dialog → item edit mode to place it → "Xong" (Done). The fund ledger records "Hà mua Máy chiếu −300 Xu" (Hà bought the projector, with the amount).
-2. Item > 500 Xu (for example the video camera, 600): button "Mở bình chọn" (Open a vote) → dialog (reason, 48-hour deadline (proposed)).
-3. Members get a notification; vote card in the fund panel: "Đồng ý" / "Không đồng ý" (Agree / Disagree), progress "7/12 · cần 7" (votes so far · votes needed).
-4. More than half of the members agree → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có Máy quay" (The xóm now has a video camera).
-5. Deadline passed without enough: "Bình chọn không đủ phiếu" (The vote did not get enough votes); the fund is not debited.
+2. Item > 500 Xu (for example the video camera, 600): button "Mở bình chọn" (Open a vote) → dialog (reason, 72-hour deadline (proposed)). Hà's own ballot counts as yes.
+3. Members get a notification; vote card in the fund panel: "Đồng ý" / "Không đồng ý" (Agree / Disagree), counts "5 đồng ý · 1 không đồng ý" (yes · no) with a hint such as "Sẽ qua khi hết hạn" (Passes at the deadline).
+4. More than half of the members agree, or at the deadline more agree than disagree with at least 3 yes → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có Máy quay" (The xóm now has a video camera).
+5. Deadline passed with fewer than 3 yes, or no votes not fewer than yes: "Bình chọn không đủ phiếu" (The vote did not get enough votes); the fund is not debited.
 
 ### L7 · Focus session and shared rhythm · F-FOC-01, F-FOC-02, F-FOC-03
 
@@ -403,3 +403,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 14/12/2026 | 1.7 | Radio panel and role-aware seek (F-GAM-10, owner approved, see `_decisions.md`) |
 | 14/12/2026 | 1.8 | S14: the Tổng quan and Xóm tabs are merged into one "Xóm" tab (project owner decided, see `_decisions.md`) |
 | 14/12/2026 | 1.9 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
+| 14/12/2026 | 2.0 | L6: 72-hour vote deadline (was 48, matching `02-domain.md` §3.9), the proposer counts as yes, the new passing rule and vote card counts (project owner decided, see `_decisions.md`) |
