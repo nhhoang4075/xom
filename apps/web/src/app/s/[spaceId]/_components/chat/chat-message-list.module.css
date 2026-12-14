@@ -188,6 +188,19 @@
   font-size: var(--xom-text-sm);
 }
 
+.bubble[data-images] {
+  padding: var(--xom-space-1);
+}
+
+.caption:not(:empty) {
+  display: contents;
+}
+
+.bubble[data-images] .caption:not(:empty) {
+  display: block;
+  padding: var(--xom-space-1) var(--xom-space-2) var(--xom-space-0_5);
+}
+
 .bubble[data-all] {
   box-shadow: inset 0 0 0 1.5px var(--xom-color-accent);
 }
@@ -210,15 +223,62 @@
 
 .imageGrid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--xom-space-1);
-  width: min(100%, 24rem);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--xom-space-0_5);
+  width: 15rem;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--xom-radius-md);
+}
+
+.imageGrid > * {
+  grid-column: span 3;
+}
+
+.imageGrid[data-count="3"] > *,
+.imageGrid[data-count="5"] > *:nth-child(n + 3) {
+  grid-column: span 2;
 }
 
 .imageGrid[data-count="1"] {
   grid-template-columns: minmax(0, 1fr);
   width: fit-content;
   max-width: 100%;
+}
+
+.imageGrid[data-count="1"] > * {
+  grid-column: auto;
+}
+
+.imageFailed {
+  display: grid;
+  place-items: center;
+  padding: var(--xom-space-2);
+  background: var(--xom-color-surface-sunken);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  text-align: center;
+}
+
+.imageGrid:not([data-count="1"]) .imageFailed {
+  aspect-ratio: 1;
+}
+
+.imageSkeleton {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.imageSkeletonSingle {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--xom-radius-md);
 }
 
 .chatImage {
@@ -229,12 +289,14 @@
   object-fit: contain;
 }
 
-.imageGrid[data-count="2"] .chatImage,
-.imageGrid[data-count="3"] .chatImage,
-.imageGrid[data-count="4"] .chatImage,
-.imageGrid[data-count="5"] .chatImage {
+.imageGrid:not([data-count="1"]) .chatImageButton,
+.imageGrid:not([data-count="1"]) .chatImage {
   width: 100%;
+  border-radius: 0;
+}
+
+.imageGrid:not([data-count="1"]) .chatImage {
   aspect-ratio: 1;
-  max-height: 10rem;
+  max-height: none;
   object-fit: cover;
 }
