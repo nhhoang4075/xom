@@ -4,7 +4,6 @@ import { PurchaseRadioDiscResponse, RadioDiscAudio, RadioDiscCatalog } from "@xo
 import { Button, Dialog, EmptyState, Icon, Skeleton } from "@xom/ui";
 import { Disc3, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { XuCoin } from "#src/components/xu-coin.tsx";
 import { request, seg } from "#src/lib/api/client.ts";
 import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
@@ -178,7 +177,7 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
         ) : catalog.discs.length === 0 ? (
           <div className={styles.empty}>
             <EmptyState
-              illustration={<span className={styles.radio} />}
+              illustration={<span className={styles.vinyl} />}
               message="Chưa có đĩa nhạc mở bán"
               action={{ label: "Tải lại", onClick: refresh, loading }}
             />
@@ -212,10 +211,6 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
             />
           </>
         )}
-      </div>
-      <div className={styles.fund}>
-        <XuCoin />
-        <span>Đĩa mua bằng quỹ xóm thuộc về cả xóm.</span>
       </div>
       {selection ? (
         <Dialog

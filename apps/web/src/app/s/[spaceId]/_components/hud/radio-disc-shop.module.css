@@ -16,7 +16,6 @@
 }
 
 .heading,
-.fund,
 .hint,
 .track,
 .actions,
@@ -64,30 +63,16 @@
   margin-bottom: var(--xom-space-3);
 }
 
-.radio {
-  width: 16px;
-  height: 16px;
-  background: url("/radio.png") -48px 0 no-repeat;
+.vinyl {
+  width: 72px;
+  height: 72px;
+  background: url("/radio-disc.svg") center / contain no-repeat;
   image-rendering: pixelated;
-  transform: scale(4);
 }
 
 .empty :global(.xom-empty-message) {
   font-weight: var(--xom-font-weight-medium);
   color: var(--xom-color-text);
-}
-
-.fund {
-  flex: none;
-  border-top: 1px solid var(--xom-color-border);
-  padding-top: var(--xom-space-3);
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-xs);
-  line-height: var(--xom-text-xs-lh);
-}
-
-.fund svg {
-  flex: none;
 }
 
 .hint,
