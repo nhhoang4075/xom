@@ -8,6 +8,7 @@ import {
   createSpace,
   getRole,
   issueConnectionToken,
+  joinSpace,
   unbanMember,
   verifyConnectionToken,
 } from "#src/index.ts";
@@ -194,5 +195,43 @@ describe("F-ADM-05 bans", () => {
         .from(spaceBans)
         .where(and(eq(spaceBans.spaceId, f.spaceId), eq(spaceBans.userId, f.outsider))),
     ).toHaveLength(1);
+  });
+  test("joinSpace checks the ban before the existing membership", async () => {
+    const f = await fixture();
+    await deps.db.update(spaces).set({ visibility: "public" }).where(eq(spaces.id, f.spaceId));
+    await deps.db.insert(spaceBans).values({ spaceId: f.spaceId, userId: f.member, bannedBy: f.owner });
+    expect(await getRole(deps, f.spaceId, f.member)).toBe("member");
+    expect(await codeOf(joinSpace(deps, f.member, f.spaceId))).toBe("forbidden");
+  });
+
+  test("joinSpace waits for the spaces row lock and then sees the ban committed under it", async () => {
+    const f = await fixture();
+    await deps.db.update(spaces).set({ visibility: "public" }).where(eq(spaces.id, f.spaceId));
+    let lockTaken!: () => void;
+    const locked = new Promise<void>((resolve) => {
+      lockTaken = resolve;
+    });
+    let releaseLock!: () => void;
+    const released = new Promise<void>((resolve) => {
+      releaseLock = resolve;
+    });
+    const holder = deps.db.transaction(async (tx) => {
+      await tx.select().from(spaces).where(eq(spaces.id, f.spaceId)).for("update");
+      lockTaken();
+      await released;
+      await tx.insert(spaceBans).values({ spaceId: f.spaceId, userId: f.outsider, bannedBy: f.owner });
+    });
+    await locked;
+    let settled = false;
+    const join = codeOf(joinSpace(deps, f.outsider, f.spaceId)).then((code) => {
+      settled = true;
+      return code;
+    });
+    await Bun.sleep(300);
+    expect(settled).toBe(false);
+    releaseLock();
+    await holder;
+    expect(await join).toBe("forbidden");
+    expect(await getRole(deps, f.spaceId, f.outsider)).toBeNull();
   });
 });
