@@ -250,17 +250,35 @@
   grid-column: auto;
 }
 
-.imageGrid > span {
+.imageFailed {
   display: grid;
   place-items: center;
+  padding: var(--xom-space-2);
   background: var(--xom-color-surface-sunken);
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-xs);
   text-align: center;
 }
 
-.imageGrid:not([data-count="1"]) > span {
+.imageGrid:not([data-count="1"]) .imageFailed {
   aspect-ratio: 1;
+}
+
+.imageSkeleton {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.imageSkeletonSingle {
+  display: block;
+  width: 15rem;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--xom-radius-md);
 }
 
 .chatImage {
