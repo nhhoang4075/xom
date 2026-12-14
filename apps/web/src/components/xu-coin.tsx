@@ -1,15 +1,15 @@
-const SPRITE = [
+export const XU_COIN_SPRITE = [
   "...oooooo...",
-  "..ohhggggo..",
-  ".ohhggggggso",
+  "..ohhgggso..",
+  ".ohhgggggso.",
   "ohgmggggmgso",
   "ohggmggmggso",
   "ohgggmmgggso",
   "ohgggmmgggso",
   "ohggmggmggso",
   "ohgmggggmgso",
-  ".ogggggggsso",
-  "..ossssssso.",
+  ".ohgggggsso.",
+  "..osssssso..",
   "...oooooo...",
 ] as const;
 
@@ -21,7 +21,7 @@ const COLORS: Record<string, string> = {
   m: "#8a5a0b",
 };
 
-const PIXELS = SPRITE.flatMap((row, y) =>
+const PIXELS = XU_COIN_SPRITE.flatMap((row, y) =>
   [...row].flatMap((cell, x) => {
     const fill = COLORS[cell];
     return fill ? [{ key: `${x}-${y}`, x, y, fill }] : [];
