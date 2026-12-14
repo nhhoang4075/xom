@@ -1,17 +1,17 @@
 "use client";
 
 import { meetupStatus } from "@xom/core/rules";
-import type { Meetup, MeetupRsvp, Space, Zone } from "@xom/protocol";
+import type { Comment, Meetup, MeetupRsvp, Space, Zone } from "@xom/protocol";
 import { Badge, Button, Card } from "@xom/ui";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
+import { RsvpControls } from "#src/app/s/[spaceId]/meetups/_components/rsvp-controls.tsx";
+import styles from "#src/app/s/[spaceId]/meetups/page.module.css";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
-import { RsvpControls } from "../_components/rsvp-controls.tsx";
-import styles from "../page.module.css";
 
 const KIND_LABELS: Record<Meetup["kind"], string> = {
   meeting: "Họp",
@@ -38,6 +38,9 @@ export default function MeetupDetailPage() {
   const { spaceId, meetupId } = useParams<{ spaceId: string; meetupId: string }>();
   const [meetup, setMeetup] = useState<Meetup | null>(null);
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [commentText, setCommentText] = useState("");
+  const [commentBusy, setCommentBusy] = useState(false);
   const [space, setSpace] = useState<Space | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [busy, setBusy] = useState(false);
@@ -45,10 +48,17 @@ export default function MeetupDetailPage() {
 
   useEffect(() => {
     if (!me || !meetupId || !spaceId) return;
-    Promise.all([api.getMeetup(meetupId), api.listRsvps(meetupId), api.space(spaceId), api.zones(spaceId)])
-      .then(([m, r, s, z]) => {
+    Promise.all([
+      api.getMeetup(meetupId),
+      api.listRsvps(meetupId),
+      api.listComments("meetup", meetupId),
+      api.space(spaceId),
+      api.zones(spaceId),
+    ])
+      .then(([m, r, c, s, z]) => {
         setMeetup(m);
         setRsvps(r.items);
+        setComments(c.items.reverse());
         setSpace(s);
         setZones(z.items);
       })
@@ -75,6 +85,23 @@ export default function MeetupDetailPage() {
     setMeetup(updated);
     const list = await api.listRsvps(updated.meetupId);
     setRsvps(list.items);
+  }
+
+  async function handleCommentSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = commentText.trim();
+    if (!text) return;
+    setCommentBusy(true);
+    setError(null);
+    try {
+      const comment = await api.createComment({ targetKind: "meetup", targetId: meetupId, text });
+      setComments((current) => [...current, comment]);
+      setCommentText("");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không gửi được bình luận.");
+    } finally {
+      setCommentBusy(false);
+    }
   }
 
   const canManage =
@@ -151,6 +178,45 @@ export default function MeetupDetailPage() {
                       <Badge>{ANSWER_LABELS[r.answer]}</Badge>
                     </div>
                   ))
+                )}
+              </div>
+            </Card>
+
+            <Card>
+              <div className={styles.list}>
+                <strong>Bình luận</strong>
+                {comments.length === 0 ? (
+                  <p className={styles.meta}>Chưa có bình luận.</p>
+                ) : (
+                  comments.map((comment) => (
+                    <article key={comment.commentId} className={styles.comment}>
+                      <div className={styles.row}>
+                        <strong>{comment.author.displayName}</strong>
+                        <time className={styles.meta} dateTime={comment.createdAt}>
+                          {new Date(comment.createdAt).toLocaleString("vi-VN")}
+                        </time>
+                      </div>
+                      <p className={styles.commentText}>{comment.text}</p>
+                    </article>
+                  ))
+                )}
+                {space?.myRole && space.myRole !== "guest" && (
+                  <form className={styles.commentForm} onSubmit={(event) => void handleCommentSubmit(event)}>
+                    <label className={styles.field}>
+                      <span>Viết bình luận</span>
+                      <textarea
+                        className={styles.input}
+                        value={commentText}
+                        onChange={(event) => setCommentText(event.target.value)}
+                        rows={3}
+                        maxLength={2000}
+                        required
+                      />
+                    </label>
+                    <Button type="submit" disabled={commentBusy || !commentText.trim()}>
+                      {commentBusy ? "Đang gửi…" : "Gửi bình luận"}
+                    </Button>
+                  </form>
                 )}
               </div>
             </Card>

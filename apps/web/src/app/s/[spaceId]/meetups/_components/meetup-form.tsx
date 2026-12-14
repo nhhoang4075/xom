@@ -2,9 +2,9 @@
 
 import type { CreateMeetupRequest, Meetup, Zone } from "@xom/protocol";
 import { Button, Card } from "@xom/ui";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
+import styles from "#src/app/s/[spaceId]/meetups/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
-import styles from "../page.module.css";
 
 type MeetupKind = Meetup["kind"];
 
@@ -43,6 +43,7 @@ export function MeetupForm({
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const createAttempt = useRef<{ body: string; idempotencyKey: string } | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -59,7 +60,12 @@ export function MeetupForm({
         startsAt: new Date(startsAt).toISOString(),
         endsAt: new Date(endsAt).toISOString(),
       };
-      const created = await api.createMeetup(spaceId, payload);
+      const serializedBody = JSON.stringify(payload);
+      if (createAttempt.current?.body !== serializedBody) {
+        createAttempt.current = { body: serializedBody, idempotencyKey: crypto.randomUUID() };
+      }
+      const created = await api.createMeetup(spaceId, payload, createAttempt.current.idempotencyKey);
+      createAttempt.current = null;
       onCreated(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không tạo được sự kiện.");

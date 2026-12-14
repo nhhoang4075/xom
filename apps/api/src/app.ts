@@ -51,6 +51,8 @@ import {
 import { RateLimitGuard } from "#src/shared/rate-limit.guard.ts";
 import { requestIdMiddleware } from "#src/shared/request-id.middleware.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
+import { CommentsController } from "#src/social/comments.controller.ts";
+import { SocialModule } from "#src/social/social.module.ts";
 import { SpacesController } from "#src/spaces/spaces.controller.ts";
 import { SpacesModule } from "#src/spaces/spaces.module.ts";
 import { DevObjectsController } from "#src/users/dev-objects.controller.ts";
@@ -65,6 +67,7 @@ export const API_CONTROLLERS = [
   ChatController,
   ChatImagesController,
   CollabController,
+  CommentsController,
   EconomyController,
   FilesController,
   JwksController,
@@ -108,6 +111,7 @@ export function appModule(config: ApiConfig, deps: Deps) {
       RadioDiscsModule,
       RadioTracksModule,
       SpacesModule,
+      SocialModule,
       UsersModule,
     ],
     controllers,

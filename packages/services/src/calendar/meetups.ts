@@ -7,6 +7,7 @@ import type {
   RsvpRequest,
   UpdateMeetupRequest,
 } from "@xom/protocol";
+import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, notInArray, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
@@ -14,8 +15,22 @@ import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { meetups, meetupRsvps, spaceMembers, users, zones } = schema;
+const { meetups, meetupRsvps, spaceBans, spaceMembers, users, zones } = schema;
 type MeetupRow = typeof meetups.$inferSelect;
+
+async function requireMeetupMember(deps: Pick<Deps, "db">, spaceId: string, actorId: string) {
+  const membership = await requireMember(deps, spaceId, actorId);
+  const [ban] = await deps.db
+    .select({ userId: spaceBans.userId })
+    .from(spaceBans)
+    .where(and(eq(spaceBans.spaceId, spaceId), eq(spaceBans.userId, actorId)))
+    .limit(1);
+  if (ban) {
+    if (membership.space.visibility === "private") throw notFound("Không tìm thấy xóm.");
+    throw forbidden("Bạn đã bị cấm khỏi xóm này.");
+  }
+  return membership;
+}
 
 async function ensureZoneForMeetup(
   deps: Pick<Deps, "db">,
@@ -36,9 +51,19 @@ async function ensureZoneForMeetup(
 }
 
 function rejectRepeat(rrule: string | null | undefined): void {
-  // TODO(spec/01 F-CAL-02): repeating events are not built yet, so a non-null rrule is rejected instead of being stored as a one-off event.
+  // TODO(spec/01 §4.7): repeating events are not built yet, so a non-null rrule is rejected instead of being stored as a one-off event.
   if (rrule !== undefined && rrule !== null) {
     throw new AppError("validation_failed", "Sự kiện lặp lại chưa được hỗ trợ.");
+  }
+}
+
+function rejectDeferredMeetupFeatures(input: {
+  autoRhythm?: "25_5" | "50_10" | null;
+  createNotes?: boolean;
+}): void {
+  // TODO(spec/11 S13): implement automatic rhythm and minutes-note creation when their features are available.
+  if (input.autoRhythm != null || input.createNotes === true) {
+    throw new AppError("validation_failed", "Nhịp chung tự động và ghi chú biên bản chưa được hỗ trợ.");
   }
 }
 
@@ -153,7 +178,7 @@ async function hydrateOne(
   return meetup;
 }
 
-async function getVisibleMeetupRow(
+export async function getVisibleMeetupRow(
   deps: Pick<Deps, "db">,
   actorId: string,
   meetupId: string,
@@ -161,7 +186,7 @@ async function getVisibleMeetupRow(
   const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, meetupId)).limit(1);
   if (!row) throw notFound("Không tìm thấy sự kiện.");
 
-  const { role } = await requireMember(deps, row.spaceId, actorId);
+  const { role } = await requireMeetupMember(deps, row.spaceId, actorId);
   if (row.visibility === "invited" && row.hostId !== actorId && role !== "owner" && role !== "admin") {
     const [invite] = await deps.db
       .select({ invited: meetupRsvps.invited })
@@ -175,7 +200,7 @@ async function getVisibleMeetupRow(
         zonePrivacy: "private",
       })
     ) {
-      throw forbidden("Bạn không có quyền xem sự kiện riêng này.");
+      throw notFound("Không tìm thấy sự kiện.");
     }
   }
   return { row, role };
@@ -187,7 +212,7 @@ export async function listMeetups(
   spaceId: string,
   query: { from: string; to: string },
 ): Promise<{ items: Meetup[] }> {
-  const { role } = await requireMember(deps, spaceId, actorId);
+  const { role } = await requireMeetupMember(deps, spaceId, actorId);
   const fromDate = new Date(query.from);
   const toDate = new Date(query.to);
 
@@ -230,12 +255,12 @@ export async function listMeetups(
 }
 
 export async function createMeetup(
-  deps: Pick<Deps, "db" | "clock" | "ids">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   spaceId: string,
   input: z.output<typeof CreateMeetupRequest>,
 ): Promise<Meetup> {
-  const { role } = await requireMember(deps, spaceId, actorId);
+  const { role } = await requireMeetupMember(deps, spaceId, actorId);
   if (!can(role, "meetup.create")) throw forbidden("Bạn không có quyền tạo sự kiện.");
 
   const startsAt = new Date(input.startsAt);
@@ -244,6 +269,7 @@ export async function createMeetup(
     throw new AppError("validation_failed", "Thời lượng sự kiện phải từ 5 phút đến 12 giờ.");
   }
   rejectRepeat(input.rrule);
+  rejectDeferredMeetupFeatures(input);
   if (input.reserveZone && !input.zoneId) {
     throw new AppError("validation_failed", "Cần chọn phòng khi giữ chỗ.");
   }
@@ -296,8 +322,24 @@ export async function createMeetup(
     }
     return row;
   });
+  if (!inserted) throw new Error("Meetup insert returned no row");
 
-  return hydrateOne(deps, inserted, actorId);
+  const meetup = await hydrateOne(deps, inserted, actorId);
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "meetup.created",
+    v: BUS_EVENT_VERSION,
+    t: now.getTime(),
+    spaceId,
+    data: {
+      meetupId: inserted.id,
+      hostId: inserted.hostId,
+      zoneId: inserted.zoneId,
+      startsAt: inserted.startsAt.getTime(),
+      endsAt: inserted.endsAt.getTime(),
+    },
+  });
+  return meetup;
 }
 
 export async function getMeetup(deps: Pick<Deps, "db">, actorId: string, meetupId: string): Promise<Meetup> {
@@ -306,7 +348,7 @@ export async function getMeetup(deps: Pick<Deps, "db">, actorId: string, meetupI
 }
 
 export async function updateMeetup(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   meetupId: string,
   input: z.output<typeof UpdateMeetupRequest>,
@@ -325,6 +367,7 @@ export async function updateMeetup(
     throw new AppError("validation_failed", "Thời lượng sự kiện phải từ 5 phút đến 12 giờ.");
   }
   rejectRepeat(input.rrule);
+  rejectDeferredMeetupFeatures(input);
 
   const nextZoneId = input.zoneId !== undefined ? input.zoneId : row.zoneId;
   const nextReserveZone = input.reserveZone !== undefined ? input.reserveZone : row.reserveZone;
@@ -390,12 +433,27 @@ export async function updateMeetup(
     }
     return next;
   });
+  if (!updated) throw notFound("Không tìm thấy sự kiện.");
 
-  return hydrateOne(deps, updated, actorId);
+  const meetup = await hydrateOne(deps, updated, actorId);
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "meetup.updated",
+    v: BUS_EVENT_VERSION,
+    t: now.getTime(),
+    spaceId: updated.spaceId,
+    data: {
+      meetupId: updated.id,
+      zoneId: updated.zoneId,
+      startsAt: updated.startsAt.getTime(),
+      endsAt: updated.endsAt.getTime(),
+    },
+  });
+  return meetup;
 }
 
 export async function cancelMeetup(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   meetupId: string,
 ): Promise<void> {
@@ -406,6 +464,14 @@ export async function cancelMeetup(
   if (row.cancelledAt !== null) return;
   const now = deps.clock.now();
   await deps.db.update(meetups).set({ cancelledAt: now, updatedAt: now }).where(eq(meetups.id, meetupId));
+  await deps.eventBus.publish({
+    busEventId: deps.ids.uuid(),
+    type: "meetup.cancelled",
+    v: BUS_EVENT_VERSION,
+    t: now.getTime(),
+    spaceId: row.spaceId,
+    data: { meetupId: row.id },
+  });
 }
 
 export async function setRsvp(

@@ -1,7 +1,7 @@
 "use client";
 
 import { meetupStatus } from "@xom/core/rules";
-import type { Meetup, Zone } from "@xom/protocol";
+import type { Meetup, Space, Zone } from "@xom/protocol";
 import { Badge, Button, Card, CardTray, EmptyState, Icon } from "@xom/ui";
 import { Calendar, Plus } from "lucide-react";
 import Link from "next/link";
@@ -33,6 +33,7 @@ export default function SpaceMeetupsPage() {
   const me = useRequireMe();
   const { spaceId } = useParams<{ spaceId: string }>();
   const [meetups, setMeetups] = useState<Meetup[]>([]);
+  const [space, setSpace] = useState<Space | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -43,10 +44,11 @@ export default function SpaceMeetupsPage() {
     const from = new Date(Date.now() - 7 * 24 * 60 * 60_000).toISOString();
     const to = new Date(Date.now() + 30 * 24 * 60 * 60_000).toISOString();
     setLoading(true);
-    Promise.all([api.listMeetups(spaceId, from, to), api.zones(spaceId)])
-      .then(([m, z]) => {
+    Promise.all([api.listMeetups(spaceId, from, to), api.zones(spaceId), api.space(spaceId)])
+      .then(([m, z, s]) => {
         setMeetups(m.items);
         setZones(z.items);
+        setSpace(s);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Không tải được lịch sự kiện."))
       .finally(() => setLoading(false));
@@ -55,6 +57,8 @@ export default function SpaceMeetupsPage() {
   if (!me) return <main className={page.loading}>Đang tải…</main>;
 
   const zoneNames = new Map(zones.map((z) => [z.zoneId, z.name]));
+  const canCreateMeetup =
+    space?.myRole === "owner" || space?.myRole === "admin" || space?.myRole === "member";
 
   return (
     <OutsideFrame>
@@ -67,10 +71,12 @@ export default function SpaceMeetupsPage() {
                 Về xóm
               </Button>
             </Link>
-            <Button size="sm" onClick={() => setShowForm((v) => !v)}>
-              <Icon icon={Plus} size={16} />
-              Tạo sự kiện
-            </Button>
+            {canCreateMeetup && (
+              <Button size="sm" onClick={() => setShowForm((v) => !v)}>
+                <Icon icon={Plus} size={16} />
+                Tạo sự kiện
+              </Button>
+            )}
           </div>
         </div>
 
@@ -96,7 +102,9 @@ export default function SpaceMeetupsPage() {
               <EmptyState
                 illustration={<Icon icon={Calendar} size={24} />}
                 message="Chưa có sự kiện nào tuần này"
-                action={{ label: "Tạo sự kiện", onClick: () => setShowForm(true) }}
+                action={
+                  canCreateMeetup ? { label: "Tạo sự kiện", onClick: () => setShowForm(true) } : undefined
+                }
               />
             </Card>
           </CardTray>

@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import type { EventBus } from "@xom/core/ports/event-bus";
+import type { BusEvent } from "@xom/protocol/bus";
 import { and, eq } from "drizzle-orm";
 import {
   cancelMeetup,
@@ -13,7 +15,7 @@ import {
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
-const { meetupRsvps, spaceMembers, zones } = schema;
+const { meetupRsvps, spaceBans, spaceMembers, spaces, zones } = schema;
 const { deps, signUp, codeOf } = useServices("calendar");
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -193,11 +195,11 @@ describe("calendar meetups", () => {
     });
 
     expect(await codeOf(getMeetup(deps, outsider, privateMeetup.meetupId))).toBe("not_found");
-    expect(await codeOf(getMeetup(deps, member2, privateMeetup.meetupId))).toBe("forbidden");
+    expect(await codeOf(getMeetup(deps, member2, privateMeetup.meetupId))).toBe("not_found");
     expect((await getMeetup(deps, guest, privateMeetup.meetupId)).meetupId).toBe(privateMeetup.meetupId);
 
     expect(await codeOf(updateMeetup(deps, member2, privateMeetup.meetupId, { title: "Sửa lén" }))).toBe(
-      "forbidden",
+      "not_found",
     );
 
     expect(
@@ -263,6 +265,54 @@ describe("calendar meetups", () => {
     );
   });
 
+  test("deferred rhythm and notes options are rejected instead of ignored", async () => {
+    const s = await setup();
+    const member = await s.join("member");
+    expect(await codeOf(createMeetup(deps, member, s.spaceId, input({ autoRhythm: "25_5" })))).toBe(
+      "validation_failed",
+    );
+    expect(await codeOf(createMeetup(deps, member, s.spaceId, input({ createNotes: true })))).toBe(
+      "validation_failed",
+    );
+  });
+
+  test("banned members cannot view a meetup in a public xóm", async () => {
+    const s = await setup();
+    const member = await s.join("member");
+    const created = await createMeetup(deps, s.owner, s.spaceId, input());
+    await deps.db.update(spaces).set({ visibility: "public" }).where(eq(spaces.id, s.spaceId));
+    await deps.db.insert(spaceBans).values({ spaceId: s.spaceId, userId: member, bannedBy: s.owner });
+
+    expect(await codeOf(getMeetup(deps, member, created.meetupId))).toBe("forbidden");
+    expect(await codeOf(setRsvp(deps, member, created.meetupId, { answer: "yes" }))).toBe("forbidden");
+  });
+
+  test("publishes meetup lifecycle events for worker reminders", async () => {
+    const s = await setup();
+    const member = await s.join("member");
+    const events: BusEvent[] = [];
+    const eventBus: EventBus = {
+      publish: async (event) => {
+        events.push(event);
+      },
+      subscribe: async () => ({ stop: async () => {} }),
+    };
+    const eventDeps = { ...deps, eventBus };
+    const created = await createMeetup(eventDeps, member, s.spaceId, input());
+    await updateMeetup(eventDeps, member, created.meetupId, { title: "Updated meetup" });
+    await cancelMeetup(eventDeps, member, created.meetupId);
+
+    expect(events.map((event) => event.type)).toEqual([
+      "meetup.created",
+      "meetup.updated",
+      "meetup.cancelled",
+    ]);
+    expect(events[0]).toMatchObject({
+      spaceId: s.spaceId,
+      data: { meetupId: created.meetupId, hostId: member },
+    });
+  });
+
   test("invitees must be members of the xóm", async () => {
     const s = await setup();
     const member = await s.join("member", "m1");
@@ -298,7 +348,7 @@ describe("calendar meetups", () => {
 
     const member3 = await s.join("member", "m3");
     await updateMeetup(deps, member, created.meetupId, { inviteeIds: [member3] });
-    expect(await codeOf(getMeetup(deps, member2, created.meetupId))).toBe("forbidden");
+    expect(await codeOf(getMeetup(deps, member2, created.meetupId))).toBe("not_found");
     expect((await getMeetup(deps, member3, created.meetupId)).meetupId).toBe(created.meetupId);
     const invited = await deps.db
       .select()

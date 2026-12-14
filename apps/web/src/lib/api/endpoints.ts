@@ -2,9 +2,11 @@ import type {
   BoardPage,
   ChatMessageV2Dto,
   CollabDoc,
+  Comment,
   ConnectionTokenResponse,
   CreateBoardPageRequest,
   CreateChatImageRequest,
+  CreateCommentRequest,
   CreateFileRequest,
   CreateFileResponse,
   CreateInviteRequest,
@@ -272,9 +274,9 @@ export const api = {
       "GET",
       `/spaces/${seg(spaceId)}/meetups?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
     ),
-  createMeetup: (spaceId: string, body: CreateMeetupRequest) =>
+  createMeetup: (spaceId: string, body: CreateMeetupRequest, idempotencyKey: string) =>
     request<Meetup>("POST", `/spaces/${seg(spaceId)}/meetups`, body, {
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { "Idempotency-Key": idempotencyKey },
     }),
   getMeetup: (meetupId: string) => request<Meetup>("GET", `/meetups/${seg(meetupId)}`),
   updateMeetup: (meetupId: string, body: UpdateMeetupRequest) =>
@@ -283,4 +285,10 @@ export const api = {
   setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
     request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
   listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
+  listComments: (targetKind: "post" | "meetup" | "file", targetId: string, cursor?: string) => {
+    const params = new URLSearchParams({ targetKind, targetId });
+    if (cursor) params.set("cursor", cursor);
+    return request<{ items: Comment[]; nextCursor: string | null }>("GET", `/comments?${params.toString()}`);
+  },
+  createComment: (body: CreateCommentRequest) => request<Comment>("POST", "/comments", body),
 };

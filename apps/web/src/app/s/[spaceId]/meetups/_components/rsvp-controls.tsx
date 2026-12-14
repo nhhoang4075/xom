@@ -3,8 +3,8 @@
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button } from "@xom/ui";
 import { useState } from "react";
+import styles from "#src/app/s/[spaceId]/meetups/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
-import styles from "../page.module.css";
 
 type RsvpAnswer = MeetupRsvp["answer"];
 
