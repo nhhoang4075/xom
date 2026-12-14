@@ -12,6 +12,11 @@ import styles from "./coffee-radio.module.css";
 import { RadioPlaylistControls } from "./radio-playlist-controls.tsx";
 
 type PlaybackTrack = { key: string; file: string | null; duration: number };
+type LoadedRadioPlaylist = {
+  spaceId: string;
+  latest: RadioPlaylist;
+  previous?: RadioPlaylist;
+};
 
 export function CoffeeRadio({
   model,
@@ -36,10 +41,15 @@ export function CoffeeRadio({
   const [blocked, setBlocked] = useState(false);
   const [failedTrack, setFailedTrack] = useState<string | null>(null);
   const [audible, setAudible] = useState(false);
-  const [progress, setProgress] = useState({ index: 0, elapsedMs: 0 });
-  const [loaded, setLoaded] = useState<{ spaceId: string; data: RadioPlaylist } | null>(null);
+  const [progress, setProgress] = useState<{ trackId: string | null; elapsedMs: number }>({
+    trackId: null,
+    elapsedMs: 0,
+  });
+  const [loaded, setLoaded] = useState<LoadedRadioPlaylist | null>(null);
   const [playlistError, setPlaylistError] = useState(false);
   const sequence = useRef(0);
+  const autoRefreshKey = useRef<string | null>(null);
+  const loadedRef = useRef(loaded);
   const signed = useRef(new Map<string, { url: string; expiresAt: string }>());
   const pendingStreams = useRef(new Set<string>());
   const audio = useRef<HTMLAudioElement>(null);
@@ -54,30 +64,99 @@ export function CoffeeRadio({
   const endsAt = state?.function === "radio" ? state.endsAt : undefined;
   const canRead = role === "owner" || role === "admin" || role === "member";
   const canManage = role === "owner" || role === "admin";
-  const playlist =
-    canRead && loaded?.spaceId === spaceId && loaded.data.playlistRevision === revision ? loaded.data : null;
+  const context = useRef({ spaceId, itemId, canRead, revision });
+  context.current = { spaceId, itemId, canRead, revision };
+  loadedRef.current = loaded;
+  const sameSpacePlaylist = canRead && loaded?.spaceId === spaceId ? loaded : null;
+  const playlistForRevision =
+    revision === undefined
+      ? undefined
+      : [sameSpacePlaylist?.latest, sameSpacePlaylist?.previous].find(
+          (candidate) => candidate?.playlistRevision === revision,
+        );
+  const playbackPlaylist = revision === undefined ? null : (playlistForRevision ?? null);
+  const hasCurrentPlaylist =
+    revision === undefined ? sameSpacePlaylist !== null : playlistForRevision !== undefined;
+  const acceptPlaylist = useCallback(
+    (data: RadioPlaylist, expectedRevision: string | undefined) => {
+      const current = context.current;
+      if (!current.canRead || current.spaceId !== spaceId || current.itemId !== itemId) return;
+      if (expectedRevision !== current.revision && data.playlistRevision !== current.revision) return;
+
+      sequence.current++;
+      setLoaded((previous) => {
+        const candidates: RadioPlaylist[] =
+          previous?.spaceId === current.spaceId
+            ? [previous.latest, ...(previous.previous ? [previous.previous] : [])]
+            : [];
+        const retained =
+          candidates.find(
+            (candidate) =>
+              candidate.playlistRevision === current.revision &&
+              candidate.playlistRevision !== data.playlistRevision,
+          ) ?? candidates.find((candidate) => candidate.playlistRevision !== data.playlistRevision);
+        return {
+          spaceId: current.spaceId,
+          latest: data,
+          ...(retained ? { previous: retained } : {}),
+        };
+      });
+      setPlaylistError(false);
+    },
+    [itemId, spaceId],
+  );
   const refresh = useCallback(async () => {
-    if (!canRead || !itemId) return;
+    const requested = context.current;
+    if (!requested.canRead || !requested.itemId) return;
     const request = ++sequence.current;
     try {
-      const data = await api.radioPlaylist(spaceId);
-      if (request === sequence.current) {
-        setLoaded({ spaceId, data });
-        setPlaylistError(false);
+      const data = await api.radioPlaylist(requested.spaceId);
+      const current = context.current;
+      if (
+        request === sequence.current &&
+        current.canRead &&
+        current.spaceId === requested.spaceId &&
+        current.itemId === requested.itemId &&
+        (requested.revision === current.revision || data.playlistRevision === current.revision)
+      ) {
+        acceptPlaylist(data, requested.revision);
+        const currentLoaded = loadedRef.current?.spaceId === current.spaceId ? loadedRef.current : null;
+        const hasCurrentSnapshot =
+          current.revision === undefined ||
+          [currentLoaded?.latest, currentLoaded?.previous].some(
+            (candidate) => candidate?.playlistRevision === current.revision,
+          );
+        if (
+          current.revision !== undefined &&
+          data.playlistRevision !== current.revision &&
+          !hasCurrentSnapshot
+        )
+          setPlaylistError(true);
       }
     } catch {
-      if (request === sequence.current) setPlaylistError(true);
+      const current = context.current;
+      if (
+        request === sequence.current &&
+        current.canRead &&
+        current.spaceId === requested.spaceId &&
+        current.itemId === requested.itemId &&
+        requested.revision === current.revision
+      )
+        setPlaylistError(true);
     }
-  }, [canRead, itemId, spaceId]);
+  }, [acceptPlaylist]);
 
   useEffect(() => {
-    if (revision === undefined && !open) return;
-    if (playlist) return;
+    if (!canRead || !itemId || (revision === undefined && !open) || hasCurrentPlaylist) return;
+    const key = `${spaceId}:${itemId}:${revision ?? "none"}:${open}`;
+    if (autoRefreshKey.current === key) return;
+    autoRefreshKey.current = key;
     void refresh();
     return () => {
       sequence.current++;
+      if (autoRefreshKey.current === key) autoRefreshKey.current = null;
     };
-  }, [open, refresh, revision, playlist]);
+  }, [canRead, hasCurrentPlaylist, itemId, open, refresh, revision, spaceId]);
 
   const tracks = useMemo<PlaybackTrack[]>(() => {
     const bundled = stationKey === null ? [] : stationTracks(stationKey);
@@ -88,12 +167,42 @@ export function CoffeeRadio({
     }));
     if (!canRead) return [];
     if (revision === undefined) return staticTracks;
-    if (!playlist || playlist.playlistRevision !== revision) return [];
-    return playlist.items.flatMap<PlaybackTrack>((track) => {
+    if (!playbackPlaylist) return [];
+    return playbackPlaylist.items.flatMap<PlaybackTrack>((track) => {
       if (track.kind === "built_in") return staticTracks;
       return [{ key: track.trackId, file: null, duration: track.durationMs / 1000 }];
     });
-  }, [canRead, playlist, revision, stationKey]);
+  }, [canRead, playbackPlaylist, revision, stationKey]);
+  const timeline = useMemo(
+    () => tracks.map((track) => ({ key: track.key, durationMs: Math.round(track.duration * 1000) })),
+    [tracks],
+  );
+  const displayNow = model.clock.hasOffset ? model.clock.serverNow(performance.now()) : null;
+  const position =
+    startedAt === null ||
+    (revision !== undefined && playbackPlaylist === null) ||
+    displayNow === null ||
+    (endsAt !== undefined && displayNow >= endsAt)
+      ? null
+      : radioPlayhead(timeline, startedAt, displayNow, repeatIndex);
+  const currentTrackId = position?.track.key ?? (startedAt === null ? null : progress.trackId);
+  const currentElapsedMs = position
+    ? Math.floor(position.offsetMs)
+    : startedAt === null
+      ? 0
+      : progress.elapsedMs;
+  const latestHasCurrentTrack =
+    currentTrackId !== null &&
+    sameSpacePlaylist?.latest.items.some((track) => track.trackId === currentTrackId);
+  const displayPlaylist = sameSpacePlaylist
+    ? playlistForRevision &&
+      sameSpacePlaylist.latest.playlistRevision !== revision &&
+      currentTrackId !== null &&
+      !latestHasCurrentTrack
+      ? playlistForRevision
+      : sameSpacePlaylist.latest
+    : null;
+  const playlistReady = revision === undefined || displayPlaylist?.playlistRevision === revision;
   const sourceVolume = state?.function === "radio" ? state.volume : 0;
 
   useEffect(() => {
@@ -111,15 +220,16 @@ export function CoffeeRadio({
     return () => clearInterval(timer);
   }, [open, connected, canRead, model, onClose]);
 
-  const playbackKey = `${startedAt}:${revision}`;
-  const lastPlayback = useRef(playbackKey);
+  const playbackKey = startedAt === null ? "" : String(startedAt);
+  const lastPlaying = useRef(startedAt !== null);
   useEffect(() => {
-    if (lastPlayback.current === playbackKey) return;
-    lastPlayback.current = playbackKey;
+    const playing = startedAt !== null;
+    if (lastPlaying.current === playing) return;
+    lastPlaying.current = playing;
     setFailedTrack(null);
     setBlocked(false);
-    setProgress({ index: 0, elapsedMs: 0 });
-  }, [playbackKey]);
+    if (!playing) setProgress({ trackId: null, elapsedMs: 0 });
+  }, [startedAt]);
 
   const mounted = startedAt !== null && canRead;
   useEffect(() => {
@@ -128,13 +238,25 @@ export function CoffeeRadio({
     return () => player?.pause();
   }, [mounted]);
 
+  const handlePlaylistChange = useCallback(
+    (data?: RadioPlaylist, expectedRevision?: string) => {
+      if (data) acceptPlaylist(data, expectedRevision);
+      else void refresh();
+    },
+    [acceptPlaylist, refresh],
+  );
+
   useEffect(() => {
     const player = audio.current;
-    const timeline = tracks.map((track) => ({
-      key: track.key,
-      durationMs: Math.round(track.duration * 1000),
-    }));
     if (!player || !item || startedAt === null) return;
+    const avatar = model.self;
+    const inZone = avatar !== undefined && avatar.zoneId === item.zoneId;
+    const volume = radioGain(inZone, sourceVolume, settings.volume, settings.radioVolume);
+    setAudible(volume > 0);
+    player.muted = volume === 0;
+    player.volume = volume;
+    if (volume === 0) player.pause();
+    if (revision !== undefined && playbackPlaylist === null) return;
     if (tracks.length === 0) {
       player.pause();
       return;
@@ -142,21 +264,27 @@ export function CoffeeRadio({
     let active = true;
     let align = player.dataset.anchor !== playbackKey;
     const update = () => {
-      const avatar = model.self;
-      const inZone = avatar !== undefined && avatar.zoneId === item.zoneId;
-      const volume = radioGain(inZone, sourceVolume, settings.volume, settings.radioVolume);
-      setAudible(volume > 0);
-      player.muted = volume === 0;
-      player.volume = volume;
+      const currentAvatar = model.self;
+      const currentlyInZone = currentAvatar !== undefined && currentAvatar.zoneId === item.zoneId;
+      const currentVolume = radioGain(currentlyInZone, sourceVolume, settings.volume, settings.radioVolume);
+      setAudible(currentVolume > 0);
+      player.muted = currentVolume === 0;
+      player.volume = currentVolume;
       const now = model.clock.hasOffset ? model.clock.serverNow(performance.now()) : null;
       const position =
         now === null || (endsAt !== undefined && now >= endsAt)
           ? null
           : radioPlayhead(timeline, startedAt, now, repeatIndex);
       const track = position ? tracks[position.index] : undefined;
-      if (open && position) setProgress({ index: position.index, elapsedMs: Math.floor(position.offsetMs) });
+      if (position && track)
+        setProgress((previous) => {
+          const elapsedMs = open ? Math.floor(position.offsetMs) : previous.elapsedMs;
+          return previous.trackId === track.key && previous.elapsedMs === elapsedMs
+            ? previous
+            : { trackId: track.key, elapsedMs };
+        });
       if (failedTrack && failedTrack !== track?.key) setFailedTrack(null);
-      if (volume === 0 || !position || !track || failedTrack === track.key) {
+      if (currentVolume === 0 || !position || !track || failedTrack === track.key) {
         player.pause();
         return;
       }
@@ -227,6 +355,9 @@ export function CoffeeRadio({
     startedAt,
     spaceId,
     tracks,
+    revision,
+    playbackPlaylist,
+    timeline,
   ]);
 
   return (
@@ -271,14 +402,16 @@ export function CoffeeRadio({
       {connected && canRead && open && state?.function === "radio" && (
         <RadioPlaylistControls
           spaceId={spaceId}
-          playlist={playlist}
+          playlist={displayPlaylist}
+          worldRevision={revision}
+          currentTrackId={currentTrackId}
           onClose={onClose}
-          onChange={refresh}
+          onChange={handlePlaylistChange}
           playlistError={playlistError}
           canManage={canManage}
           playing={state.playing}
-          index={progress.index}
-          elapsedMs={progress.elapsedMs}
+          elapsedMs={currentElapsedMs}
+          playlistReady={playlistReady}
           repeatMode={state.repeatMode ?? "all"}
           volume={settings.radioVolume}
           pending={pending}

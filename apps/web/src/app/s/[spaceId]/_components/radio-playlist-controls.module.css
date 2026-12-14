@@ -20,6 +20,10 @@
   backdrop-filter: blur(20px) saturate(1.4);
 }
 
+.panel:focus-visible {
+  outline-color: transparent;
+}
+
 .panel * {
   box-sizing: border-box;
 }

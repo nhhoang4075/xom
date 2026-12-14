@@ -81,10 +81,12 @@ function repeatIcon(mode: RadioRepeatMode) {
 export function RadioPlaylistControls({
   spaceId,
   playlist,
+  worldRevision,
+  currentTrackId,
   canManage,
   playing,
-  index,
   elapsedMs,
+  playlistReady,
   repeatMode,
   volume,
   pending,
@@ -97,15 +99,17 @@ export function RadioPlaylistControls({
 }: {
   spaceId: string;
   playlist: RadioPlaylist | null;
+  worldRevision: string | undefined;
+  currentTrackId: string | null;
   canManage: boolean;
   playing: boolean;
-  index: number;
   elapsedMs: number;
+  playlistReady: boolean;
   repeatMode: RadioRepeatMode;
   volume: number;
   pending: boolean;
   onClose: () => void;
-  onChange: () => void;
+  onChange: (playlist?: RadioPlaylist, expectedRevision?: string) => void;
   onVolume: (value: number) => void;
   onToggle: () => void;
   onControl: (control: RadioControl) => void;
@@ -127,7 +131,9 @@ export function RadioPlaylistControls({
   const workingRef = useRef(false);
   const lastNonzeroVolume = useRef(volume > 0 ? volume : 40);
   const items = playlist?.items ?? [];
-  const currentIndex = items.length > 0 ? clamp(index, 0, items.length - 1) : 0;
+  const matchedIndex =
+    currentTrackId === null ? -1 : items.findIndex((item) => item.trackId === currentTrackId);
+  const currentIndex = matchedIndex >= 0 ? matchedIndex : 0;
   const currentTrack = items[currentIndex];
   const trackDurationMs = currentTrack?.durationMs ?? Math.round(bundledTrack.durationSeconds * 1000);
   const trackId = currentTrack?.trackId ?? bundledTrack.key;
@@ -135,8 +141,11 @@ export function RadioPlaylistControls({
   const currentAuthor = currentTrack?.kind === "uploaded" ? "Bài nhạc riêng" : bundledTrack.author;
   const privateTracks = items.filter((item): item is RadioTrack => item.kind === "uploaded");
   const nextDisabled =
-    !playing || items.length < 2 || (currentIndex >= items.length - 1 && repeatMode === "off");
-  const seekEnabled = playing && canManage && trackDurationMs > 0 && !pending;
+    !playing ||
+    !playlistReady ||
+    items.length < 2 ||
+    (currentIndex >= items.length - 1 && repeatMode === "off");
+  const seekEnabled = playing && canManage && playlistReady && trackDurationMs > 0 && !pending;
   const currentElapsedMs = clamp(elapsedMs, 0, trackDurationMs);
   const displayedElapsedMs = dragMs ?? currentElapsedMs;
   const playedRatio = trackDurationMs > 0 ? (displayedElapsedMs / trackDurationMs) * 100 : 0;
@@ -148,18 +157,19 @@ export function RadioPlaylistControls({
   }, [safeVolume]);
 
   useEffect(() => {
-    panelRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    panelRef.current?.focus({ preventScroll: true });
   }, []);
 
   async function saveOrder(trackIds: string[]) {
     if (workingRef.current) return;
+    const expectedRevision = worldRevision;
     workingRef.current = true;
     setWorking(true);
     setNotice("");
     setAnnouncement("");
     try {
-      await api.orderRadioTracks(spaceId, trackIds);
-      onChange();
+      const confirmed = await api.orderRadioTracks(spaceId, trackIds);
+      onChange(confirmed, expectedRevision);
       setAnnouncement("Đã cập nhật thứ tự danh sách phát.");
     } catch (error) {
       setNotice(radioPlaylistError(error, "Không cập nhật được danh sách phát. Hãy thử lại."));
@@ -317,6 +327,7 @@ export function RadioPlaylistControls({
       className={styles.panel}
       data-playing={playing || undefined}
       aria-label="Radio"
+      tabIndex={-1}
       ref={panelRef}
       onKeyDown={stopGameKeys}
     >
@@ -498,7 +509,7 @@ export function RadioPlaylistControls({
         {playlistError ? (
           <div className={styles.playlistError} role="alert">
             <p>Không tải được danh sách phát. Hãy thử lại.</p>
-            <Button size="sm" onClick={onChange}>
+            <Button size="sm" onClick={() => onChange()}>
               Thử lại
             </Button>
           </div>
