@@ -64,6 +64,12 @@ test("protocol version reflects breaking realtime contract changes", () => {
   expect(PROTOCOL_VERSION).toBe(6);
 });
 
+test("meetup:rsvp_changed carries nonnegative answer counts", () => {
+  const message = serverExamples["meetup:rsvp_changed"];
+  expect(ServerMessage.safeParse(message).success).toBe(true);
+  expect(ServerMessage.safeParse({ ...message, counts: { yes: 1, maybe: -1, no: 0 } }).success).toBe(false);
+});
+
 describe("message names", () => {
   test("type follows entity:verb in snake_case, no duplicates", () => {
     const seen = new Set<string>();

@@ -217,6 +217,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
 | `meetup:starting` | `meetup` | people who answered yes/maybe and are online | 1 time, 10 minutes before |
 | `meetup:started` / `meetup:ended` | `meetup` / `meetupId, zoneId` | whole space | |
+| `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space (not sent for invited-only meetups) | once per saved RSVP |
 | `thanks:given` | `thanksId, fromUserId, toUserId, fileId` | the two people + people in the same zone | |
 | `notification:created` | `notification, unreadCount` | every tab of the user | |
 | `recorder:consent_requested` | `recordingId, zoneId, spaceItemId, byUserId, expiresAt` | everyone in the zone, or one newcomer blocked with `reason: recording` | |
@@ -348,6 +349,7 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 | Wallet | Worker/api emit `wallet.changed` → `wallet:changed`. Worker emits `space.level_changed` → `space:level_changed` for fund level increases. |
 | Documents | `file.added` / `file.removed` → `files:changed {zoneId, fileId, change}`; the client reloads the list over REST |
 | Events | Reminder job → `meetup.reminded` → `meetup:starting` ("Đi tới" (Go to) button: the client finds the path itself and sends `avatar:move`). At start time: `meetup.started` → `meetup:started` (sign on the map); at end time: `meetup:ended` |
+| RSVP counts | `PUT /v1/meetups/:meetupId/rsvp` saves the answer → api emits `meetup.rsvp_changed` with `meetupId` and the new counts → world sends `meetup:rsvp_changed {meetupId, counts}` to the whole space within 2 seconds. The list of people who answered still reloads over REST. |
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
 | Notifications | When in-app is enabled, worker writes `notifications` and emits `notification.created` → `notification:created`; when push is enabled and in-app is disabled, worker emits `notification.push_requested` without a `Notification` row |
 
@@ -407,7 +409,7 @@ Minh (outside)          world                    An (in the zone)
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
-| api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
+| api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `meetup.rsvp_changed`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards). For manual fund contributions, API publishes both wallet changes from committed `wallet_changes` rows. For a level increase from either fund credit source, worker publishes `space.level_changed` from `wallets.pending_space_levels` in order. Both publishers poll at startup and every second and use stable BusEvent IDs with Redis deduplication. World forwards level increases to the whole space. See `06-data.md` §3.
@@ -463,3 +465,4 @@ Minh (outside)          world                    An (in the zone)
 | 34 | 14/12/2026 | §4 and §7: a map ping also works in the lobby; `map_ping:shown.zoneId` is nullable and the audience is the avatars standing in the lobby (project owner decided, see `_decisions.md`) |
 | 35 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
 | 36 | 14/12/2026 | §9 changes chat attachments from one image ID to ordered lists of up to five. Realtime message fields change type, so `PROTOCOL_VERSION = 6` under §14; `chat.sent` moves to envelope version 2 under §13 (project owner approved, see `_decisions.md`) |
+| 37 | 15/12/2026 | §6, §11 and §13 add live meetup RSVP counts through `meetup.rsvp_changed` → `meetup:rsvp_changed`; the new realtime message is additive, so `PROTOCOL_VERSION` stays 6 under §14 (project owner approved, see `_decisions.md`) |

@@ -475,7 +475,7 @@ export async function cancelMeetup(
 }
 
 export async function setRsvp(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   actorId: string,
   meetupId: string,
   input: z.output<typeof RsvpRequest>,
@@ -501,7 +501,17 @@ export async function setRsvp(
       set: { answer: input.answer, updatedAt: now },
     });
 
-  return hydrateOne(deps, row, actorId);
+  const meetup = await hydrateOne(deps, row, actorId);
+  if (row.visibility !== "invited")
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "meetup.rsvp_changed",
+      v: BUS_EVENT_VERSION,
+      t: now.getTime(),
+      spaceId: row.spaceId,
+      data: { meetupId: row.id, counts: meetup.rsvpCounts },
+    });
+  return meetup;
 }
 
 export async function listRsvps(

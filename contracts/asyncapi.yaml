@@ -127,6 +127,8 @@ channels:
         $ref: "#/components/messages/MeetupStarting"
       MeetupStarted:
         $ref: "#/components/messages/MeetupStarted"
+      MeetupRsvpChanged:
+        $ref: "#/components/messages/MeetupRsvpChanged"
       MeetupEnded:
         $ref: "#/components/messages/MeetupEnded"
       ThanksSend:
@@ -256,6 +258,8 @@ channels:
         $ref: "#/components/messages/MeetupUpdatedBusEvent"
       MeetupCancelledBusEvent:
         $ref: "#/components/messages/MeetupCancelledBusEvent"
+      MeetupRsvpChangedBusEvent:
+        $ref: "#/components/messages/MeetupRsvpChangedBusEvent"
       VoteOpenedBusEvent:
         $ref: "#/components/messages/VoteOpenedBusEvent"
       VoteClosedBusEvent:
@@ -372,6 +376,7 @@ operations:
       - $ref: "#/channels/world/messages/FilesChanged"
       - $ref: "#/channels/world/messages/MeetupStarting"
       - $ref: "#/channels/world/messages/MeetupStarted"
+      - $ref: "#/channels/world/messages/MeetupRsvpChanged"
       - $ref: "#/channels/world/messages/MeetupEnded"
       - $ref: "#/channels/world/messages/ThanksGiven"
       - $ref: "#/channels/world/messages/NotificationCreated"
@@ -426,6 +431,7 @@ operations:
       - $ref: "#/channels/busActivity/messages/MeetupCreatedBusEvent"
       - $ref: "#/channels/busActivity/messages/MeetupUpdatedBusEvent"
       - $ref: "#/channels/busActivity/messages/MeetupCancelledBusEvent"
+      - $ref: "#/channels/busActivity/messages/MeetupRsvpChangedBusEvent"
       - $ref: "#/channels/busActivity/messages/VoteOpenedBusEvent"
       - $ref: "#/channels/busActivity/messages/VoteClosedBusEvent"
       - $ref: "#/channels/busActivity/messages/GatheringEndedBusEvent"
@@ -955,6 +961,7 @@ components:
         - $ref: "#/components/schemas/MeetupCreatedBusEvent"
         - $ref: "#/components/schemas/MeetupUpdatedBusEvent"
         - $ref: "#/components/schemas/MeetupCancelledBusEvent"
+        - $ref: "#/components/schemas/MeetupRsvpChangedBusEvent"
         - $ref: "#/components/schemas/VoteOpenedBusEvent"
         - $ref: "#/components/schemas/VoteClosedBusEvent"
         - $ref: "#/components/schemas/GatheringEndedBusEvent"
@@ -5579,24 +5586,7 @@ components:
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
         rsvpCounts:
-          type: object
-          properties:
-            "yes":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            maybe:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            "no":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-          required:
-            - "yes"
-            - maybe
-            - "no"
+          $ref: "#/components/schemas/MeetupRsvpCounts"
         myRsvp:
           anyOf:
             - type: string
@@ -5946,6 +5936,86 @@ components:
         - user
         - answer
         - updatedAt
+    MeetupRsvpChangedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: meetup.rsvp_changed
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            meetupId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            counts:
+              $ref: "#/components/schemas/MeetupRsvpCounts"
+          required:
+            - meetupId
+            - counts
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A meetup RSVP was saved with updated answer counts.
+    MeetupRsvpChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: meetup:rsvp_changed
+        meetupId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        counts:
+          $ref: "#/components/schemas/MeetupRsvpCounts"
+      required:
+        - type
+        - meetupId
+        - counts
+      description: The meetup RSVP answer counts changed.
+    MeetupRsvpCounts:
+      type: object
+      properties:
+        "yes":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        maybe:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        "no":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - "yes"
+        - maybe
+        - "no"
+      description: Counts of meetup responses by answer.
     MeetupStartedBusEvent:
       type: object
       properties:
@@ -8598,6 +8668,7 @@ components:
         - $ref: "#/components/schemas/FilesChangedMessage"
         - $ref: "#/components/schemas/MeetupStartingMessage"
         - $ref: "#/components/schemas/MeetupStartedMessage"
+        - $ref: "#/components/schemas/MeetupRsvpChangedMessage"
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
@@ -12663,6 +12734,23 @@ components:
             t: 1792224000000
       description: "Recipients: the whole space."
       x-xom-direction: s2c
+    MeetupRsvpChanged:
+      name: meetup:rsvp_changed
+      title: meetup:rsvp_changed
+      summary: The meetup RSVP answer counts changed.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/MeetupRsvpChangedMessage"
+      examples:
+        - payload:
+            type: meetup:rsvp_changed
+            meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
+            counts:
+              "yes": 3
+              maybe: 1
+              "no": 2
+      description: "Recipients: the whole space."
+      x-xom-direction: s2c
     MeetupEnded:
       name: meetup:ended
       title: meetup:ended
@@ -13830,6 +13918,27 @@ components:
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             data:
               meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
+      x-xom-producer: api
+    MeetupRsvpChangedBusEvent:
+      name: meetup.rsvp_changed
+      title: meetup.rsvp_changed
+      summary: A meetup RSVP was saved with updated answer counts.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/MeetupRsvpChangedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: meetup.rsvp_changed
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
+              counts:
+                "yes": 3
+                maybe: 1
+                "no": 2
       x-xom-producer: api
     VoteOpenedBusEvent:
       name: vote.opened
