@@ -1,0 +1,657 @@
+import { describe, expect, test } from "bun:test";
+import { RECORDING_CONSENT_MS, RECORDING_MAX_MS } from "@xom/protocol/realtime";
+import {
+  type Outgoing,
+  type RecorderItem,
+  type SimResult,
+  SpaceSim,
+  TEST_MAP_DATA,
+  TEST_ZONE_MEETING,
+  TICK_MS,
+  TILE_PX,
+} from "#src/sim/index.ts";
+
+const look = {
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
+};
+
+const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
+const [OWNER, ADMIN, MEMBER, OTHER, GUEST, NEWCOMER] = [uid(1), uid(2), uid(3), uid(4), uid(5), uid(6)];
+const SPACE = uid(900);
+const ITEM = uid(500);
+const T0 = 1_700_000_000_000;
+const EGRESS = "EG_test";
+
+type Role = "owner" | "admin" | "member" | "guest";
+type M = Outgoing["message"];
+
+function ofType<T extends M["type"]>(out: readonly Outgoing[], type: T) {
+  return out.filter((o) => o.message.type === type) as {
+    to: Outgoing["to"];
+    message: Extract<M, { type: T }>;
+  }[];
+}
+
+const recipients = (o: Outgoing) => (o.to.kind === "users" ? [...o.to.userIds].sort() : []);
+
+class Harness {
+  readonly sim: SpaceSim;
+  now = T0;
+  private idN = 0;
+
+  constructor() {
+    this.sim = new SpaceSim({
+      spaceId: SPACE,
+      map: TEST_MAP_DATA,
+      newId: () => `0198c000-0000-7000-8000-${String(++this.idN).padStart(12, "0")}`,
+      random: () => 0.5,
+    });
+  }
+
+  joinIn(userId: string, role: Role = "member", isVisitor = false) {
+    const zone = TEST_MAP_DATA.zones.find((z) => z.zoneId === TEST_ZONE_MEETING);
+    if (!zone) throw new Error("meeting zone missing");
+    const offset = this.sim.occupantsOf(TEST_ZONE_MEETING).length;
+    return this.sim.join(
+      {
+        userId,
+        handle: `u_${userId.slice(-4)}`,
+        displayName: userId.slice(-4),
+        look,
+        role,
+        isVisitor,
+        savedPosition: { x: (zone.rect.tx + 2 + offset + 0.5) * TILE_PX, y: (zone.rect.ty + 2.5) * TILE_PX },
+      },
+      this.now,
+    );
+  }
+
+  joinOutside(userId: string, role: Role = "member") {
+    return this.sim.join(
+      {
+        userId,
+        handle: `u_${userId.slice(-4)}`,
+        displayName: userId.slice(-4),
+        look,
+        role,
+        savedPosition: { x: 10.5 * TILE_PX, y: 4.5 * TILE_PX },
+      },
+      this.now,
+    );
+  }
+
+  request(
+    userId: string,
+    item: RecorderItem | null = { zoneId: TEST_ZONE_MEETING, isLiveMeetupHost: false },
+  ) {
+    return this.sim.requestRecording(
+      userId,
+      { clientMsgId: `req-${userId.slice(-4)}`, spaceItemId: ITEM },
+      item,
+      this.now,
+    );
+  }
+
+  consent(userId: string, recordingId: string, accept: boolean) {
+    return this.sim.handle(
+      userId,
+      { type: "recorder:consent", clientMsgId: `con-${userId.slice(-4)}`, recordingId, accept },
+      this.now,
+    );
+  }
+
+  stop(userId: string) {
+    return this.sim.handle(
+      userId,
+      { type: "recorder:stop", clientMsgId: `stp-${userId.slice(-4)}`, spaceItemId: ITEM },
+      this.now,
+    );
+  }
+
+  tick(): SimResult {
+    this.now += TICK_MS;
+    return this.sim.tick(this.now);
+  }
+
+  tickAt(now: number): SimResult {
+    this.now = now;
+    return this.sim.tick(now);
+  }
+
+  walk(userId: string, dx: number, ticks: number): SimResult {
+    const all: SimResult = { out: [], facts: [] };
+    for (let i = 0; i < ticks; i++) {
+      this.sim.move(userId, { tick: this.sim.currentTick + 1, dx, dy: 0 }, this.now);
+      const r = this.tick();
+      all.out.push(...r.out);
+      all.facts.push(...r.facts);
+    }
+    return all;
+  }
+
+  startedRecording(starter: string = OWNER, others: string[] = []): string {
+    this.joinIn(starter, "owner");
+    for (const o of others) this.joinIn(o);
+    const r = this.request(starter);
+    const recordingId = ackRef(r);
+    for (const o of others) this.consent(o, recordingId, true);
+    this.sim.recordingStarted(recordingId, { egressId: EGRESS, startedAt: this.now }, this.now);
+    return recordingId;
+  }
+}
+
+function ackRef(r: SimResult): string {
+  const acked = ofType(r.out, "message:acked")[0]?.message;
+  if (!acked?.refId) throw new Error("no refId");
+  return acked.refId;
+}
+
+const codeOf = (r: SimResult) => ofType(r.out, "message:rejected")[0]?.message;
+
+describe("recorder:request (spec/04 §11a Ask)", () => {
+  test("Owner and Admin may ask, a member only while hosting an event running in the zone", () => {
+    for (const [role, host, allowed] of [
+      ["owner", false, true],
+      ["admin", false, true],
+      ["member", false, false],
+      ["member", true, true],
+      ["guest", true, false],
+    ] as const) {
+      const h = new Harness();
+      h.joinIn(OWNER, role);
+      const r = h.request(OWNER, { zoneId: TEST_ZONE_MEETING, isLiveMeetupHost: host });
+      if (allowed) expect(ofType(r.out, "message:acked")).toHaveLength(1);
+      else expect(codeOf(r)).toMatchObject({ refType: "recorder:request", code: "forbidden" });
+    }
+  });
+
+  test("a visitor cannot ask", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner", true);
+    expect(codeOf(h.request(OWNER))).toMatchObject({ code: "forbidden" });
+  });
+
+  test("the avatar must stand in the recorder's zone", () => {
+    const h = new Harness();
+    h.joinOutside(OWNER, "owner");
+    expect(codeOf(h.request(OWNER))).toMatchObject({ code: "not_in_zone" });
+    h.joinIn(ADMIN, "admin");
+    expect(codeOf(h.request(ADMIN, null))).toMatchObject({ code: "not_found" });
+    expect(codeOf(h.request(ADMIN, { zoneId: uid(777), isLiveMeetupHost: false }))).toMatchObject({
+      code: "not_found",
+    });
+    expect(codeOf(h.request(ADMIN, { zoneId: null, isLiveMeetupHost: false }))).toMatchObject({
+      code: "not_found",
+    });
+  });
+
+  test("asking sends consent_requested to everyone in the zone and pending state to the space", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinOutside(OTHER);
+    const r = h.request(OWNER);
+    const recordingId = ackRef(r);
+
+    const asked = ofType(r.out, "recorder:consent_requested");
+    expect(asked).toHaveLength(1);
+    expect(recipients(asked[0] as Outgoing)).toEqual([MEMBER, OWNER].sort());
+    expect(asked[0]?.message).toEqual({
+      type: "recorder:consent_requested",
+      recordingId,
+      zoneId: TEST_ZONE_MEETING,
+      spaceItemId: ITEM,
+      byUserId: OWNER,
+      expiresAt: T0 + 60_000,
+      t: T0,
+    });
+
+    const state = ofType(r.out, "recorder:state");
+    expect(state).toHaveLength(1);
+    expect(state[0]?.to).toEqual({ kind: "space" });
+    expect(state[0]?.message).toEqual({
+      type: "recorder:state",
+      zoneId: TEST_ZONE_MEETING,
+      spaceItemId: ITEM,
+      recording: { recordingId, status: "pending", byUserId: OWNER, startedAt: null },
+      reason: null,
+      t: T0,
+    });
+
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_requested",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        byUserId: OWNER,
+        objectKey: `spaces/${SPACE}/recordings/${recordingId}.mp4`,
+        t: T0,
+      },
+    ]);
+    expect(RECORDING_CONSENT_MS).toBe(60_000);
+  });
+
+  test("at most one live recording per recorder", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.request(OWNER);
+    expect(codeOf(h.request(OWNER))).toMatchObject({ code: "conflict", detail: "recording_active" });
+  });
+
+  test("the requester counts as agreeing: alone in the zone the egress starts at once", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    const r = h.request(OWNER);
+    expect(r.facts.map((f) => f.kind)).toEqual(["recording_requested", "recording_start_requested"]);
+  });
+});
+
+describe("recorder:consent (spec/04 §11a Agree)", () => {
+  test("starts when everyone has agreed, and the REC light turns on after the egress started", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinIn(OTHER);
+    const recordingId = ackRef(h.request(OWNER));
+
+    const first = h.consent(MEMBER, recordingId, true);
+    expect(ofType(first.out, "message:acked")).toHaveLength(1);
+    expect(first.facts).toEqual([]);
+
+    h.now += 5000;
+    const second = h.consent(OTHER, recordingId, true);
+    expect(second.facts).toEqual([
+      {
+        kind: "recording_start_requested",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        byUserId: OWNER,
+        objectKey: `spaces/${SPACE}/recordings/${recordingId}.mp4`,
+        t: T0 + 5000,
+      },
+    ]);
+    expect(ofType(second.out, "recorder:state")).toHaveLength(0);
+
+    const started = h.sim.recordingStarted(
+      recordingId,
+      { egressId: EGRESS, startedAt: T0 + 6000 },
+      T0 + 6000,
+    );
+    expect(ofType(started.out, "recorder:state")[0]?.message).toEqual({
+      type: "recorder:state",
+      zoneId: TEST_ZONE_MEETING,
+      spaceItemId: ITEM,
+      recording: { recordingId, status: "recording", byUserId: OWNER, startedAt: T0 + 6000 },
+      reason: null,
+      t: T0 + 6000,
+    });
+  });
+
+  test("one refusal cancels with reason declined, and the recorder can be asked again", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinIn(OTHER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.consent(MEMBER, recordingId, true);
+    const r = h.consent(OTHER, recordingId, false);
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_cancelled",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        reason: "declined",
+        t: T0,
+      },
+    ]);
+    expect(ofType(r.out, "recorder:state")[0]?.message).toMatchObject({
+      recording: null,
+      reason: "declined",
+    });
+    expect(ofType(h.request(OWNER).out, "message:acked")).toHaveLength(1);
+  });
+
+  test("no answer within 60 seconds cancels with expired, exactly at the deadline", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+
+    const before = h.tickAt(T0 + 59_999);
+    expect(before.facts).toEqual([]);
+    const at = h.tickAt(T0 + 60_000);
+    expect(at.facts).toEqual([
+      {
+        kind: "recording_cancelled",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        reason: "expired",
+        t: T0 + 60_000,
+      },
+    ]);
+    expect(ofType(at.out, "recorder:state")[0]?.message).toMatchObject({
+      recording: null,
+      reason: "expired",
+    });
+  });
+
+  test("an answer after the deadline cannot start the recording", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.tickAt(T0 + 60_000);
+    expect(codeOf(h.consent(MEMBER, recordingId, true))).toMatchObject({ code: "not_found" });
+  });
+
+  test("an emptied zone cancels with reason emptied", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.sim.leave(OWNER, h.now);
+    h.sim.leave(MEMBER, h.now);
+    const r = h.tickAt(T0 + 1000);
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_cancelled",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        reason: "emptied",
+        t: T0 + 1000,
+      },
+    ]);
+  });
+
+  test("a person who leaves the zone no longer needs to answer", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinIn(OTHER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.consent(MEMBER, recordingId, true);
+    expect(h.tickAt(T0 + 1000).facts).toEqual([]);
+    h.sim.leave(OTHER, h.now);
+    const r = h.tickAt(T0 + 2000);
+    expect(r.facts.map((f) => f.kind)).toEqual(["recording_start_requested"]);
+  });
+
+  test("someone who enters while consent is pending gets the request and must answer", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const pendingId = ackRef(h.request(OWNER));
+    h.joinOutside(OTHER);
+    const walked = h.walk(OTHER, 1, 20);
+    const asked = ofType(walked.out, "recorder:consent_requested");
+    expect(asked).toHaveLength(1);
+    expect(recipients(asked[0] as Outgoing)).toEqual([OTHER]);
+    expect(asked[0]?.message).toMatchObject({ recordingId: pendingId, expiresAt: T0 + 60_000 });
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBe(TEST_ZONE_MEETING);
+    expect(h.consent(MEMBER, pendingId, true).facts).toEqual([]);
+    expect(h.consent(OTHER, pendingId, true).facts.map((f) => f.kind)).toEqual(["recording_start_requested"]);
+  });
+
+  test("a person outside the zone cannot answer a pending request", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinOutside(OTHER);
+    const recordingId = ackRef(h.request(OWNER));
+    expect(codeOf(h.consent(OTHER, recordingId, false))).toMatchObject({ code: "not_in_zone" });
+    expect(codeOf(h.consent(MEMBER, uid(999), true))).toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("a newcomer during a recording (spec/04 §11a Newcomer)", () => {
+  test("is blocked with reason recording and no knock, and receives consent_requested", () => {
+    const h = new Harness();
+    h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    const r = h.walk(NEWCOMER, 1, 20);
+    const blocked = ofType(r.out, "zone:blocked");
+    expect(blocked.length).toBeGreaterThan(0);
+    expect(blocked[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      reason: "recording",
+      canKnock: false,
+    });
+    const asked = ofType(r.out, "recorder:consent_requested");
+    expect(asked.length).toBeGreaterThan(0);
+    expect(recipients(asked[0] as Outgoing)).toEqual([NEWCOMER]);
+    expect(h.sim.avatarOf(NEWCOMER)?.zoneId).toBeNull();
+  });
+
+  test("accept: true lets the newcomer in", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    h.walk(NEWCOMER, 1, 20);
+    const r = h.consent(NEWCOMER, recordingId, true);
+    expect(ofType(r.out, "message:acked")).toHaveLength(1);
+    h.walk(NEWCOMER, 1, 20);
+    expect(h.sim.avatarOf(NEWCOMER)?.zoneId).toBe(TEST_ZONE_MEETING);
+  });
+
+  test("accept: false keeps the newcomer out", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    h.walk(NEWCOMER, 1, 20);
+    expect(ofType(h.consent(NEWCOMER, recordingId, false).out, "message:acked")).toHaveLength(1);
+    h.walk(NEWCOMER, 1, 20);
+    expect(h.sim.avatarOf(NEWCOMER)?.zoneId).toBeNull();
+    expect(h.sim.occupantsOf(TEST_ZONE_MEETING).sort()).toEqual([MEMBER, OWNER].sort());
+  });
+
+  test("a newcomer who was never asked cannot accept", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    expect(codeOf(h.consent(NEWCOMER, recordingId, true))).toMatchObject({ code: "forbidden" });
+  });
+
+  test("the offer lasts 60 seconds", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    h.walk(NEWCOMER, 1, 20);
+    h.now += 60_000;
+    expect(codeOf(h.consent(NEWCOMER, recordingId, true))).toMatchObject({
+      code: "conflict",
+      detail: "expired",
+    });
+  });
+
+  test("an occupant cannot withdraw consent after the recording started", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    expect(codeOf(h.consent(MEMBER, recordingId, false))).toMatchObject({ code: "conflict" });
+    expect(ofType(h.consent(MEMBER, recordingId, true).out, "message:acked")).toHaveLength(1);
+  });
+});
+
+describe("recorder:stop (spec/04 §11a Stop)", () => {
+  test("the starter and Owner or Admin may stop, other members may not", () => {
+    for (const [stopper, role, allowed] of [
+      [OWNER, "owner", true],
+      [ADMIN, "admin", true],
+      [MEMBER, "member", false],
+      [GUEST, "guest", false],
+    ] as const) {
+      const h = new Harness();
+      h.startedRecording(OWNER, []);
+      if (stopper !== OWNER) h.joinIn(stopper, role);
+      const r = h.stop(stopper);
+      if (allowed) expect(ofType(r.out, "message:acked")).toHaveLength(1);
+      else expect(codeOf(r)).toMatchObject({ refType: "recorder:stop", code: "forbidden" });
+    }
+  });
+
+  test("a member who started it (hosting an event) may stop it", () => {
+    const h = new Harness();
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(MEMBER, { zoneId: TEST_ZONE_MEETING, isLiveMeetupHost: true }));
+    h.sim.recordingStarted(recordingId, { egressId: EGRESS, startedAt: h.now }, h.now);
+    expect(ofType(h.stop(MEMBER).out, "message:acked")).toHaveLength(1);
+  });
+
+  test("asks World to stop the egress and ends the recording only when World reports it", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, []);
+    h.joinIn(ADMIN, "admin");
+    h.now += 1000;
+    const r = h.stop(ADMIN);
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_stop_requested",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        egressId: EGRESS,
+        reason: "stopped",
+        byUserId: ADMIN,
+        t: T0 + 1000,
+      },
+    ]);
+    expect(ofType(r.out, "recorder:state")).toHaveLength(0);
+    expect(codeOf(h.stop(OWNER))).toMatchObject({ code: "conflict", detail: "stopping" });
+
+    const done = h.sim.finishRecording(recordingId, "stopped", h.now);
+    expect(ofType(done.out, "recorder:state")[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      spaceItemId: ITEM,
+      recording: null,
+      reason: "stopped",
+    });
+    expect(codeOf(h.stop(OWNER))).toMatchObject({ code: "not_found" });
+    expect(ofType(h.request(OWNER).out, "message:acked")).toHaveLength(1);
+  });
+
+  test("cannot stop before the recording runs", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.request(OWNER);
+    expect(codeOf(h.stop(OWNER))).toMatchObject({ code: "conflict", detail: "not_started" });
+  });
+
+  test("stops by itself with reason emptied when the zone empties", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.sim.leave(OWNER, h.now);
+    expect(h.tickAt(T0 + 1000).facts).toEqual([]);
+    h.sim.leave(MEMBER, h.now);
+    const r = h.tickAt(T0 + 2000);
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_stop_requested",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        egressId: EGRESS,
+        reason: "emptied",
+        byUserId: null,
+        t: T0 + 2000,
+      },
+    ]);
+    expect(h.tickAt(T0 + 3000).facts).toEqual([]);
+  });
+
+  test("stops by itself with reason time_limit after exactly 2 hours", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    expect(RECORDING_MAX_MS).toBe(2 * 60 * 60 * 1000);
+    expect(h.tickAt(T0 + 2 * 3_600_000 - 1).facts).toEqual([]);
+    const r = h.tickAt(T0 + 2 * 3_600_000);
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_stop_requested",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        egressId: EGRESS,
+        reason: "time_limit",
+        byUserId: null,
+        t: T0 + 2 * 3_600_000,
+      },
+    ]);
+  });
+});
+
+describe("provider and failure endings", () => {
+  test("a failed egress start clears the light with reason failed", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    const r = h.request(OWNER);
+    const recordingId = ackRef(r);
+    const failed = h.sim.finishRecording(recordingId, "failed", h.now);
+    expect(ofType(failed.out, "recorder:state")[0]?.message).toMatchObject({
+      recording: null,
+      reason: "failed",
+    });
+    expect(ofType(h.request(OWNER).out, "message:acked")).toHaveLength(1);
+  });
+
+  test("LiveKit ending the recording early reports limit_reached to the whole space", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    expect(h.sim.hasRecording(recordingId)).toBe(true);
+    const r = h.sim.finishRecording(recordingId, "limit_reached", h.now);
+    expect(ofType(r.out, "recorder:state")[0]).toMatchObject({
+      to: { kind: "space" },
+      message: { recording: null, reason: "limit_reached" },
+    });
+    expect(h.sim.hasRecording(recordingId)).toBe(false);
+    expect(h.sim.finishRecording(recordingId, "limit_reached", h.now).out).toEqual([]);
+  });
+
+  test("a newcomer is not gated once the recording ended", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.sim.finishRecording(recordingId, "limit_reached", h.now);
+    h.joinOutside(NEWCOMER);
+    h.walk(NEWCOMER, 1, 20);
+    expect(h.sim.avatarOf(NEWCOMER)?.zoneId).toBe(TEST_ZONE_MEETING);
+  });
+});
+
+describe("space:snapshot recorders", () => {
+  test("lists recorders that are pending or recording, omitted when none", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    expect(h.sim.snapshot(OWNER, h.now).recorders).toBeUndefined();
+
+    const recordingId = ackRef(h.request(OWNER));
+    h.joinOutside(NEWCOMER);
+    expect(h.sim.snapshot(NEWCOMER, h.now).recorders).toEqual([
+      {
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        recording: { recordingId, status: "pending", byUserId: OWNER, startedAt: null },
+      },
+    ]);
+
+    h.consent(MEMBER, recordingId, true);
+    h.sim.recordingStarted(recordingId, { egressId: EGRESS, startedAt: T0 + 100 }, T0 + 100);
+    expect(h.sim.snapshot(NEWCOMER, h.now).recorders).toEqual([
+      {
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        recording: { recordingId, status: "recording", byUserId: OWNER, startedAt: T0 + 100 },
+      },
+    ]);
+
+    h.sim.finishRecording(recordingId, "stopped", T0 + 200);
+    expect(h.sim.snapshot(NEWCOMER, h.now).recorders).toBeUndefined();
+  });
+});

@@ -2,6 +2,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { PresenceStore } from "@xom/core/ports/presence-store";
+import type { Recorder } from "@xom/core/ports/recorder";
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
@@ -38,12 +39,15 @@ import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
 import { createPresenceWriter, startPresenceRefresh } from "./presence-writer.ts";
+import { createRecordingBusPublisher } from "./recording-bus.ts";
+import { createRecordingEgressSync } from "./recording-egress-sync.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
 import { createWalletSync } from "./wallet-sync.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 import { createZoneLeftPublisher } from "./zone-left-publisher.ts";
+import { createZoneRecorder, type ZoneRecorder } from "./zone-recorder.ts";
 import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
 export const FLUSH_INTERVAL_MS = 500;
@@ -72,6 +76,7 @@ export interface WorldOptions {
   userTopic: UserTopic;
   bus?: EventBus;
   zoneRhythmStore?: ZoneRhythmStore;
+  recorder?: Recorder;
   newId?: () => string;
   random?: () => number;
   logger?: Logger;
@@ -127,6 +132,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     { clock, retrySleep, random },
     (focusSessionId) => markFocusEndEventPublished({ db }, focusSessionId),
   );
+
+  let zoneRecorder: ZoneRecorder | undefined;
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -192,7 +199,23 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     sendBytes,
     encode,
     onOutgoing: mediaGrants.notify,
+    onRecordingFacts: (rt, facts) => zoneRecorder?.handle(rt, facts),
   });
+  const recordingBus = createRecordingBusPublisher(opts.bus, log, { clock, retrySleep, random });
+  if (opts.recorder) {
+    zoneRecorder = createZoneRecorder({
+      db,
+      recorder: opts.recorder,
+      bus: recordingBus,
+      log,
+      now,
+      runtimes,
+      retry: { clock, retrySleep, random },
+    });
+    const staleRecordings = await zoneRecorder.recoverStale();
+    if (staleRecordings > 0)
+      log.warn(`closed ${staleRecordings} recordings left pending or recording by a previous run`);
+  }
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
     await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
@@ -247,6 +270,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     runtimes,
     mediaGrants,
     presenceWriter,
+    recorderEnabled: opts.recorder !== undefined,
     sendTo,
     reject,
     closeConn,
@@ -549,13 +573,19 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
       },
     );
     const onNotificationCreated = createNotificationSync({ db, userTopic });
+    const onEgressEnded = zoneRecorder
+      ? createRecordingEgressSync({ db, log, now, runtimes, zoneRecorder, bus: recordingBus })
+      : undefined;
     notificationBusHandle = await opts.bus.subscribe(
       {
         group: WORLD_NOTIFICATION_GROUP,
         consumer: config.instance,
-        types: ["notification.created"],
+        types: onEgressEnded ? ["notification.created", "recording.egress_ended"] : ["notification.created"],
       },
-      onNotificationCreated,
+      async (busEvent) => {
+        if (busEvent.type === "recording.egress_ended") await onEgressEnded?.(busEvent);
+        else await onNotificationCreated(busEvent);
+      },
     );
   }
 
@@ -570,6 +600,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     const stopped = server.stop();
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
+    runtimes.tick(now());
+    await zoneRecorder?.idle();
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();
     await runtimes.topicIdle();
     await topicConnections.close();
@@ -591,6 +623,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     flush: async () => {
       await writer.flush();
       await zoneLeftPublisher?.flush();
+      await zoneRecorder?.idle();
     },
     recheckMembership: membership.recheck,
     touchZoneVisits,

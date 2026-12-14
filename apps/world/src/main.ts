@@ -2,6 +2,7 @@ import {
   createEventBus,
   createMedia,
   createPresenceStore,
+  createRecorder,
   createUserTopic,
   RedisZoneRhythmStore,
   SharedRedis,
@@ -19,6 +20,7 @@ const userTopic = createUserTopic(process.env, redis);
 const zoneRhythmStore = redis ? new RedisZoneRhythmStore(redis) : undefined;
 const presenceStore = createPresenceStore(process.env, wallClock, redis);
 const media = createMedia(process.env);
+const recorder = createRecorder(process.env);
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   console.warn("[world] EVENT_BUS=memory: BusEvents are isolated to this process");
 const world = await startWorld({
@@ -27,6 +29,7 @@ const world = await startWorld({
   clock: wallClock,
   media,
   presenceStore,
+  recorder,
   bus,
   userTopic,
   zoneRhythmStore,

@@ -106,6 +106,11 @@ export default defineRailway(() => {
       LIVEKIT_URL: preserve(),
       LIVEKIT_API_KEY: preserve(),
       LIVEKIT_API_SECRET: preserve(),
+      OBJECT_STORE: preserve(),
+      R2_ACCOUNT_ID: preserve(),
+      R2_ACCESS_KEY_ID: preserve(),
+      R2_SECRET_ACCESS_KEY: preserve(),
+      R2_BUCKET: preserve(),
     },
     replicas: { [REGION]: 1 },
   });
