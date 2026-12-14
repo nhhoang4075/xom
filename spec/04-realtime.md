@@ -352,7 +352,7 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 
 ### Shared radio controls
 
-An optional `radioControl` on `item:set_state` requests `next`, `repeat` with `mode`, or `seek` with `trackId` and integer `offsetMs`. World checks current membership, interaction reach and playlist revision. Only Owner/Admin may seek. World sets `startedAt` to server time minus the playlist prefix and current offset. With `repeatMode=one`, `repeatIndex` selects the track and elapsed time after its prefix wraps within that track. With `off`, `endsAt` is the exclusive server deadline. Absent mode means `all`. Only World commits and broadcasts the new state. A stopped radio starts at the beginning.
+An optional `radioControl` on `item:set_state` requests `select` with `trackId`, `next`, `repeat` with `mode`, or `seek` with `trackId` and integer `offsetMs`. World checks current membership, interaction reach and playlist revision. Only Owner/Admin may seek. World sets `startedAt` to server time minus the playlist prefix and current offset. With `repeatMode=one`, `repeatIndex` selects the track and elapsed time after its prefix wraps within that track. With `off`, `endsAt` is the exclusive server deadline. Absent mode means `all`. Only World commits and broadcasts the new state. A plain start begins at the first track. Selection requires a track in the current playlist and preserves repeat mode. World uses its prefix with zero offset unless it is already playing, in which case playback continues unchanged.
 
 ### Private radio playlist changes (#322)
 
@@ -460,3 +460,4 @@ Minh (outside)          world                    An (in the zone)
 | 32 | 14/12/2026 | §13: the api publishes `chat.removed` after a chat message is deleted over REST; world turns it into `chat:removed` (§9); describes the event behind the existing delete flow, so `PROTOCOL_VERSION` stays 5 (#279) |
 | 33 | 14/12/2026 | §11 additive radio control intents and playback anchors (F-GAM-10, owner approved, see `_decisions.md`) |
 | 34 | 14/12/2026 | §4 and §7: a map ping also works in the lobby; `map_ping:shown.zoneId` is nullable and the audience is the avatars standing in the lobby (project owner decided, see `_decisions.md`) |
+| 35 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |

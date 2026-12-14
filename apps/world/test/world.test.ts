@@ -777,25 +777,28 @@ describe("two members in one space", () => {
       const initial = owner.of("space:snapshot")[0]?.spaceItems[0]?.state;
       if (initial?.function !== "radio") throw new Error("No radio state");
       let state = initial;
-      const update = async (radioControl?: import("@xom/protocol").RadioControl) => {
+      const update = async (radioControl: import("@xom/protocol").RadioControl, sender = owner) => {
         clock.advance(1001);
         const clientMsgId = cid();
         const count = listener.of("item:state_changed").length;
-        owner.send({
+        sender.send({
           type: "item:set_state",
           clientMsgId,
           spaceItemId: radio.id,
-          state: { ...state, playing: true },
+          state,
           radioControl,
         });
-        await owner.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
+        await sender.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
         const received = await listener.until(() => listener.of("item:state_changed")[count]);
-        expect(owner.of("item:state_changed")[count]).toEqual(received);
+        expect(await owner.until(() => owner.of("item:state_changed")[count])).toEqual(received);
         if (received.state.function !== "radio") throw new Error("Unexpected item");
         state = received.state;
         return received;
       };
-      await update();
+      const selected = await update({ action: "select", trackId }, listener);
+      expect(selected.state).toMatchObject({ playing: true, startedAt: selected.t - 137_484 });
+      const bundled = await update({ action: "select", trackId: "chill-lofi" });
+      expect(bundled.state).toMatchObject({ playing: true, startedAt: bundled.t });
       const next = await update({ action: "next" });
       expect(state.startedAt).toBe(next.t - 137_484);
       const seek = { action: "seek" as const, trackId, offsetMs: 8000 };

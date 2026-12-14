@@ -7,7 +7,7 @@
 
 ## Radio (F-GAM-10)
 
-Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Keep the bundled track locked. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
+Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Click a track or activate it with Enter or Space to play it for everyone. Dragging or opening its menu does not select it. Keep the bundled track locked against edits but playable. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
 
 ## 1. Screen map
 
@@ -402,3 +402,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 13/12/2026 | 1.6 | S10: the dock has "Ping bản đồ" (#401, project owner approved, see `_decisions.md`) |
 | 14/12/2026 | 1.7 | Radio panel and role-aware seek (F-GAM-10, owner approved, see `_decisions.md`) |
 | 14/12/2026 | 1.8 | S14: the Tổng quan and Xóm tabs are merged into one "Xóm" tab (project owner decided, see `_decisions.md`) |
+| 14/12/2026 | 1.9 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |

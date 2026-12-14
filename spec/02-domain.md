@@ -619,7 +619,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 |---|---|---|---|---|---|
 | `coffee_lofi` | Chill Lofi | ZephiraMusic | 2:17 | https://pixabay.com/music/lofi-chill-lofi-585360/ | Pixabay Content License, https://pixabay.com/service/license-summary/ |
 
-**Radio controls (F-GAM-10).** Nearby members can switch repeat mode or advance to the next track while playing. In single-track mode the current track repeats until advanced or removed. With repeat off the station stops at the end and next is disabled on the last track. Only nearby Owner/Admin can seek within the current track. A mode change preserves the playhead. Volume is personal. See 04 §11.
+**Radio controls (F-GAM-10).** Nearby members can switch repeat mode or advance to the next track while playing. Nearby Owner, Admin and Member can select any playlist track to start it from the beginning, even when stopped. Selecting the playing track leaves playback unchanged. In single-track mode the current track repeats until advanced or removed. With repeat off the station stops at the end and next is disabled on the last track. Only nearby Owner/Admin can seek within the current track. A mode change preserves the playhead. Volume is personal. See 04 §11.
 
 **Private xóm playlists (#322).** The bundled track remains first and is not removable. Validated private tracks from the same xóm follow in the Owner/Admin order, shared by every radio in that xóm. Current Owner, Admin and Member may read the playlist and listen; only Owner/Admin can add, reorder or remove private tracks. Guests and non-members cannot access uploaded tracks. The Owner/Admin who uploads confirms the right to use the track. The radio panel offers a title field when adding a track, drag-to-reorder and removal; errors use Vietnamese with diacritics. Automatic copyright takedown is deferred. These uploads do not count toward the cabinet quota (see 05 and 06).
 
@@ -662,3 +662,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.5 | 13/12/2026 | §7: private xóm radio playlists and management permissions (#322; see `_decisions.md`) |
 | 1.6 | 13/12/2026 | §3.8: premium radio discs bought with the xóm fund (F-ECO-10, #429; project owner approved, see `_decisions.md`) |
 | 1.7 | 14/12/2026 | §7 shared radio controls (F-GAM-10, owner approved, see `_decisions.md`) |
+| 1.8 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |

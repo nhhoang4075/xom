@@ -574,21 +574,32 @@ export function RadioPlaylistControls({
                   >
                     <Icon icon={isBuiltIn ? LockKeyhole : canEdit ? GripVertical : Music2} size={16} />
                   </span>
-                  <span className={styles.trackMain}>
-                    {isCurrent ? (
-                      <span className={styles.currentIndicator} aria-hidden="true">
-                        <Icon icon={AudioLines} size={16} />
+                  <button
+                    type="button"
+                    className={styles.trackSelectButton}
+                    aria-label={`Phát ${track.title} cho mọi người`}
+                    disabled={pending || working || !playlistReady}
+                    onClick={() => {
+                      if (playing && isCurrent) return;
+                      onControl({ action: "select", trackId: track.trackId });
+                    }}
+                  >
+                    <span className={styles.trackMain}>
+                      {isCurrent ? (
+                        <span className={styles.currentIndicator} aria-hidden="true">
+                          <Icon icon={AudioLines} size={16} />
+                        </span>
+                      ) : null}
+                      <span className={styles.trackTitle} title={track.title}>
+                        {track.title}
                       </span>
-                    ) : null}
-                    <span className={styles.trackTitle} title={track.title}>
-                      {track.title}
+                      {isBuiltIn ? <span className={styles.defaultLabel}>Mặc định</span> : null}
                     </span>
-                    {isBuiltIn ? <span className={styles.defaultLabel}>Mặc định</span> : null}
-                  </span>
-                  <span className={styles.trackDuration}>
-                    <span className={styles.visuallyHidden}>Thời lượng </span>
-                    {formatTime(track.durationMs)}
-                  </span>
+                    <span className={styles.trackDuration}>
+                      <span className={styles.visuallyHidden}>Thời lượng </span>
+                      {formatTime(track.durationMs)}
+                    </span>
+                  </button>
                   {canEdit ? (
                     <Menu
                       align="end"

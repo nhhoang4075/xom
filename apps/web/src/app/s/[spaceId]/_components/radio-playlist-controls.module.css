@@ -573,6 +573,33 @@
   gap: 8px;
 }
 
+.trackSelectButton {
+  display: grid;
+  min-width: 0;
+  align-self: stretch;
+  grid-column: 2 / 4;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--xom-radius-sm);
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trackSelectButton:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: -1px;
+}
+
+.trackSelectButton:disabled {
+  cursor: default;
+}
+
 .currentIndicator {
   display: inline-flex;
   flex: none;
@@ -588,6 +615,10 @@
   font-weight: var(--xom-font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.trackSelectButton:hover:not(:disabled) .trackTitle {
+  color: var(--xom-color-accent);
 }
 
 .defaultLabel {
