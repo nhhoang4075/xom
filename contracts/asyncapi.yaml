@@ -7359,6 +7359,9 @@ components:
         url:
           type: string
           format: uri
+        aacUrl:
+          type: string
+          format: uri
         expiresAt:
           type: string
           format: date-time

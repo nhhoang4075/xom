@@ -3,6 +3,10 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Curated disc playback (project owner, 15/12/2026)
+
+The owner chose AAC at 160 kbps for smaller streams and MP3 for compatibility. Encode both directly from the source to avoid another lossy conversion. Keep the original MP3 URL for older clients. The shop plays the authorized full recording for owners of a disc using the existing stream endpoint.
+
 ## Calendar and direct conversation navigation (project owner, 14/12/2026)
 
 The owner requested a month view alongside the weekly list so people can browse dates across weeks. Keep the weekly list as the default, remove the redundant week caption and mark dates with events in the month grid. The owner also requested hiding the three channel tabs inside an open direct conversation to reduce clutter. Use the same header back action as calendar details and restore the channel picker on the thread list.

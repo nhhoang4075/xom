@@ -83,7 +83,7 @@ A track becomes visible to listeners only after server verification at complete;
 | `radio_discs` | Curated catalog | `title`, `artist`, `price` (1–500 Xu), `preview_duration_ms` (1–20000), `rights_reference` (nonblank), `on_sale` (default false) | api (seed only, no write API) |
 | `radio_disc_unlocks` | Permanent xóm ownership | `space_id`, `disc_id`, `ledger_entry_id`; unique `(space_id, disc_id)` and unique ledger entry | api |
 
-The private media objects are `radio-discs/{discId}/preview.mp3` and `radio-discs/{discId}/full.mp3`. Provision and verify both objects and the license before switching `on_sale` on. Store the clipped excerpt as its own object, not a byte range of the full file. There is no public catalog write API and no paid seed track. The fund debit and unlock are committed together through the economy service.
+The private media objects are `radio-discs/{discId}/preview.mp3` and `radio-discs/{discId}/full.mp3`. The corresponding `preview.m4a` and `full.m4a` are optional AAC versions at 160 kbps. Provision and verify all published objects and the license before switching `on_sale` on. Store the clipped excerpt as its own object, not a byte range of the full file. There is no public catalog write API and no paid seed track. The fund debit and unlock are committed together through the economy service.
 
 ### Economy
 
