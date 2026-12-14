@@ -20,7 +20,7 @@ Purpose: public profiles and the follow graph, and the development object store 
 | `POST /v1/follows` | user | Follow a user or a space. |
 | `DELETE /v1/follows` | user | Unfollow a user or a space. |
 | `PUT /dev/objects/*` | none (signature) | Saves an uploaded file after checking the HMAC signature, expiry and size. Body is raw binary, so the JSON-body check skips this path. |
-| `GET /dev/objects/*` | none (signature for space files) | Reads a file from disk. Profile photos need no signature. Space files (`spaces/{spaceId}/files/...`) need a valid, unexpired GET signature and are served with the signed `Content-Type` and `Content-Disposition` plus `X-Content-Type-Options: nosniff`; otherwise 403. |
+| `GET /dev/objects/*` | none (signature for space files and recordings) | Reads a file from disk. Profile photos need no signature. Space files and recordings (`spaces/{spaceId}/files/...`, `spaces/{spaceId}/recordings/...`) need a valid, unexpired GET signature and are served with the signed `Content-Type` and `Content-Disposition` plus `X-Content-Type-Options: nosniff`; otherwise 403. |
 
 ## Dev object store rules
 

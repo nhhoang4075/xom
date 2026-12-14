@@ -5,18 +5,23 @@ import {
   Inject,
   Injectable,
 } from "@nestjs/common";
+import type { LiveKitWebhook } from "@xom/adapters";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
 import { REFRESH_COOKIE } from "@xom/protocol";
 import { forbidden, unauthenticated, verifyAccessToken } from "@xom/services";
 import type { Request } from "express";
 import type { ApiConfig } from "#src/config/config.ts";
-import { CONFIG, DB, TOKEN_SIGNER } from "#src/config/tokens.ts";
+import { CONFIG, DB, LIVEKIT_WEBHOOK, TOKEN_SIGNER } from "#src/config/tokens.ts";
 import { readCookie } from "#src/shared/cookies.ts";
 import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
 
 export const USER_ID = Symbol("userId");
-type AuthedRequest = Request & { [USER_ID]?: string };
+export const VERIFIED_EGRESS = Symbol("verifiedEgress");
+export type AuthedRequest = Request & {
+  [USER_ID]?: string;
+  [VERIFIED_EGRESS]?: Awaited<ReturnType<LiveKitWebhook>>;
+};
 
 function bearerOf(req: Request): string | null {
   const h = req.headers.authorization;
@@ -31,6 +36,7 @@ export class AuthGuard implements CanActivate {
   constructor(
     @Inject(DB) private db: Db,
     @Inject(TOKEN_SIGNER) private signer: TokenSigner,
+    @Inject(LIVEKIT_WEBHOOK) private webhook: LiveKitWebhook | null,
     @Inject(CONFIG) private config: ApiConfig,
   ) {}
 
@@ -43,6 +49,23 @@ export class AuthGuard implements CanActivate {
     switch (endpoint.auth) {
       case "public":
         return true;
+      case "signature": {
+        if (
+          endpoint.operationId !== "livekitWebhook" ||
+          !this.webhook ||
+          !Buffer.isBuffer(req.body) ||
+          !req.headers.authorization
+        )
+          throw unauthenticated();
+        try {
+          const body = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(req.body);
+          req[VERIFIED_EGRESS] = await this.webhook(body, req.headers.authorization);
+          req.body = JSON.parse(body);
+        } catch {
+          throw unauthenticated("Invalid webhook signature or payload.");
+        }
+        return true;
+      }
       case "optional": {
         const token = bearerOf(req);
         if (token !== null)

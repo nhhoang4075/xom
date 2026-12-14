@@ -8,14 +8,14 @@ Purpose: cross-cutting pieces used by every controller: the contract bridge, aut
 | --- | --- |
 | `contract.ts` | `contract(operationId)`: the typed validators for `params`, `query` and `body` of one endpoint, plus `parse` (throws `validation_failed` with `issues`). |
 | `route-endpoint.ts` | Reads Nest's route metadata into the `METHOD /url` key and finds the matching contract endpoint. Used by the guards and interceptors. |
-| `auth.guard.ts` | `AuthGuard`: checks the auth level of each endpoint (`public`, `optional`, `user`, `refresh`); sets the user id for `AuthUserId`. |
+| `auth.guard.ts` | `AuthGuard`: checks the auth level of each endpoint (`public`, `optional`, `user`, `refresh`, `signature`); sets the user id for `AuthUserId`. |
 | `rate-limit.guard.ts` | `RateLimitGuard`: the per-endpoint and default limits (`createSpace` is counted by the interceptor). |
 | `rate-limit.ts` | `applyRateLimit`, `getClientIp`, `subjectFor`, `digestSubject`. The limiter call fails closed: no answer within `RATE_LIMITER_TIMEOUT_MS` (2000) becomes a 503 `unavailable`. |
 | `idempotency.interceptor.ts` | `IdempotencyInterceptor`: runs idempotent endpoints in one transaction with a stored response. |
 | `response-contract.interceptor.ts` | Checks every JSON response against the endpoint's response schema and returns the parsed value. |
 | `errors.ts` | `ErrorFilter` and `statusOf`: maps `AppError` codes to HTTP status and builds the error body; a body-parser "entity.too.large" error (JSON body over its limit) becomes 413 `payload_too_large` instead of 500. |
 | `request-id.middleware.ts` | Sets `x-request-id` (keeps a valid one from the client, else a new UUIDv7). |
-| `json-body.ts` | `requireJsonBody()`: a body must be `application/json`, except for `/dev/objects/*`. `isWhiteboardLibraryUpload(req)` picks the one route (`PUT /v1/spaces/:spaceId/whiteboard-library`) whose JSON body may be 1 MiB; every other route keeps the 100 KB default. `deferCreateSpaceBodyError()` carries a body error of `POST /spaces` to the interceptor, so it counts against the limit (`spec/05-api.md` §6). |
+| `json-body.ts` | `requireJsonBody()`: a body must be `application/json`, except for `/dev/objects/*` and the LiveKit webhook, which also accepts `application/webhook+json` and preserves the raw body for signature verification. `isWhiteboardLibraryUpload(req)` picks the one route (`PUT /v1/spaces/:spaceId/whiteboard-library`) whose JSON body may be 1 MiB; every other route keeps the 100 KB default. `deferCreateSpaceBodyError()` carries a body error of `POST /spaces` to the interceptor, so it counts against the limit (`spec/05-api.md` §6). |
 | `cookies.ts` | Reads cookies and sets or clears the refresh cookie `xom_rt`. |
 | `transaction-aware-db.ts` | Wraps the DB so queries use the active idempotency transaction. |
 
