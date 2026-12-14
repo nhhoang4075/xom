@@ -1,7 +1,7 @@
 import type { Logger } from "@xom/core/ports/logger";
 import { can, requestSpaceTimezone, settleSpaceTimezone } from "@xom/core/rules";
 import { schema } from "@xom/db";
-import type { Space, UpdateSpaceRequest } from "@xom/protocol";
+import { Id, type Space, type UpdateSpaceRequest } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import { readSpaceLevel } from "#src/economy/space-level.ts";
@@ -13,11 +13,21 @@ import { toSpace } from "./spaces.ts";
 
 const { spaces, spaceMembers } = schema;
 
-function isSpacePhotoKey(spaceId: string, key: string): boolean {
-  return (
-    key.startsWith(`spaces/${spaceId}/photo/`) &&
-    /^spaces\/[0-9a-f-]{36}\/photo\/[0-9a-f-]{36}\.webp$/.test(key)
-  );
+function spacePhotoContentType(spaceId: string, key: string): "image/webp" | "image/jpeg" | null {
+  const match = /^spaces\/([^/]+)\/photo\/([^/]+)\.(webp|jpg)$/.exec(key);
+  if (!match) return null;
+  const [, keySpaceId, photoId, extension] = match;
+  if (
+    !keySpaceId ||
+    !photoId ||
+    keySpaceId !== spaceId ||
+    keySpaceId !== keySpaceId.toLowerCase() ||
+    photoId !== photoId.toLowerCase() ||
+    !Id.safeParse(keySpaceId).success ||
+    !Id.safeParse(photoId).success
+  )
+    return null;
+  return extension === "webp" ? "image/webp" : "image/jpeg";
 }
 
 export async function updateSpace(
@@ -88,17 +98,20 @@ export async function updateSpace(
 
     if (input.photoKey !== undefined && input.photoKey !== space.photoKey) {
       if (input.photoKey !== null) {
-        if (!isSpacePhotoKey(spaceId, input.photoKey))
-          throw new AppError("validation_failed", "Ảnh xóm không hợp lệ.", { field: "photoKey" });
+        const expectedContentType = spacePhotoContentType(spaceId, input.photoKey);
+        if (!expectedContentType)
+          throw new AppError("validation_failed", "The space photo key is invalid.", { field: "photoKey" });
         const meta = await deps.objectStore.head(input.photoKey);
         if (!meta)
-          throw new AppError("validation_failed", "Ảnh xóm chưa được tải lên kho lưu trữ.", {
+          throw new AppError("validation_failed", "The space photo has not been uploaded.", {
             field: "photoKey",
           });
         if (meta.sizeBytes > PHOTO_MAX_BYTES)
-          throw new AppError("validation_failed", "Dung lượng ảnh vượt quá 2 MB.", { field: "photoKey" });
-        if (meta.contentType !== "image/webp")
-          throw new AppError("validation_failed", "Loại ảnh không khớp đuôi file .webp.", {
+          throw new AppError("validation_failed", "The space photo exceeds the 2 MB limit.", {
+            field: "photoKey",
+          });
+        if (meta.contentType !== expectedContentType)
+          throw new AppError("validation_failed", "The space photo content type must match its extension.", {
             field: "photoKey",
           });
       }

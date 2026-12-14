@@ -7,7 +7,7 @@ import { OBJECT_STORE } from "#src/config/tokens.ts";
 import { contract } from "#src/shared/contract.ts";
 
 const USER_PHOTO_KEY = /^users\/([^/]+)\/photo\/([^/]+)\.(webp|jpg)$/;
-const SPACE_PHOTO_KEY = /^spaces\/([^/]+)\/photo\/([^/]+)\.webp$/;
+const SPACE_PHOTO_KEY = /^spaces\/([^/]+)\/photo\/([^/]+)\.(webp|jpg)$/;
 
 function isUuidV7(value: string): boolean {
   return value === value.toLowerCase() && Id.safeParse(value).success;
@@ -21,11 +21,12 @@ export function profilePhotoContentType(key: string): "image/webp" | "image/jpeg
   return extension === "webp" ? "image/webp" : "image/jpeg";
 }
 
-function isSpacePhotoKey(key: string): boolean {
+function spacePhotoContentType(key: string): "image/webp" | "image/jpeg" | null {
   const match = SPACE_PHOTO_KEY.exec(key);
-  if (!match) return false;
-  const [, spaceId, photoId] = match;
-  return Boolean(spaceId && photoId && isUuidV7(spaceId) && isUuidV7(photoId));
+  if (!match) return null;
+  const [, spaceId, photoId, extension] = match;
+  if (!spaceId || !photoId || !extension || !isUuidV7(spaceId) || !isUuidV7(photoId)) return null;
+  return extension === "webp" ? "image/webp" : "image/jpeg";
 }
 
 @Controller()
@@ -37,11 +38,7 @@ export class PhotosController {
     const rawKey = (req.params as unknown as Record<string, string | string[]>).key;
     const key = Array.isArray(rawKey) ? rawKey.join("/") : (rawKey ?? "");
     const { key: validKey } = contract("getPhoto").params({ key });
-    const contentType = profilePhotoContentType(validKey);
-    if (isSpacePhotoKey(validKey)) {
-      // TODO(spec/02 §2.3): serve space photos after image requests can prove membership of private spaces.
-      throw notFound();
-    }
+    const contentType = profilePhotoContentType(validKey) ?? spacePhotoContentType(validKey);
     if (!contentType) throw notFound();
 
     const signed = await this.objectStore.presignGet(validKey, {

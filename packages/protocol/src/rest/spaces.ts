@@ -36,7 +36,12 @@ import {
 } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
 import { defineEndpoint } from "./define.ts";
-import { MemberSettings, UpdateMemberSettingsRequest } from "./users.ts";
+import {
+  MemberSettings,
+  PhotoUploadRequest,
+  PhotoUploadResponse,
+  UpdateMemberSettingsRequest,
+} from "./users.ts";
 
 const SpaceParams = z.object({ spaceId: Id });
 const Visibility = z.enum(SPACE_VISIBILITIES);
@@ -559,6 +564,21 @@ export const spacesEndpoints = [
     response: Space,
     notes:
       "Time zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3).",
+  }),
+  defineEndpoint({
+    operationId: "createSpacePhotoUpload",
+    method: "POST",
+    path: "/spaces/:spaceId/photo-uploads",
+    tag,
+    summary: "Request an upload ticket for a space photo",
+    auth: "user",
+    permission: "owner/admin (per 02-domain)",
+    params: SpaceParams,
+    body: PhotoUploadRequest,
+    response: PhotoUploadResponse,
+    status: 201,
+    notes:
+      "Accepts the same WebP and JPEG formats and 2 MB size limit as profile photo uploads. The ticket lasts five minutes and its photoKey uses `.webp` for image/webp or `.jpg` for image/jpeg; after PUT, call PATCH /spaces/:spaceId with photoKey.",
   }),
   defineEndpoint({
     operationId: "deleteSpace",

@@ -1,6 +1,6 @@
 # Photos feature
 
-Purpose: public reads of user profile photos from the private object store.
+Purpose: public reads of user profile and space photos from the private object store.
 
 ## Files
 
@@ -11,8 +11,8 @@ Purpose: public reads of user profile photos from the private object store.
 
 ## Route
 
-`GET /v1/photos/*key` is public and uses the default anonymous limit of 60 requests per minute per IP. Only `users/{userId}/photo/{uuidv7}.webp` and `.jpg` keys are signed, without a database read. Invalid keys return `not_found`. All space photo keys return `not_found` until image authorization for private spaces is decided (`TODO(spec/02 §2.3)`).
+`GET /v1/photos/*key` is public and uses the default anonymous limit of 60 requests per minute per IP. It signs exact `users/{userId}/photo/{uuidv7}.webp` and `.jpg` keys, and exact `spaces/{spaceId}/photo/{uuidv7}.webp` and `.jpg` keys, without a database read or per-space authorization. The key extension determines whether the signed content type is WebP or JPEG. Invalid keys return `not_found`.
 
 ## Testing
 
-`apps/api/test/photos.test.ts` covers key patterns, 404 responses, the signed redirect headers and expiry, and the local disk object-store redirect.
+`apps/api/test/photos.test.ts` covers key patterns, invalid-key 404 responses, signed redirect headers and expiry, and the local disk object-store redirects for user and space photos.

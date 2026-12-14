@@ -467,8 +467,8 @@ paths:
       operationId: getPhoto
       tags:
         - users
-      summary: Redirect to a public profile photo
-      description: "Minimum permission: anyone can view a profile photo.\n\nAccepts only user profile photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read is needed. All space photo keys return 404 until image authorization for private spaces is decided."
+      summary: Redirect to a public profile or space photo
+      description: "Minimum permission: anyone can view a profile or space photo.\n\nAccepts exact user profile photo keys and space photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read or per-space authorization is needed."
       x-xom-auth: public
       security: []
       parameters:
@@ -4714,6 +4714,51 @@ paths:
       responses:
         "204":
           description: No Content
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/photo-uploads":
+    post:
+      operationId: createSpacePhotoUpload
+      tags:
+        - spaces
+      summary: Request an upload ticket for a space photo
+      description: "Minimum permission: owner/admin (per 02-domain).\n\nAccepts the same WebP and JPEG formats and 2 MB size limit as profile photo uploads. The ticket lasts five minutes and its photoKey uses `.webp` for image/webp or `.jpg` for image/jpeg; after PUT, call PATCH /spaces/:spaceId with photoKey."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhotoUploadRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhotoUploadResponse"
         "400":
           $ref: "#/components/responses/E400"
         "401":
