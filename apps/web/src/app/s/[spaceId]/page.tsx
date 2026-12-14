@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type { Member, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
+import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -28,10 +29,13 @@ import {
 } from "#src/lib/world/change-position-state.ts";
 import { type ConnStatus, WorldClient } from "#src/lib/world/client.ts";
 import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
+import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
+import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
+import { MapPingSelection, type MapPoint } from "#src/lib/world/map-ping.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
@@ -64,6 +68,7 @@ import { InteractPrompt } from "./_components/interact-prompt.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
 import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
+import { MapPingLayer } from "./_components/map-ping-layer.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
@@ -116,6 +121,8 @@ export default function SpacePage() {
   const [boardSidebar, setBoardSidebar] = useState(false);
   const [cabinetRefreshKey, setCabinetRefreshKey] = useState(0);
   const [, setRev] = useState(0);
+  const pingSelection = useMemo(() => new MapPingSelection(), []);
+  const [pingArmed, setPingArmed] = useState(false);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
   const [space, setSpace] = useState<Space | null>(null);
@@ -140,16 +147,42 @@ export default function SpacePage() {
   const hudHiddenNow = useRef(hudHidden);
   hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
+  const cancelPing = useCallback(() => {
+    pingSelection.cancel();
+    setPingArmed(false);
+  }, [pingSelection]);
+  const onMapTap = useCallback(
+    (point: MapPoint) => {
+      const target = pingSelection.select(point, model.selfZoneId);
+      if (target.kind === "walk") {
+        model.walkTo(target.point);
+        return;
+      }
+      setPingArmed(false);
+      if (target.kind === "ping") clientRef.current?.send({ type: "map_ping:send", ...target.point });
+    },
+    [model, pingSelection],
+  );
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || !pingSelection.armed) return;
+      event.preventDefault();
+      cancelPing();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [cancelPing, pingSelection]);
   const updateTableTennis = useCallback(
     (match: TableTennisMatch | null) => {
       tableTennisRef.current = match;
       setTableTennis(match);
       if (match) {
+        cancelPing();
         heldKeys.releaseAll();
         model.autoWalk.cancel();
       }
     },
-    [heldKeys, model],
+    [cancelPing, heldKeys, model],
   );
   const leaveTableTennis = useCallback(() => {
     const match = tableTennisRef.current;
@@ -252,6 +285,8 @@ export default function SpacePage() {
   }, [model, templateKey]);
   useEffect(() => {
     if (!me) return;
+    cancelPing();
+    model.clearMapPings();
     updateTableTennis(null);
     pendingTableTennisLeave.current = null;
     const client = new WorldClient(spaceId, {
@@ -276,7 +311,10 @@ export default function SpacePage() {
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
         }
+        const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
+        const previousZone = model.selfZoneId;
         const change = model.apply(msg, performance.now());
+        if (msg.type === "space:snapshot" || previousZone !== model.selfZoneId) cancelPing();
         mediaSession.handleMessage(msg);
         if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
         if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") dmStore.receive(msg.chatMessage);
@@ -340,7 +378,11 @@ export default function SpacePage() {
             client.send({ type: "table_tennis:leave", matchId: pendingTableTennisLeave.current });
           dmStore.setSelfUserId(model.selfUserId);
           tickRunner.resync();
-          const resend = presenceToResend(idlePresenceRef.current?.current, model.self?.presence);
+          const tracker = idlePresenceRef.current;
+          if (firstSnapshot && msg.self.resumed && model.self?.presence.state === "busy") {
+            tracker?.setManual("busy", Date.now());
+          }
+          const resend = presenceToResend(tracker?.current, model.self?.presence.state);
           if (resend) clientRef.current?.setPresence(resend);
         }
         if (change === "state") {
@@ -354,7 +396,11 @@ export default function SpacePage() {
       },
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
-        if (s !== "open") model.autoWalk.cancel();
+        if (s !== "open") {
+          model.autoWalk.cancel();
+          model.clearMapPings();
+          cancelPing();
+        }
         if (s === "closed" && changePositionClientMsgId.current !== null) {
           const next = changePositionStateAfterSocketClose({
             clientMsgId: changePositionClientMsgId.current,
@@ -390,6 +436,7 @@ export default function SpacePage() {
     observeChat,
     dmStore,
     updateTableTennis,
+    cancelPing,
     focusMap,
     toast,
     queryClient,
@@ -441,15 +488,32 @@ export default function SpacePage() {
       clearInterval(timer);
     };
   }, [heldKeys, tickRunner, model]);
+  const emoteSentAt = useRef<number | null>(null);
+  const sendEmote = useCallback((emoteKey: EmoteKey) => {
+    const now = performance.now();
+    if (!emoteSendAllowed(emoteSentAt.current, now)) return;
+    if (clientRef.current?.emote(emoteKey)) emoteSentAt.current = now;
+  }, []);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const emoteKey = emoteKeyForCode(e.code);
+      if (!emoteKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+      if (!canMove(document.activeElement, canvasRef.current)) return;
+      sendEmote(emoteKey);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sendEmote]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "KeyH" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (!canMove(document.activeElement, canvasRef.current)) return;
+      cancelPing();
       setHudHidden(!hudHiddenNow.current);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setHudHidden]);
+  }, [cancelPing, setHudHidden]);
   const openWhiteboard = useCallback(
     async (templateObjectKey: string | undefined) => {
       try {
@@ -534,6 +598,7 @@ export default function SpacePage() {
   const bandText =
     status === "reconnecting" ? "Mất kết nối. Đang thử lại…" : status === "closed" ? "Đã ngắt kết nối." : "";
   const loading = !model.ready || !space;
+  const canPing = status === "open" && !loading && !hudHidden && !tableTennis && zoneId !== null;
 
   return (
     <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
@@ -546,7 +611,10 @@ export default function SpacePage() {
             myLook={me?.look}
             canvasRef={canvasRef}
             viewRef={viewRef}
+            onMapTap={onMapTap}
+            pingArmed={pingArmed}
           />
+          <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
           <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
           <CoffeeRadio
             model={model}
@@ -633,7 +701,18 @@ export default function SpacePage() {
               />
             ) : null
           }
-          trailing={<AccountCluster me={me} />}
+          trailing={
+            <AccountCluster
+              me={me}
+              presence={status === "open" ? model.self?.presence : undefined}
+              onSetPresence={(state) => {
+                const tracker = idlePresenceRef.current;
+                if (!tracker || tracker.current === state) return;
+                tracker.setManual(state, Date.now());
+                clientRef.current?.setPresence(state);
+              }}
+            />
+          }
           notices={
             <>
               <MediaErrorNotice />
@@ -671,6 +750,8 @@ export default function SpacePage() {
               viewRef={viewRef}
               active={!hudHidden}
               walkEnabled={status === "open" && !loading && !tableTennis}
+              onDestination={onMapTap}
+              pingArmed={pingArmed}
             />
           }
           dock={
@@ -679,7 +760,14 @@ export default function SpacePage() {
               unread={unread}
               onToggle={togglePanel}
               hudHidden={hudHidden}
-              onToggleHud={() => setHudHidden(!hudHidden)}
+              onToggleHud={() => {
+                cancelPing();
+                setHudHidden(!hudHidden);
+              }}
+              pingArmed={pingArmed}
+              onTogglePing={
+                canPing && zoneId !== null ? () => setPingArmed(pingSelection.toggle(zoneId)) : undefined
+              }
               onChangePosition={changePosition}
               changePositionOpen={changePositionOpen}
               onChangePositionOpenChange={handleChangePositionOpenChange}
@@ -687,6 +775,7 @@ export default function SpacePage() {
               changePositionError={changePositionError}
               changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
               inZone={zoneId !== null}
+              onEmote={sendEmote}
             />
           }
           panel={
@@ -704,10 +793,18 @@ export default function SpacePage() {
                   onSendDm={(toUserId, text, clientMsgId) =>
                     clientRef.current?.dm(toUserId, text, clientMsgId) ?? false
                   }
-                  onSend={(ch, text, mentions, mentionAll) => {
-                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll);
+                  onSend={(ch, text, mentions, mentionAll, fileId) => {
+                    const clientMsgId = clientRef.current?.chat(ch, text, mentions, mentionAll, fileId);
                     if (!clientMsgId) return false;
-                    model.addPendingChat(clientMsgId, ch, text, Date.now(), mentions, mentionAll);
+                    model.addPendingChat(
+                      clientMsgId,
+                      ch,
+                      text,
+                      Date.now(),
+                      mentions,
+                      mentionAll,
+                      fileId ?? null,
+                    );
                     rerender();
                     return true;
                   }}
@@ -721,6 +818,7 @@ export default function SpacePage() {
                       failed.text,
                       failed.mentions,
                       failed.mentionAll,
+                      failed.fileId ?? undefined,
                     );
                     if (!clientMsgId) return;
                     if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();

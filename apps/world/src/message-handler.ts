@@ -1,9 +1,11 @@
-import { coffeeRadioDistance, RADIO_INTERACTION_PX } from "@xom/core/sim";
+import { coffeeRadioDrawnReach, coffeeRadioReaches } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
 import {
+  canAttachChatImage,
   checkDm,
+  currentMembers,
   loadMemberProfile,
   loadMentionMembers,
   loadZoneSettings,
@@ -13,6 +15,7 @@ import {
 import { type CloseReason, type Conn, isDead } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { Logger } from "./logger.ts";
+import { createMapPingHandler } from "./map-ping.ts";
 import type { MediaGrants } from "./media-grants.ts";
 import type { PresenceWriter } from "./presence-writer.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
@@ -52,6 +55,7 @@ export function createMessageHandler({
   closeConn,
 }: MessageHandlerDeps) {
   const focusStartedByConnection = new WeakMap<Conn, string>();
+  const mapPing = createMapPingHandler(sendTo, reject);
   const radioWrites = new Map<string, Promise<void>>();
 
   const join = async (conn: Conn, msg: Extract<ClientMessage, { type: "space:join" }>) => {
@@ -102,9 +106,30 @@ export function createMessageHandler({
   };
 
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
+    if (msg.type === "map_ping:send") return mapPing.handle(conn, rt, msg, now());
+    if (msg.type === "table_tennis:unwatch") return rt.spectators.stop(conn, msg.tableKey);
+    if (msg.type === "table_tennis:watch") {
+      const members = await currentMembers({ db }, rt.spaceId, [conn.userId]);
+      if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      if (!members.has(conn.userId)) {
+        rt.spectators.stop(conn);
+        return reject(conn, msg.type, "forbidden");
+      }
+      for (const other of runtimes.ready.values()) {
+        if (other.sim.hasTableTennisSeat(conn.userId)) return reject(conn, msg.type, "conflict");
+      }
+      const error = rt.spectators.watch(conn, msg.tableKey);
+      if (error) reject(conn, msg.type, error);
+      return;
+    }
+    if (msg.type.startsWith("table_tennis:") && rt.spectators.has(conn)) return;
     if (msg.type === "table_tennis:join") {
       for (const other of runtimes.ready.values()) {
-        if (other !== rt && other.sim.hasTableTennisSeat(conn.userId))
+        const peer = other.conns.get(conn.userId);
+        if (
+          other !== rt &&
+          (other.sim.hasTableTennisSeat(conn.userId) || (peer && other.spectators.has(peer)))
+        )
           return reject(conn, msg.type, "conflict");
       }
     }
@@ -126,7 +151,7 @@ export function createMessageHandler({
         const item = rt.sim.itemOf(msg.spaceItemId);
         if (!item) return reject(conn, msg.type, "not_found", ref);
         const avatar = rt.sim.avatarOf(conn.userId);
-        if (!avatar || conn.role === "guest" || coffeeRadioDistance(item, avatar) > RADIO_INTERACTION_PX)
+        if (!avatar || conn.role === "guest" || !coffeeRadioReaches(item, avatar, coffeeRadioDrawnReach()))
           return reject(conn, msg.type, "forbidden", ref);
         const saved = await setCoffeeRadio({ db }, conn.spaceId, msg.spaceItemId, desired.playing, now);
         if (!saved) return reject(conn, msg.type, "not_found", ref);
@@ -170,8 +195,12 @@ export function createMessageHandler({
       return;
     }
     if (msg.type === "chat:send") {
-      if (msg.fileId !== undefined)
-        return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "fileId not supported yet" });
+      if (msg.fileId !== undefined) {
+        if (msg.channel !== "space") return reject(conn, msg.type, "unavailable", { clientMsgId });
+        if (!(await canAttachChatImage({ db }, conn.spaceId, conn.userId, msg.fileId)))
+          return reject(conn, msg.type, "forbidden", { clientMsgId });
+        if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      }
       if (msg.channel === "dm" && msg.toUserId) {
         const verdict = await checkDm({ db }, conn.userId, msg.toUserId);
         if (verdict !== "ok")
@@ -271,6 +300,7 @@ export function createMessageHandler({
     if (msg.type === "camera:view") return;
     if (msg.type === "space:leave") {
       const t = now();
+      rt.spectators.stop(conn);
       conn.leftExplicitly = true;
       runtimes.emit(rt, rt.sim.leave(conn.userId, t), t);
       await presenceWriter.remove(conn);
@@ -280,5 +310,5 @@ export function createMessageHandler({
     return handleJoined(conn, rt, msg);
   };
 
-  return handleMessage;
+  return Object.assign(handleMessage, { sweepMapPings: mapPing.sweep });
 }

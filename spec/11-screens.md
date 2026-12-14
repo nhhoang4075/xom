@@ -159,7 +159,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 | Video strip | Top middle | 160×100 video tiles of connected people (nearby or same room), at most 6 tiles + "+n"; button "Xem lưới" (View grid) | You are always the first tile (the same size as the others, can be hidden) |
 | Wallet and notifications | Top right | Xu wallet chip, theme switch, bell, profile photo (menu: profile, look, status, settings, sign out) | "+5 Xu" flies out of the wallet chip |
 | Minimap | Bottom left | View frame, dots for you/friends/rooms in a meeting, − + | Hidden with the rest of the HUD (key H or "Ẩn giao diện" in the dock menu) |
-| Dock | Bottom middle | Mic, camera, screen share, emote · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
+| Dock | Bottom middle | Mic, camera, screen share, emote, "Ping bản đồ" (disabled outside a room; in "Thêm" on phones) · focus · chat, people, document cabinet, calendar, shop, "Thêm" (More) (xóm fund, edit items, device settings) | Unread badge on the chat icon |
 | Right panel | Right | One of: Chat · Người (People) · Tủ tài liệu (Document cabinet) · Lịch (Calendar) · Cửa hàng (Shop) · Quỹ xóm (Xóm fund) · Ví (Wallet) | |
 | Overlay | Full screen | Whiteboard, note, video grid view (S11b), enlarged screen share | For the whiteboard and the note the video strip shrinks into a column in the right corner; while the video grid is open the strip is hidden, because the grid replaces it |
 
@@ -395,3 +395,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 12/12/2026 | 1.3 | S5: "Nhắn tin" uses the most recent shared space and is disabled when none is shared (coordinator decision, see `_decisions.md`) |
 | 12/12/2026 | 1.4 | S10: clarified that retry reconnects the active media room |
 | 13/12/2026 | 1.5 | S9: the document shelf panel is removed; the cabinet capacity is a bar and the cabinet also opens with E; L5 uploads to the cabinet (decided by the project owner, see `_decisions.md`) |
+| 13/12/2026 | 1.6 | S10: the dock has "Ping bản đồ" (#401, project owner approved, see `_decisions.md`) |

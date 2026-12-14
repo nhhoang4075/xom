@@ -348,7 +348,7 @@ async function drive(c: Client, dx: number, dy: number, done: () => boolean, max
 
 const cid = () => crypto.randomUUID();
 
-test("two WebSocket clients can reach the pantry table, reconnect and release it", async () => {
+async function tennisTable() {
   const owner = await mkUser("tennis_owner");
   const member = await mkUser("tennis_member");
   const space = await createSpace(deps, owner, {
@@ -385,6 +385,11 @@ test("two WebSocket clients can reach the pantry table, reconnect and release it
     expect(Math.abs((client.pos(client.shortId)?.y ?? 0) - y)).toBeLessThan(10);
   };
 
+  return { space, owner, member, a, b, approach };
+}
+
+test("two WebSocket clients can reach the pantry table, reconnect and release it", async () => {
+  const { space, owner, member, a, b, approach } = await tennisTable();
   let resumed: Client | undefined;
   try {
     const join = { type: "table_tennis:join", tableKey: "pantry-table-tennis" } as const;
@@ -428,6 +433,199 @@ test("two WebSocket clients can reach the pantry table, reconnect and release it
     resumed?.ws.close();
   }
 }, 15_000);
+
+test("table tennis spectators share live ticks without seat, control or cross-space access", async () => {
+  const { space, a, b, approach } = await tennisTable();
+  const clients = [a, b];
+  const tableKey = "pantry-table-tennis";
+  const watch = { type: "table_tennis:watch", tableKey } as const;
+  const join = { type: "table_tennis:join", tableKey } as const;
+  const state = "table_tennis:spectator_state";
+  const ended = "table_tennis:watch_ended";
+  const add = async (userId: string) => {
+    const client = await enter(space, userId);
+    clients.push(client);
+    return client;
+  };
+  try {
+    await approach(a, 966);
+    await approach(b, 1076);
+    a.send(join);
+    await a.waitFor("table_tennis:state", (m) => m.match?.phase === "waiting");
+    const ids = await Promise.all(Array.from({ length: 9 }, () => mkUser("viewer")));
+    await deps.db
+      .insert(spaceMembers)
+      .values(ids.map((userId) => ({ spaceId: space.spaceId, userId, role: "member" as const })));
+    const viewers = await Promise.all(ids.slice(0, 8).map(add));
+    const first = viewers[0]!;
+    const ninth = await add(ids[8]!);
+    ninth.send(watch);
+    await ninth.waitFor("message:rejected", (m) => m.code === "not_found");
+    b.send(join);
+    const matchId = (await a.waitFor("table_tennis:state", (m) => m.match?.phase === "serve")).match!.matchId;
+    a.send(watch);
+    await a.waitFor("message:rejected", (m) => m.refType === watch.type && m.code === "conflict");
+    const other = await mkEnv();
+    const outsider = await enter(other, other.a);
+    clients.push(outsider);
+    outsider.raw(encodeMessage({ ...watch, spaceId: space.spaceId }));
+    await outsider.waitFor("message:rejected", (m) => m.code === "not_found");
+    const { connectionToken } = await issueConnectionToken(deps, other.a, other.spaceId);
+    const unjoined = await openSocket(wsUrl(connectionToken));
+    clients.push(unjoined);
+    unjoined.send(watch);
+    await unjoined.waitFor("message:rejected", (m) => m.code === "not_joined");
+    unjoined.ws.close();
+    a.send({ type: "table_tennis:swing", matchId, spin: 0 });
+    await b.waitFor("table_tennis:state", (m) => m.match?.phase === "playing");
+    const measure = async (count: number) => {
+      const work: number[] = [];
+      for (let i = 0; i < 60; i++) {
+        clock.advance(Math.round(TICK_MS));
+        const start = performance.now();
+        world.tickOnce();
+        work.push(performance.now() - start);
+        await Bun.sleep(1);
+      }
+      work.sort((x, y) => x - y);
+      const max = work.at(-1)!;
+      console.info("World tick work (ms)", {
+        spectators: count,
+        samples: work.length,
+        p50: work[29],
+        p95: work[56],
+        max,
+        budget: TICK_MS,
+      });
+      expect(max).toBeLessThan(TICK_MS);
+    };
+    await measure(0);
+    await Promise.all(
+      viewers.map(async (c) => {
+        expect(c.of(state)).toHaveLength(0);
+        c.send(watch);
+        const { match } = await c.waitFor(state);
+        expect(match).toMatchObject({ matchId, phase: "playing" });
+        expect(match.north.name).toStartWith("tennis_owner");
+        expect(match.south.name).toStartWith("tennis_member");
+        for (const paddle of [match.north, match.south]) {
+          expect(paddle).not.toHaveProperty("ready");
+          expect(paddle).not.toHaveProperty("userId");
+        }
+      }),
+    );
+    for (let i = 0; i < 4; i++) first.send(watch);
+    await first.waitFor("message:rejected", (m) => m.code === "rate_limited");
+    await first.until(() => first.of(state).length === 4 || undefined);
+    ninth.send(watch);
+    await ninth.waitFor("message:rejected", (m) => m.code === "conflict");
+    first.send(join);
+    first.send({ type: "table_tennis:aim", matchId, x: 0 });
+    first.send({ type: "table_tennis:swing", matchId, spin: 1 });
+    first.send({ type: "table_tennis:leave", matchId });
+    first.send({ type: "table_tennis:rematch", matchId });
+    first.send({ type: "connection:ping", clientT: 99 });
+    await first.waitFor("connection:pong");
+    expect(first.of("message:rejected").map((m) => m.code)).toEqual(["rate_limited"]);
+    await measure(8);
+    await Promise.all(
+      viewers.map(async (c) => {
+        const expected = c === first ? 64 : 61;
+        await c.until(() => c.of(state).length >= expected || undefined);
+        expect(c.of(state)).toHaveLength(expected);
+        expect(c.of("table_tennis:state")).toHaveLength(0);
+        expect(c.of(state).at(-1)?.match).toMatchObject({
+          matchId,
+          phase: "playing",
+          north: { x: 500, score: 0, swingSeq: 1 },
+          south: { x: 500, score: 0, swingSeq: 0 },
+        });
+      }),
+    );
+    expect(ninth.of(state)).toHaveLength(0);
+    expect(outsider.of(state)).toHaveLength(0);
+    first.ws.close();
+    await first.waitClosed();
+    ninth.send(watch);
+    await ninth.waitFor(state);
+    const resumed = await add(ids[0]!);
+    await tick();
+    expect(resumed.of(state)).toHaveLength(0);
+    ninth.send({ type: "table_tennis:unwatch", tableKey });
+    await ninth.waitFor(ended);
+    resumed.send(watch);
+    await resumed.waitFor(state);
+    await deps.db
+      .delete(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, space.spaceId), eq(spaceMembers.userId, ids[0]!)));
+    resumed.send(watch);
+    await resumed.waitFor("message:rejected", (m) => m.code === "forbidden");
+    await resumed.waitFor(ended);
+    await world.recheckMembership();
+    await resumed.waitClosed();
+    a.ws.close();
+    await viewers[1]!.waitFor(state, (m) => m.match.phase === "paused");
+    b.send({ type: "table_tennis:leave", matchId });
+    await Promise.all(viewers.slice(1).map((c) => c.waitFor(ended)));
+    expect(ninth.of(ended)).toHaveLength(1);
+  } finally {
+    for (const c of clients) {
+      liveClients.delete(c);
+      c.ws.close();
+    }
+  }
+}, 20000);
+
+test("spectators see the winning point and must opt in again after a rematch", async () => {
+  const { space, a, b, approach } = await tennisTable();
+  const userId = await mkUser("fan");
+  await deps.db.insert(spaceMembers).values({ userId, spaceId: space.spaceId, role: "member" });
+  const viewer = await enter(space, userId);
+  const tableKey = "pantry-table-tennis";
+  const join = { type: "table_tennis:join", tableKey } as const;
+  const watch = { type: "table_tennis:watch", tableKey } as const;
+  const state = "table_tennis:spectator_state";
+  try {
+    await approach(a, 966);
+    await approach(b, 1076);
+    a.send(join);
+    await a.waitFor("table_tennis:state", (m) => m.match?.phase === "waiting");
+    b.send(join);
+    const matchId = (await b.waitFor("table_tennis:state", (m) => m.match?.phase === "serve")).match!.matchId;
+    b.send({ type: "table_tennis:aim", matchId, x: 120 });
+    viewer.send(watch);
+    await viewer.waitFor(state);
+    for (let i = 0; i < 3000 && viewer.of(state).at(-1)?.match.phase !== "result"; i += 30) {
+      if (i % 300 === 0) for (const c of [a, b, viewer]) c.send({ type: "connection:ping", clientT: i + 1 });
+      await Bun.sleep(3);
+      for (let j = 0; j < 30; j++) {
+        clock.advance(Math.round(TICK_MS));
+        world.tickOnce();
+      }
+      await Bun.sleep(3);
+    }
+    const { match } = await viewer.waitFor(state, (m) => m.match.phase === "result");
+    expect(match.winner && match[match.winner].score).toBe(7);
+    const rematch = { type: "table_tennis:rematch", matchId } as const;
+    viewer.send(rematch);
+    a.send(rematch);
+    await b.waitFor("table_tennis:state", (m) => m.match?.north?.ready === true);
+    expect(viewer.of("table_tennis:watch_ended")).toHaveLength(0);
+    b.send(rematch);
+    await viewer.waitFor("table_tennis:watch_ended");
+    await tick();
+    expect(viewer.of(state).every((m) => m.match.matchId === matchId)).toBe(true);
+    viewer.send(watch);
+    await viewer.waitFor(state, (m) => m.match.matchId !== matchId && m.match.phase === "serve");
+    viewer.send({ type: "space:leave" });
+    await viewer.until(() => viewer.of("table_tennis:watch_ended")[1]);
+  } finally {
+    for (const c of [a, b, viewer]) {
+      liveClients.delete(c);
+      c.ws.close();
+    }
+  }
+}, 20000);
 
 // ---------- tests ----------
 

@@ -5,6 +5,8 @@ import type { WorldView } from "@xom/world-view";
 import { useEffect, useMemo, useRef } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
 import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
+import { emoteImageUrl } from "#src/lib/world/emote-art.ts";
+import type { MapPoint } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
 import { worldViewSource } from "#src/lib/world/world-view-source.ts";
@@ -20,6 +22,8 @@ export function WorldMap({
   myLook,
   canvasRef,
   viewRef,
+  onMapTap,
+  pingArmed,
 }: {
   model: WorldModel;
   spaceName?: string | undefined;
@@ -27,6 +31,8 @@ export function WorldMap({
   myLook?: Look | undefined;
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   viewRef: React.RefObject<WorldView | null>;
+  onMapTap: (point: MapPoint) => void;
+  pingArmed: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const label = useRef(mapLabel(spaceName));
@@ -37,6 +43,8 @@ export function WorldMap({
   collisionDebugNow.current = collisionDebug;
   const myLookNow = useRef(myLook);
   myLookNow.current = myLook;
+  const onMapTapNow = useRef(onMapTap);
+  onMapTapNow.current = onMapTap;
 
   useEffect(() => {
     if (templateKey === undefined || !host.current) return;
@@ -50,8 +58,9 @@ export function WorldMap({
         source,
         colors: readWorldColors(),
         assetsUrl: ASSETS_URL,
+        emoteImageUrl,
         collisionDebug: collisionDebugNow.current,
-        onTap: (point) => model.walkTo(point),
+        onTap: (point) => onMapTapNow.current(point),
       });
       const canvas = v.canvas;
       canvas.tabIndex = 0;
@@ -67,7 +76,7 @@ export function WorldMap({
       viewRef.current = null;
       canvasRef.current = null;
     };
-  }, [templateKey, source, model, canvasRef, viewRef]);
+  }, [templateKey, source, canvasRef, viewRef]);
 
   useEffect(() => {
     viewRef.current?.canvas.setAttribute("aria-label", mapLabel(spaceName));
@@ -79,7 +88,7 @@ export function WorldMap({
 
   return (
     <>
-      <div ref={host} className="world-map" />
+      <div ref={host} className="world-map" data-ping-armed={pingArmed || undefined} />
       <MapTextAlternative model={model} />
     </>
   );

@@ -151,6 +151,8 @@ Preventing overlapping zone reservations is done in api; an `EXCLUDE` constraint
 | `file_opens` | Each person's first opening | PK `(file_id, user_id)`, `first_opened_at` | counts "3 other people opened it" without duplicates | api |
 | `recordings` | Recordings of a zone by a recorder (F-MED-11) | `space_id`, `zone_id`, `space_item_id`, `started_by?`, `status` (`pending`/`recording`/`processing`/`ready`/`failed`/`cancelled`), `egress_id?` unique, `object_key` unique, `size_bytes?`, `duration_ms?` (≤ 2 hours), `started_at?`, `ended_at?`, `end_reason?`, `deleted_at?` | `zone_id` and `space_item_id` belong to the same space (composite FKs); at most one `pending` or `recording` row per recorder (partial unique index); `ready` needs `ended_at`, `size_bytes`, `duration_ms`; listing reads `(space_id, ended_at desc)` of `ready`, not deleted rows | world; api sets only `deleted_at`; worker DELETE of expired rows only (§3) |
 | `chat_messages` | Chat messages | `channel`, `space_id?`, `zone_id?`, `dm_user_low?`, `dm_user_high?`, `author_id`, `body`, `mentions` (`uuid[]`, non-null, default empty), `mention_all` (boolean, non-null, default false), `file_id?`, `edited_at`, `deleted_at` | `space`: only `space_id`; `zone`: `space_id` + `zone_id` (same space); `dm`: `dm_user_low < dm_user_high`, no space, the author is one of the two, `mentions` is empty and `mention_all` is false. World stores only server-validated mention IDs, at most 10 without duplicates; only Owner/Admin may set `mention_all` in space or zone channels. A partial index for each channel `(…, created_at DESC, id DESC)` | world |
+| `chat_images` | Verified private Room/DM upload metadata outside the cabinet | Uploader, intended room or DM peer, private R2 key, MIME, size, verification and creation time | Only verified images can be bound. No file-open entry. | api creates/verifies; worker cleanup |
+| `chat_message_images` | Immutable binding of a private image to its accepted message and send-time audience | Unique message ID, unique image ID, World-derived audience | One image per message and one message per image; write atomically with the accepted message. | world creates; worker cleanup |
 
 DMs are not tied to a space (proposed): you can message from a profile as well as inside a xóm, the history is in one shared place.
 
@@ -164,7 +166,7 @@ Capacity limits (1 GB/space, 25 MB/file) are checked in api by the rules in `pac
 | `idempotency_keys` | api inserts and updates the response; worker only deletes rows whose `created_at` is older than 24 hours. Both call the single service `packages/services/src/shared/idempotency.ts`. |
 | `files` | api inserts, completes, soft-deletes and restores; worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, through `packages/services/src/files/file-cleanup.ts`, after deleting their objects. |
 | `radio_tracks` | api creates, validates, orders and soft-deletes uploads; worker purges the object and then deleted row after 30 days. |
-| `recordings` | world inserts and moves the status (consent, start, automatic stop after 2 hours (`time_limit`), and `ready`/`failed` from `recording.egress_ended`); api only sets `deleted_at` (`DELETE /recordings/:id`) and reads the row to publish `recording.egress_ended` from the LiveKit webhook; worker only deletes rows 30 days after `ended_at`, never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) whose `created_at` is older than 30 days, or rows once `deleted_at` is set, after deleting their object. |
+| `recordings` | world inserts and moves the status (consent, start, automatic stop after 2 hours (`time_limit`), and `ready`/`failed` from `recording.egress_ended`, including `ready` with `end_reason = limit_reached` when LiveKit stopped early with a playable file); api only sets `deleted_at` (`DELETE /recordings/:id`) and reads the row to publish `recording.egress_ended` from the LiveKit webhook; worker only deletes rows 30 days after `ended_at`, never-started terminal rows (`cancelled`, or `failed` before start, with `ended_at IS NULL`) whose `created_at` is older than 30 days, or rows once `deleted_at` is set, after deleting their object. |
 | `notifications` | worker creates; api may only set `read_at` and delete on user request (proposed). |
 | `space_items.state` | api owns the table; world may only update the `state` column (`item:set_state`). |
 | `connection_tokens.consumed_at` | api INSERTs; world only sets `consumed_at` when consuming the token (function `verifyConnectionToken`). |
@@ -263,6 +265,9 @@ Lifecycle:
 |---|---|
 | `chat_messages` of zone, space channels | 180 days (the UI only shows 24 hours / 50 messages on entering a zone) |
 | `chat_messages` DM | until one of the two deletes their account |
+| Private Room `ChatImage` | 180 days from the parent message, without extending access to room history |
+| Private DM `ChatImage` | Until either participant deletes their account, subject to earlier message deletion |
+| Private image on a deleted message | Stop signing immediately; physically remove the object after 30 days. Keep enough cleanup metadata if the parent row is purged first. |
 | `zone_visits` | 400 days (enough for Xóm Wrapped over a whole year), then deleted; aggregate data is in `gatherings`, `meetup_attendance` |
 | `notifications` | 90 days |
 | expired/revoked `refresh_tokens` | deleted after 30 days |
@@ -321,3 +326,5 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - v0.24 (13/12/2026): private `radio_tracks`, R2 path and ownership rules (#322, approved by the project owner; schema migration ships with implementation).
 - v0.25 (13/12/2026): Phase B adds API-owned `wallet_changes`, ordered `wallets.pending_space_levels` published by worker, and a reason-filtered fund total backfill (`0030_phase_b_fund`, project owner approved, see `_decisions.md`).
 - v0.26 (13/12/2026): `radio_tracks.position` is unique per xóm, deferred to commit, and cleared on soft delete (`0031_radio_tracks`; project owner decided, see `_decisions.md`).
+- v0.27 (14/12/2026): private Room and DM images follow their parent message audience, authorization and retention (owner decided in #434).
+- v0.28 (14/12/2026): `recording_end_reason` gains `limit_reached` (`0033_recording_limit_reached`): a recording LiveKit ended early with `LIMIT_REACHED` and a playable MP4 is kept as `ready` (project owner decided on #340, see `_decisions.md`).

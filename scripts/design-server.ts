@@ -18,6 +18,27 @@ const STEPS: { name: string; cmd: string[] }[] = [
   { name: "maps:build", cmd: ["bun", "run", "maps:build"] },
 ];
 
+const KEPT_FIELDS = ["tableTennisKey", "trigger", "virtual"] as const;
+
+type SavedItem = { key?: unknown; at?: { x?: unknown; y?: unknown } } & Record<string, unknown>;
+
+const itemId = (item: SavedItem) => `${String(item.key)}@${String(item.at?.x)},${String(item.at?.y)}`;
+
+async function keepFields(items: SavedItem[]): Promise<SavedItem[]> {
+  const previous = (await Bun.file(exportFile)
+    .json()
+    .catch(() => ({ items: [] }))) as { items?: SavedItem[] };
+  const byId = new Map((previous.items ?? []).map((item) => [itemId(item), item]));
+  return items.map((item) => {
+    const old = byId.get(itemId(item));
+    if (!old) return item;
+    const kept = Object.fromEntries(
+      KEPT_FIELDS.filter((f) => old[f] !== undefined && item[f] === undefined).map((f) => [f, old[f]]),
+    );
+    return { ...kept, ...item };
+  });
+}
+
 async function save(body: unknown): Promise<Response> {
   const data = body as { items?: unknown; walls?: unknown; surfaces?: unknown; stairs?: unknown };
   if (!Array.isArray(data.items) || !Array.isArray(data.walls))
@@ -25,7 +46,8 @@ async function save(body: unknown): Promise<Response> {
   for (const key of ["surfaces", "stairs"] as const)
     if (data[key] !== undefined && !Array.isArray(data[key]))
       return Response.json({ error: `${key} must be an array` }, { status: 400 });
-  await Bun.write(exportFile, `${JSON.stringify(data, null, 1)}\n`);
+  const kept = { ...data, items: await keepFields(data.items as SavedItem[]) };
+  await Bun.write(exportFile, `${JSON.stringify(kept, null, 1)}\n`);
   const steps: { name: string; ok: boolean; output: string }[] = [];
   for (const step of STEPS) {
     const p = Bun.spawn(step.cmd, { cwd: root, stdout: "pipe", stderr: "pipe" });

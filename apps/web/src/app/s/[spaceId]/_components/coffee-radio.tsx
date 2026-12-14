@@ -1,6 +1,6 @@
 "use client";
 
-import { coffeeRadioDistance, RADIO_INTERACTION_PX } from "@xom/core/sim";
+import { coffeeRadioDrawnReach, coffeeRadioReaches } from "@xom/core/sim";
 import type { RadioPlaylist, Space } from "@xom/protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
@@ -95,14 +95,19 @@ export function CoffeeRadio({
     if (!item) return;
     const timer = setInterval(() => {
       const avatar = model.self;
-      const distance = avatar
-        ? coffeeRadioDistance(item, {
-            ...model.positionOf(avatar, Date.now()),
-            zoneId: avatar.zoneId,
-            elevation: model.elevationOf(avatar),
-          })
-        : Infinity;
-      setNear(distance <= RADIO_INTERACTION_PX);
+      setNear(
+        avatar
+          ? coffeeRadioReaches(
+              item,
+              {
+                ...model.positionOf(avatar, Date.now()),
+                zoneId: avatar.zoneId,
+                elevation: model.elevationOf(avatar),
+              },
+              coffeeRadioDrawnReach(),
+            )
+          : false,
+      );
     }, 250);
     return () => clearInterval(timer);
   }, [item, model]);

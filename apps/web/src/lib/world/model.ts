@@ -1,4 +1,5 @@
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
+import { isEmoteKey } from "@xom/core/rules/emote";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
   AutoWalk,
@@ -6,6 +7,8 @@ import {
   builtInDoorGates,
   ClockSync,
   coffeeRadioDistance,
+  coffeeRadioDrawnReach,
+  coffeeRadioReaches,
   type DoorGate,
   type DoorHooks,
   type DoorZoneSubject,
@@ -17,13 +20,13 @@ import {
   type PathPoint,
   type PongReading,
   pathContext,
-  RADIO_INTERACTION_PX,
   type SimMap,
   syncDoors,
   zoneAtFoot,
 } from "@xom/core/sim";
 import { type Avatar, DIRS, type Look, type ServerMessage, type SpaceItem } from "@xom/protocol";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
+import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
@@ -60,6 +63,7 @@ export interface PendingChatView {
   mentions: readonly string[];
   mentionAll: boolean;
   status: "sending" | "rejected";
+  fileId: string | null;
 }
 
 export interface AvatarView {
@@ -67,7 +71,7 @@ export interface AvatarView {
   shortId: number;
   handle: string;
   displayName: string;
-  presence: string;
+  presence: Avatar["presence"];
   zoneId: string | null;
   dir: Dir;
   moving: boolean;
@@ -109,6 +113,11 @@ export type MyKnock = {
 export interface BubbleView {
   chatMessageId: string;
   text: string;
+  at: number;
+}
+
+export interface EmoteView {
+  key: string;
   at: number;
 }
 
@@ -191,7 +200,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     shortId: av.shortId,
     handle: av.handle,
     displayName: av.displayName,
-    presence: av.presence.state,
+    presence: av.presence,
     zoneId: av.zoneId,
     dir: av.dir,
     moving: av.moving,
@@ -213,6 +222,7 @@ export class WorldModel {
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
   readonly bubbles = new Map<string, BubbleView>();
+  readonly emotes = new Map<string, EmoteView>();
   knocks: KnockView[] = [];
   blocked: BlockedView | null = null;
   myKnock: MyKnock | null = null;
@@ -230,10 +240,19 @@ export class WorldModel {
   private doorGates: readonly DoorGate<ClientDoorSubject>[] = [];
   doorHooks: DoorHooks = {};
   private localNow = 0;
+  private readonly mapPingBuffer = new MapPingBuffer();
   readonly autoWalk = new AutoWalk({
     position: () => (this.ready ? (this.predictor?.simulated ?? null) : null),
     context: () => this.walkContext(),
   });
+
+  mapPingsAt(now = performance.now()) {
+    return this.mapPingBuffer.visible(this.selfZoneId, this.estimatedServerNow(now, Date.now()));
+  }
+
+  clearMapPings(): void {
+    this.mapPingBuffer.clear();
+  }
 
   walkTo(point: PathPoint): boolean {
     return this.autoWalk.walkTo(point);
@@ -256,6 +275,7 @@ export class WorldModel {
 
   setMap(map: SimMap): void {
     this.autoWalk.cancel();
+    this.clearMapPings();
     this.map = map;
     this.doorGates = builtInDoorGates<ClientDoorSubject>(map, (subject, zoneId) =>
       this.entryVerdict(zoneId, subject.self),
@@ -295,6 +315,7 @@ export class WorldModel {
     now: number,
     mentions: readonly string[] = [],
     mentionAll = false,
+    fileId: string | null = null,
   ): void {
     if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
     this.pendingChat = [
@@ -309,6 +330,7 @@ export class WorldModel {
         mentions: [...mentions],
         mentionAll,
         status: "sending",
+        fileId,
       },
     ];
   }
@@ -395,8 +417,9 @@ export class WorldModel {
     const items = nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, elevation);
     const radio = this.coffeeRadio;
     if (this.role !== "guest" && radio && this.radioAction) {
-      const distancePx = coffeeRadioDistance(radio, { x, y, zoneId: me.zoneId, elevation });
-      if (distancePx <= RADIO_INTERACTION_PX) items.push({ ...this.radioAction, distancePx });
+      const feet = { x, y, zoneId: me.zoneId, elevation };
+      if (coffeeRadioReaches(radio, feet, coffeeRadioDrawnReach()))
+        items.push({ ...this.radioAction, distancePx: coffeeRadioDistance(radio, feet) });
     }
     return items.sort((a, b) => a.distancePx - b.distancePx).slice(0, MAX_NEARBY_INTERACTABLES);
   }
@@ -434,6 +457,7 @@ export class WorldModel {
     switch (msg.type) {
       case "space:snapshot": {
         this.autoWalk.cancel();
+        this.clearMapPings();
         this.selfUserId = msg.self.userId;
         this.selfShortId = msg.self.shortId;
         this.role = msg.self.role;
@@ -453,6 +477,7 @@ export class WorldModel {
         this.clock.recordTick(msg.t, msg.tick);
         this.avatars.clear();
         this.bubbles.clear();
+        this.emotes.clear();
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
         for (const z of msg.zones) this.zones.set(z.zoneId, { ...z });
@@ -499,7 +524,10 @@ export class WorldModel {
       }
       case "avatar:left": {
         const gone = this.avatars.get(msg.shortId);
-        if (gone) this.bubbles.delete(gone.userId);
+        if (gone) {
+          this.bubbles.delete(gone.userId);
+          this.emotes.delete(gone.userId);
+        }
         this.avatars.delete(msg.shortId);
         return "state";
       }
@@ -510,13 +538,17 @@ export class WorldModel {
       }
       case "presence:changed": {
         const a = this.byUser(msg.userId);
-        if (a) a.presence = msg.presence.state;
+        if (a) a.presence = msg.presence;
         return "state";
       }
+      case "map_ping:shown":
+        this.mapPingBuffer.show(msg, this.selfZoneId, this.estimatedServerNow(now, Date.now()));
+        return "none";
       case "zone:entered": {
         const a = this.byUser(msg.userId);
         if (a) a.zoneId = msg.zoneId;
         if (msg.userId === this.selfUserId) {
+          this.clearMapPings();
           this.blocked = null;
           if (this.myKnock?.zoneId === msg.zoneId) this.myKnock = null;
           const pending = msg.context?.pendingKnockUserIds ?? [];
@@ -535,7 +567,10 @@ export class WorldModel {
       case "zone:left": {
         const a = this.byUser(msg.userId);
         if (a && a.zoneId === msg.zoneId) a.zoneId = null;
-        if (msg.userId === this.selfUserId) this.knocks = [];
+        if (msg.userId === this.selfUserId) {
+          this.clearMapPings();
+          this.knocks = [];
+        }
         return "state";
       }
       case "zone:locked": {
@@ -600,13 +635,18 @@ export class WorldModel {
           this.admitted.set(msg.zoneId, now + KNOCK_ADMIT_TTL_MS);
         return "state";
       }
+      case "emote:shown": {
+        if (isEmoteKey(msg.emoteKey)) this.emotes.set(msg.userId, { key: msg.emoteKey, at: now });
+        return "none";
+      }
       case "chat:message": {
         const m = msg.chatMessage;
         const fresh = !this.chat.some((c) => c.chatMessageId === m.chatMessageId);
         this.pushChat(m);
         if (m.senderId === this.selfUserId) {
           const idx = this.pendingChat.findIndex(
-            (p) => p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text,
+            (p) =>
+              p.channel === m.channel && p.zoneId === m.zoneId && p.text === m.text && p.fileId === m.fileId,
           );
           if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
         }
@@ -640,7 +680,7 @@ export class WorldModel {
             text: pending.text,
             mentions: [...pending.mentions],
             mentionAll: pending.mentionAll,
-            fileId: null,
+            fileId: pending.fileId,
             t: msg.t,
           });
         }

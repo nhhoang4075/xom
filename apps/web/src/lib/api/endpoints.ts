@@ -123,6 +123,7 @@ export const api = {
   createFile: (spaceId: string, body: CreateFileRequest) =>
     request<CreateFileResponse>("POST", `/spaces/${seg(spaceId)}/files`, body),
   completeFile: (fileId: string) => request<FileDto>("POST", `/files/${seg(fileId)}/complete`),
+  chatImageUrl: (fileId: string) => request<DownloadUrl>("GET", `/files/${seg(fileId)}/chat-image`),
   fileDownloadUrl: (fileId: string) => request<DownloadUrl>("GET", `/files/${seg(fileId)}/download`),
   deleteFile: (fileId: string) => request<void>("DELETE", `/files/${seg(fileId)}`),
   restoreFile: (fileId: string) => request<FileDto>("POST", `/files/${seg(fileId)}/restore`),

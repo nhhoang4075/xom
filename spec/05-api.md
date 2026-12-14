@@ -158,6 +158,10 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
 | GET | `/files/:fileId` | Bearer | member/guest of the file's space | — | `File` | File information |
 | GET | `/files/:fileId/download` | Bearer | member/guest of the file's space | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
+| GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. |
+| POST | `/chat-images` | Bearer | authenticated Room member or eligible DM sender | `CreateChatImageRequest` | `CreateChatImageResponse` | Reserve a private upload for the intended zone or peer. Same image MIME and 25 MB file limit; never writes the cabinet. |
+| POST | `/chat-images/:chatImageId/complete` | Bearer | the uploader | — | `ChatImage` | Check size and media signature; only verified bytes become readable after message binding. |
+| GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | — | `DownloadUrl` | 5-minute inline URL, no cabinet access or `file.opened` event. Deleted or expired messages cannot mint a URL. |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 

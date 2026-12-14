@@ -1,10 +1,12 @@
 "use client";
 
 import { Badge, Button, Icon, Menu, type MenuItem } from "@xom/ui";
+import type { EmoteKey } from "@xom/world-view/emote";
 import {
   Archive,
   CalendarDays,
   ChevronDown,
+  CircleHelp,
   Coins,
   Ellipsis,
   Eye,
@@ -20,7 +22,6 @@ import {
   MonitorUp,
   Settings,
   ShoppingBag,
-  Smile,
   Timer,
   Type,
   Users,
@@ -36,6 +37,7 @@ import { useMedia } from "#src/providers/use-media.ts";
 import { ChangePositionDialog } from "./change-position-dialog.tsx";
 import { DeviceSettingsDialog } from "./device-settings-dialog.tsx";
 import styles from "./dock.module.css";
+import { EmoteMenu } from "./emote-menu.tsx";
 import surface from "./hud-surface.module.css";
 import { PANEL_TITLES, type PanelId } from "./side-panel-state.ts";
 
@@ -115,6 +117,8 @@ export function Dock({
   onToggle,
   hudHidden,
   onToggleHud,
+  pingArmed = false,
+  onTogglePing,
   onChangePosition,
   changePositionOpen,
   onChangePositionOpenChange,
@@ -122,12 +126,15 @@ export function Dock({
   changePositionError = null,
   changePositionCooldownSeconds = 0,
   inZone = false,
+  onEmote,
 }: {
   panel: PanelId | null;
   unread: number;
   onToggle: (id: PanelId, from: HTMLElement) => void;
   hudHidden: boolean;
   onToggleHud: () => void;
+  pingArmed?: boolean;
+  onTogglePing?: (() => void) | undefined;
   onChangePosition?: (() => void) | undefined;
   changePositionOpen?: boolean;
   onChangePositionOpenChange?: ((open: boolean) => void) | undefined;
@@ -135,6 +142,7 @@ export function Dock({
   changePositionError?: string | null;
   changePositionCooldownSeconds?: number;
   inZone?: boolean;
+  onEmote?: ((emoteKey: EmoteKey) => void) | undefined;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -200,6 +208,16 @@ export function Dock({
             onSelect: () => {
               if (moreButtonRef.current) onToggle("shop", moreButtonRef.current);
             },
+          },
+        ]
+      : []),
+    ...(phone && onTogglePing
+      ? [
+          {
+            key: "map-ping",
+            label: pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ",
+            icon: CircleHelp,
+            onSelect: onTogglePing,
           },
         ]
       : []),
@@ -288,7 +306,22 @@ export function Dock({
               disabled
             />
           )}
-          <SoonButton label="Biểu cảm" icon={Smile} />
+          <EmoteMenu onSend={onEmote} />
+          {onTogglePing ? (
+            <DockButton
+              label={pingArmed ? "Huỷ ping bản đồ" : "Ping bản đồ"}
+              icon={CircleHelp}
+              pressed={pingArmed}
+              onClick={onTogglePing}
+            />
+          ) : (
+            <DockButton
+              label={inZone ? "Ping bản đồ" : "Ping bản đồ (chỉ dùng trong phòng)"}
+              tooltip={inZone ? "Ping bản đồ" : "Ping bản đồ (chỉ dùng trong phòng)"}
+              icon={CircleHelp}
+              disabled
+            />
+          )}
           <i className={styles.separator} aria-hidden="true" />
           <Soon>
             <Button variant="accent" shape="pill" className={styles.focus} disabled>

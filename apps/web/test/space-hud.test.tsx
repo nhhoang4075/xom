@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { Me } from "@xom/protocol";
+import type { Me, Member } from "@xom/protocol";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dock } from "#src/app/s/[spaceId]/_components/hud/dock.tsx";
@@ -16,8 +16,9 @@ import {
 import { VideoGridOverlay } from "#src/app/s/[spaceId]/_components/hud/video-grid-overlay.tsx";
 import { VideoStrip } from "#src/app/s/[spaceId]/_components/hud/video-strip.tsx";
 import { KnockCard } from "#src/app/s/[spaceId]/_components/knock-card.tsx";
+import { MemberPanel } from "#src/app/s/[spaceId]/_components/member-panel.tsx";
 import type { MediaParticipantView } from "#src/lib/media/types.ts";
-import type { ZoneView } from "#src/lib/world/model.ts";
+import { WorldModel, type ZoneView } from "#src/lib/world/model.ts";
 import { MediaContext, type MediaContextValue } from "#src/providers/media-context.ts";
 
 const hudDir = "../src/app/s/[spaceId]/_components/hud/";
@@ -552,4 +553,54 @@ describe("VideoGridOverlay", () => {
   test("shows only your own tile when you are alone", () => {
     expect(render(0).match(/<figure/g)?.length).toBe(1);
   });
+});
+
+test("the people panel shows the server status on the photo and beside the name (F-WLD-04)", () => {
+  const model = new WorldModel();
+  const user = {
+    userId: "0198a000-0000-7000-8000-0000000000a1",
+    displayName: "An",
+    handle: "an_1",
+    photoKey: null,
+  };
+  const member: Member = { user, role: "member", joinedAt: "2026-10-18T03:00:00.000Z", lastSeenAt: null };
+  const panel = () => renderToStaticMarkup(<MemberPanel model={model} members={[member]} onMessage={noop} />);
+  expect(panel()).toContain('data-presence="offline"');
+  model.apply(
+    {
+      type: "avatar:joined",
+      t: 1,
+      avatar: {
+        ...user,
+        shortId: 1,
+        look: { body: { itemKey: "body_01" }, outfit: { itemKey: "outfit_01", variant: "01" }, hair: null },
+        x: 100,
+        y: 100,
+        elevation: 0,
+        dir: "down",
+        moving: false,
+        zoneId: null,
+        presence: { state: "online", activity: null },
+      },
+    },
+    0,
+  );
+  expect(panel()).toContain('data-presence="online"');
+  model.apply(
+    { type: "presence:changed", userId: user.userId, presence: { state: "busy", activity: null }, t: 2 },
+    1,
+  );
+  const busy = panel();
+  expect(busy).toContain('data-presence="busy"');
+  expect(busy).toContain(">Bận<");
+  model.apply(
+    {
+      type: "presence:changed",
+      userId: user.userId,
+      presence: { state: "busy", activity: "focusing" },
+      t: 3,
+    },
+    2,
+  );
+  expect(panel()).toContain('data-presence="focusing"');
 });

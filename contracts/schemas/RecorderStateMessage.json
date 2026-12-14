@@ -37,7 +37,8 @@
             "expired",
             "emptied",
             "time_limit",
-            "failed"
+            "failed",
+            "limit_reached"
           ]
         },
         {
@@ -59,5 +60,5 @@
     "reason",
     "t"
   ],
-  "description": "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+  "description": "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early)."
 }

@@ -77,6 +77,10 @@ channels:
         $ref: "#/components/messages/EmoteSend"
       EmoteShown:
         $ref: "#/components/messages/EmoteShown"
+      MapPingSend:
+        $ref: "#/components/messages/MapPingSend"
+      MapPingShown:
+        $ref: "#/components/messages/MapPingShown"
       FocusStart:
         $ref: "#/components/messages/FocusStart"
       FocusStop:
@@ -305,6 +309,7 @@ operations:
       - $ref: "#/channels/world/messages/CameraView"
       - $ref: "#/channels/world/messages/PresenceSet"
       - $ref: "#/channels/world/messages/EmoteSend"
+      - $ref: "#/channels/world/messages/MapPingSend"
       - $ref: "#/channels/world/messages/FocusStart"
       - $ref: "#/channels/world/messages/FocusStop"
       - $ref: "#/channels/world/messages/FocusConfirm"
@@ -349,6 +354,7 @@ operations:
       - $ref: "#/channels/world/messages/AvatarLookChanged"
       - $ref: "#/channels/world/messages/PresenceChanged"
       - $ref: "#/channels/world/messages/EmoteShown"
+      - $ref: "#/channels/world/messages/MapPingShown"
       - $ref: "#/channels/world/messages/FocusStarted"
       - $ref: "#/channels/world/messages/FocusCheck"
       - $ref: "#/channels/world/messages/FocusEnded"
@@ -1155,7 +1161,6 @@ components:
             - dm
         text:
           type: string
-          minLength: 1
           maxLength: 2000
         mentions:
           maxItems: 10
@@ -1179,7 +1184,7 @@ components:
         - clientMsgId
         - channel
         - text
-      description: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      description: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -1298,6 +1303,7 @@ components:
         - $ref: "#/components/schemas/CameraViewMessage"
         - $ref: "#/components/schemas/PresenceSetMessage"
         - $ref: "#/components/schemas/EmoteSendMessage"
+        - $ref: "#/components/schemas/MapPingSendMessage"
         - $ref: "#/components/schemas/ZoneLockMessage"
         - $ref: "#/components/schemas/ZoneUnlockMessage"
         - $ref: "#/components/schemas/ZoneKnockMessage"
@@ -4865,6 +4871,59 @@ components:
         - itemKey
         - variant
       description: "The choice for a layer that has color variants: the style (`itemKey`) and the variant number (`variant`, two digits)."
+    MapPingSendMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:send
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+      required:
+        - type
+        - x
+        - "y"
+      description: Mark a point in your current room.
+    MapPingShownMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: map_ping:shown
+        x:
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        "y":
+          type: integer
+          minimum: 0
+          maximum: 1000000
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        expiresAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - x
+        - "y"
+        - zoneId
+        - t
+        - expiresAt
+      description: A temporary question-mark map ping.
     MarkNotificationsReadRequest:
       anyOf:
         - type: object
@@ -7330,6 +7389,7 @@ components:
                 - emptied
                 - time_limit
                 - failed
+                - limit_reached
             - type: "null"
         t:
           type: integer
@@ -7342,7 +7402,7 @@ components:
         - recording
         - reason
         - t
-      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+      description: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early)."
     RecorderStopMessage:
       type: object
       properties:
@@ -7455,6 +7515,7 @@ components:
               enum:
                 - complete
                 - failed
+                - limit_reached
             sizeBytes:
               anyOf:
                 - type: integer
@@ -7480,7 +7541,7 @@ components:
         - t
         - spaceId
         - data
-      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+      description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
     RecordingStartedBusEvent:
       type: object
       properties:
@@ -7579,6 +7640,7 @@ components:
                 - emptied
                 - time_limit
                 - failed
+                - limit_reached
             byUserId:
               anyOf:
                 - type: string
@@ -7597,7 +7659,7 @@ components:
         - t
         - spaceId
         - data
-      description: A running recording stopped; the egress keeps uploading until egress_ended.
+      description: A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.
     RectShape:
       type: object
       properties:
@@ -8043,6 +8105,7 @@ components:
         - $ref: "#/components/schemas/AvatarLookChangedMessage"
         - $ref: "#/components/schemas/PresenceChangedMessage"
         - $ref: "#/components/schemas/EmoteShownMessage"
+        - $ref: "#/components/schemas/MapPingShownMessage"
         - $ref: "#/components/schemas/ZoneEnteredMessage"
         - $ref: "#/components/schemas/ZoneLeftMessage"
         - $ref: "#/components/schemas/ZoneBlockedMessage"
@@ -11141,7 +11204,7 @@ components:
     ChatSend:
       name: chat:send
       title: chat:send
-      summary: "Send a message to the space channel, the zone channel (the zone you are standing in) or a dm."
+      summary: "Send text to a chat channel, or attach a verified image in the space channel. An image can have an empty caption."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatSendMessage"
@@ -11366,7 +11429,7 @@ components:
     RecorderState:
       name: recorder:state
       title: recorder:state
-      summary: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended."
+      summary: "The recorder changed: waiting for consent, recording (REC light), or idle again with the reason it ended (limit_reached: LiveKit stopped it early)."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RecorderStateMessage"
@@ -11705,6 +11768,39 @@ components:
             emoteKey: wave
             t: 1792224000000
       description: "Recipients: the whole space."
+      x-xom-direction: s2c
+    MapPingSend:
+      name: map_ping:send
+      title: map_ping:send
+      summary: Mark a point in your current room.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/MapPingSendMessage"
+      examples:
+        - payload:
+            type: map_ping:send
+            x: 180
+            "y": 220
+      x-xom-direction: c2s
+      x-xom-rate:
+        max: 1
+        perMs: 1000
+    MapPingShown:
+      name: map_ping:shown
+      title: map_ping:shown
+      summary: A temporary question-mark map ping.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/MapPingShownMessage"
+      examples:
+        - payload:
+            type: map_ping:shown
+            x: 180
+            "y": 220
+            zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
+            t: 1792224000000
+            expiresAt: 1792224003000
+      description: "Recipients: joined occupants of the room."
       x-xom-direction: s2c
     FocusStart:
       name: focus:start
@@ -13561,7 +13657,7 @@ components:
     RecordingStoppedBusEvent:
       name: recording.stopped
       title: recording.stopped
-      summary: A running recording stopped; the egress keeps uploading until egress_ended.
+      summary: A running recording stopped; the egress keeps uploading until egress_ended. time_limit is the two-hour stop by World; limit_reached means LiveKit ended it early with a playable MP4.
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RecordingStoppedBusEvent"
@@ -13581,7 +13677,7 @@ components:
     RecordingEgressEndedBusEvent:
       name: recording.egress_ended
       title: recording.egress_ended
-      summary: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended)."
+      summary: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
       contentType: application/json
       payload:
         $ref: "#/components/schemas/RecordingEgressEndedBusEvent"

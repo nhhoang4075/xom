@@ -159,6 +159,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
 
   const closeConn = (conn: Conn, reason: CloseReason, retryable: boolean, retryAfterMs?: number) => {
     if (conn.closing || conn.state === "closed") return;
+    conn.runtime?.spectators.stop(conn);
     conn.closing = true;
     sendTo(conn, {
       type: "connection:closing",
@@ -314,6 +315,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
   const onClose = (conn: Conn) => {
     if (conn.state === "closed") return;
     conn.state = "closed";
+    conn.runtime?.spectators.stop(conn);
     allConns.delete(conn);
     void topicConnections.detach(conn).catch((err) => log.error("user topic unsubscribe failed", err));
     const rt = conn.runtime;
@@ -343,6 +345,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       runtimes.disposeIdle(at);
       dedup.sweep(at);
       walletSync.sweep(at);
+      handleMessage.sweepMapPings(at);
     }
     membership.tick(at);
     if (writer.pending >= FLUSH_EARLY_THRESHOLD) flushInBackground();

@@ -36,6 +36,9 @@
       "$ref": "EmoteShownMessage.json"
     },
     {
+      "$ref": "MapPingShownMessage.json"
+    },
+    {
       "$ref": "ZoneEnteredMessage.json"
     },
     {

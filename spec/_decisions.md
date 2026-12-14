@@ -1143,6 +1143,14 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the chat, 13/12/2026.
 - **Reason:** LiveKit Cloud limits an egress output file to 3 hours by default (#340); 2 hours leaves margin and keeps one MP4 per recording.
 
+## Recorder provider limit (project owner nhhoang4075 decided 13/12/2026)
+
+- **Original:** the egress outcomes were only `complete` and `failed`, and the end reasons had no value for an early stop by LiveKit. A recording that LiveKit ended with `LIMIT_REACHED` could only be reported as failed, so a playable file would be lost.
+- **Decided:** when LiveKit ends a recording early with `LIMIT_REACHED` and the MP4 is playable, it stays a normal `ready` recording that members can view and download for 30 days; REC turns off and the client says it stopped because the provider limit was reached. `limit_reached` is added to `EGRESS_OUTCOMES` (api to World) and to `RECORDING_END_REASONS` (`recording.stopped`, `recorder:state`, `recordings.end_reason`, migration `0033_recording_limit_reached`). The two-hour stop by World keeps `time_limit`, and the 0 to 7,200,000 ms duration check is unchanged.
+- **Who:** project owner on #340, 13/12/2026 ([comment](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7669747073)).
+- **Reason:** LiveKit Cloud's default file limit is 3 hours, above the 2-hour cap, but if it still stops early the file is usable and should not be hidden.
+- **Pending owner approval:** how to keep a successful file that runs slightly past 2 hours because of stop latency (proposal in #397).
+
 ## Side panel: one width for every panel (project owner decided 13/12/2026)
 
 - **Original:** `spec/10-ui.md` side panel width 360, 480 for documents and shop; code used 360 (320 between 1024 and 1279) and 480 for the document cabinet.
@@ -1228,6 +1236,13 @@ Issue #297 (F-COL-07).
 - **Who:** project owner in the ui chat, 13/12/2026 ("Chọn A, làm đi, rồi đặt radio lên cái bàn ở pantry").
 - **Reason:** the radio had no picture and stood on the bare floor; on the table it reads as part of the coffee corner.
 
+## Coffee radio home tile is the table tile (project owner decided 14/12/2026)
+
+- **Original:** the radio is at tile (4,27) (the floor tile below the round table) and the sprite is drawn lifted 42 px to look like it stands on the table.
+- **Decided:** the radio is at tile (4,26), the tile of the round table itself, with a 10 px lift. Existing spaces are moved by migration `0032` (only a built-in radio still at (4,27)).
+- **Who:** project owner in the ui chat, 14/12/2026 ("sao k đặt nó trên ô đúng của cái mặt bàn? mà lại đặt nó dưới đất? cái đấy mới là cái cần sửa").
+- **Reason:** the stored tile should be where the radio visibly is; a large hidden lift on the wrong tile made the drawing page and the game disagree.
+
 ## Coffee radio volume is the same across the zone (project owner decided 13/12/2026)
 
 - **Original:** `spec/01-product.md` F-GAM-10: synchronised background music, louder when standing close (gain fell linearly to 0 at 8 tiles).
@@ -1264,3 +1279,24 @@ Issue #297 (F-COL-07).
 - **Decided:** add F-ECO-10. A curated premium catalog with a separate preview of up to 20 seconds. A current Owner/Admin buys a disc with the xóm fund under the 500 Xu direct-purchase ceiling, and the xóm owns it. The same disc never charges the same xóm twice. Ordinary uploads and the bundled track stay free. Catalog entries and prices are not approved by this decision; keep sales empty until assets and music rights are verified.
 - **Who:** project owner nhhoang4075, 13/12/2026, on #429 (confirmed in the project chat: "Tôi đồng ý 429 mà").
 - **Reason:** shared ownership matches the shared radio and avoids charging each listener for the same xóm playback.
+
+## Chat images: space channel first, caption optional (project owner approved 13/12/2026, #433)
+
+- **Original:** `spec/04-realtime.md` §9 let any channel send `fileId`, and `ChatText` required 1 to 2000 characters.
+- **Decided:** the first slice of F-CHT-05 attaches only checked images (PNG, JPEG, WebP, GIF) in the `space` channel, and the caption may be empty when an image is attached. `zone` and `dm` attachments return `unavailable` until private storage for them is decided on #434. The image is shown through a short inline URL that does not count as opening the file.
+- **Who:** project owner nhhoang4075, 13/12/2026, in the project chat ("ok làm đi") after the #435 review.
+- **Reason:** images in the shared channel are useful now; room and DM images need a privacy decision first. An image often needs no words.
+
+## Room-scoped Ping bản đồ (project owner approved 13/12/2026, #401)
+
+- **Original:** map and Minimap selections are movement targets; there is no separate warning marker.
+- **Decided:** a separate one-shot mode shows a question mark at a point in the sender's room, for joined occupants only. Display for three seconds, at most one per second per sender. Preserve normal movement and zoom, and omit sound and persistence in this version.
+- **Who:** project owner nhhoang4075, 13/12/2026: approved the design in the #421 review and chose the UI name "Ping bản đồ" in the project chat ("Làm, dùng Ping bản đồ").
+- **Reason:** warn nearby people without starting a walk, targeting a person, or exposing activity outside the room.
+
+## Private images follow Room and DM messages (project owner decided 14/12/2026, #434)
+
+- **Original:** checked images worked only in the Xóm channel and used the cabinet. Room and DM attachments were unavailable.
+- **Decided:** verified private R2 images do not enter the cabinet or open counters. Bind each to one accepted message and its send-time audience. Recheck current read authorization for every five-minute inline URL. Room retention is 180 days, DM retention ends when either account is deleted, and message deletion stops new URLs immediately and purges the object after 30 days.
+- **Who:** [Nguyễn Huy Hoàng on #434](https://github.com/nhhoang4075/xom/issues/434#issuecomment-7677000157).
+- **Reason:** keep private images within the intended message audience instead of exposing them as xóm-wide documents.

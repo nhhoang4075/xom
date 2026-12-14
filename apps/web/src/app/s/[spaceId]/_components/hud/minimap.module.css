@@ -56,3 +56,16 @@
   stroke-width: 1;
   vector-effect: non-scaling-stroke;
 }
+
+.destination[data-ping-armed] {
+  cursor: crosshair;
+}
+
+.ping {
+  fill: var(--xom-color-surface);
+  stroke: var(--xom-color-text);
+  stroke-width: 2px;
+  paint-order: stroke;
+  vector-effect: non-scaling-stroke;
+  font-weight: 800;
+}

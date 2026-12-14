@@ -170,6 +170,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
+| `ChatImage` | ảnh trong tin nhắn | Verified private Room or DM image (`chatImageId`) bound to one `ChatMessage` and its send-time audience; never a cabinet `File` | |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |
 | `mentionAll` | nhắc tất cả (@all) | Whether a ChatMessage mentions everyone who can see it; only Owner/Admin may use it in space or zone channels | |
 | `Post` | bài đăng | A post on the feed; `kind`: `text` or `recap` | status, story |
@@ -194,8 +195,9 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `Hud` | — | The interface layer floating over the map while inside a xóm | overlay (bare) |
-| `Dock` | thanh điều khiển | The button bar at the bottom: mic, camera, share, emote, focus, chat, people, cabinet, calendar, shop | toolbar, control bar |
+| `Dock` | thanh điều khiển | The button bar at the bottom: mic, camera, share, emote, map ping, focus, chat, people, cabinet, calendar, shop | toolbar, control bar |
 | `Minimap` | bản đồ nhỏ | The scaled-down map in a corner | |
+| `MapPing` | ping bản đồ | A temporary question mark at a map point, shown only in that room. Not a movement command, emote, or player target. | |
 | `Overview` | xem toàn cảnh | The farthest zoom level, avatars become dots | world map |
 | `EditMode` | chế độ chỉnh đồ vật | The mode for placing, rotating and storing items (permission `item.place`) | build mode (easily confused with construction projects) |
 | `GoTo` | đi tới | The button that makes the avatar walk by itself to a zone or a person | teleport (bare) |
@@ -223,9 +225,9 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `MediaRoom` | — | A LiveKit room. Names: `space-{spaceId}` (proximity) and `zone-{zoneId}` | room (bare) |
 | `MediaToken` | — | A LiveKit token signed by the server for one user into one media room | ticket (bare) |
 | `Track` | — | An audio, video or screen share stream | stream (bare) |
-| `Recording` | **bản ghi** | A recording of one zone made by a `recorder` item (F-MED-11): cameras, microphones and screen shares of `zone-{zoneId}`, stored in R2 and kept 30 days. Status: `pending` (waiting for everyone to agree) → `recording` (REC light) → `processing` → `ready` or `failed`; `cancelled` when it never started | video (bare), record |
+| `Recording` | **bản ghi** | A recording of one zone made by a `recorder` item (F-MED-11): cameras, microphones and screen shares of `zone-{zoneId}`, stored in R2 and kept 30 days. Status: `pending` (waiting for everyone to agree) → `recording` (REC light) → `processing` → `ready` or `failed`; `cancelled` when it never started. End reasons (`RECORDING_END_REASONS`): `stopped`, `declined`, `expired`, `emptied`, `time_limit` (World stopped it at 2 hours), `limit_reached` (LiveKit ended it early with `LIMIT_REACHED` and the MP4 is playable), `failed` | video (bare), record |
 | `RecordingConsent` | **đồng ý ghi hình** | The answer of one person in the zone, or of a newcomer, to a `Recording` (`recorder:consent`). One refusal cancels a pending recording; a newcomer who refuses stays outside | permission (bare) |
-| `Egress` | — | LiveKit Egress: the LiveKit service that writes a media room to a file; the `Recorder` port starts and stops it, and its `egress_ended` webhook finishes a `Recording` | export, stream out |
+| `Egress` | — | LiveKit Egress: the LiveKit service that writes a media room to a file; the `Recorder` port starts and stops it, and its `egress_ended` webhook finishes a `Recording`. Outcomes (`EGRESS_OUTCOMES`): `complete`, `failed`, `limit_reached` | export, stream out |
 | `AccessToken` / `RefreshToken` | — | A 15-minute JWT / the refresh token in an httpOnly cookie | session |
 | `BusEvent` | — | An internal event between services over `EventBus` (Redis Streams) | message, job |
 | `UserTopic` | — | A pub/sub topic for one user's realtime messages, named `pubsub:user:{userId}` in Redis; every world process with that user's open connections subscribes while they are present | local DM route |
@@ -246,7 +248,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
-| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages` | |
+| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages`, `chat_images`, `chat_message_images` | |
 | Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 

@@ -125,6 +125,19 @@ describe("world model", () => {
     expect(m.ready).toBe(true);
   });
 
+  test("presence changes refresh only the named avatar, including its activity", () => {
+    const model = new WorldModel();
+    model.apply(snapshot(), 0);
+    const presence = { state: "busy", activity: "focusing" } as const;
+    expect(model.apply({ type: "presence:changed", userId: YOU, presence, t: 2 }, 1)).toBe("state");
+    expect(model.byUser(YOU)?.presence).toEqual(presence);
+    expect(model.self?.presence).toEqual({ state: "online", activity: null });
+    model.apply({ type: "presence:changed", userId: ME, presence, t: 3 }, 2);
+    expect(model.self?.presence).toEqual(presence);
+    model.apply(snapshot(), 3);
+    expect(model.self?.presence).toEqual({ state: "online", activity: null });
+  });
+
   test("delta retargets avatars with ~100 ms interpolation delay, decodes dir/moving, ignores unknown ids", () => {
     const m = new WorldModel();
     m.apply(snapshot(), 0);
@@ -388,6 +401,12 @@ describe("AckQueue and IdlePresence (spec/04 §4, §7)", () => {
     idle.setManual("busy", IDLE_AWAY_MS + 25_000);
     expect(idle.check(IDLE_AWAY_MS * 3)).toBeNull();
     expect(idle.recordActivity(IDLE_AWAY_MS * 3 + 1000)).toBeNull();
+    expect(presenceToResend(idle.current, "online")).toBe("busy");
+    expect(presenceToResend(idle.current, "busy")).toBeNull();
+    idle.setManual("online", IDLE_AWAY_MS * 4);
+    expect(presenceToResend(idle.current, "busy")).toBe("online");
+    expect(idle.check(IDLE_AWAY_MS * 5)).toBeNull();
+    expect(idle.check(IDLE_AWAY_MS * 5 + 1)).toBe("away");
   });
 
   test("IdlePresence becomes online again after pointermove when away", () => {
