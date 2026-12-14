@@ -94,6 +94,7 @@ export default function SpacePage() {
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
+  const [dmUploading, setDmUploading] = useState(false);
   const [dmTarget, setDmTarget] = useState<{ user: UserSummary; nonce: number } | null>(null);
   const clientRef = useRef<WorldClient | null>(null);
   const idlePresenceRef = useRef<IdlePresence | null>(null);
@@ -901,7 +902,14 @@ export default function SpacePage() {
           panel={
             <SidePanel
               open={panel}
-              onBack={panel === "calendar" && selectedMeetupId ? () => setSelectedMeetupId(null) : undefined}
+              onBack={
+                panel === "chat" && dmTarget
+                  ? () => setDmTarget(null)
+                  : panel === "calendar" && selectedMeetupId
+                    ? () => setSelectedMeetupId(null)
+                    : undefined
+              }
+              backDisabled={panel === "chat" && dmUploading}
               onClose={closeToOpener}
               shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
               chat={
@@ -956,6 +964,8 @@ export default function SpacePage() {
                   zoneName={zone?.name}
                   visible={panel === "chat"}
                   directTarget={dmTarget}
+                  onOpenUser={startDm}
+                  onDmUploading={setDmUploading}
                   onActiveChannelChange={reportOpenChat}
                 />
               }

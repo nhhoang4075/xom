@@ -222,6 +222,14 @@ describe("side panel state", () => {
 });
 
 describe("SidePanel", () => {
+  test("places the thread back button before the chat title and disables it during upload", () => {
+    const html = renderToStaticMarkup(
+      <SidePanel open="chat" onClose={noop} onBack={noop} backDisabled chat="c" people="p" />,
+    );
+    expect(html).toMatch(/aria-label="Về danh sách hội thoại"[^>]*disabled/);
+    expect(html.indexOf("Về danh sách hội thoại")).toBeLessThan(html.indexOf(">Chat</h2>"));
+  });
+
   test("is hidden while closed", () => {
     const html = renderToStaticMarkup(<SidePanel open={null} onClose={noop} chat="c" people="p" />);
     expect(html).toContain("<aside");

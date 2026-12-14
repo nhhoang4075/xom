@@ -36,6 +36,8 @@ export function ChatPanel({
   zoneName,
   visible,
   directTarget,
+  onOpenUser,
+  onDmUploading,
   onActiveChannelChange,
 }: {
   spaceId: string;
@@ -55,6 +57,8 @@ export function ChatPanel({
   onRetry: (clientMsgId: string) => void;
   zoneName: string | undefined;
   visible: boolean;
+  onOpenUser: (user: UserSummary) => void;
+  onDmUploading: (busy: boolean) => void;
   directTarget: { user: UserSummary; nonce: number } | null;
   onActiveChannelChange: (chat: Pick<OpenChat, "channel" | "zoneId" | "visible">) => void;
 }) {
@@ -91,7 +95,7 @@ export function ChatPanel({
   }, [directTarget]);
   const zoneId = model.selfZoneId;
   const channel: "space" | "zone" | "direct" =
-    tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
+    directTarget || tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
 
   useEffect(() => {
     onActiveChannelChange({ channel, zoneId: channel === "zone" ? zoneId : null, visible });
@@ -348,27 +352,32 @@ export function ChatPanel({
 
   return (
     <>
-      <div className={styles.tabs}>
-        <SegmentedControl
-          className={styles.segmented}
-          label="Kênh chat"
-          value={channel}
-          onValueChange={(next) => {
-            if (!busy.current) setTab(next === "direct" ? "direct" : next === "zone" ? "zone" : "space");
-          }}
-          options={[
-            { value: "zone", label: "Phòng", disabled: !zoneId },
-            { value: "space", label: "Xóm" },
-            { value: "direct", label: "Trực tiếp" },
-          ]}
-        />
-      </div>
+      {!directTarget && (
+        <div className={styles.tabs}>
+          <SegmentedControl
+            className={styles.segmented}
+            label="Kênh chat"
+            value={channel}
+            onValueChange={(next) => {
+              if (!busy.current) setTab(next === "direct" ? "direct" : next === "zone" ? "zone" : "space");
+            }}
+            options={[
+              { value: "zone", label: "Phòng", disabled: !zoneId },
+              { value: "space", label: "Xóm" },
+              { value: "direct", label: "Trực tiếp" },
+            ]}
+          />
+        </div>
+      )}
       {channel === "direct" ? (
         <DmHistoryView
+          key={directTarget?.nonce ?? "list"}
           selfUserId={model.selfUserId}
           selfDisplayName={model.self?.displayName ?? ""}
           store={dmStore}
           openUser={directTarget}
+          onOpenUser={onOpenUser}
+          onUploading={onDmUploading}
           onSend={onSendDm}
           visible={visible && channel === "direct"}
         />

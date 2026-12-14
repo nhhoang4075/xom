@@ -9,6 +9,7 @@ export function SidePanel({
   open,
   onClose,
   onBack,
+  backDisabled,
   chat,
   people,
   cabinet,
@@ -18,6 +19,7 @@ export function SidePanel({
   open: PanelId | null;
   onClose: () => void;
   onBack?: () => void;
+  backDisabled?: boolean;
   chat: ReactNode;
   people: ReactNode;
   cabinet?: ReactNode;
@@ -37,7 +39,8 @@ export function SidePanel({
             variant="icon"
             size="sm"
             shape="pill"
-            aria-label="Quay lại danh sách sự kiện"
+            aria-label={open === "chat" ? "Về danh sách hội thoại" : "Quay lại danh sách sự kiện"}
+            disabled={backDisabled}
             onClick={onBack}
           >
             <Icon icon={ArrowLeft} />

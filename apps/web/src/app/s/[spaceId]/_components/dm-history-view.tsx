@@ -1,7 +1,7 @@
 "use client";
 
 import type { UserSummary } from "@xom/protocol";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useDmSend } from "#src/hooks/use-dm-send.ts";
 import { useDmThreadHistory, useDmThreads } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -13,28 +13,26 @@ import { DmThreadList } from "./chat/dm-thread-list.tsx";
 
 export function DmHistoryView({
   selfUserId,
+  onUploading,
   selfDisplayName,
   store,
   onSend,
+  onOpenUser,
   visible,
   openUser,
 }: {
   selfUserId: string;
+  onUploading: (busy: boolean) => void;
   selfDisplayName: string;
   store: DmThreadStore;
   onSend: (toUserId: string, text: string, clientMsgId: string, chatImageIds: readonly string[]) => boolean;
+  onOpenUser: (user: UserSummary) => void;
   visible: boolean;
   openUser: { user: UserSummary; nonce: number } | null;
 }) {
-  const [selectedUser, setSelectedUser] = useState<UserSummary | null>(null);
+  const selectedUser = openUser?.user ?? null;
   const [draft, setDraft] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!openUser) return;
-    setSelectedUser(openUser.user);
-    setDraft("");
-    setActionError(null);
-  }, [openUser]);
   const threadList = useDmThreads(visible && selectedUser === null);
   const history = useDmThreadHistory(store, selectedUser, visible);
   const dmSend = useDmSend(store, selectedUser?.userId ?? null, selfDisplayName, onSend);
@@ -92,6 +90,7 @@ export function DmHistoryView({
       <DmConversation
         key={selectedUser.userId}
         user={selectedUser}
+        onUploading={onUploading}
         selfUserId={selfUserId}
         messages={messages}
         loading={history.loading}
@@ -99,11 +98,6 @@ export function DmHistoryView({
         text={draft}
         onTextChange={setDraft}
         onSend={send}
-        onBack={() => {
-          setSelectedUser(null);
-          setDraft("");
-          setActionError(null);
-        }}
         onDelete={(chatMessageId) => void removeMessage(chatMessageId)}
         loadOlder={history.cursor ? () => void history.loadOlder() : undefined}
       />
@@ -116,7 +110,7 @@ export function DmHistoryView({
       loading={threadList.loading}
       error={threadList.error}
       hasMore={threadList.cursor !== null}
-      onOpen={(thread) => setSelectedUser(thread.withUser)}
+      onOpen={(thread) => onOpenUser(thread.withUser)}
       onLoadMore={() => void threadList.loadMore()}
     />
   );
