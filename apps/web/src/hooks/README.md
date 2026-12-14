@@ -15,6 +15,7 @@ React hooks shared by several routes.
 | `use-web-push.ts` | `useWebPush`: browser support/status detection, user-initiated subscription and server-backed unsubscribe. |
 | `use-stored-state.ts` | `useStoredState(key, schema, fallback, area)`: state kept on this machine (spec/10-ui.md section 6.4). The first render gives the fallback, storage is read afterwards. |
 | `use-media-query.ts` | `useMediaQuery`, `usePhone` (`max-width: 767px`); false on the server. |
+| `use-table-tennis-controls.ts` | `useTableTennisControls`: table tennis paddle input. Left/Right or A/D move the paddle; Space, Up or W swing with spin from the held direction; on touch, a quick upward flick (24 px within 180 ms, spin from the sideways distance / 80) swings and a tap can serve. Returns the local aim used for the target ghost. |
 | `use-reduced-motion.ts` | `useReducedMotion()`: the account choice on `html[data-motion]`, else the system setting. |
 | `use-device-settings.ts` | `useDeviceSettings`: the stored `DeviceSettings` and a patch function. |
 | `use-media-devices.ts` | `useMediaDevices`: cameras, microphones and speakers, refreshed on `devicechange`. |
