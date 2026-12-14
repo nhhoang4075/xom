@@ -319,7 +319,6 @@ export function RadioPlaylistControls({
       aria-label="Radio"
       ref={panelRef}
       onKeyDown={stopGameKeys}
-      onKeyUp={stopGameKeys}
     >
       <header className={styles.bar}>
         <h1>Radio</h1>

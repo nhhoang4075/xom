@@ -149,7 +149,6 @@ export default function SpacePage() {
   const [loadError, setLoadError] = useState(false);
   const [radioOpen, setRadioOpen] = useState(false);
   const [pendingRadio, setPendingRadio] = useState<string | null>(null);
-  const closeRadio = useCallback(() => setRadioOpen(false), []);
   const sendRadio = (radioControl?: RadioControl) => {
     const radio = model.coffeeRadio;
     if (pendingRadio || !radio || radio.state?.function !== "radio" || status !== "open") return;
@@ -184,6 +183,14 @@ export default function SpacePage() {
   const hudHiddenNow = useRef(hudHidden);
   hudHiddenNow.current = hudHidden;
   const focusMap = useCallback(() => canvasRef.current?.focus(), []);
+  const closeRadio = useCallback(() => {
+    setRadioOpen(false);
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+      focusMap();
+    });
+  }, [focusMap]);
   const cancelPing = useCallback(() => {
     pingSelection.cancel();
     setPingArmed(false);
