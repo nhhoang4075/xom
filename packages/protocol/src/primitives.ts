@@ -28,6 +28,17 @@ export const IsoDateTime = z.iso.datetime();
 export const IsoDate = z.iso.date();
 export const EpochMs = z.int().nonnegative();
 
+export const MeetupRsvpCounts = named(
+  "MeetupRsvpCounts",
+  z.object({
+    yes: z.int().nonnegative(),
+    maybe: z.int().nonnegative(),
+    no: z.int().nonnegative(),
+  }),
+  "Counts of meetup responses by answer.",
+);
+export type MeetupRsvpCounts = z.output<typeof MeetupRsvpCounts>;
+
 export const Px = z.int().min(0).max(1_000_000);
 export const Tile = z.int().min(0).max(10_000);
 export const Elevation = z.int().min(0);

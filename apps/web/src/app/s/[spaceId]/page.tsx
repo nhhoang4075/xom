@@ -2,7 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
-import type { Member, RadioControl, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
+import type {
+  MeetupRsvpCounts,
+  Member,
+  RadioControl,
+  Space,
+  TableTennisMatch,
+  UserSummary,
+} from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
@@ -264,6 +271,10 @@ export default function SpacePage() {
     [],
   );
   const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
+  const [meetupRsvpUpdates, setMeetupRsvpUpdates] = useState<
+    Map<string, { counts: MeetupRsvpCounts; revision: number }>
+  >(() => new Map());
+  const meetupRsvpRevision = useRef(0);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const startDm = useCallback(
     (user: UserSummary) => {
@@ -410,6 +421,12 @@ export default function SpacePage() {
         }
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
+        }
+        if (msg.type === "meetup:rsvp_changed") {
+          const revision = ++meetupRsvpRevision.current;
+          setMeetupRsvpUpdates((current) =>
+            new Map(current).set(msg.meetupId, { counts: msg.counts, revision }),
+          );
         }
         const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const previousZone = model.selfZoneId;
@@ -978,6 +995,7 @@ export default function SpacePage() {
                   model={model}
                   role={space?.myRole ?? null}
                   visible={panel === "calendar"}
+                  rsvpUpdates={meetupRsvpUpdates}
                 />
               }
               cabinet={

@@ -1,6 +1,6 @@
 "use client";
 
-import type { Meetup, Space } from "@xom/protocol";
+import type { Meetup, MeetupRsvpCounts, Space } from "@xom/protocol";
 import { Button, EmptyState, Icon, SegmentedControl, Skeleton } from "@xom/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -32,6 +32,7 @@ export function CalendarView({
   visible,
   selectedId,
   setSelectedId,
+  rsvpUpdates,
 }: {
   spaceId: string;
   model: WorldModel;
@@ -39,6 +40,7 @@ export function CalendarView({
   visible: boolean;
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
+  rsvpUpdates: ReadonlyMap<string, { counts: MeetupRsvpCounts; revision: number }>;
 }) {
   const [mode, setMode] = useState<"week" | "month">("week");
   const [cursor, setCursor] = useState<Date | null>(null);
@@ -64,6 +66,21 @@ export function CalendarView({
   );
 
   useEffect(() => {
+    for (const meetup of meetups) {
+      const update = rsvpUpdates.get(meetup.meetupId);
+      if (!update) continue;
+      const counts = meetup.rsvpCounts;
+      if (
+        counts.yes !== update.counts.yes ||
+        counts.maybe !== update.counts.maybe ||
+        counts.no !== update.counts.no
+      ) {
+        replace({ ...meetup, rsvpCounts: update.counts });
+      }
+    }
+  }, [meetups, replace, rsvpUpdates]);
+
+  useEffect(() => {
     if (!visible) return;
     setNow(new Date());
     const timer = window.setInterval(() => setNow(new Date()), 60_000);
@@ -83,6 +100,7 @@ export function CalendarView({
       <div className={styles.view}>
         <MeetupDetail
           meetup={selected}
+          rsvpRevision={rsvpUpdates.get(selected.meetupId)?.revision ?? 0}
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
           onChange={replace}

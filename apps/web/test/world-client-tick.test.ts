@@ -143,6 +143,21 @@ describe("WorldClient presence (spec/04 §7)", () => {
 });
 
 describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
+  test("dispatches meetup RSVP count updates to the page", async () => {
+    const received: ServerMessage[] = [];
+    const ws = await joinWithSnapshot({ onMessage: (message) => received.push(message) });
+    received.length = 0;
+    const update: ServerMessage = {
+      type: "meetup:rsvp_changed",
+      meetupId: "0198a000-0000-7000-8000-0000000000d4",
+      counts: { yes: 2, maybe: 1, no: 0 },
+    };
+
+    ws.onmessage?.({ data: serverFrame(update) });
+
+    expect(received).toEqual([update]);
+  });
+
   test("move sends avatar:move tagged with the given tick and no seq", async () => {
     const ws = await joinWithSnapshot();
     expect(client?.move(42, 1, 0)).toBe(true);

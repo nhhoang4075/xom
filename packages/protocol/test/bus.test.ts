@@ -22,6 +22,10 @@ describe("BusEvent", () => {
     expect(busEventDefs.find(({ type }) => type === "wallet.changed")?.producer).toEqual(["api", "worker"]);
   });
 
+  test("meetup RSVP changes are published by API", () => {
+    expect(busEventDefs.find(({ type }) => type === "meetup.rsvp_changed")?.producer).toBe("api");
+  });
+
   test("the union covers every definition, each event has an example", () => {
     expect(BusEvent.options.map((o): string => o.shape.type.value).sort()).toEqual(
       busEventDefs.map((d) => d.type).sort(),
