@@ -99,6 +99,8 @@ export const api = {
   updateLook: (body: UpdateLookRequest) => request<Me>("PUT", "/me/look", body),
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
+  createSpacePhotoUpload: (spaceId: string, req: PhotoUploadRequest) =>
+    request<PhotoUploadResponse>("POST", `/spaces/${seg(spaceId)}/photo-uploads`, req),
   mySpaces: () => request<{ items: { space: Space; memberSettings: MemberSettings }[] }>("GET", "/me/spaces"),
   memberSettings: (spaceId: string) =>
     request<MemberSettings>("GET", `/spaces/${seg(spaceId)}/members/me/settings`),
