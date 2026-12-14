@@ -7,6 +7,7 @@ import type {
   CreateFileRequest,
   CreateFileResponse,
   CreateInviteRequest,
+  CreateRadioTrackRequest,
   CreateSpaceRequest,
   DmThread,
   DownloadUrl,
@@ -25,6 +26,8 @@ import type {
   PhotoUploadResponse,
   Profile,
   PushSubscriptionRequest,
+  RadioPlaylist,
+  RadioTrack,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   Space,
@@ -45,6 +48,20 @@ import { apiPath } from "@xom/protocol";
 import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
 
 export const api = {
+  radioPlaylist: (spaceId: string) => request<RadioPlaylist>("GET", `/spaces/${seg(spaceId)}/radio-tracks`),
+  createRadioTrack: (spaceId: string, body: CreateRadioTrackRequest) =>
+    request<{ trackId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
+      "POST",
+      `/spaces/${seg(spaceId)}/radio-tracks`,
+      body,
+    ),
+  completeRadioTrack: (trackId: string) =>
+    request<RadioTrack>("POST", `/radio-tracks/${seg(trackId)}/complete`, { rightsConfirmed: true }),
+  radioTrackStream: (trackId: string) => request<DownloadUrl>("GET", `/radio-tracks/${seg(trackId)}/stream`),
+  orderRadioTracks: (spaceId: string, trackIds: string[]) =>
+    request<RadioPlaylist>("PUT", `/spaces/${seg(spaceId)}/radio-tracks/order`, { trackIds }),
+  deleteRadioTrack: (trackId: string) => request<void>("DELETE", `/radio-tracks/${seg(trackId)}`),
+
   startEmail: (email: string, humanCheckToken: string, redirectPath?: string) =>
     request<void>("POST", "/auth/email/start", {
       email,

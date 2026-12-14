@@ -16,7 +16,7 @@ A short name for a control, with its shortcut key if any, on Radix Tooltip. Spec
 
 ## States
 
-Opens after 400 ms of hover (no shorter delay when moving between controls) and at once on keyboard focus.
+Opens after 400 ms of hover (no shorter delay when moving between controls) and at once on deliberate keyboard focus. Dialog autofocus skips a tooltip trigger by focusing the dialog container; the tooltip still opens normally when the trigger receives keyboard focus or hover.
 
 ## Accessibility
 

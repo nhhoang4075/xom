@@ -22,7 +22,7 @@ Open and close animate opacity and transform. A body that does not fit scrolls u
 
 ## Accessibility
 
-Focus moves to the first element (the cancel button in a confirmation); the close button comes last in the DOM so it is not that element. When the body and the actions have nothing to focus yet (content still loading), the dialog itself takes the focus, not the close button. Esc closes. Focus returns to the element that opened the dialog, with or without `trigger`. Menus, selects opened inside a dialog are raised to the dialog layer.
+Focus moves to the first usable element (the cancel button in a confirmation). If that element is a tooltip trigger, or there is no usable element yet, the dialog itself takes focus so opening it cannot show a tooltip automatically. Tooltip triggers remain available by Tab and hover. The close button comes last in the DOM, outside the body and actions, so it is not the initial focus target. Esc closes. Focus returns to the element that opened the dialog, with or without `trigger`. Menus, selects opened inside a dialog are raised to the dialog layer.
 
 ## Tokens
 
@@ -30,4 +30,4 @@ Focus moves to the first element (the cancel button in a confirmation); the clos
 
 ## Testing
 
-`test/dialog/dialog.test.tsx` runs in happy-dom: first focus, Esc, focus return and the confirmation roles.
+`test/dialog/dialog.test.tsx` runs in happy-dom: usable initial focus, tooltip-trigger fallback, Esc, focus return and the confirmation roles.

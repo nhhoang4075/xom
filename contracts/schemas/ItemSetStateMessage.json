@@ -19,6 +19,78 @@
     },
     "state": {
       "$ref": "ItemState.json"
+    },
+    "radioControl": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "next"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "repeat"
+            },
+            "mode": {
+              "type": "string",
+              "enum": [
+                "all",
+                "one",
+                "off"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "mode"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "seek"
+            },
+            "trackId": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                },
+                {
+                  "type": "string",
+                  "const": "chill-lofi"
+                }
+              ]
+            },
+            "offsetMs": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 900000
+            }
+          },
+          "required": [
+            "action",
+            "trackId",
+            "offsetMs"
+          ],
+          "additionalProperties": false
+        }
+      ]
     }
   },
   "required": [
@@ -27,5 +99,5 @@
     "spaceItemId",
     "state"
   ],
-  "description": "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed)."
+  "description": "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Nearby radio controls use radioControl for next, repeat and Owner/Admin seek; the server owns the timeline."
 }

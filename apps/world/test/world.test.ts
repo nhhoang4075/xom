@@ -699,6 +699,7 @@ describe("two members in one space", () => {
           playing: true,
           startedAt: 0,
           volume: 5,
+          playlistRevision: "00000000000000000000000000000000",
         },
       };
       const remote = cid();
@@ -716,7 +717,9 @@ describe("two members in one space", () => {
         startedAt: changed.t,
         playing: true,
         volume: 100,
+        playlistRevision: expect.stringMatching(/^[a-f0-9]{32}$/),
       });
+      expect(changed.state).not.toMatchObject({ playlistRevision: request.state.playlistRevision });
       await a.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
       a.send({ ...request, clientMsgId });
       await a.until(
@@ -731,6 +734,98 @@ describe("two members in one space", () => {
       a.ws.close();
       b.ws.close();
       rejoined?.ws.close();
+    }
+  });
+
+  test("radio controls synchronize two listeners, reject member seeks and stop at the deadline", async () => {
+    const env = await mkEnv();
+    const [radio] = await deps.db
+      .insert(schema.spaceItems)
+      .values({
+        spaceId: env.spaceId,
+        zoneId: env.meeting,
+        itemKey: "radio",
+        tx: 14,
+        ty: 3,
+        builtin: true,
+        templateObjectKey: "pantry-radio",
+      })
+      .returning({ id: schema.spaceItems.id });
+    if (!radio) throw new Error("No radio");
+    const trackId = Bun.randomUUIDv7();
+    await deps.db.insert(schema.radioTracks).values({
+      spaceId: env.spaceId,
+      id: trackId,
+      uploadedBy: env.owner,
+      title: "Second",
+      objectKey: `radio/${trackId}.mp3`,
+      mimeType: "audio/mpeg",
+      sizeBytes: 420,
+      durationMs: 10_000,
+      position: 1,
+    });
+    const owner = await enter(env, env.owner);
+    const listener = await enter(env, env.a);
+    try {
+      for (const [client, userId] of [
+        [owner, env.owner],
+        [listener, env.a],
+      ] as const) {
+        await drive(client, 0, 1, () => (client.pos(client.shortId)?.y ?? 0) >= 100);
+        await drive(client, 1, 0, () => client.of("zone:entered").some((m) => m.userId === userId));
+      }
+      const initial = owner.of("space:snapshot")[0]?.spaceItems[0]?.state;
+      if (initial?.function !== "radio") throw new Error("No radio state");
+      let state = initial;
+      const update = async (radioControl?: import("@xom/protocol").RadioControl) => {
+        clock.advance(1001);
+        const clientMsgId = cid();
+        const count = listener.of("item:state_changed").length;
+        owner.send({
+          type: "item:set_state",
+          clientMsgId,
+          spaceItemId: radio.id,
+          state: { ...state, playing: true },
+          radioControl,
+        });
+        await owner.waitFor("message:acked", (m) => m.clientMsgId === clientMsgId);
+        const received = await listener.until(() => listener.of("item:state_changed")[count]);
+        expect(owner.of("item:state_changed")[count]).toEqual(received);
+        if (received.state.function !== "radio") throw new Error("Unexpected item");
+        state = received.state;
+        return received;
+      };
+      await update();
+      const next = await update({ action: "next" });
+      expect(state.startedAt).toBe(next.t - 137_484);
+      const seek = { action: "seek" as const, trackId, offsetMs: 8000 };
+      const denied = cid();
+      listener.send({
+        type: "item:set_state",
+        clientMsgId: denied,
+        spaceItemId: radio.id,
+        state,
+        radioControl: seek,
+      });
+      expect((await listener.waitFor("message:rejected", (m) => m.clientMsgId === denied)).code).toBe(
+        "forbidden",
+      );
+      const one = await update({ action: "repeat", mode: "one" });
+      expect(one.state).toMatchObject({ repeatIndex: 1, repeatMode: "one" });
+      const sought = await update(seek);
+      expect(state.startedAt).toBe(sought.t - 137_484 - 8000);
+      const off = await update({ action: "repeat", mode: "off" });
+      expect(off.state).toMatchObject({ endsAt: sought.t + 2000 });
+      clock.advance(1000);
+      await tick();
+      const stopped = await listener.waitFor(
+        "item:state_changed",
+        (m) => m.state.function === "radio" && !m.state.playing,
+      );
+      expect(stopped.state).toMatchObject({ startedAt: null, repeatMode: "off" });
+    } finally {
+      owner.ws.close();
+      listener.ws.close();
     }
   });
 

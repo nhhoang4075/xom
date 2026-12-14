@@ -510,6 +510,11 @@ export const busExamples: BusByType = {
     type: "focus.confirmed",
     data: { focusSessionId: ids.focus, checkId: ids.check, userId: ids.an },
   },
+  "radio.playlist_changed": {
+    ...env("radio.playlist_changed"),
+    type: "radio.playlist_changed",
+    data: { playlistRevision: "0123456789abcdef0123456789abcdef" },
+  },
   "file.added": {
     ...env("file.added"),
     type: "file.added",

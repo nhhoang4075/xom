@@ -478,6 +478,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           "wallet.changed",
           "space.level_changed",
           "chat.removed",
+          "radio.playlist_changed",
         ],
       },
       async (busEvent) => {
@@ -510,6 +511,12 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
             ),
             busEvent.t,
           );
+          return;
+        }
+        if (busEvent.type === "radio.playlist_changed") {
+          const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
+          if (!runtime) return;
+          await runtimes.refreshRadio(runtime);
           return;
         }
         if (busEvent.type === "space.level_changed") {

@@ -1068,6 +1068,69 @@ describe("api over HTTP", () => {
     }
   });
 
+  test("radio upload over HTTP requires rights and streams the confirmed file to members", async () => {
+    const owner = await login("radio-owner@ex.vn");
+    const member = await login("radio-member@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "radio-space-test" },
+      json: { name: "Radio", templateKey: "team_office", visibility: "public" },
+    });
+    expect(created.status).toBe(201);
+    const spaceId = created.body.spaceId;
+    const list = `/spaces/${spaceId}/radio-tracks`;
+    const mp3 = new Uint8Array(417 * 500);
+    for (let i = 0; i < 500; i++) mp3.set([0xff, 0xfb, 0x90, 0x00], i * 417);
+    const json = { title: "Music", mimeType: "audio/mpeg", sizeBytes: mp3.length };
+    const ticket = await owner.http(list, { method: "POST", json });
+    expect(ticket.status).toBe(201);
+    const { trackId, uploadHeaders, uploadUrl } = ticket.body;
+    const path = `/radio-tracks/${trackId}`;
+    expect((await fetch(uploadUrl, { method: "PUT", body: mp3, headers: uploadHeaders })).status).toBe(200);
+    const confirm = (rightsConfirmed: boolean) =>
+      owner.http(`${path}/complete`, { method: "POST", json: { rightsConfirmed } });
+    expect((await confirm(false)).status).toBe(400);
+    expect((await confirm(true)).status).toBe(200);
+    expect((await member.http(list)).status).toBe(403);
+    expect((await member.http(`/spaces/${spaceId}/members`, { method: "POST" })).status).toBe(201);
+    expect((await member.http(list, { method: "POST", json })).status).toBe(403);
+    expect((await member.http(list)).body.items).toHaveLength(2);
+    const audio = await member.http(`${path}/stream`);
+    expect(audio.status).toBe(200);
+    const response = await fetch(audio.body.url, { headers: { Range: "bytes=0-3" } });
+    expect(response.status).toBe(206);
+    expect(new Uint8Array(await response.arrayBuffer())).toEqual(mp3.slice(0, 4));
+    expect((await owner.http(path, { method: "DELETE" })).status).toBe(204);
+    expect((await member.http(list)).body.items).toHaveLength(1);
+  });
+
+  test("radio audio requires signed reads and supports seeking", async () => {
+    const store = deps.objectStore as DiskObjectStore;
+    const key = "spaces/s-radio/radio/song.mp3";
+    const bytes = Buffer.from("0123456789");
+    store.saveObject(key, bytes, "audio/mpeg");
+    store.saveObject(`radio-staging/${key}`, bytes, "audio/mpeg");
+    try {
+      for (const path of [key, `radio-staging/${key}`]) {
+        expect((await fetch(`${base}/dev/objects/${path}`)).status).toBe(403);
+      }
+      const signed = await store.presignGet(key, {
+        contentType: "audio/mpeg",
+        contentDisposition: "inline",
+        ttlSeconds: 3600,
+      });
+      const read = (range: string) => fetch(signed.url, { headers: { Range: range } });
+      const partial = await read("bytes=3-5");
+      expect(partial.status).toBe(206);
+      expect(partial.headers.get("Content-Range")).toBe("bytes 3-5/10");
+      expect(await partial.text()).toBe("345");
+      expect((await read("bytes=10-")).status).toBe(416);
+    } finally {
+      await store.delete(key);
+      await store.delete(`radio-staging/${key}`);
+    }
+  });
+
   test("dev/objects GET serves space files only through an unexpired signed url", async () => {
     const store = deps.objectStore as DiskObjectStore;
     const key = "spaces/s-signed/files/f-signed.pdf";

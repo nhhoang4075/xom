@@ -166,6 +166,8 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
 | `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space; in `team_office` the meeting room A bookshelf also opens it | drive, library, "tủ sách" (bookshelf), "kệ tài liệu" (room shelf, removed 13/12/2026) |
+| `RadioRepeatMode` | chế độ lặp | Shared playback mode: `all` (default), `one`, or `off` | |
+| `RadioControl` | điều khiển radio | Next track, repeat mode or seek intent submitted to World | |
 | `RadioTrack` | bài nhạc riêng | A private audio file an Owner/Admin uploaded for the xóm radio, stored in `radio_tracks` and R2; it plays only after the server has verified its duration | song, upload (bare) |
 | `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |

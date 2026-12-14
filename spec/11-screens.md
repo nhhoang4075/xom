@@ -5,6 +5,10 @@
 > Inside a xóm use `/s/:spaceId` (a slug exists only from space level 3; for a xóm with a slug, `xom.app/<slug>` redirects to `/s/:spaceId`, see `_decisions.md`).
 > Paths (routes) are proposed, following PRD v1 and renamed per the glossary (for example "phòng chờ" (waiting room) → **kiểm tra thiết bị** (device check)).
 
+## Radio (F-GAM-10)
+
+Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Keep the bundled track locked. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
+
 ## 1. Screen map
 
 | # | Screen | Route (proposed) | Who gets in | Features | Mobile web |
@@ -396,3 +400,4 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 12/12/2026 | 1.4 | S10: clarified that retry reconnects the active media room |
 | 13/12/2026 | 1.5 | S9: the document shelf panel is removed; the cabinet capacity is a bar and the cabinet also opens with E; L5 uploads to the cabinet (decided by the project owner, see `_decisions.md`) |
 | 13/12/2026 | 1.6 | S10: the dock has "Ping bản đồ" (#401, project owner approved, see `_decisions.md`) |
+| 14/12/2026 | 1.7 | Radio panel and role-aware seek (F-GAM-10, owner approved, see `_decisions.md`) |

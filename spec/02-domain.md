@@ -595,7 +595,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | wall | 1 | 2 | 0 | ✅ | 2/zone | P0 |
 | `cabinet` | Tủ tài liệu | `cabinet` | not sold | 2×1 | floor | 1 | 3 | 0 | ✅ (cannot be deleted) | 1/space | P0 |
 | `calendar` | Tấm lịch | `calendar` | not sold | 1×1 | wall | 1 | 2 | 0 | ✅ (cannot be deleted) | 1/space | P1 |
-| `radio` | Radio lofi | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | ✅ (`team_office` coffee corner) | 1/zone | P1 |
+| `radio` | Radio | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | ✅ (`team_office` coffee corner) | 1/zone | P1 |
 | `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
 | `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
 | `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
@@ -613,11 +613,13 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 - Changing wall/floor colours (level 2) is a xóm level perk, not an item.
 - `itemKey` is stable forever; to drop an item set `retired: true`, do not delete the row.
 
-**Radio stations.** A radio plays the station in its `stationKey` as one looping playlist: the tracks play in order, then start again. Every listener seeks to (estimated server time − `startedAt`) modulo the playlist length, using the duration listed for each track. Audio files are served under hashed file names (`/audio/radio/{first 16 hex of the SHA-256}.mp3`) with no directory listing, and are only played in the app, never offered as a download. The built-in station is bundled with the web app in its static audio directory.
+**Radio stations.** By default a radio plays the station in its `stationKey` as one looping playlist: the tracks play in order, then start again. Every listener seeks to (estimated server time − `startedAt`) modulo the playlist length, using the duration listed for each track. Audio files are served under hashed file names (`/audio/radio/{first 16 hex of the SHA-256}.mp3`) with no directory listing, and are only played in the app, never offered as a download. The built-in station is bundled with the web app in its static audio directory.
 
 | stationKey | Track | Author | Length | Source | License |
 |---|---|---|---|---|---|
 | `coffee_lofi` | Chill Lofi | ZephiraMusic | 2:17 | https://pixabay.com/music/lofi-chill-lofi-585360/ | Pixabay Content License, https://pixabay.com/service/license-summary/ |
+
+**Radio controls (F-GAM-10).** Nearby members can switch repeat mode or advance to the next track while playing. In single-track mode the current track repeats until advanced or removed. With repeat off the station stops at the end and next is disabled on the last track. Only nearby Owner/Admin can seek within the current track. A mode change preserves the playhead. Volume is personal. See 04 §11.
 
 **Private xóm playlists (#322).** The bundled track remains first and is not removable. Validated private tracks from the same xóm follow in the Owner/Admin order, shared by every radio in that xóm. Current Owner, Admin and Member may read the playlist and listen; only Owner/Admin can add, reorder or remove private tracks. Guests and non-members cannot access uploaded tracks. The Owner/Admin who uploads confirms the right to use the track. The radio panel offers a title field when adding a track, drag-to-reorder and removal; errors use Vietnamese with diacritics. Automatic copyright takedown is deferred. These uploads do not count toward the cabinet quota (see 05 and 06).
 
@@ -659,3 +661,4 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | 1.4 | 12/12/2026 | Permission table: `file.restore` (Owner/Admin) for the restore rule already in §4.9 (approved by the project owner, see `_decisions.md`) |
 | 1.5 | 13/12/2026 | §7: private xóm radio playlists and management permissions (#322; see `_decisions.md`) |
 | 1.6 | 13/12/2026 | §3.8: premium radio discs bought with the xóm fund (F-ECO-10, #429; project owner approved, see `_decisions.md`) |
+| 1.7 | 14/12/2026 | §7 shared radio controls (F-GAM-10, owner approved, see `_decisions.md`) |

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
-import { reanchorRadioPlaylist } from "#src/rules/radio-playlist.ts";
+import { controlRadio, radioPlayhead, reanchorRadioPlaylist } from "#src/rules/radio-playlist.ts";
+import { radioState } from "#src/sim/coffee-radio.ts";
 
 const builtIn = { key: "default", durationMs: 10_000 };
 const first = { key: "first", durationMs: 20_000 };
@@ -26,4 +27,43 @@ test("advances to the next remaining track after removal, wrapping to the built-
 test("preserves a stopped session and starts the default for an invalid prior playlist", () => {
   expect(reanchorRadioPlaylist([builtIn], [builtIn, first], null, 1000)).toBeNull();
   expect(reanchorRadioPlaylist([], [builtIn, first], 0, 1000)).toBe(1000);
+});
+
+test("repeat one keeps its own offset across cycles, reordering and manual next", () => {
+  const tracks = [builtIn, first, second];
+  const start = 1_000_000;
+  const state = controlRadio(radioState(true, start), tracks, start + 15_000, {
+    action: "repeat",
+    mode: "one",
+  });
+  if (!state?.startedAt) throw new Error("Missing repeat anchor");
+  expect(state.repeatIndex).toBe(1);
+  const now = start + 56_000;
+  expect(radioPlayhead(tracks, state.startedAt, now, state.repeatIndex)).toMatchObject({
+    index: 1,
+    offsetMs: 6000,
+  });
+  expect(
+    reanchorRadioPlaylist(tracks, [builtIn, second, first], state.startedAt, now, state.repeatIndex),
+  ).toBe(now - 46_000);
+  expect(controlRadio(state, tracks, now, { action: "next" })).toMatchObject({
+    repeatIndex: 2,
+    startedAt: now - 30_000,
+  });
+  expect(controlRadio(state, tracks, now, { action: "repeat", mode: "off" })).toMatchObject({
+    startedAt: now - 16_000,
+    endsAt: now + 44_000,
+  });
+});
+
+test("seeking stays within the current track and repeat off never wraps manually", () => {
+  const tracks = [builtIn, first];
+  const now = 1_000_000;
+  const state = radioState(true, now - 15_000);
+  const seek = { action: "seek" as const, trackId: first.key, offsetMs: 12_000 };
+  expect(controlRadio(state, tracks, now, seek)?.startedAt).toBe(now - 22_000);
+  expect(controlRadio(state, tracks, now, { ...seek, trackId: builtIn.key })).toBeUndefined();
+  expect(controlRadio(state, tracks, now, { ...seek, offsetMs: 20_000 })).toBeUndefined();
+  expect(controlRadio({ ...state, repeatMode: "off" }, tracks, now, { action: "next" })).toBeUndefined();
+  expect(controlRadio(state, tracks, now, { action: "next" })?.startedAt).toBe(now);
 });
