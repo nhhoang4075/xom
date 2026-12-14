@@ -33,6 +33,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { stationTracks } from "#src/lib/world/radio-stations.ts";
 import styles from "./radio-playlist-controls.module.css";
@@ -121,6 +122,8 @@ export function RadioPlaylistControls({
   const [discOpen, setDiscOpen] = useState(false);
   const [deleteTrack, setDeleteTrack] = useState<RadioTrack | null>(null);
   const [working, setWorking] = useState(false);
+  const showPending = useDelayedLoading(pending);
+  const showWorking = useDelayedLoading(working);
   const [draggedTrackId, setDraggedTrackId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ trackId: string; after: boolean } | null>(null);
   const [hoverMs, setHoverMs] = useState<number | null>(null);
@@ -140,12 +143,15 @@ export function RadioPlaylistControls({
   const currentTitle = currentTrack?.title ?? bundledTrack.title;
   const currentAuthor = currentTrack?.kind === "uploaded" ? "Bài nhạc riêng" : bundledTrack.author;
   const privateTracks = items.filter((item): item is RadioTrack => item.kind === "uploaded");
+  const waiting = pending && !showPending;
+  const addDisabled = privateTracks.length >= 20 || !playlist;
   const nextDisabled =
     !playing ||
     !playlistReady ||
     items.length < 2 ||
     (currentIndex >= items.length - 1 && repeatMode === "off");
-  const seekEnabled = playing && canManage && playlistReady && trackDurationMs > 0 && !pending;
+  const canSeek = playing && canManage && playlistReady && trackDurationMs > 0;
+  const seekEnabled = canSeek && !pending;
   const currentElapsedMs = clamp(elapsedMs, 0, trackDurationMs);
   const displayedElapsedMs = dragMs ?? currentElapsedMs;
   const playedRatio = trackDurationMs > 0 ? (displayedElapsedMs / trackDurationMs) * 100 : 0;
@@ -370,6 +376,7 @@ export function RadioPlaylistControls({
                 aria-label={`Chế độ lặp: ${repeatLabel(repeatMode)}`}
                 title={repeatLabel(repeatMode)}
                 disabled={pending}
+                data-waiting={waiting || undefined}
               >
                 <Icon icon={repeatIcon(repeatMode)} size={20} />
               </button>
@@ -383,6 +390,7 @@ export function RadioPlaylistControls({
             aria-label={playing ? "Tắt radio trong xóm" : "Bật radio trong xóm"}
             title={playing ? "Tắt radio trong xóm" : "Bật radio trong xóm"}
             disabled={pending}
+            data-waiting={waiting || undefined}
             onClick={onToggle}
           >
             <Icon icon={playing ? Square : Play} size={20} />
@@ -394,6 +402,7 @@ export function RadioPlaylistControls({
             aria-label="Bài tiếp theo"
             tooltip="Bài tiếp theo"
             disabled={pending || nextDisabled}
+            data-waiting={(waiting && !nextDisabled) || undefined}
             onClick={() => onControl({ action: "next" })}
           >
             <Icon icon={SkipForward} size={20} />
@@ -401,10 +410,11 @@ export function RadioPlaylistControls({
         </div>
         <div className={styles.timeline}>
           <span>{formatTime(displayedElapsedMs)}</span>
-          {seekEnabled ? (
+          {canSeek ? (
             <div
               className={styles.progress}
               role="slider"
+              aria-disabled={pending}
               aria-label="Tua bài nhạc"
               aria-valuemin={0}
               aria-valuemax={trackDurationMs}
@@ -495,7 +505,8 @@ export function RadioPlaylistControls({
               shape="pill"
               size="sm"
               className={styles.addButton}
-              disabled={working || privateTracks.length >= 20 || !playlist}
+              disabled={working || addDisabled}
+              data-waiting={(working && !showWorking && !addDisabled) || undefined}
               onClick={() => setAddOpen(true)}
             >
               <Icon icon={Music2} size={16} />

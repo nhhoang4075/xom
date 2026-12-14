@@ -1,6 +1,6 @@
 import type { RadioDiscCatalog } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { Check, Play, Square } from "lucide-react";
+import { Check } from "lucide-react";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import styles from "./radio-disc-shop.module.css";
 
@@ -38,7 +38,7 @@ export function RadioDiscList({
                 aria-pressed={playing}
                 onClick={() => onListen(disc)}
               >
-                <Icon icon={playing ? Square : Play} size={16} fill="currentColor" />
+                <span className={styles.vinyl} aria-hidden="true" />
               </Button>
               <div className={styles.metadata}>
                 <strong>{disc.title}</strong>

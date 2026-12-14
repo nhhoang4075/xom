@@ -3,8 +3,9 @@
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { Clock, MapPin, Repeat, UserRound } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { meetupStatus, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
@@ -39,6 +40,7 @@ export function MeetupDetail({
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const showLoading = useDelayedLoading(cancelling);
   const status = meetupStatus(meetup, Date.now());
   const repeat = repeatLabel(meetup.rrule);
   const when = new Date(meetup.startsAt).toLocaleDateString("vi-VN", {
@@ -47,11 +49,14 @@ export function MeetupDetail({
     month: "numeric",
   });
 
+  const latestRequest = useRef(0);
   const loadRsvps = useCallback(async () => {
+    const id = ++latestRequest.current;
     try {
-      setRsvps((await api.listRsvps(meetup.meetupId)).items);
+      const result = await api.listRsvps(meetup.meetupId);
+      if (id === latestRequest.current) setRsvps(result.items);
     } catch {
-      setRsvps([]);
+      return;
     }
   }, [meetup.meetupId]);
 
@@ -60,6 +65,7 @@ export function MeetupDetail({
   }, [loadRsvps]);
 
   async function cancel() {
+    if (cancelling) return;
     setCancelling(true);
     setError(null);
     try {
@@ -145,7 +151,13 @@ export function MeetupDetail({
       {error ? <p className={styles.error}>{error}</p> : null}
       {canManage && status !== "cancelled" && status !== "ended" ? (
         <div className={styles.actions}>
-          <Button variant="secondary" size="sm" loading={cancelling} onClick={() => void cancel()}>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={showLoading}
+            aria-disabled={cancelling}
+            onClick={() => void cancel()}
+          >
             Huỷ sự kiện
           </Button>
         </div>

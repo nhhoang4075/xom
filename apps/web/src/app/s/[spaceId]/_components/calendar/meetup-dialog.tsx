@@ -3,6 +3,7 @@
 import type { CreateMeetupRequest, Meetup } from "@xom/protocol";
 import { Button, Dialog, Field, SegmentedControl, Select, Switch, TextareaField } from "@xom/ui";
 import { type FormEvent, useState } from "react";
+import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
@@ -49,10 +50,12 @@ export function MeetupDialog({
   const [reserveZone, setReserveZone] = useState(false);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
+  const showLoading = useDelayedLoading(busy);
   const [error, setError] = useState<string | null>(null);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy) return;
     const startsAt = localDateTime(date, from);
     const endsAt = localDateTime(date, to);
     if (!title.trim()) return setError("Nhập tên sự kiện.");
@@ -91,7 +94,7 @@ export function MeetupDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Huỷ
           </Button>
-          <Button type="submit" form="meetup-form" loading={busy}>
+          <Button type="submit" form="meetup-form" loading={showLoading} aria-disabled={busy}>
             Tạo sự kiện
           </Button>
         </>

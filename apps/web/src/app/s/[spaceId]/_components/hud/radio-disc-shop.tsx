@@ -1,9 +1,10 @@
 "use client";
 
 import { PurchaseRadioDiscResponse, RadioDiscAudio, RadioDiscCatalog } from "@xom/protocol";
-import { Button, Dialog, EmptyState, Icon, Skeleton } from "@xom/ui";
-import { Disc3, RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Dialog, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
+import { RefreshCw } from "lucide-react";
+import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
+import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { request, seg } from "#src/lib/api/client.ts";
 import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
@@ -15,8 +16,36 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : "Có lỗi xảy ra. Hãy thử lại.";
 }
 
-export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; embedded?: boolean }) {
+type ShopProps = { spaceId: string; embedded?: boolean; visible?: boolean };
+
+export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  if (!visible) return null;
+  const discs = <ShopContent {...props} catalog={catalog} setCatalog={setCatalog} />;
+  if (props.embedded) return discs;
+  return (
+    <Tabs
+      label="Danh mục cửa hàng"
+      className={styles.categories}
+      variant="pill"
+      items={[
+        { value: "discs", label: "Đĩa nhạc", content: discs },
+        { value: "items", label: "Đồ trong xóm", disabled: true, content: null },
+        { value: "wearables", label: "Đồ mặc", disabled: true, content: null },
+      ]}
+    />
+  );
+}
+
+function ShopContent({
+  spaceId,
+  embedded = false,
+  catalog,
+  setCatalog,
+}: ShopProps & {
+  catalog: Catalog | null;
+  setCatalog: Dispatch<SetStateAction<Catalog | null>>;
+}) {
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<Disc | null>(null);
   const [buying, setBuying] = useState(false);
@@ -26,6 +55,7 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
   const catalogRequest = useRef(0);
   const live = useRef(false);
   const audio = useRef<HTMLAudioElement | null>(null);
+  const requestedDisc = useRef<string | null>(null);
   const generation = useRef(0);
   const purchaseKey = useRef("");
   const buyingRef = useRef(false);
@@ -53,7 +83,7 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
     } finally {
       if (live.current && current === catalogRequest.current) setLoading(false);
     }
-  }, [base]);
+  }, [base, setCatalog]);
 
   useEffect(() => {
     void load();
@@ -64,15 +94,16 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
     audio.current?.pause();
     if (audio.current) audio.current.src = "";
     audio.current = null;
+    requestedDisc.current = null;
     setPreview(null);
   }
 
   async function listen(disc: Disc) {
-    const wasSelected = preview === disc.discId;
+    const wasSelected = requestedDisc.current === disc.discId;
     stopPreview();
     if (wasSelected) return;
     setError("");
-    setPreview(disc.discId);
+    requestedDisc.current = disc.discId;
     const current = generation.current;
     try {
       const { url } = RadioDiscAudio.parse(await request("GET", `${base}/${seg(disc.discId)}/preview`));
@@ -92,6 +123,7 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
           stopPreview();
       };
       await clip.play();
+      if (generation.current === current) setPreview(disc.discId);
     } catch (cause) {
       if (generation.current !== current) return;
       stopPreview();
@@ -117,6 +149,8 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
         ),
       );
       if (!live.current) return;
+      catalogRequest.current++;
+      setLoading(false);
       setCatalog(
         (current) =>
           current && {
@@ -139,7 +173,11 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
     }
   }
 
+  const showPurchase = useDelayedLoading(buying);
+  const showLoading = useDelayedLoading(loading && catalog !== null);
+
   function refresh() {
+    if (loading) return;
     setError("");
     setNotice("");
     void load();
@@ -147,12 +185,6 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
 
   return (
     <section className={styles.shop} data-embedded={embedded || undefined} aria-label="Đĩa nhạc">
-      {!embedded ? (
-        <div className={styles.heading}>
-          <Icon icon={Disc3} size={16} />
-          <h3>Đĩa nhạc</h3>
-        </div>
-      ) : null}
       <div className={styles.content} aria-busy={loading}>
         {error ? (
           <p className={styles.error} role="alert">
@@ -179,18 +211,19 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
             <EmptyState
               illustration={<span className={styles.vinyl} />}
               message="Chưa có đĩa nhạc mở bán"
-              action={{ label: "Tải lại", onClick: refresh, loading }}
+              action={{ label: "Tải lại", onClick: refresh, loading: showLoading }}
             />
           </div>
         ) : (
           <>
             <div className={styles.hint}>
-              <span>Nghe thử trước khi mua</span>
+              <span>Bấm để nghe thử</span>
               <Button
                 variant="icon"
                 size="sm"
                 aria-label="Tải lại đĩa nhạc"
-                disabled={loading}
+                loading={showLoading}
+                aria-disabled={loading}
                 onClick={refresh}
               >
                 <Icon icon={RefreshCw} size={16} />
@@ -199,7 +232,7 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
             <RadioDiscList
               catalog={catalog}
               preview={preview}
-              buying={buying}
+              buying={showPurchase}
               onListen={(disc) => void listen(disc)}
               onBuy={(disc) => {
                 stopPreview();
@@ -221,10 +254,15 @@ export function RadioDiscShop({ spaceId, embedded = false }: { spaceId: string; 
           }}
           actions={
             <>
-              <Button disabled={buying} onClick={() => setSelection(null)}>
+              <Button aria-disabled={buying} onClick={() => !buying && setSelection(null)}>
                 Huỷ
               </Button>
-              <Button variant="primary" loading={buying} onClick={() => void buy()}>
+              <Button
+                variant="primary"
+                loading={showPurchase}
+                aria-disabled={buying}
+                onClick={() => void buy()}
+              >
                 Xác nhận mua
               </Button>
             </>

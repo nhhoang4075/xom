@@ -911,7 +911,7 @@ export default function SpacePage() {
               }
               backDisabled={panel === "chat" && dmUploading}
               onClose={closeToOpener}
-              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
+              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
               chat={
                 <ChatPanel
                   spaceId={spaceId}

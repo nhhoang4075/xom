@@ -4,6 +4,7 @@ import type { Meetup } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { Check, Clock, X } from "lucide-react";
 import { useState } from "react";
+import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./calendar-view.module.css";
 
@@ -19,7 +20,10 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
   const [busy, setBusy] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const showLoading = useDelayedLoading(busy !== null);
+
   async function pick(answer: Answer) {
+    if (busy !== null || meetup.myRsvp === answer) return;
     setBusy(answer);
     setError(null);
     try {
@@ -41,8 +45,8 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
             data-answer={value}
             aria-pressed={meetup.myRsvp === value}
             variant="secondary"
-            loading={busy === value}
-            disabled={busy !== null}
+            loading={showLoading && busy === value}
+            aria-disabled={busy !== null}
             onClick={() => void pick(value)}
           >
             <Icon icon={icon} size={16} />

@@ -72,7 +72,7 @@ export function CalendarView({
 
   const zoneName = (id: string | null) => (id ? model.zones.get(id)?.name : undefined);
   const selected = meetups.find((meetup) => meetup.meetupId === selectedId);
-  const days = groupByDay(meetups).filter((group) => group.date >= range.from && group.date < range.to);
+  const days = groupByDay(meetups);
   const groups = monthly ? days.filter((group) => group.key === dayKey(date)) : days;
   const canCreate = role === "owner" || role === "admin" || role === "member";
   const manages = (meetup: Meetup) =>
@@ -153,8 +153,13 @@ export function CalendarView({
             onSelect={setCursor}
           />
         ) : null}
-        {loading
-          ? SKELETON_KEYS.map((key) => <Skeleton key={key} variant="card" />)
+        {loading && groups.length === 0
+          ? SKELETON_KEYS.map((key) => (
+              <Skeleton
+                key={`${spaceId}-${range.from.getTime()}-${range.to.getTime()}-${key}`}
+                variant="card"
+              />
+            ))
           : groups.map((group) => (
               <section key={group.key} className={styles.group}>
                 <h3 className={styles.day}>{dayLabel(group.date, now)}</h3>
@@ -213,7 +218,6 @@ export function CalendarView({
           const start = new Date(meetup.startsAt);
           setCursor(start);
           if (start >= range.from && start < range.to) {
-            replace(meetup);
             void reload();
           }
         }}

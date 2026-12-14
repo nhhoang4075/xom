@@ -13,47 +13,84 @@ export type MeetupsState = {
   remove: (meetupId: string) => void;
 };
 
+type CalendarData = { spaceId: string; from: number; to: number; items: Meetup[] };
+
 export function useMeetups(spaceId: string, from: Date, to: Date, visible: boolean): MeetupsState {
-  const [meetups, setMeetups] = useState<Meetup[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<CalendarData | null>(null);
+  const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const requestId = useRef(0);
-  const fromIso = from.toISOString();
-  const toIso = to.toISOString();
+  const active = useRef<string | null>(null);
+  const cached = data?.spaceId === spaceId ? data : null;
+  const covered = cached && cached.from <= from.getTime() && cached.to >= to.getTime();
+  const start = covered ? cached.from : from.getTime();
+  const end = covered ? cached.to : to.getTime();
+  const key = `${spaceId}:${start}:${end}`;
+  const error = failure?.key === key ? failure.message : null;
 
   const reload = useCallback(async () => {
+    if (active.current !== key) return;
     const id = ++requestId.current;
-    setError(null);
+    setFailure(null);
     try {
-      const result = await api.listMeetups(spaceId, fromIso, toIso);
-      if (requestId.current === id) setMeetups(result.items);
+      const result = await api.listMeetups(
+        spaceId,
+        new Date(start).toISOString(),
+        new Date(end).toISOString(),
+      );
+      if (requestId.current === id) setData({ spaceId, from: start, to: end, items: result.items });
     } catch (e) {
-      if (requestId.current === id) setError(e instanceof Error ? e.message : "Không tải được lịch.");
-    } finally {
-      if (requestId.current === id) setLoading(false);
+      if (requestId.current === id) {
+        setFailure({ key, message: e instanceof Error ? e.message : "Không tải được lịch." });
+      }
     }
-  }, [spaceId, fromIso, toIso]);
+  }, [key, spaceId, start, end]);
 
   useEffect(() => {
     if (!visible) return;
-    setLoading(true);
+    active.current = key;
     void reload();
     return () => {
+      active.current = null;
       requestId.current++;
+      setFailure(null);
     };
-  }, [visible, reload]);
+  }, [visible, key, reload]);
 
-  const replace = useCallback((meetup: Meetup) => {
-    setMeetups((current) =>
-      current.some((item) => item.meetupId === meetup.meetupId)
-        ? current.map((item) => (item.meetupId === meetup.meetupId ? meetup : item))
-        : [...current, meetup],
-    );
-  }, []);
+  const update = useCallback(
+    (change: (items: Meetup[]) => Meetup[]) => {
+      if (active.current !== key) return;
+      requestId.current++;
+      setData((current) =>
+        current?.spaceId === spaceId ? { ...current, items: change(current.items) } : current,
+      );
+      if (!covered) void reload();
+    },
+    [key, spaceId, covered, reload],
+  );
 
-  const remove = useCallback((meetupId: string) => {
-    setMeetups((current) => current.filter((item) => item.meetupId !== meetupId));
-  }, []);
+  const replace = useCallback(
+    (meetup: Meetup) => {
+      if (meetup.spaceId !== spaceId) return;
+      update((items) =>
+        items.some((item) => item.meetupId === meetup.meetupId)
+          ? items.map((item) => (item.meetupId === meetup.meetupId ? meetup : item))
+          : [...items, meetup],
+      );
+    },
+    [spaceId, update],
+  );
 
-  return { meetups, loading, error, reload, replace, remove };
+  const remove = useCallback(
+    (meetupId: string) => {
+      update((items) => items.filter((item) => item.meetupId !== meetupId));
+    },
+    [update],
+  );
+
+  const meetups =
+    cached?.items.filter((item) => {
+      const time = Date.parse(item.startsAt);
+      return time >= from.getTime() && time < to.getTime();
+    }) ?? [];
+  return { meetups, loading: visible && !covered && error === null, error, reload, replace, remove };
 }

@@ -63,7 +63,9 @@ export function SidePanel({
       <div className={styles.body} hidden={open !== "calendar"}>
         {calendar ?? null}
       </div>
-      {open === "shop" ? <div className={styles.body}>{shop}</div> : null}
+      <div className={styles.body} hidden={open !== "shop"}>
+        {shop}
+      </div>
     </aside>
   );
 }
