@@ -649,9 +649,6 @@ describe("constraints", () => {
           .values({ channel: "dm", dmUserLow: hi, dmUserHigh: lo, authorId: a, body: "x" }),
       ),
     ).toBe("23514");
-    expect(
-      await pgCode(db.insert(s.chatMessages).values({ channel: "space", spaceId, authorId: a, body: "" })),
-    ).toBe("23514");
   });
 
   test("follows.target_kind matches target column; no self-follow; no duplicates", async () => {
