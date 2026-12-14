@@ -56,7 +56,6 @@ export function createMessageHandler({
 }: MessageHandlerDeps) {
   const focusStartedByConnection = new WeakMap<Conn, string>();
   const mapPing = createMapPingHandler(sendTo, reject);
-  const radioWrites = new Map<string, Promise<void>>();
 
   const join = async (conn: Conn, msg: Extract<ClientMessage, { type: "space:join" }>) => {
     if (conn.state !== "await_join") return reject(conn, msg.type, "conflict", { detail: "already joined" });
@@ -153,8 +152,15 @@ export function createMessageHandler({
         const avatar = rt.sim.avatarOf(conn.userId);
         if (!avatar || conn.role === "guest" || !coffeeRadioReaches(item, avatar, coffeeRadioDrawnReach()))
           return reject(conn, msg.type, "forbidden", ref);
-        const saved = await setCoffeeRadio({ db }, conn.spaceId, msg.spaceItemId, desired.playing, now);
-        if (!saved) return reject(conn, msg.type, "not_found", ref);
+        if (msg.radioControl?.action === "seek" && conn.role !== "owner" && conn.role !== "admin")
+          return reject(conn, msg.type, "forbidden", ref);
+        const saved = await setCoffeeRadio({ db }, conn.spaceId, msg.spaceItemId, desired.playing, now, {
+          actorId: conn.userId,
+          control: msg.radioControl,
+          revision: desired.playlistRevision,
+          startedAt: desired.startedAt,
+        });
+        if (!saved) return reject(conn, msg.type, "forbidden", ref);
         item.state = saved.state;
         runtimes.emit(
           rt,
@@ -184,14 +190,10 @@ export function createMessageHandler({
           saved.t,
         );
       };
-      const key = rt.spaceId;
-      const task = (radioWrites.get(key) ?? Promise.resolve()).then(update).catch((error) => {
+      await runtimes.writeRadio(rt, update).catch((error) => {
         log.error("Could not update the coffee radio", error);
         if (!isDead(conn)) reject(conn, msg.type, "internal", ref);
       });
-      radioWrites.set(key, task);
-      await task;
-      if (radioWrites.get(key) === task) radioWrites.delete(key);
       return;
     }
     if (msg.type === "chat:send") {

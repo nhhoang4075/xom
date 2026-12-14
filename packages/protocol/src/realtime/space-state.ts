@@ -8,6 +8,7 @@ import {
   ItemState,
   LedgerReason,
   MapKey,
+  RadioControl,
   SpaceItem,
   Tile,
   WalletOwner,
@@ -47,11 +48,11 @@ export const ItemRemoved = defineMessage(
 
 export const ItemSetState = defineMessage(
   "item:set_state",
-  { clientMsgId: ClientMsgId, spaceItemId: Id, state: ItemState },
+  { clientMsgId: ClientMsgId, spaceItemId: Id, state: ItemState, radioControl: RadioControl.optional() },
   {
     direction: "c2s",
     summary:
-      "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Must be standing nearby or in the same zone (proposed).",
+      "Change the state of an item that has a function (turn the radio on/off, change the PDF page on the projector…). Nearby radio controls use radioControl for next, repeat and Owner/Admin seek; the server owns the timeline.",
     ack: true,
     rate: { max: 2, perMs: 1000 },
   },

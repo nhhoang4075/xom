@@ -6,11 +6,11 @@ import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import type { TableTennisMatch } from "@xom/protocol/realtime";
 import {
-  loadCoffeeRadio,
   loadSpaceMap,
   loadZoneHistory,
   type QueuedFact,
   readSpaceLevel,
+  refreshCoffeeRadioPlaylist,
 } from "@xom/services";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
@@ -30,6 +30,9 @@ export interface SpaceRuntime {
   zoneVisits: Map<string, { zoneId: string; id: string }>;
   emptySince: number | null;
   pendingJoins: number;
+  radioId?: string;
+  radioWrite?: Promise<void>;
+  expiringRadio?: boolean;
 }
 
 export interface SpaceRuntimesDeps {
@@ -196,7 +199,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
     const [{ data, persistedZoneIds }, coffeeRadio, spaceLevel] = await Promise.all([
       loadSpaceMap({ db }, spaceId),
-      loadCoffeeRadio({ db }, spaceId),
+      refreshCoffeeRadioPlaylist({ db }, spaceId, now).then((value) => value?.radio),
       readSpaceLevel({ db }, spaceId),
     ]);
     const sim = new SpaceSim({
@@ -240,6 +243,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       zoneVisits: new Map(),
       emptySince: null,
       pendingJoins: 0,
+      radioId: coffeeRadio?.spaceItemId,
     };
     ready.set(spaceId, rt);
     return rt;
@@ -259,10 +263,66 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   const existing = async (spaceId: string): Promise<SpaceRuntime | undefined> =>
     ready.get(spaceId) ?? (await creating.get(spaceId)?.catch(() => undefined));
 
+  async function writeRadio(rt: SpaceRuntime, update: () => Promise<void>) {
+    const task = (rt.radioWrite ?? Promise.resolve()).catch(() => {}).then(update);
+    rt.radioWrite = task;
+    try {
+      await task;
+    } finally {
+      if (rt.radioWrite === task) delete rt.radioWrite;
+    }
+  }
+  const refreshRadio = (rt: SpaceRuntime) =>
+    writeRadio(rt, async () => {
+      const result = await refreshCoffeeRadioPlaylist({ db }, rt.spaceId, now);
+      if (!result) return;
+      const { radio } = result;
+      const item = rt.sim.itemOf(radio.spaceItemId);
+      const state = radio.state;
+      if (item?.state?.function !== "radio" || state?.function !== "radio") return;
+      if (item.state.playlistRevision === state.playlistRevision && item.state.playing === state.playing)
+        return;
+      item.state = state;
+      const t = now();
+      emit(
+        rt,
+        {
+          facts: [],
+          out: [
+            {
+              to: { kind: "space" },
+              message: {
+                type: "item:state_changed",
+                spaceItemId: radio.spaceItemId,
+                state,
+                byUserId: null,
+                t,
+              },
+            },
+          ],
+        },
+        t,
+      );
+    });
+
   const tick = (at: number) => {
     for (const rt of ready.values()) {
       try {
         emit(rt, rt.sim.tick(at), at);
+        const state = rt.radioId ? rt.sim.itemOf(rt.radioId)?.state : null;
+        if (
+          state?.function === "radio" &&
+          state.endsAt !== undefined &&
+          at >= state.endsAt &&
+          !rt.expiringRadio
+        ) {
+          rt.expiringRadio = true;
+          void refreshRadio(rt)
+            .catch((err) => log.error("Could not stop radio", err))
+            .finally(() => {
+              rt.expiringRadio = false;
+            });
+        }
       } catch (err) {
         log.error(`tick failed for space ${rt.spaceId}`, err);
       }
@@ -292,7 +352,18 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     await Promise.all([...pendingTopics]);
   };
 
-  return { ready, runtimeFor, existing, emit, tick, disposeIdle, leaveAll, topicIdle };
+  return {
+    writeRadio,
+    refreshRadio,
+    ready,
+    runtimeFor,
+    existing,
+    emit,
+    tick,
+    disposeIdle,
+    leaveAll,
+    topicIdle,
+  };
 }
 
 export type SpaceRuntimes = ReturnType<typeof createSpaceRuntimes>;

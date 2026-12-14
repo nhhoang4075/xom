@@ -6,5 +6,5 @@ export const INTERACTABLE_LABELS: Record<InteractableFunction, string> = {
   cabinet: "Tủ tài liệu",
   shelf: "Kệ tài liệu",
   table_tennis: "Chơi bóng bàn",
-  radio: "Radio lofi",
+  radio: "Radio",
 };

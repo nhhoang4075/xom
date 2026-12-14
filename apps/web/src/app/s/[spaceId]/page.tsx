@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
-import type { Member, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
+import type { Member, RadioControl, Space, TableTennisMatch, UserSummary } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
@@ -147,6 +147,25 @@ export default function SpacePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [membersReady, setMembersReady] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [radioOpen, setRadioOpen] = useState(false);
+  const [pendingRadio, setPendingRadio] = useState<string | null>(null);
+  const closeRadio = useCallback(() => setRadioOpen(false), []);
+  const sendRadio = (radioControl?: RadioControl) => {
+    const radio = model.coffeeRadio;
+    if (pendingRadio || !radio || radio.state?.function !== "radio" || status !== "open") return;
+    const clientMsgId = crypto.randomUUID();
+    if (
+      clientRef.current?.send({
+        type: "item:set_state",
+        spaceItemId: radio.spaceItemId,
+        clientMsgId,
+        state: radioControl ? radio.state : { ...radio.state, playing: !radio.state.playing },
+        ...(radioControl ? { radioControl } : {}),
+      })
+    )
+      setPendingRadio(clientMsgId);
+    else toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+  };
   const [gridOpen, setGridOpen] = useState(false);
   const [gridShareId, setGridShareId] = useState<string | null>(null);
   const [changePositionOpen, setChangePositionOpen] = useState(false);
@@ -426,8 +445,15 @@ export default function SpacePage() {
           if (shouldShowNotificationToast(notification, openChatRef.current))
             toastRef.current.info(notificationText(notification));
         }
+        if (msg.type === "message:acked" || msg.type === "message:rejected") {
+          setPendingRadio((id) => (id === msg.clientMsgId ? null : id));
+        }
         if (msg.type === "message:rejected" && msg.refType === "item:set_state")
-          toastRef.current.error("Không đổi được nhạc. Hãy lại gần radio rồi thử lại.");
+          toastRef.current.error(
+            msg.code === "rate_limited"
+              ? "Thao tác quá nhanh. Vui lòng thử lại."
+              : "Không đổi được nhạc. Hãy kiểm tra quyền và vị trí rồi thử lại.",
+          );
         if (msg.type === "space:snapshot") {
           if (tableTennisRef.current)
             requestAnimationFrame(() => {
@@ -458,6 +484,8 @@ export default function SpacePage() {
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
         if (s !== "open") {
+          setPendingRadio(null);
+          setRadioOpen(false);
           model.autoWalk.cancel();
           model.clearMapPings();
           cancelPing();
@@ -603,15 +631,7 @@ export default function SpacePage() {
       if (item.function === "radio") {
         const radio = model.coffeeRadio;
         if (!radio || radio.spaceItemId !== item.spaceItemId || radio.state?.function !== "radio") return;
-        if (
-          !clientRef.current?.send({
-            type: "item:set_state",
-            spaceItemId: radio.spaceItemId,
-            clientMsgId: crypto.randomUUID(),
-            state: { ...radio.state, playing: !radio.state.playing },
-          })
-        )
-          toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+        setRadioOpen(true);
         return;
       }
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
@@ -677,8 +697,18 @@ export default function SpacePage() {
             pingArmed={pingArmed}
           />
           <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
-          <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />
-          <CoffeeRadio model={model} connected={status === "open"} />
+          {!radioOpen && <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />}
+          <CoffeeRadio
+            key={spaceId}
+            open={radioOpen}
+            onClose={closeRadio}
+            sendRadio={sendRadio}
+            pending={pendingRadio !== null}
+            model={model}
+            spaceId={spaceId}
+            role={space?.myRole ?? null}
+            connected={status === "open"}
+          />
           <LockedDoorPrompt
             model={model}
             viewRef={viewRef}

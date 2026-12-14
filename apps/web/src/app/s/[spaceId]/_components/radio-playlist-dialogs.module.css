@@ -1,0 +1,162 @@
+.addForm {
+  display: grid;
+  gap: 13px;
+}
+
+.dropZone {
+  position: relative;
+  display: flex;
+  min-height: 84px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  border: 1px dashed var(--xom-color-border-strong);
+  border-radius: var(--xom-radius-md);
+  color: var(--xom-color-text);
+  background: var(--xom-color-surface-sunken);
+  cursor: pointer;
+  transition:
+    border-color var(--xom-duration-instant) var(--xom-ease-standard),
+    background-color var(--xom-duration-instant) var(--xom-ease-standard);
+}
+
+.dropZone:hover,
+.dropZone:focus-within,
+.dropZoneActive {
+  border-color: var(--xom-color-accent);
+  background: var(--xom-color-accent-soft);
+}
+
+.fileInput {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.fileInput:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.dropIcon {
+  display: inline-flex;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-sm);
+  color: var(--xom-color-text-muted);
+  background: var(--xom-color-surface);
+}
+
+.dropCopy {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+}
+
+.dropAction {
+  flex: none;
+  color: var(--xom-color-accent-soft-text);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.fileError,
+.formError {
+  min-height: 0;
+  margin: -7px 0 0;
+  color: var(--xom-color-danger-text);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.fileError:empty {
+  display: none;
+}
+
+.fileSummary {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  margin-top: -7px;
+  padding: 8px 10px;
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-bg-subtle);
+}
+
+.fileName,
+.fileDetail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fileName {
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.fileDetail {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+}
+
+.titleField {
+  position: relative;
+}
+
+.titleField:has(.characterCount) :global(.xom-field-control) {
+  padding-right: 60px;
+}
+
+.characterCount {
+  position: absolute;
+  top: 19px;
+  right: 11px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: var(--xom-color-text-subtle);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.formError {
+  margin-top: -6px;
+}
+
+@media (max-width: 480px) {
+  .dropZone {
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+  }
+
+  .dropIcon {
+    display: none;
+  }
+
+  .dropAction {
+    padding: 6px 12px;
+    border-radius: var(--xom-radius-sm);
+    background: var(--xom-color-accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropZone {
+    transition-duration: 1ms;
+  }
+}

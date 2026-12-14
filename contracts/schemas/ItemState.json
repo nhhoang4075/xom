@@ -17,6 +17,24 @@
           "maxLength": 64,
           "pattern": "^[a-z][a-z0-9_]*$"
         },
+        "repeatMode": {
+          "type": "string",
+          "enum": [
+            "all",
+            "one",
+            "off"
+          ]
+        },
+        "repeatIndex": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "endsAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
         "startedAt": {
           "anyOf": [
             {
@@ -33,6 +51,10 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100
+        },
+        "playlistRevision": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{32}$"
         }
       },
       "required": [

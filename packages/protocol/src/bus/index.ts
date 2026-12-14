@@ -703,6 +703,13 @@ export const RecordingEgressEndedEvent = defineBusEvent(
   },
 );
 
+export const RadioPlaylistChangedEvent = defineBusEvent(
+  "radio.playlist_changed",
+  "api",
+  "The order of verified private radio tracks changed.",
+  { playlistRevision: z.string().regex(/^[a-f0-9]{32}$/) },
+);
+
 export const BusEvent = named(
   "BusEvent",
   z.discriminatedUnion("type", [
@@ -715,6 +722,7 @@ export const BusEvent = named(
     CollabContributedEvent,
     FocusConfirmedEvent,
     FileAddedEvent,
+    RadioPlaylistChangedEvent,
     FileOpenedEvent,
     FileRemovedEvent,
     FilePinnedEvent,
