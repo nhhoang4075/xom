@@ -14,7 +14,7 @@
   padding: 0 var(--xom-space-3);
 }
 
-.icon {
+.row .icon[data-variant] {
   flex: none;
   width: var(--xom-size-icon-md);
   height: var(--xom-size-icon-md);
@@ -29,12 +29,12 @@
   min-width: 0;
 }
 
-.name {
+.row .lines .name[data-variant] {
   width: 60%;
   height: 14px;
 }
 
-.meta {
+.row .lines .meta[data-variant] {
   width: 40%;
   height: 12px;
 }

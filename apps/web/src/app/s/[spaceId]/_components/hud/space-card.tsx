@@ -73,7 +73,7 @@ export function SpaceCard({ spaceId, space }: { spaceId: string; space: Space | 
       <div className={styles.bottom}>
         <Soon>
           <button type="button" className={styles.fund} disabled>
-            <XuCoin />
+            <XuCoin size={12} />
             Quỹ xóm <span className={styles.amount}>—</span>
           </button>
         </Soon>

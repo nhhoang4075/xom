@@ -28,7 +28,7 @@ const PIXELS = SPRITE.flatMap((row, y) =>
   }),
 );
 
-export function XuCoin({ size = 16, className }: { size?: number; className?: string }) {
+export function XuCoin({ size = 24, className }: { size?: number; className?: string }) {
   return (
     <svg
       width={size}
