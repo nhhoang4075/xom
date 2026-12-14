@@ -7,6 +7,7 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { dayKey, localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
+import { MeetupTime } from "./meetup-time.tsx";
 
 const NO_ZONE = "none";
 
@@ -109,8 +110,8 @@ export function MeetupDialog({
         />
         <Field label="Ngày" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
         <div className={styles.pair}>
-          <Field label="Từ" type="time" value={from} onChange={(e) => setFrom(e.target.value)} />
-          <Field label="Đến" type="time" value={to} onChange={(e) => setTo(e.target.value)} />
+          <MeetupTime label="Từ" value={from} onChange={setFrom} />
+          <MeetupTime label="Đến" value={to} onChange={setTo} />
         </div>
         <Select
           label="Lặp lại"
