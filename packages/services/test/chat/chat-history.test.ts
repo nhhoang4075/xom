@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { BusEvent } from "@xom/protocol/bus";
 import { eq } from "drizzle-orm";
 import {
   checkDm,
@@ -212,8 +213,22 @@ describe("chat history and DM over REST", () => {
     await deps.db.update(users).set({ deletedAt: new Date() }).where(eq(users.id, outsider));
     expect(await codeOf(listDmMessages(deps, alice, outsider, { limit: 50 }))).toBe("not_found");
 
-    expect(await codeOf(deleteChatMessage(deps, alice, dm2))).toBe("forbidden");
-    await deleteChatMessage(deps, alice, dm1);
+    const published: BusEvent[] = [];
+    const recording = {
+      ...deps,
+      eventBus: { ...deps.eventBus, publish: async (event: BusEvent) => void published.push(event) },
+    };
+    expect(await codeOf(deleteChatMessage(recording, alice, dm2))).toBe("forbidden");
+    await deleteChatMessage(recording, alice, dm1);
+    expect(published).toMatchObject([
+      {
+        type: "chat.removed",
+        spaceId: null,
+        data: { chatMessageId: dm1, channel: "dm", zoneId: null, dmUserIds: expect.arrayContaining([alice]) },
+      },
+    ]);
+    expect(await codeOf(deleteChatMessage(recording, alice, dm1))).toBe("not_found");
+    expect(published).toHaveLength(1);
     const afterDmDelete = await listDmMessages(deps, alice, otherSpaceUser, { limit: 50 });
     expect(afterDmDelete.items.map((m) => m.text)).toEqual(["chào lại"]);
 
@@ -228,8 +243,13 @@ describe("chat history and DM over REST", () => {
       createdAt: new Date(base + 2000),
     });
 
-    expect(await codeOf(deleteChatMessage(deps, alice, spaceMsgId))).toBe("forbidden");
-    await deleteChatMessage(deps, admin, spaceMsgId);
+    expect(await codeOf(deleteChatMessage(recording, alice, spaceMsgId))).toBe("forbidden");
+    await deleteChatMessage(recording, admin, spaceMsgId);
+    expect(published[1]).toMatchObject({
+      type: "chat.removed",
+      spaceId: s.spaceId,
+      data: { chatMessageId: spaceMsgId, channel: "space", zoneId: null, dmUserIds: null },
+    });
     const spaceMsgs = await listSpaceChat(deps, alice, s.spaceId, { channel: "space", limit: 50 });
     expect(spaceMsgs.items).toEqual([]);
   });
