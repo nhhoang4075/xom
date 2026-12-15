@@ -393,7 +393,13 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 - **World (`12-world.md`)**: the padlock colour on the map should use the token `lock` (terracotta `#B04520` / dark `#EE9F80`) instead of red `#e5484d`, because red is already reserved for busy, errors, REC. "In a meeting / scheduled" uses `accent` (`#3D53D3`).
 - **Protocol**: the request-to-enter card needs the expiry time from the server so everyone counts from the same 60-second mark.
 
+## NPC interactions (#459)
+
+In “Người”, select the pin by Mây to walk towards the NPC. Press E nearby to open a private thread. Esc closes it. “Rủ chơi bóng bàn” works without AI. Directions mark a private destination for 15 seconds and “Đi tới” starts walking. Reopening restores today's messages, while the latest completed match score and cumulative wins and losses survive the day boundary.
+
 ## 7. Change history
+
+- 15/12/2026 — Added NPC interactions (#459).
 
 | Date | Version | Change |
 |---|---|---|

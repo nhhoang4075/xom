@@ -23,6 +23,7 @@ export * from "./media/livekit.ts";
 export * from "./media/livekit-webhook.ts";
 export * from "./notifier/fake.ts";
 export * from "./notifier/web-push.ts";
+export { createNpcGateway } from "./npc/gateway.ts";
 export * from "./object-store/disk.ts";
 export * from "./object-store/r2.ts";
 export * from "./presence/memory.ts";

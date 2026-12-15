@@ -1,6 +1,7 @@
 export * from "./bus/index.ts";
 export * from "./codec.ts";
 export * from "./enums.ts";
+export * from "./npc.ts";
 export * from "./patch.ts";
 export * from "./primitives.ts";
 export * from "./realtime/index.ts";

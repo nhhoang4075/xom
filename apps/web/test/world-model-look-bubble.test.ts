@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { type Look, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol";
+import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { worldViewSource } from "#src/lib/world/world-view-source.ts";
 
@@ -152,4 +153,18 @@ describe("chat bubbles in the client model", () => {
     m.apply(snapshot(), 600);
     expect(m.bubbles.size).toBe(0);
   });
+});
+
+test("NPCs stay on the map without becoming media participants and reset on a new snapshot", () => {
+  const model = new WorldModel();
+  model.apply(snapshot(), 0);
+  model.apply({ type: "npc:state", userId: YOU, status: "idle" }, 1);
+  const media = mediaWorldSource(model);
+  expect(model.byUser(YOU)?.displayName).toBeDefined();
+  expect(media.displayOf(YOU)).toBeNull();
+  expect(media.positionOf(YOU)).toBeNull();
+  expect(media.displayOf(ME)).toBeDefined();
+  model.apply(snapshot(), 2);
+  expect(model.npc).toBeNull();
+  expect(media.displayOf(YOU)?.displayName).toBeDefined();
 });

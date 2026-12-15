@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { createMap, type MapData, SpaceSim, TEAM_OFFICE_MAP_DATA, TICK_MS, TILE_PX } from "@xom/core/sim";
+import {
+  createMap,
+  type MapData,
+  pointInShape,
+  SpaceSim,
+  TEAM_OFFICE_MAP_DATA,
+  TICK_MS,
+  TILE_PX,
+} from "@xom/core/sim";
 import { steer } from "#src/lib/world/input.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 
@@ -118,4 +126,15 @@ describe("walking to a clicked destination", () => {
   test("nothing happens before the space is known", () => {
     expect(new WorldModel().walkTo(target)).toBe(false);
   });
+});
+
+test("a table tennis invitation walks the member into the southern interaction area", () => {
+  const { sim, client, tick } = setup();
+  expect(client.walkToTableTennisSouth()).toBe(true);
+  for (let i = 0; i < 600 && client.autoWalk.walking; i++) tick();
+  const me = sim.avatarOf(ME);
+  const table = sim.map.interactables.find((item) => item.function === "table_tennis");
+  const south = table?.shapes[1];
+  if (!me || !south) throw new Error("Missing player or table");
+  expect(pointInShape(south, me.x, me.y - 1)).toBe(true);
 });

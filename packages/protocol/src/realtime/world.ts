@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { AREA_STATES, ZOOM_LEVELS } from "#src/enums.ts";
+import { NpcReply, NpcRequest } from "#src/npc.ts";
 import {
   Dir,
   DisplayName,
@@ -284,4 +285,20 @@ export const MapPingShown = defineMessage(
     summary: "A temporary exclamation-mark map ping.",
     audience: "joined occupants of the room or of the lobby",
   },
+);
+
+export const NpcAction = defineMessage(
+  "npc:request",
+  { requestId: z.uuid(), request: NpcRequest },
+  { direction: "c2s", summary: "Interact with the nearby NPC.", rate: perSecond(4) },
+);
+export const NpcState = defineMessage(
+  "npc:state",
+  { userId: Id, status: NpcReply.shape.status },
+  { direction: "s2c", summary: "Identify the NPC and its availability.", audience: "joined space" },
+);
+export const NpcResult = defineMessage(
+  "npc:replied",
+  { requestId: z.uuid(), reply: NpcReply, error: z.string().optional() },
+  { direction: "s2c", summary: "Private NPC interaction result.", audience: "requesting connection only" },
 );

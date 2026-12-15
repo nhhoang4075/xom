@@ -123,6 +123,7 @@ export const clientExamples: ByType<ClientMessage> = {
   "camera:view": { type: "camera:view", tx: 0, ty: 0, tw: 40, th: 24, zoomLevel: "near" },
   "presence:set": { type: "presence:set", state: "busy" },
   "emote:send": { type: "emote:send", emoteKey: "wave" },
+  "npc:request": { type: "npc:request", requestId: ids.chat, request: { action: "talk" } },
   "map_ping:send": { type: "map_ping:send", x: 180, y: 220 },
   "zone:lock": { type: "zone:lock", clientMsgId: "c-0001-lock" },
   "zone:unlock": { type: "zone:unlock", clientMsgId: "c-0002-unlock" },
@@ -240,6 +241,12 @@ export const serverExamples: ByType<ServerMessage> = {
     t: T,
   },
   "emote:shown": { type: "emote:shown", userId: ids.an, emoteKey: "wave", t: T },
+  "npc:state": { type: "npc:state", userId: ids.minh, status: "idle" },
+  "npc:replied": {
+    type: "npc:replied",
+    requestId: ids.chat,
+    reply: { userId: ids.minh, status: "talking", remaining: 20, history: [] },
+  },
   "map_ping:shown": { type: "map_ping:shown", x: 180, y: 220, zoneId: ids.zone, t: T, expiresAt: T + 3_000 },
   "zone:entered": {
     type: "zone:entered",

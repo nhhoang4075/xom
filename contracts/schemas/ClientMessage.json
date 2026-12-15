@@ -30,6 +30,9 @@
       "$ref": "MapPingSendMessage.json"
     },
     {
+      "$ref": "NpcRequestMessage.json"
+    },
+    {
       "$ref": "ZoneLockMessage.json"
     },
     {

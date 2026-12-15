@@ -274,6 +274,13 @@
       "when": 1797290000000,
       "tag": "0038_backfill_meeting_b_recorder",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797317201379,
+      "tag": "0039_npc_turns",
+      "breakpoints": true
     }
   ]
 }
