@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "TableTennisLiveTablesMessage.json",
+  "$id": "TableTennisTablesChangedMessage.json",
   "type": "object",
   "properties": {
     "type": {
       "type": "string",
-      "const": "table_tennis:live_tables"
+      "const": "table_tennis:tables_changed"
     },
     "tableKeys": {
       "maxItems": 32,

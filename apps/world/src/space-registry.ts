@@ -191,7 +191,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     if (live.join() !== liveBefore)
       route(
         rt,
-        { to: { kind: "space" }, message: { type: "table_tennis:live_tables", tableKeys: live } },
+        { to: { kind: "space" }, message: { type: "table_tennis:tables_changed", tableKeys: live } },
         at,
       );
     onOutgoing(rt, res.out);

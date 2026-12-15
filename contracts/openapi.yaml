@@ -15364,7 +15364,7 @@ components:
         - $ref: "#/components/schemas/TableTennisStateMessage"
         - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
         - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
-        - $ref: "#/components/schemas/TableTennisLiveTablesMessage"
+        - $ref: "#/components/schemas/TableTennisTablesChangedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -15980,23 +15980,6 @@ components:
         - type
         - matchId
       description: "Release the player's seat and end the table tennis match."
-    TableTennisLiveTablesMessage:
-      type: object
-      properties:
-        type:
-          type: string
-          const: table_tennis:live_tables
-        tableKeys:
-          maxItems: 32
-          type: array
-          items:
-            type: string
-            maxLength: 64
-            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-      required:
-        - type
-        - tableKeys
-      description: "The tables of this space that have a match in progress, so the UI can offer to watch it."
     TableTennisMatch:
       type: object
       properties:
@@ -16385,6 +16368,23 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisTablesChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:tables_changed
+        tableKeys:
+          maxItems: 32
+          type: array
+          items:
+            type: string
+            maxLength: 64
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKeys
+      description: "The tables of this space that have a match in progress, so the UI can offer to watch it."
     TableTennisUnwatchMessage:
       type: object
       properties:

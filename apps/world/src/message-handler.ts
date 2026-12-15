@@ -100,7 +100,7 @@ export function createMessageHandler({
       conn.state = "joined";
       runtimes.emit(rt, rt.sim.join(profile, t), t);
       if (rt.npc) sendTo(conn, rt.npc.state());
-      sendTo(conn, { type: "table_tennis:live_tables", tableKeys: rt.spectators.liveTableKeys() });
+      sendTo(conn, { type: "table_tennis:tables_changed", tableKeys: rt.spectators.liveTableKeys() });
       await presenceWriter.connected(conn, t);
     } catch (err) {
       log.error("join failed", err);

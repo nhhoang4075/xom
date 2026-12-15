@@ -124,7 +124,7 @@ export const ServerMessage = named(
     T.TableTennisState,
     T.TableTennisSpectatorState,
     T.TableTennisWatchEnded,
-    T.TableTennisLiveTables,
+    T.TableTennisTablesChanged,
     R.RecorderConsentRequested,
     R.RecorderStateMsg,
   ]),

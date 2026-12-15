@@ -497,7 +497,7 @@ export class WorldModel {
       case "npc:state":
         this.npc = msg;
         return "state";
-      case "table_tennis:live_tables":
+      case "table_tennis:tables_changed":
         this.liveTables = new Set(msg.tableKeys);
         return "state";
       case "space:snapshot": {

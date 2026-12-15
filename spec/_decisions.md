@@ -1466,4 +1466,4 @@ The project owner asked for direct messages to be noticed: a toast when someone 
 
 ## 15/12/2026 — Offering to watch a table tennis match
 
-The project owner asked that a table with a match in progress shows “Xem trận” instead of “Chơi bóng bàn” in the interact prompt, while joining a match still needs standing at an end of the table. World now sends the additive message `table_tennis:live_tables` on join and when the set of watchable tables changes. The rematch control also moves from the dialog footer into the court, under the result pill.
+The project owner asked that a table with a match in progress shows “Xem trận” instead of “Chơi bóng bàn” in the interact prompt, while joining a match still needs standing at an end of the table. World now sends the additive message `table_tennis:tables_changed` on join and when the set of watchable tables changes. The rematch control also moves from the dialog footer into the court, under the result pill.

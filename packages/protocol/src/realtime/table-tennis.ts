@@ -143,8 +143,8 @@ export const TableTennisWatchEnded = defineMessage(
   },
 );
 
-export const TableTennisLiveTables = defineMessage(
-  "table_tennis:live_tables",
+export const TableTennisTablesChanged = defineMessage(
+  "table_tennis:tables_changed",
   { tableKeys: z.array(MapKey).max(32) },
   {
     direction: "s2c",
