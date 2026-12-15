@@ -25,7 +25,14 @@ import {
   syncDoors,
   zoneAtFoot,
 } from "@xom/core/sim";
-import { type Avatar, DIRS, type Look, type ServerMessage, type SpaceItem } from "@xom/protocol";
+import {
+  type Avatar,
+  DIRS,
+  type Look,
+  type ServerMessage,
+  type SpaceItem,
+  type ZoneRhythm,
+} from "@xom/protocol";
 import type { RecorderState } from "@xom/protocol/realtime";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
@@ -94,6 +101,7 @@ export interface ZoneView {
   mode: string;
   locked: boolean;
   lockedBy: string | null;
+  zoneRhythm: ZoneRhythm | null;
 }
 
 export interface KnockView {
@@ -643,6 +651,11 @@ export class WorldModel {
           z.locked = false;
           z.lockedBy = null;
         }
+        return "state";
+      }
+      case "rhythm:state": {
+        const z = this.zones.get(msg.zoneId);
+        if (z) z.zoneRhythm = msg.zoneRhythm;
         return "state";
       }
       case "area:unlocked": {

@@ -190,6 +190,30 @@ export class WorldClient {
     return clientMsgId;
   }
 
+  startRhythm(rhythm: "25_5" | "50_10"): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "rhythm:start", clientMsgId, rhythm });
+    return clientMsgId;
+  }
+
+  stopRhythm(): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "rhythm:stop", clientMsgId });
+    return clientMsgId;
+  }
+
+  joinRhythm(): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "rhythm:join", clientMsgId });
+    return clientMsgId;
+  }
+
+  leaveRhythm(): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "rhythm:leave", clientMsgId });
+    return clientMsgId;
+  }
+
   answerRecording(recordingId: string, accept: boolean): boolean {
     if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
     return this.send({ type: "recorder:consent", clientMsgId: crypto.randomUUID(), recordingId, accept });

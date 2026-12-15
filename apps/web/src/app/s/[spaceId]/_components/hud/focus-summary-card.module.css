@@ -1,0 +1,47 @@
+.card {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  max-width: 100%;
+  padding: 10px 12px 10px 14px;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  color: var(--xom-color-accent-soft-text);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.caption {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.duration::first-letter {
+  text-transform: uppercase;
+}
+
+.duration {
+  font-size: var(--xom-text-md);
+  line-height: var(--xom-text-md-lh);
+}
+
+.reward {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+  padding: 2px 10px 2px 6px;
+  border-radius: var(--xom-radius-full);
+  background: color-mix(in srgb, var(--xom-color-coin-text) 16%, var(--xom-color-surface));
+  color: var(--xom-color-coin-text);
+  font-size: var(--xom-text-sm);
+  font-variant-numeric: tabular-nums;
+}

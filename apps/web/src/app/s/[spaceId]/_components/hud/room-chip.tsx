@@ -2,7 +2,8 @@
 
 import { isLockableZone } from "@xom/core/rules/zone";
 import { Button, Icon } from "@xom/ui";
-import { Lock, LockOpen } from "lucide-react";
+import { Lock, LockOpen, LogOut, Square, Timer } from "lucide-react";
+import { RHYTHM_LABELS, zoneRhythmNotice } from "#src/lib/world/focus-session-display.ts";
 import type { ZoneView } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
 import styles from "./room-chip.module.css";
@@ -11,10 +12,26 @@ export function RoomChip({
   zone,
   onLock,
   onUnlock,
+  now = Date.now(),
+  userId = null,
+  canStartRhythm = false,
+  rhythmWaiting = false,
+  onStartRhythm,
+  onStopRhythm,
+  onJoinRhythm,
+  onLeaveRhythm,
 }: {
   zone: ZoneView | undefined;
   onLock: () => void;
   onUnlock: () => void;
+  now?: number;
+  userId?: string | null;
+  canStartRhythm?: boolean;
+  rhythmWaiting?: boolean;
+  onStartRhythm?: ((rhythm: "25_5" | "50_10") => void) | undefined;
+  onStopRhythm?: (() => void) | undefined;
+  onJoinRhythm?: (() => void) | undefined;
+  onLeaveRhythm?: (() => void) | undefined;
 }) {
   if (!zone) {
     return (
@@ -47,6 +64,67 @@ export function RoomChip({
           </Button>
         ) : null}
       </div>
+      {zone.zoneRhythm ? (
+        <div className={styles.rhythm} data-phase={zone.zoneRhythm.phase} role="status">
+          <span className={styles.rhythmText}>
+            <Icon icon={Timer} size={16} />
+            {zoneRhythmNotice(zone.zoneRhythm, now)}
+          </span>
+          <span className={styles.rhythmActions}>
+            {userId !== null && zone.zoneRhythm.participantIds.includes(userId) ? (
+              <Button
+                variant="icon"
+                size="sm"
+                shape="pill"
+                className={`${styles.rhythmIcon} ${styles.leave}`}
+                aria-label="Rời nhịp"
+                tooltip="Rời nhịp"
+                disabled={rhythmWaiting}
+                onClick={onLeaveRhythm}
+              >
+                <Icon icon={LogOut} size={16} />
+              </Button>
+            ) : (
+              <Button variant="accent" size="sm" shape="pill" disabled={rhythmWaiting} onClick={onJoinRhythm}>
+                Nhập nhịp
+              </Button>
+            )}
+            <Button
+              variant="icon"
+              size="sm"
+              shape="pill"
+              className={`${styles.rhythmIcon} ${styles.stop}`}
+              aria-label="Tắt nhịp"
+              tooltip="Tắt nhịp"
+              disabled={rhythmWaiting}
+              onClick={onStopRhythm}
+            >
+              <Icon icon={Square} size={16} />
+            </Button>
+          </span>
+        </div>
+      ) : canStartRhythm ? (
+        <div className={styles.rhythm}>
+          <span className={styles.rhythmText}>
+            <Icon icon={Timer} size={16} />
+            Nhịp chung
+          </span>
+          <span className={styles.rhythmActions}>
+            {(["25_5", "50_10"] as const).map((rhythm) => (
+              <Button
+                key={rhythm}
+                variant="secondary"
+                size="sm"
+                shape="pill"
+                disabled={rhythmWaiting}
+                onClick={() => onStartRhythm?.(rhythm)}
+              >
+                {RHYTHM_LABELS[rhythm]}
+              </Button>
+            ))}
+          </span>
+        </div>
+      ) : null}
     </section>
   );
 }

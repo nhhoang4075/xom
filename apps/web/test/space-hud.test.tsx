@@ -4,6 +4,7 @@ import type { Me, Member } from "@xom/protocol";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dock } from "#src/app/s/[spaceId]/_components/hud/dock.tsx";
+import { FocusSummaryCard } from "#src/app/s/[spaceId]/_components/hud/focus-summary-card.tsx";
 import { HudFrame } from "#src/app/s/[spaceId]/_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "#src/app/s/[spaceId]/_components/hud/media-error-notice.tsx";
 import { RoomChip } from "#src/app/s/[spaceId]/_components/hud/room-chip.tsx";
@@ -37,6 +38,7 @@ const zone: ZoneView = {
   mode: "talk",
   locked: false,
   lockedBy: null,
+  zoneRhythm: null,
 };
 
 const noop = () => {};
@@ -214,6 +216,24 @@ describe("Dock", () => {
     expect(active).toMatch(/aria-label="Dừng phiên tập trung"/);
   });
 
+  test("counts a rhythm session down with its phase", () => {
+    const html = withMedia(
+      <Dock
+        panel={null}
+        unread={0}
+        onToggle={noop}
+        hudHidden={false}
+        onToggleHud={noop}
+        focusSession={{ ...focusSession, rhythm: "25_5", startedAt: 0 }}
+        focusNow={26 * 60_000}
+        onStopFocus={noop}
+      />,
+    );
+    expect(html).toContain('data-phase="break"');
+    expect(html).toContain("Nghỉ");
+    expect(html).toContain("04:00");
+  });
+
   test("disables focus controls when the session command is unavailable", () => {
     const render = (session?: typeof focusSession) =>
       withMedia(
@@ -323,6 +343,40 @@ describe("RoomChip", () => {
     expect(html).toMatch(
       /aria-label="Khoá phòng"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*aria-label="Khoá phòng"/,
     );
+  });
+
+  const zoneRhythm = {
+    zoneId: "zone-1",
+    rhythm: "50_10" as const,
+    startedAt: 0,
+    startedBy: "u1",
+    phase: "work" as const,
+    phaseEndsAt: 3_000_000,
+    participantIds: ["u1"],
+  };
+
+  test("offers a shared rhythm to start when the room has none", () => {
+    const html = renderToStaticMarkup(
+      <RoomChip zone={zone} onLock={noop} onUnlock={noop} canStartRhythm onStartRhythm={noop} />,
+    );
+    expect(html).toContain("Nhịp chung");
+    expect(html).toContain("25/5");
+    expect(html).toContain("50/10");
+    const guest = renderToStaticMarkup(<RoomChip zone={zone} onLock={noop} onUnlock={noop} />);
+    expect(guest).not.toContain("Nhịp chung");
+  });
+
+  test("shows the running rhythm with join or leave for the person", () => {
+    const outside = renderToStaticMarkup(
+      <RoomChip zone={{ ...zone, zoneRhythm }} onLock={noop} onUnlock={noop} now={27 * 60_000} userId="u2" />,
+    );
+    expect(outside).toContain("Nhịp 50/10 · còn 23 phút");
+    expect(outside).toContain("Nhập nhịp");
+    const inside = renderToStaticMarkup(
+      <RoomChip zone={{ ...zone, zoneRhythm }} onLock={noop} onUnlock={noop} now={27 * 60_000} userId="u1" />,
+    );
+    expect(inside).toContain("Rời nhịp");
+    expect(inside).not.toContain("Nhập nhịp");
   });
 
   test("names the lobby outside any room", () => {
@@ -716,4 +770,21 @@ test("the people panel lists an NPC with a pixel portrait and a find button outs
   expect(html).not.toContain("Nhắn tin");
   expect(html).not.toContain("Sảnh ·");
   expect(html).not.toContain("Không có ai khớp.");
+});
+
+describe("FocusSummaryCard", () => {
+  test("shows the duration and the Xu earned when known", () => {
+    const html = renderToStaticMarkup(<FocusSummaryCard summary={{ minutes: 75, xu: 15 }} onClose={noop} />);
+    expect(html).toContain("1 giờ 15 phút");
+    expect(html).toContain("+15 Xu");
+    expect(html).toContain('aria-label="Đóng"');
+  });
+
+  test("shows only the duration while the reward is unknown", () => {
+    const html = renderToStaticMarkup(
+      <FocusSummaryCard summary={{ minutes: 30, xu: null }} onClose={noop} />,
+    );
+    expect(html).toContain("30 phút");
+    expect(html).not.toContain("Xu");
+  });
 });
