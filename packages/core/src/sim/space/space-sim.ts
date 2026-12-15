@@ -7,7 +7,7 @@ import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { setLook } from "#src/sim/avatar/avatar-look.ts";
-import { setActivity, setPresence } from "#src/sim/avatar/avatar-presence.ts";
+import { setActivity, setPresence, setPublishing } from "#src/sim/avatar/avatar-presence.ts";
 import { unstuck as unstuckAvatar } from "#src/sim/avatar/avatar-unstuck.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
 import {
@@ -228,6 +228,8 @@ export class SpaceSim {
         return this.setPresence(userId, msg.state);
       case "emote:send":
         return this.emote(userId, msg.emoteKey, now);
+      case "media:set_publishing":
+        return setPublishing(this.state, userId, msg.publishing, now);
       case "zone:lock":
         return this.lockZone(userId, msg.clientMsgId, now);
       case "zone:unlock":

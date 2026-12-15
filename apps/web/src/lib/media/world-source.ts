@@ -23,7 +23,7 @@ export function mediaWorldSource(
       const out: MediaAvatarPlace[] = [];
       for (const avatar of model.avatars.values()) {
         if (avatar.userId === model.selfUserId || avatar.userId === model.npc?.userId) continue;
-        out.push({ zoneId: avatar.zoneId, ...model.positionOf(avatar, at) });
+        out.push({ zoneId: avatar.zoneId, publishing: avatar.publishing, ...model.positionOf(avatar, at) });
       }
       return out;
     },

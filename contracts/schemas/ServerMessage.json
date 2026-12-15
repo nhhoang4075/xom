@@ -75,6 +75,9 @@
       "$ref": "MediaGrantedMessage.json"
     },
     {
+      "$ref": "MediaPublishingChangedMessage.json"
+    },
+    {
       "$ref": "MediaRevokedMessage.json"
     },
     {

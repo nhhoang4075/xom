@@ -37,6 +37,7 @@ const IMPERATIVE = new Set([
   "stop",
   "confirm",
   "set_state",
+  "set_publishing",
   "aim",
   "swing",
   "rematch",

@@ -157,6 +157,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `zone:cancel_knock` | `zoneId` | 2/second | | §8 |
 | `zone:answer` | `clientMsgId, userId, accept` | 5/second | ✓ | §8 |
 | `media:renew` | `mediaRoom` | 1/10 seconds | | §8 |
+| `media:set_publishing` | `publishing` | 4/second | | §8 |
 | `table_tennis:join` | `tableKey` | 4/second | | §10a |
 | `table_tennis:aim` | `matchId, x` | 24/second | | §10a |
 | `table_tennis:swing` | `matchId, spin` | 8/second | | §10a |
@@ -203,6 +204,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `zone:configured` | `zoneId, name, privacy, mode` | whole space | |
 | `media:granted` | `mediaRoom, zoneId, url, token, expiresAt, canPublish` | one user | |
 | `media:revoked` | `mediaRoom, reason` | one user | |
+| `media:publishing_changed` | `userId, publishing` | whole space | on change |
 | `chat:message` | `chatMessage` | by channel (§9) | |
 | `chat:history` | `channel: zone, zoneId, chatMessages ≤ 50` | the person who just entered the zone | |
 | `chat:removed` | `chatMessageId, channel` | the people who received the message | |
@@ -271,19 +273,20 @@ Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The roo
 
 | Media room | When | Token |
 |---|---|---|
-| `space-{spaceId}` | Granted right after `space:snapshot`; the client joins only while another avatar in the lobby is near (below) | `media:granted {zoneId: null}`; proximity connects automatically < 3 tiles, off > 3.6 tiles, at most 12 received video streams |
-| `zone-{zoneId}` | Granted on entering a zone; the client joins only while someone else is in the zone or the zone is recording (below) | `media:granted {zoneId}` |
+| `space-{spaceId}` | Granted right after `space:snapshot`; the client joins only while another avatar in the lobby is near and someone in that pair has media on (below) | `media:granted {zoneId: null}`; proximity connects automatically < 3 tiles, off > 3.6 tiles, at most 12 received video streams |
+| `zone-{zoneId}` | Granted on entering a zone; the client joins only while someone else is in the zone or the zone is recording, and someone in the zone has media on (below) | `media:granted {zoneId}` |
 
 The server still grants both rooms as above; the client decides when to be connected, because LiveKit counts every connected minute of every participant whether or not the microphone or camera is on (owner decision 15/12/2026, see `_decisions.md`):
 
 | Rule | Value |
 |---|---|
-| Space room | Connect when another avatar standing in the lobby (not in a zone, not the NPC) is < 3 tiles away; that person stays "near" until > 3.6 tiles (same hysteresis as proximity) |
-| Zone room | Connect when at least one other avatar is in the same zone, or a recorder of that zone is pending or recording (§11a) |
+| Media on | A person has media on while their microphone or camera is on and their grant allows publishing, or they share (or are starting to share) the screen. The client tells world with `media:set_publishing {publishing}` on every change; world keeps it on the avatar (`Avatar.publishing` in `space:snapshot` and `avatar:joined`, missing means `false`) and sends `media:publishing_changed {userId, publishing}` to the whole space. World turns it off when the connection drops and ignores turning it on during the grace period; after `space:snapshot` the client sends its state again. An idle client (below) reports `false` |
+| Space room | Connect when another avatar standing in the lobby (not in a zone, not the NPC) is < 3 tiles away and that person or the user has media on; that person stays "near" until > 3.6 tiles (same hysteresis as proximity) |
+| Zone room | Connect when at least one other avatar is in the same zone, or a recorder of that zone is pending or recording (§11a), and someone in the zone, the user included, has media on. Turning something on is heard after the short time it takes to connect (owner accepted, 15/12/2026) |
 | Leaving | When the rule above stops holding, stay connected 30 seconds more (someone walking past or stepping out briefly), then disconnect |
 | Idle | Disconnect when there was no activity for 10 minutes on a visible page, or for 2 minutes while the page is hidden. Activity is a pointer, key, wheel or touch event on the page, the page becoming visible, the local user speaking, or a received participant speaking. Never idle while sharing the screen or while the user's zone is recording |
 | Coming back | Any activity reconnects at once when the room rule holds; an expired token is renewed with `media:renew` first |
-| While waiting | No token renewal is sent. The microphone and camera wishes are kept and the controls stay usable (`canPublish` follows the grant); they apply on connect. Screen sharing needs a connected zone room |
+| While waiting | No token renewal is sent. The microphone and camera wishes are kept and the controls stay usable (`canPublish` follows the grant); turning one on counts as media on, so the room connects when the rule holds, and the wish applies on connect. Screen sharing is offered in a zone room that is connected or has company; starting it while waiting connects first, then shares |
 
 The token expires after 10 minutes: the client sends `media:renew {mediaRoom}` when ≤ 5 minutes remain; the server returns a new `media:granted`. World signs the token with the shared function in `packages/services` (the same function as REST `POST /v1/spaces/:spaceId/media-tokens`).
 
@@ -492,3 +495,4 @@ After the snapshot and on availability changes World sends `npc:state` with the 
 | 39 | 15/12/2026 | §4 and §9 add `table_tennis:tables_changed` so the prompt can offer “Xem trận” (project owner, see `_decisions.md`). |
 | 40 | 15/12/2026 | §2: the focus session survives an unintentional disconnection for 2 minutes while the avatar, zone and pending request keep the 30 second grace (project owner decided, see `_decisions.md`) |
 | 41 | 15/12/2026 | §8 Media: the client joins `space-{spaceId}` only while someone is near, `zone-{zoneId}` only with someone else in the zone or a recording, leaves 30 seconds after that stops and leaves when idle (10 minutes visible, 2 minutes hidden), to save LiveKit minutes; no message changes, so `PROTOCOL_VERSION` stays 6 (project owner decided, see `_decisions.md`) |
+| 42 | 15/12/2026 | §6, §8 Media: a room is joined only when someone in the group has the microphone, camera or screen share on; adds `media:set_publishing`, `media:publishing_changed` and the optional `Avatar.publishing`, additive, so `PROTOCOL_VERSION` stays 6 (project owner decided, see `_decisions.md`) |

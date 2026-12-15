@@ -179,6 +179,8 @@ export default function SpacePage() {
         settings: deviceSettingsStore,
         loadFactory: loadMediaClientFactory,
         sendRenew: (mediaRoom) => clientRef.current?.send({ type: "media:renew", mediaRoom }) ?? false,
+        sendPublishing: (publishing) =>
+          clientRef.current?.send({ type: "media:set_publishing", publishing }) ?? false,
         now: () => Date.now(),
       }),
     [model],

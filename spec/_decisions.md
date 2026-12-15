@@ -3,6 +3,14 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Connect to LiveKit only when someone has media on (project owner decided 15/12/2026)
+
+- **Original:** the entry below: near someone in the lobby, or with someone in the zone, the client stays connected even when nobody has the microphone, camera or screen share on.
+- **Problem:** two people sitting near each other with everything off still spend two LiveKit minutes every minute.
+- **Decided** (project owner nhhoang4075, 15/12/2026, "Làm thêm cách đó", on the proposal "chỉ kết nối khi trong nhóm có ít nhất một người bật mic, cam hoặc chia sẻ màn hình", accepting that turning the microphone on is heard only after a second or two): a room is joined only when, on top of the rule below, someone in the group (the person near in the lobby, anyone in the zone, or the user) has media on. Media on is reported by the client with `media:set_publishing`; world keeps it on the avatar and sends `media:publishing_changed` to the space.
+- **Values chosen by the implementer:** media on means microphone or camera on with a grant that allows publishing, or a screen share started; an idle client reports off; a dropped connection turns it off and it stays off during the 30 second grace; a screen share started while waiting connects first, then shares.
+- **Lost:** the first words after turning the microphone on wait for the connection; whether someone has media on is visible to the whole space (it was already visible to people in the same room).
+
 ## Connect to LiveKit only when someone is there (project owner decided 15/12/2026)
 
 - **Original:** `04-realtime.md` §8 Media: the client joins `space-{spaceId}` right after `space:snapshot` and `zone-{zoneId}` on entering a zone, and stays connected the whole time the tab is open, even alone.

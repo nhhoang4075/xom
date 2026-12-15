@@ -51,6 +51,9 @@
       "$ref": "MediaRenewMessage.json"
     },
     {
+      "$ref": "MediaSetPublishingMessage.json"
+    },
+    {
       "$ref": "ChatSendMessage.json"
     },
     {

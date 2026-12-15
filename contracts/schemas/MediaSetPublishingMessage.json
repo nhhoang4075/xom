@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MediaSetPublishingMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "media:set_publishing"
+    },
+    "publishing": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "type",
+    "publishing"
+  ],
+  "description": "Say whether you have a microphone, camera or screen share on, so others connect to the media room only when someone in their group does."
+}

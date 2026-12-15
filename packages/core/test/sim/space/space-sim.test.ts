@@ -1257,6 +1257,52 @@ describe("emotes (F-WLD-12)", () => {
   });
 });
 
+describe("media publishing (spec/04 §8 Media)", () => {
+  const set = (h: Harness, userId: string, publishing: boolean) =>
+    ofType(
+      h.sim.handle(userId, { type: "media:set_publishing", publishing }, h.now).out,
+      "media:publishing_changed",
+    );
+
+  test("a change is sent to the whole space, a repeat sends nothing", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    const on = set(h, AN, true);
+    expect(on).toHaveLength(1);
+    expect(on[0]?.to).toEqual({ kind: "space" });
+    expect(on[0]?.message).toEqual({
+      type: "media:publishing_changed",
+      userId: AN,
+      publishing: true,
+      t: h.now,
+    });
+    expect(set(h, AN, true)).toHaveLength(0);
+    expect(set(h, AN, false)[0]?.message).toMatchObject({ publishing: false });
+  });
+
+  test("the snapshot and avatar:joined carry it, starting false", () => {
+    const h = new Harness();
+    const first = ofType(h.join(AN, { tx: 3, ty: 3 }).out, "space:snapshot")[0]?.message;
+    expect(first?.avatars[0]?.publishing).toBe(false);
+    set(h, AN, true);
+    const r = h.join(MINH, { tx: 6, ty: 3 });
+    const an = ofType(r.out, "space:snapshot")[0]?.message.avatars.find((a) => a.userId === AN);
+    expect(an?.publishing).toBe(true);
+    expect(ofType(r.out, "avatar:joined")[0]?.message.avatar.publishing).toBe(false);
+  });
+
+  test("a dropped connection turns it off, and it cannot be turned on during grace", () => {
+    const h = new Harness();
+    h.join(AN, { tx: 3, ty: 3 });
+    set(h, AN, true);
+    const off = ofType(h.sim.disconnect(AN, h.now).out, "media:publishing_changed");
+    expect(off[0]?.message).toMatchObject({ userId: AN, publishing: false });
+    expect(set(h, AN, true)).toHaveLength(0);
+    h.join(AN, undefined, "member");
+    expect(set(h, AN, true)).toHaveLength(1);
+  });
+});
+
 describe("handle (dispatcher)", () => {
   test("dispatches avatar:move, presence:set, emote:send, chat:send, space:leave", () => {
     const h = new Harness();
