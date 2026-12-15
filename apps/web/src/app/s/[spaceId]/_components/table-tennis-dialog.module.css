@@ -160,10 +160,6 @@
   min-width: 0;
 }
 
-.game[data-result] .playArea {
-  --court-w: clamp(11rem, 32dvh, 16rem);
-}
-
 .court {
   position: relative;
   width: 100%;
@@ -718,10 +714,6 @@
 
   .surface {
     gap: var(--xom-space-1_5);
-  }
-
-  .game[data-result] .playArea {
-    --court-w: clamp(4.5rem, 19dvh, 8rem);
   }
 
   .rail {
