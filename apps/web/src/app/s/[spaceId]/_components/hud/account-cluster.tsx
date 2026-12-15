@@ -6,12 +6,11 @@ import { CircleDot, CircleMinus, LogOut, Palette, Settings, User } from "lucide-
 import { useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
 import { NotificationBell } from "#src/components/notification-bell.tsx";
-import { Soon } from "#src/components/soon.tsx";
 import { ThemeMenu } from "#src/components/theme-menu.tsx";
-import { XuCoin } from "#src/components/xu-coin.tsx";
 import { useAuth } from "#src/providers/auth.tsx";
 import styles from "./account-cluster.module.css";
 import surface from "./hud-surface.module.css";
+import { WalletChip } from "./wallet-chip.tsx";
 
 export function AccountCluster({
   me,
@@ -53,12 +52,7 @@ export function AccountCluster({
 
   return (
     <div className={`${surface.surface} ${surface.pill} ${styles.cluster}`}>
-      <Soon>
-        <button type="button" className={styles.wallet} disabled aria-label="Ví Xu">
-          <XuCoin size={24} />
-          <span className={styles.amount}>—</span>
-        </button>
-      </Soon>
+      <WalletChip />
       <ThemeMenu className={styles.bell} />
       <NotificationBell className={styles.bell} />
       <Menu

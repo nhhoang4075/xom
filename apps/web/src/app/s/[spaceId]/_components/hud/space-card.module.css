@@ -29,8 +29,7 @@
   border-radius: var(--xom-radius-sm);
 }
 
-.name:focus-visible,
-.fund:focus-visible {
+.name:focus-visible {
   outline: 2px solid var(--xom-color-focus-ring);
   outline-offset: 2px;
 }
@@ -44,26 +43,6 @@
 .bottom {
   font-size: var(--xom-text-xs);
   line-height: var(--xom-text-xs-lh);
-}
-
-.fund {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--xom-space-1);
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--xom-color-text);
-  font: inherit;
-}
-
-.fund:disabled {
-  cursor: not-allowed;
-}
-
-.amount {
-  font-family: var(--xom-font-mono);
-  font-weight: var(--xom-font-weight-medium);
 }
 
 @media (max-width: 767px) {
