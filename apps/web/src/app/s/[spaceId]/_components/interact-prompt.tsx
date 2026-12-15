@@ -105,10 +105,7 @@ export function InteractPrompt({
                     <Icon icon={ICONS[interactable.function]} size={16} />
                   </span>
                 </kbd>
-                <span className={styles.label}>
-                  <span>{label}</span>
-                  {hint ? <span className={styles.hint}>{hint}</span> : null}
-                </span>
+                <span>{hint ?? label}</span>
               </button>
             );
           })}
