@@ -115,6 +115,16 @@
   color: var(--xom-color-accent-soft-text);
   border-radius: 14px 4px 14px 14px;
 }
+.log p[data-event] {
+  align-self: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  background: transparent;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  text-align: center;
+  border-radius: 0;
+}
 .dialog small {
   font-size: var(--xom-text-xs);
   color: var(--xom-color-text-muted);

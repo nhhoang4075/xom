@@ -3,10 +3,11 @@
 import type { NearbyInteractable } from "@xom/core/sim";
 import { Icon } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
-import { Archive, BookOpen, Camera, Coffee, Gamepad2, Presentation } from "lucide-react";
+import { Archive, BookOpen, Camera, Coffee, Eye, Gamepad2, Presentation } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
+import { interactableLabel, WATCH_MATCH_LABEL } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { recorderHintText } from "#src/lib/world/recorder-controls.ts";
 import surface from "./hud/hud-surface.module.css";
 import styles from "./interact-prompt.module.css";
 
@@ -21,16 +22,29 @@ const ICONS = {
 const GAP_PX = 28;
 const FEET_TO_CHEST_PX = 28;
 
-const keysOf = (list: readonly NearbyInteractable[]) =>
-  list.map((n) => n.interactable.interactableKey).join("|");
+const recorderStatusOf = (model: WorldModel, interactable: NearbyInteractable["interactable"]) => {
+  if (interactable.function !== "recorder") return null;
+  const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
+  return spaceItemId ? (model.recorders.get(spaceItemId)?.recording.status ?? null) : null;
+};
+
+const keysOf = (model: WorldModel, list: readonly NearbyInteractable[]) =>
+  list
+    .map(
+      (n) =>
+        `${n.interactable.interactableKey}:${recorderStatusOf(model, n.interactable) ?? ""}:${model.liveTables.has(n.interactable.interactableKey) ? "live" : ""}`,
+    )
+    .join("|");
 
 export function InteractPrompt({
   model,
   viewRef,
+  pendingRecorderSpaceItemIds,
   onInteract,
 }: {
   model: WorldModel;
   viewRef: RefObject<WorldView | null>;
+  pendingRecorderSpaceItemIds: ReadonlySet<string>;
   onInteract: (item: NearbyInteractable["interactable"]) => void;
 }) {
   const [items, setItems] = useState<NearbyInteractable[]>([]);
@@ -43,7 +57,7 @@ export function InteractPrompt({
       raf = requestAnimationFrame(tick);
       const now = Date.now();
       const list = model.nearbyInteractables(now);
-      const key = keysOf(list);
+      const key = keysOf(model, list);
       if (key !== shown) {
         shown = key;
         setItems(list);
@@ -68,18 +82,36 @@ export function InteractPrompt({
     return () => cancelAnimationFrame(raf);
   }, [model, viewRef]);
 
+  const visible = items.filter(({ interactable }) => recorderStatusOf(model, interactable) !== "recording");
+
   return (
     <div className={styles.layer}>
-      <div ref={box} className={styles.anchor} hidden={items.length === 0}>
+      <div ref={box} className={styles.anchor} hidden={visible.length === 0}>
         <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
-          {items.map(({ interactable }, index) => {
-            const label = INTERACTABLE_LABELS[interactable.function];
+          {visible.map(({ interactable }, index) => {
+            const label = interactableLabel(
+              interactable.function,
+              interactable.interactableKey,
+              model.liveTables,
+            );
+            const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
+            const recorderStatus =
+              interactable.function === "recorder" && spaceItemId
+                ? (model.recorders.get(spaceItemId)?.recording.status ?? null)
+                : null;
+            const hint = interactable.function === "recorder" ? recorderHintText(recorderStatus) : null;
+            const disabled =
+              interactable.function === "recorder" &&
+              spaceItemId !== null &&
+              spaceItemId !== undefined &&
+              pendingRecorderSpaceItemIds.has(spaceItemId);
             return (
               <button
                 key={interactable.interactableKey}
                 type="button"
                 className={styles.row}
-                aria-label={`Tương tác: ${label}`}
+                aria-label={`Tương tác: ${label}${hint ? `, ${hint}` : ""}`}
+                disabled={disabled}
                 data-first={index === 0 || undefined}
                 data-table-tennis={interactable.function === "table_tennis" || undefined}
                 onClick={() => onInteract(interactable)}
@@ -87,10 +119,10 @@ export function InteractPrompt({
                 <kbd className={styles.key}>
                   {index === 0 ? <span className={styles.shortcut}>E</span> : null}
                   <span className={styles.itemIcon}>
-                    <Icon icon={ICONS[interactable.function]} size={16} />
+                    <Icon icon={label === WATCH_MATCH_LABEL ? Eye : ICONS[interactable.function]} size={16} />
                   </span>
                 </kbd>
-                <span>{label}</span>
+                <span>{hint ?? label}</span>
               </button>
             );
           })}

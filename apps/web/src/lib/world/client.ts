@@ -195,6 +195,18 @@ export class WorldClient {
     return this.send({ type: "recorder:consent", clientMsgId: crypto.randomUUID(), recordingId, accept });
   }
 
+  requestRecording(spaceItemId: string): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "recorder:request", clientMsgId, spaceItemId });
+    return clientMsgId;
+  }
+
+  stopRecording(spaceItemId: string): string {
+    const clientMsgId = crypto.randomUUID();
+    this.send({ type: "recorder:stop", clientMsgId, spaceItemId });
+    return clientMsgId;
+  }
+
   knock(zoneId: string): string {
     const clientMsgId = crypto.randomUUID();
     this.send({ type: "zone:knock", clientMsgId, zoneId });

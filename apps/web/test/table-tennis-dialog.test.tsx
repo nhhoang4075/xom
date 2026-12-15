@@ -264,7 +264,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     expect(browser.document.querySelector("[role=status]")?.textContent).toBe("Bạn thắng");
     const buttons = [...browser.document.querySelectorAll("button")];
     await act(async () => {
-      buttons.find((b) => b.getAttribute("aria-label") === "Chơi lại")?.click();
+      buttons.find((b) => b.textContent === "Chơi lại")?.click();
       buttons.find((b) => b.getAttribute("aria-label") === "Rời bàn")?.click();
     });
     expect(rematches).toEqual([match.matchId]);

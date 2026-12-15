@@ -15,6 +15,13 @@ type Walker = PathPoint & { userId: string; elevation: number };
 const distance = (a: PathPoint, b: PathPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 const near = PROXIMITY_ON_TILES * TILE_PX;
 
+export function restDelayMs(random: () => number = Math.random) {
+  const kind = random();
+  if (kind < 0.5) return 2500 + random() * 4500;
+  if (kind < 0.85) return 7000 + random() * 11000;
+  return 18000 + random() * 22000;
+}
+
 export function createNpcWander(map: SimMap, canVisit: (point: PathPoint) => boolean, random = Math.random) {
   const seats = map.interactables
     .filter((item) => item.function === "table_tennis")

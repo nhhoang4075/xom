@@ -1,8 +1,9 @@
 import type { RecorderItem } from "@xom/core/sim";
 import { schema } from "@xom/db";
+import { ItemState, type SpaceItem } from "@xom/protocol";
 import type { EGRESS_OUTCOMES, RECORDING_END_REASONS, RECORDING_STATUSES } from "@xom/protocol/enums";
 import { RECORDING_MAX_MS } from "@xom/protocol/realtime";
-import { and, eq, gt, inArray, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { recordings, spaceItems, items, meetups } = schema;
@@ -10,6 +11,50 @@ const { recordings, spaceItems, items, meetups } = schema;
 export type RecordingStatus = (typeof RECORDING_STATUSES)[number];
 export type RecordingEndReason = (typeof RECORDING_END_REASONS)[number];
 export type EgressOutcome = (typeof EGRESS_OUTCOMES)[number];
+
+const recorderItemWhere = (spaceId: string, spaceItemId?: string) =>
+  and(
+    eq(spaceItems.spaceId, spaceId),
+    eq(items.function, "recorder"),
+    ...(spaceItemId === undefined ? [] : [eq(spaceItems.id, spaceItemId)]),
+  );
+
+function asRecorderSpaceItem(row: typeof spaceItems.$inferSelect): SpaceItem {
+  const parsed = ItemState.safeParse(row.state);
+  return {
+    spaceItemId: row.id,
+    itemKey: row.itemKey,
+    function: "recorder",
+    tx: row.tx,
+    ty: row.ty,
+    dir: row.dir,
+    zoneId: row.zoneId,
+    stored: false,
+    level: row.level,
+    builtin: true,
+    placedBy: row.placedBy,
+    state: parsed.success && parsed.data.function === "recorder" ? parsed.data : null,
+  };
+}
+
+export async function loadBuiltInRecorders({ db }: Pick<Deps, "db">, spaceId: string): Promise<SpaceItem[]> {
+  const rows = await db
+    .select({ spaceItem: spaceItems })
+    .from(spaceItems)
+    .innerJoin(items, eq(items.itemKey, spaceItems.itemKey))
+    .where(
+      and(
+        recorderItemWhere(spaceId),
+        eq(spaceItems.builtin, true),
+        isNotNull(spaceItems.zoneId),
+        isNotNull(spaceItems.tx),
+        isNotNull(spaceItems.ty),
+        isNull(spaceItems.storedAt),
+      ),
+    )
+    .orderBy(asc(spaceItems.createdAt), asc(spaceItems.id));
+  return rows.map(({ spaceItem }) => asRecorderSpaceItem(spaceItem));
+}
 
 export interface LiveRecording {
   id: string;
@@ -29,13 +74,7 @@ export async function loadRecorderItem(
     .select({ zoneId: spaceItems.zoneId, storedAt: spaceItems.storedAt })
     .from(spaceItems)
     .innerJoin(items, eq(items.itemKey, spaceItems.itemKey))
-    .where(
-      and(
-        eq(spaceItems.id, v.spaceItemId),
-        eq(spaceItems.spaceId, v.spaceId),
-        eq(items.function, "recorder"),
-      ),
-    );
+    .where(recorderItemWhere(v.spaceId, v.spaceItemId));
   if (!item || item.storedAt !== null) return null;
   if (item.zoneId === null) return { zoneId: null, isLiveMeetupHost: false };
   const [live] = await deps.db

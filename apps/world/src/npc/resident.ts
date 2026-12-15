@@ -2,7 +2,7 @@ import type { NpcAssistant } from "@xom/core/ports/npc";
 import type { Outgoing, SimResult, SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { NpcReply, ServerMessage } from "@xom/protocol";
-import type { MessageOf } from "@xom/protocol/realtime";
+import { type MessageOf, TABLE_TENNIS_WIN_SCORE } from "@xom/protocol/realtime";
 import {
   createNpcHistory,
   getNpcSchedule,
@@ -59,7 +59,16 @@ export async function createResident(
         const { north, south, matchId } = match;
         lastMatch = matchId;
         writing = writing
-          .then(() => recordNpcScore(db, spaceId, south.userId, matchId, south.score, north.score, key))
+          .then(async () => {
+            await recordNpcScore(db, spaceId, south.userId, matchId, south.score, north.score, key);
+            if (Math.max(south.score, north.score) !== TABLE_TENNIS_WIN_SCORE || south.score === north.score)
+              return;
+            await history.record(spaceId, south.userId, {
+              kind: "table_tennis_result",
+              playerScore: south.score,
+              npcScore: north.score,
+            });
+          })
           .catch(() => log.error("NPC score write failed"));
       }
     }

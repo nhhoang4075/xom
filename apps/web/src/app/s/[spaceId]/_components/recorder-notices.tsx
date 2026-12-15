@@ -1,8 +1,10 @@
 "use client";
 
-import { Button, Dialog } from "@xom/ui";
+import { Button, Dialog, Icon } from "@xom/ui";
+import { Square } from "lucide-react";
 import { remainingSeconds } from "#src/lib/world/map-controls.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { canStopRecording } from "#src/lib/world/recorder-controls.ts";
 import surface from "./hud/hud-surface.module.css";
 import styles from "./recordings.module.css";
 
@@ -12,11 +14,15 @@ export function RecorderNotices({
   model,
   now,
   connected,
+  pendingStopSpaceItemIds,
+  onStop,
   onAnswer,
 }: {
   model: WorldModel;
   now: number;
   connected: boolean;
+  pendingStopSpaceItemIds: ReadonlySet<string>;
+  onStop: (spaceItemId: string) => void;
   onAnswer: (prompt: Prompt, accept: boolean) => void;
 }) {
   const prompt = model.recordingPrompt;
@@ -35,6 +41,7 @@ export function RecorderNotices({
             key={spaceItemId}
             className={`${surface.surface} ${styles.notice}`}
             role="status"
+            aria-label={live ? `Đang ghi hình ${zoneName(zoneId)}` : undefined}
             data-recorder=""
             data-live={live || undefined}
           >
@@ -44,8 +51,19 @@ export function RecorderNotices({
                 <strong>REC</strong>
               </>
             ) : null}
-            <span className={surface.ellipsis}>{zoneName(zoneId)}</span>
-            <span>{live ? "Đang ghi hình" : "Chờ đồng ý ghi hình"}</span>
+            {live ? null : <span className={surface.ellipsis}>{zoneName(zoneId)}</span>}
+            {live ? null : <span>Chờ đồng ý ghi hình</span>}
+            {live && canStopRecording(model.role, model.selfUserId, recording.byUserId) ? (
+              <Button
+                size="sm"
+                className={styles.stop}
+                aria-label="Dừng ghi hình"
+                disabled={pendingStopSpaceItemIds.has(spaceItemId)}
+                onClick={() => onStop(spaceItemId)}
+              >
+                <Icon icon={Square} size={16} />
+              </Button>
+            ) : null}
           </div>
         );
       })}
@@ -67,7 +85,7 @@ export function RecorderNotices({
             <>
               <Button onClick={() => onAnswer(prompt, false)}>Từ chối</Button>
               <Button variant="accent" onClick={() => onAnswer(prompt, true)}>
-                Đồng ý ghi hình
+                Đồng ý
               </Button>
             </>
           }

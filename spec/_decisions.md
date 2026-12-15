@@ -1453,3 +1453,17 @@ The project owner requested clicking a specific track to play it. Previously lis
 ## 15/12/2026 — NPC interactions (#459)
 
 The project owner approved taking the local Mây prototype into World so members can share one roaming resident, talk privately, find accessible places, check today's calendar and play table tennis. Do not implement focus sessions or sitting. Replace the prototype account and local JSON with a runtime avatar and isolated durable data. The owner chose daily chat rollover and separate typed, versioned memory across days for match statistics, allowing more kinds without retaining old conversations. The people panel replaces the floating locator. The owner requested availability for all spaces so members on maps without a table can still chat, use directions and check the calendar.
+
+## 15/12/2026 — NPC chat events and reactions
+
+The project owner approved showing a marker in the NPC chat when an action ends, starting with a finished table tennis match, and approved the resident reacting to it with one line. The marker and the reaction live in a new table `npc_events` and in the day's history only; they expire at the next local midnight like turns, do not count as turns and add no long-term memory beyond the existing typed `table_tennis` memory. The reaction is a canned line chosen by who won and by how much, so it needs no AI turn. The history sent to the model carries the marker as a system note so a reply written before the match is not read as a mistake. Other action kinds come later.
+
+The NPC dialog button reads “Chơi bóng bàn” instead of “Rủ chơi bóng bàn”; the project owner asked for the shorter copy on 15/12/2026 (spec/11-screens.md, NPC).
+
+## 15/12/2026 — Direct message alerts
+
+The project owner asked for direct messages to be noticed: a toast when someone writes while that conversation is not open, an unread count per conversation, and a count on the Chat dock button, plus the label “Đã gửi N ảnh” for an image-only last message. Server-side DM read state stays unavailable (`DmThread.unreadCount` is still 0). The unread counts live in the web client for the current page session only, and clear when the conversation is opened. Persistent read state is a later design.
+
+## 15/12/2026 — Offering to watch a table tennis match
+
+The project owner asked that a table with a match in progress shows “Xem trận” instead of “Chơi bóng bàn” in the interact prompt, while joining a match still needs standing at an end of the table. World now sends the additive message `table_tennis:tables_changed` on join and when the set of watchable tables changes. The rematch control also moves from the dialog footer into the court, under the result pill.

@@ -16,6 +16,7 @@ import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
@@ -50,6 +51,11 @@ import { MapPingSelection, type MapPoint } from "#src/lib/world/map-ping.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { NpcChannel } from "#src/lib/world/npc-channel.ts";
 import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
+import {
+  formatRecorderError,
+  type RecorderActionKind,
+  runRecorderInteraction,
+} from "#src/lib/world/recorder-controls.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { MediaProvider } from "#src/providers/media-provider.tsx";
@@ -99,6 +105,7 @@ const TICK_CHECK_MS = 10;
 const IDLE_CHECK_MS = 15_000;
 const TABLE_TENNIS_GUIDE_KEY = "xom:tableTennisGuideSeen";
 const GuideSeen = z.boolean();
+type PendingRecorderAction = { kind: RecorderActionKind; spaceItemId: string };
 
 type FocusCommand = { clientMsgId: string; action: "start" | "stop" };
 
@@ -178,6 +185,10 @@ export default function SpacePage() {
   const [loadError, setLoadError] = useState(false);
   const [radioOpen, setRadioOpen] = useState(false);
   const [pendingRadio, setPendingRadio] = useState<string | null>(null);
+  const pendingRecorderActionsRef = useRef(new Map<string, PendingRecorderAction>());
+  const [pendingRecorderActions, setPendingRecorderActions] = useState(
+    () => new Map<string, PendingRecorderAction>(),
+  );
   const sendRadio = (radioControl?: RadioControl) => {
     const radio = model.coffeeRadio;
     if (pendingRadio || !radio || radio.state?.function !== "radio" || status !== "open") return;
@@ -303,6 +314,10 @@ export default function SpacePage() {
     },
     [openPanel],
   );
+  const startDmRef = useRef(startDm);
+  startDmRef.current = startDm;
+  const membersRef = useRef(members);
+  membersRef.current = members;
   const handledDmRoute = useRef<typeof dmRoute>(null);
   const boardWasOpen = useRef(false);
   useEffect(() => {
@@ -312,6 +327,37 @@ export default function SpacePage() {
   const { toast } = useToast();
   const toastRef = useRef(toast);
   toastRef.current = toast;
+  const pendingRecorderRequestIds = useMemo(
+    () =>
+      new Set(
+        [...pendingRecorderActions.values()]
+          .filter((action) => action.kind === "request")
+          .map((action) => action.spaceItemId),
+      ),
+    [pendingRecorderActions],
+  );
+  const pendingRecorderStopIds = useMemo(
+    () =>
+      new Set(
+        [...pendingRecorderActions.values()]
+          .filter((action) => action.kind === "stop")
+          .map((action) => action.spaceItemId),
+      ),
+    [pendingRecorderActions],
+  );
+  const sendRecorderAction = useCallback((kind: RecorderActionKind, spaceItemId: string) => {
+    if ([...pendingRecorderActionsRef.current.values()].some((action) => action.spaceItemId === spaceItemId))
+      return;
+    const client = clientRef.current;
+    if (!client) {
+      toastRef.current.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+      return;
+    }
+    const clientMsgId =
+      kind === "request" ? client.requestRecording(spaceItemId) : client.stopRecording(spaceItemId);
+    pendingRecorderActionsRef.current.set(clientMsgId, { kind, spaceItemId });
+    setPendingRecorderActions(new Map(pendingRecorderActionsRef.current));
+  }, []);
   const sendWorld = useCallback(
     (message: Parameters<WorldClient["send"]>[0]) => clientRef.current?.send(message) ?? false,
     [],
@@ -374,7 +420,9 @@ export default function SpacePage() {
     },
     [spaceId],
   );
-  const { unread, observe: observeChat } = useChatUnread(panel === "chat");
+  const { unread: roomUnread, observe: observeChat } = useChatUnread(panel === "chat");
+  const dmUnread = useDmUnread(dmStore);
+  const unread = roomUnread + [...dmUnread.values()].reduce((sum, count) => sum + count, 0);
   const handleChangePositionOpenChange = useCallback((open: boolean) => {
     setChangePositionOpen(open);
     if (open) setChangePositionError(null);
@@ -489,13 +537,45 @@ export default function SpacePage() {
         }
         if (msg.type === "message:rejected" && msg.refType === "recorder:consent")
           toast.error("Không gửi được câu trả lời về việc ghi hình.");
+        if (msg.type === "message:rejected" && msg.clientMsgId) {
+          const action = pendingRecorderActionsRef.current.get(msg.clientMsgId);
+          if (action) {
+            pendingRecorderActionsRef.current.delete(msg.clientMsgId);
+            setPendingRecorderActions(new Map(pendingRecorderActionsRef.current));
+            toastRef.current.error(formatRecorderError(action.kind, msg.code));
+          }
+        }
         const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const previousZone = model.selfZoneId;
         const change = model.apply(msg, performance.now());
+        if (msg.type === "recorder:state" || msg.type === "space:snapshot") {
+          let settled = false;
+          for (const [clientMsgId, action] of pendingRecorderActionsRef.current) {
+            const live = model.recorders.has(action.spaceItemId);
+            if ((action.kind === "request" && live) || (action.kind === "stop" && !live)) {
+              pendingRecorderActionsRef.current.delete(clientMsgId);
+              settled = true;
+            }
+          }
+          if (settled) setPendingRecorderActions(new Map(pendingRecorderActionsRef.current));
+        }
         if (msg.type === "space:snapshot" || previousZone !== model.selfZoneId) cancelPing();
         mediaSession.handleMessage(msg);
-        if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
-        if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") dmStore.receive(msg.chatMessage);
+        if (msg.type === "chat:message" && msg.chatMessage.channel !== "dm")
+          observeChat(msg.chatMessage.senderId, model.selfUserId);
+        if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") {
+          const peerId = dmStore.receive(msg.chatMessage);
+          const peer = peerId
+            ? membersRef.current.find((item) => item.user.userId === peerId)?.user
+            : undefined;
+          if (peerId)
+            toastRef.current.info(
+              `${peer?.displayName ?? model.byUser(peerId)?.displayName ?? "Ai đó"} nhắn riêng cho bạn`,
+              {
+                ...(peer ? { action: { label: "Mở", onClick: () => startDmRef.current(peer) } } : {}),
+              },
+            );
+        }
         if (msg.type === "message:acked" && msg.refId) dmStore.acknowledge(msg.clientMsgId, msg.refId);
         if (msg.type === "message:rejected" && msg.clientMsgId) dmStore.reject(msg.clientMsgId, msg.code);
         if (
@@ -727,14 +807,25 @@ export default function SpacePage() {
     },
     [spaceId, toast, openBoard],
   );
-  // TODO(spec/12 §4.3a): the camera interaction is a later feature.
   const interact = useCallback(
     (item: MapInteractable) => {
       if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
+      if (item.function === "recorder") {
+        const spaceItemId = item.spaceItemId ?? model.recorderSpaceItemId;
+        if (!spaceItemId) return toast.info("Camera chưa sẵn sàng");
+        const status = model.recorders.get(spaceItemId)?.recording.status ?? null;
+        runRecorderInteraction(status, pendingRecorderRequestIds.has(spaceItemId), {
+          request: () => sendRecorderAction("request", spaceItemId),
+          waiting: () => toast.info("Bản ghi đang chờ mọi người đồng ý"),
+        });
+        return;
+      }
       if (item.function === "whiteboard") return void openWhiteboard(item.templateObjectKey);
       if (item.function === "cabinet") return void openPanel("cabinet");
       if (item.function === "table_tennis") {
         if (spectatorRef.current.watching.current) return;
+        if (model.liveTables.has(item.interactableKey))
+          return spectatorRef.current.watch(item.interactableKey);
         if (!tableTennisGuideSeen) setTableTennisGuide({ tableKey: item.interactableKey });
         else joinTableTennis(item.interactableKey);
         return;
@@ -747,7 +838,16 @@ export default function SpacePage() {
       }
       toast.info(`${INTERACTABLE_LABELS[item.function]}: tính năng này sẽ có sau`);
     },
-    [model, toast, openWhiteboard, openPanel, tableTennisGuideSeen, joinTableTennis],
+    [
+      model,
+      toast,
+      openWhiteboard,
+      openPanel,
+      tableTennisGuideSeen,
+      joinTableTennis,
+      pendingRecorderRequestIds,
+      sendRecorderAction,
+    ],
   );
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -809,7 +909,14 @@ export default function SpacePage() {
             pingArmed={pingArmed}
           />
           <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
-          {!radioOpen && <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />}
+          {!radioOpen && (
+            <InteractPrompt
+              model={model}
+              viewRef={viewRef}
+              pendingRecorderSpaceItemIds={pendingRecorderRequestIds}
+              onInteract={interact}
+            />
+          )}
           {model.npc &&
             status === "open" &&
             model.role !== "guest" &&
@@ -891,6 +998,26 @@ export default function SpacePage() {
                 }}
                 onUnlock={() => clientRef.current?.unlockZone()}
               />
+              <RecorderNotices
+                model={model}
+                now={model.estimatedServerNow(performance.now(), Date.now())}
+                connected={status === "open"}
+                pendingStopSpaceItemIds={pendingRecorderStopIds}
+                onStop={(spaceItemId) => sendRecorderAction("stop", spaceItemId)}
+                onAnswer={(prompt, accept) => {
+                  if (
+                    model.recordingPrompt !== prompt ||
+                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
+                  )
+                    return;
+                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
+                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
+                    return;
+                  }
+                  model.recordingPrompt = null;
+                  rerender();
+                }}
+              />
             </>
           }
           boardOpen={boardId !== null}
@@ -947,24 +1074,6 @@ export default function SpacePage() {
           }
           notices={
             <>
-              <RecorderNotices
-                model={model}
-                now={model.estimatedServerNow(performance.now(), Date.now())}
-                connected={status === "open"}
-                onAnswer={(prompt, accept) => {
-                  if (
-                    model.recordingPrompt !== prompt ||
-                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
-                  )
-                    return;
-                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
-                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
-                    return;
-                  }
-                  model.recordingPrompt = null;
-                  rerender();
-                }}
-              />
               <MediaErrorNotice />
               <NetworkHint />
               {knocksForMe.length > 0 && zone ? (
