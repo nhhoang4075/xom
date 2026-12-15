@@ -6,6 +6,7 @@ export interface WorldConfig {
   port: number;
   webOrigin: string;
   instance: string;
+  npcSpaces?: ReadonlySet<string>;
 }
 
 function need(env: Env, name: string): string {
@@ -36,6 +37,13 @@ export function loadConfig(env: Env): WorldConfig {
     databaseUrl: need(env, "DATABASE_URL"),
     port,
     webOrigin,
+    ...(env.NPC_SPACE_IDS && {
+      npcSpaces: new Set(
+        env.NPC_SPACE_IDS.split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+      ),
+    }),
     instance: env.WORLD_INSTANCE || "world-1",
   };
 }

@@ -46,6 +46,7 @@ import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { MapPingSelection, type MapPoint } from "#src/lib/world/map-ping.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
+import { NpcChannel } from "#src/lib/world/npc-channel.ts";
 import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
@@ -80,6 +81,7 @@ import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MapPingLayer } from "./_components/map-ping-layer.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
+import { NpcDialog } from "./_components/npc-dialog.tsx";
 import { RecorderNotices } from "./_components/recorder-notices.tsx";
 import { RecordingsPanel } from "./_components/recordings-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
@@ -298,6 +300,7 @@ export default function SpacePage() {
     (message: Parameters<WorldClient["send"]>[0]) => clientRef.current?.send(message) ?? false,
     [],
   );
+  const npcChannel = useMemo(() => new NpcChannel(sendWorld), [sendWorld]);
   const focusMapSoon = useCallback(() => requestAnimationFrame(focusMap), [focusMap]);
   const spectator = useTableTennisSpectator({ send: sendWorld, toast: toastRef, onClosed: focusMapSoon });
   const spectatorRef = useRef(spectator);
@@ -399,6 +402,9 @@ export default function SpacePage() {
     pendingTableTennisLeave.current = null;
     const client = new WorldClient(spaceId, {
       onMessage: (msg) => {
+        if (msg.type === "npc:reply") return npcChannel.receive(msg);
+        if (msg.type === "message:rejected" && msg.refType === "npc:request")
+          return npcChannel.reset("Cậu thử lại sau một chút nhé.");
         if (msg.type === "table_tennis:state") {
           if (msg.match && pendingTableTennisLeave.current === msg.match.matchId) {
             if (msg.match.phase === "ended") pendingTableTennisLeave.current = null;
@@ -526,6 +532,8 @@ export default function SpacePage() {
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
         if (s !== "open") {
+          npcChannel.reset();
+          model.npc = null;
           setPendingRadio(null);
           setRadioOpen(false);
           model.autoWalk.cancel();
@@ -562,6 +570,7 @@ export default function SpacePage() {
     spaceId,
     model,
     tickRunner,
+    npcChannel,
     mediaSession,
     rerender,
     observeChat,
@@ -741,6 +750,25 @@ export default function SpacePage() {
           />
           <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
           {!radioOpen && <InteractPrompt model={model} viewRef={viewRef} onInteract={interact} />}
+          {model.npc &&
+            status === "open" &&
+            model.role !== "guest" &&
+            !loading &&
+            !radioOpen &&
+            !tableTennis &&
+            !tableTennisOverlay &&
+            !hudHidden && (
+              <NpcDialog
+                key={model.npc.userId}
+                state={model.npc}
+                channel={npcChannel}
+                heldKeys={heldKeys}
+                model={model}
+                viewRef={viewRef}
+                canvasRef={canvasRef}
+                focusMap={focusMapSoon}
+              />
+            )}
           <CoffeeRadio
             key={spaceId}
             open={radioOpen}

@@ -41,7 +41,7 @@ export function MemberPanel({
   const needle = normalize(query.trim());
 
   const rows: Row[] = members
-    .filter((m) => normalize(m.user.displayName).includes(needle))
+    .filter((m) => m.user.userId !== model.npc?.userId && normalize(m.user.displayName).includes(needle))
     .map((member) => {
       const avatar = online.get(member.user.userId);
       const group = avatar
