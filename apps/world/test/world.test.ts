@@ -306,7 +306,7 @@ async function enter(env: Pick<Env, "spaceId">, userId: string): Promise<Client>
   return c;
 }
 
-async function enterOn(target: WorldServer, env: Env, userId: string): Promise<Client> {
+async function enterOn(target: WorldServer, env: Pick<Env, "spaceId">, userId: string): Promise<Client> {
   const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
   const c = await openSocket(`ws://localhost:${target.port}/ws?token=${encodeURIComponent(connectionToken)}`);
   c.send({ type: "space:join", spaceId: env.spaceId, protocolVersion: PROTOCOL_VERSION });
@@ -352,6 +352,85 @@ async function drive(c: Client, dx: number, dy: number, done: () => boolean, max
 }
 
 const cid = () => crypto.randomUUID();
+
+test("World shares the NPC avatar but keeps replies, directions and history private", async () => {
+  const owner = await mkUser("npc_owner");
+  const peer = await mkUser("npc_peer");
+  const space = await createSpace(deps, owner, {
+    name: "NPC test",
+    templateKey: "team_office",
+    visibility: "private",
+    description: "",
+  });
+  const { spaceId } = space;
+  await deps.db.insert(spaceMembers).values({ spaceId, userId: peer, role: "member" });
+  const target = await startWorld({
+    config: {
+      appEnv: "test",
+      databaseUrl: "",
+      port: 0,
+      webOrigin: ORIGIN,
+      instance: "world-npc",
+      npcSpaces: new Set([spaceId]),
+    },
+    db: deps.db,
+    clock,
+    media: new FakeMediaProvider(),
+    presenceStore: new MemoryPresenceStore(clock),
+    bus: new MemoryEventBus(),
+    userTopic: new MemoryUserTopic(),
+    timers: false,
+    logger: quiet,
+    random: () => 0.5,
+    npcAssistant: async ({ text }) =>
+      text === "directions"
+        ? { type: "find_place", place: "pantry" }
+        : { type: "text", text: "private reply" },
+  });
+  const clients: Client[] = [];
+  const ask = async (client: Client, request: Extract<ClientMessage, { type: "npc:request" }>["request"]) => {
+    const requestId = cid();
+    client.send({ type: "npc:request", requestId, request });
+    const response = await client.waitFor("npc:replied", (message) => message.requestId === requestId);
+    expect(response.error).toBeUndefined();
+    return response.reply;
+  };
+  try {
+    const a = await enterOn(target, space, owner);
+    clients.push(a);
+    const b = await enterOn(target, space, peer);
+    clients.push(b);
+    const npc = await a.waitFor("npc:state");
+    expect(npc.status).toBe("idle");
+    expect((await b.waitFor("npc:state")).userId).toBe(npc.userId);
+    for (const client of clients) {
+      const snapshot = await client.waitFor("space:snapshot");
+      expect(snapshot.avatars.find((av) => av.userId === npc.userId)?.displayName).toBe("Mây");
+    }
+    expect((await ask(a, { action: "talk" })).history).toEqual([]);
+    const answer = await ask(a, { action: "chat", text: "private question" });
+    expect(answer.history?.map((line) => line.content)).toEqual(["private question", "private reply"]);
+    const directions = await ask(a, { action: "chat", text: "directions" });
+    expect(directions.place).toMatchObject({
+      name: "Góc cà phê",
+      x: expect.any(Number),
+      y: expect.any(Number),
+    });
+    expect(directions.remaining).toBe(18);
+    await ask(a, { action: "cancel" });
+    const separate = await ask(b, { action: "talk" });
+    expect(separate.history).toEqual([]);
+    expect(separate.remaining).toBe(20);
+    expect(b.of("npc:replied")).toHaveLength(1);
+    expect(a.of("npc:replied")).toHaveLength(4);
+  } finally {
+    for (const client of clients) {
+      liveClients.delete(client);
+      client.ws.close();
+    }
+    await target.shutdown();
+  }
+});
 
 async function tennisTable() {
   const owner = await mkUser("tennis_owner");

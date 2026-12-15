@@ -298,7 +298,7 @@ export const NpcState = defineMessage(
   { direction: "s2c", summary: "Identify the NPC and its availability.", audience: "joined space" },
 );
 export const NpcResult = defineMessage(
-  "npc:reply",
+  "npc:replied",
   { requestId: z.uuid(), reply: NpcReply, error: z.string().optional() },
   { direction: "s2c", summary: "Private NPC interaction result.", audience: "requesting connection only" },
 );

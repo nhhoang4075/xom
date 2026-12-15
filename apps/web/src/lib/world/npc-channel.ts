@@ -22,7 +22,7 @@ export class NpcChannel {
     });
   }
 
-  receive(message: Extract<ServerMessage, { type: "npc:reply" }>) {
+  receive(message: Extract<ServerMessage, { type: "npc:replied" }>) {
     if (this.pending?.id !== message.requestId) return;
     const pending = this.pending;
     clearTimeout(pending.timer);

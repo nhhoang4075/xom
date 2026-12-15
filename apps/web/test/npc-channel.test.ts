@@ -25,8 +25,8 @@ test("late replies cannot enter a reopened conversation", async () => {
   const next = channel.request({ action: "talk" });
   const fresh = messages[2];
   if (!fresh) throw new Error("Missing new request");
-  channel.receive({ type: "npc:reply", requestId: stale.requestId, reply: { ...reply, text: "old" } });
-  channel.receive({ type: "npc:reply", requestId: fresh.requestId, reply });
+  channel.receive({ type: "npc:replied", requestId: stale.requestId, reply: { ...reply, text: "old" } });
+  channel.receive({ type: "npc:replied", requestId: fresh.requestId, reply });
   expect(await next).toEqual(reply);
 });
 
@@ -39,7 +39,11 @@ test("disconnection does not replay a previous prompt and direct invites still w
   const invite = messages[1];
   if (!invite) throw new Error("Missing invitation");
   expect(invite.request).toEqual({ action: "invite" });
-  channel.receive({ type: "npc:reply", requestId: invite.requestId, reply: { ...reply, status: "walking" } });
+  channel.receive({
+    type: "npc:replied",
+    requestId: invite.requestId,
+    reply: { ...reply, status: "walking" },
+  });
   expect((await invited).status).toBe("walking");
   expect(messages).toHaveLength(2);
 });
@@ -49,7 +53,7 @@ test("the client surfaces private action errors without blocking later actions",
   const pending = channel.request({ action: "chat", text: "hello" });
   const first = messages[0];
   if (!first) throw new Error("Missing first request");
-  channel.receive({ type: "npc:reply", requestId: first.requestId, reply, error: "unavailable" });
+  channel.receive({ type: "npc:replied", requestId: first.requestId, reply, error: "unavailable" });
   await expect(pending).rejects.toThrow("unavailable");
   const next = channel.request({ action: "invite" });
   expect(messages).toHaveLength(2);

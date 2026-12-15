@@ -42,7 +42,7 @@
       "$ref": "NpcStateMessage.json"
     },
     {
-      "$ref": "NpcReplyMessage.json"
+      "$ref": "NpcRepliedMessage.json"
     },
     {
       "$ref": "ZoneEnteredMessage.json"

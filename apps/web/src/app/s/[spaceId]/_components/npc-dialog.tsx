@@ -2,7 +2,7 @@
 
 import { PROXIMITY_ON_TILES, TILE_PX } from "@xom/core/sim";
 import type { NpcReply, NpcRequest } from "@xom/protocol";
-import { Button, Icon } from "@xom/ui";
+import { Button, Icon, Tooltip } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
 import { ArrowDown, CornerDownLeft, Gamepad2, MapPin, MessageCircle, X } from "lucide-react";
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -38,7 +38,6 @@ export function NpcDialog({
   const [place, setPlace] = useState<NpcReply["place"]>();
   const [destination, setDestination] = useState<NpcReply["place"]>();
   const pin = useRef<HTMLDivElement>(null);
-  const [showNotice, setShowNotice] = useState(true);
   const [near, setNear] = useState(false);
   const [open, setOpen] = useState(false);
   const [travel, setTravel] = useState(false);
@@ -55,7 +54,6 @@ export function NpcDialog({
     function reset() {
       if (!resetAt || now() < resetAt) return;
       setPlace(undefined);
-      setShowNotice(true);
       setDestination(undefined);
       setLines([]);
       setRemaining(undefined);
@@ -160,7 +158,6 @@ export function NpcDialog({
     setPending(true);
     setError("");
     if (input.action === "talk") {
-      setShowNotice(true);
       heldKeys.releaseAll();
       model.autoWalk.cancel();
       setDestination(undefined);
@@ -177,7 +174,6 @@ export function NpcDialog({
     try {
       const reply = await channel.request(input);
       if (version !== requestVersion.current || reply.userId !== state.userId) return;
-      if (input.action === "chat") setShowNotice(false);
       setPlace(reply.place);
       if (reply.resetAt !== undefined) setResetAt(reply.resetAt);
       if (reply.history)
@@ -263,18 +259,6 @@ export function NpcDialog({
             </span>
           </div>
         </div>
-      )}
-      {!near && !travel && !open && npc && state.status === "idle" && (
-        <button
-          type="button"
-          className={`${surface.surface} ${styles.find}`}
-          onClick={() => {
-            focusMap();
-            model.walkTo(model.positionOf(npc, performance.now()));
-          }}
-        >
-          Tìm Mây
-        </button>
       )}
       {available && (
         <div className={prompt.layer}>
@@ -387,14 +371,12 @@ export function NpcDialog({
               <Icon icon={Gamepad2} size={16} />
               Rủ chơi bóng bàn
             </Button>
-            {remaining !== undefined && <small>Còn {remaining} lượt AI</small>}
+            {remaining !== undefined && (
+              <Tooltip content="AI nhận tên hiển thị, vai trò, trò chuyện hôm nay và kết quả bóng bàn với Mây.">
+                <small>Còn {remaining} lượt AI</small>
+              </Tooltip>
+            )}
           </div>
-          {showNotice && (
-            <small>
-              Nhà cung cấp AI nhận tên hiển thị, vai trò trong xóm, tin nhắn hôm nay và kết quả đấu với Mây
-              (tỉ số trận gần nhất, tổng số trận thắng và thua qua các ngày).
-            </small>
-          )}
           <form
             onSubmit={(e) => {
               e.preventDefault();

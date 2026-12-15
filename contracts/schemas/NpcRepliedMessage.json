@@ -1,11 +1,11 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "NpcReplyMessage.json",
+  "$id": "NpcRepliedMessage.json",
   "type": "object",
   "properties": {
     "type": {
       "type": "string",
-      "const": "npc:reply"
+      "const": "npc:replied"
     },
     "requestId": {
       "type": "string",

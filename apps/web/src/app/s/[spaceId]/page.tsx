@@ -402,7 +402,7 @@ export default function SpacePage() {
     pendingTableTennisLeave.current = null;
     const client = new WorldClient(spaceId, {
       onMessage: (msg) => {
-        if (msg.type === "npc:reply") return npcChannel.receive(msg);
+        if (msg.type === "npc:replied") return npcChannel.receive(msg);
         if (msg.type === "message:rejected" && msg.refType === "npc:request")
           return npcChannel.reset("Cậu thử lại sau một chút nhé.");
         if (msg.type === "table_tennis:state") {
@@ -1036,7 +1036,22 @@ export default function SpacePage() {
                   onActiveChannelChange={reportOpenChat}
                 />
               }
-              people={<MemberPanel model={model} members={members} onMessage={startDm} />}
+              people={
+                <MemberPanel
+                  model={model}
+                  members={members}
+                  onMessage={startDm}
+                  onFindNpc={() => {
+                    const npc = model.npc && model.byUser(model.npc.userId);
+                    if (!npc) return;
+                    cancelPing();
+                    heldKeys.releaseAll();
+                    model.walkTo(model.positionOf(npc, performance.now()));
+                    closeToOpener();
+                    focusMapSoon();
+                  }}
+                />
+              }
               calendar={
                 <CalendarView
                   selectedId={selectedMeetupId}

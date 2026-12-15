@@ -101,7 +101,7 @@ export async function createResident(
     const respond = (data: Partial<NpcReply> = {}, error?: string) => {
       if (live())
         send(conn, {
-          type: "npc:reply",
+          type: "npc:replied",
           requestId: msg.requestId,
           reply: { userId, status: actor.status(), ...data },
           error,

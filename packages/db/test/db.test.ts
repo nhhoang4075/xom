@@ -213,6 +213,8 @@ describe("migrations", () => {
       "reports",
       "space_bans",
       "push_subscriptions",
+      "npc_turns",
+      "npc_memories",
     ];
     for (const t of expected) expect(names).toContain(t);
     expect(names.length).toBe(expected.length);

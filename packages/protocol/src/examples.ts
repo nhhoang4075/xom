@@ -242,8 +242,8 @@ export const serverExamples: ByType<ServerMessage> = {
   },
   "emote:shown": { type: "emote:shown", userId: ids.an, emoteKey: "wave", t: T },
   "npc:state": { type: "npc:state", userId: ids.minh, status: "idle" },
-  "npc:reply": {
-    type: "npc:reply",
+  "npc:replied": {
+    type: "npc:replied",
     requestId: ids.chat,
     reply: { userId: ids.minh, status: "talking", remaining: 20, history: [] },
   },

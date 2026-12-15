@@ -157,17 +157,6 @@
     padding: 10px;
   }
 }
-.find {
-  position: absolute;
-  bottom: 90px;
-  right: 16px;
-  padding: 8px 14px;
-  font: inherit;
-  font-size: var(--xom-text-sm);
-  color: var(--xom-color-accent-soft-text);
-  cursor: pointer;
-  z-index: var(--xom-z-panel);
-}
 .pin {
   display: flex;
   align-items: center;

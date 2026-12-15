@@ -643,7 +643,13 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 | Backoff | `rules/backoff.ts`: `fullJitterDelay(attempt, {baseMs, capMs, random?})` (WebSocket reconnection, EventBus event redelivery) |
 | Limits | `rules/limits.ts`: `CHAT`, `FILES`, `MEETUP`, `INVITE`, `PRESENCE_AWAY_AFTER_MS`, `chatAllowed` |
 
+## NPC interactions (#459)
+
+World controls one NPC in each enabled team office. It walks through accessible areas, avoids reserved rooms, stops to talk to one nearby member and releases an idle conversation after 90 seconds. Guests cannot interact. Members can invite the NPC without AI or quota. It walks to the north side and plays after its partner joins the south side. Movement and beginner paddle logic run independently of AI. No rewards, room occupancy, recording consent or presence writes accrue to the NPC.
+
 ## Change history
+
+- 15/12/2026 — Added NPC interactions (#459).
 
 | Version | Date | Change |
 |---|---|---|
