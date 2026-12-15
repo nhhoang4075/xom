@@ -2282,3 +2282,43 @@ describe("space lifecycle and shutdown", () => {
 });
 
 void connectionTokens;
+
+test("focus check-in crosses spaces and survives same-space reconnect", async () => {
+  const host = await mkEnv();
+  const other = await mkEnv();
+  await deps.db.insert(spaceMembers).values({ spaceId: other.spaceId, userId: host.a, role: "member" });
+  const a = await enter(host, host.a);
+  const b = await enter(other, host.a);
+  try {
+    a.send({ type: "focus:start", clientMsgId: cid(), rhythm: "free" });
+    const started = await a.waitFor("focus:started");
+    expect((await b.waitFor("focus:started")).focusSession).toEqual(started.focusSession);
+
+    clock.advance(60 * 60_000);
+    for (const tab of [a, b]) {
+      tab.send({ type: "connection:ping", clientT: 1 });
+      await tab.waitFor("connection:pong", (m) => m.clientT === 1);
+    }
+    world.tickOnce();
+    const prompt = await a.waitFor("focus:check");
+    expect((await b.waitFor("focus:check")).checkId).toBe(prompt.checkId);
+
+    const resumed = await enter(host, host.a);
+    try {
+      expect((await a.waitFor("connection:closing")).reason).toBe("replaced");
+      expect((await resumed.waitFor("focus:check")).checkId).toBe(prompt.checkId);
+      b.send({ type: "focus:confirm", focusSessionId: prompt.focusSessionId, checkId: prompt.checkId });
+      const refreshed = (m: Extract<ServerMessage, { type: "focus:started" }>) =>
+        m.focusSession.focusSessionId === prompt.focusSessionId &&
+        m.focusSession.nextCheckAt > prompt.deadline;
+      expect((await resumed.waitFor("focus:started", refreshed)).focusSession).toEqual(
+        (await b.waitFor("focus:started", refreshed)).focusSession,
+      );
+    } finally {
+      resumed.ws.close();
+    }
+  } finally {
+    a.ws.close();
+    b.ws.close();
+  }
+});
