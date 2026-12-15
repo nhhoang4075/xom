@@ -1,4 +1,4 @@
-import type { NpcMemory } from "@xom/protocol";
+import type { NpcEventData, NpcMemory } from "@xom/protocol";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -37,6 +37,29 @@ export const npcTurns = pgTable(
     check("npc_turns_pair", sql`(${t.input} IS NULL) = (${t.answer} IS NULL)`),
     index("npc_turns_space_member_idx").on(t.spaceId, t.npcKey, t.userId, t.expiresAt),
     index("npc_turns_expiry_idx").on(t.expiresAt),
+  ],
+);
+
+export const npcEvents = pgTable(
+  "npc_events",
+  {
+    id: id(),
+    npcKey: text("npc_key").notNull(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<NpcEventData["kind"]>().notNull(),
+    data: jsonb<NpcEventData>("data").notNull(),
+    createdAt: createdAt(),
+    expiresAt: tstz("expires_at").notNull(),
+  },
+  (t) => [
+    check("npc_events_object", sql`jsonb_typeof(${t.data}) = 'object'`),
+    index("npc_events_space_member_idx").on(t.spaceId, t.npcKey, t.userId, t.expiresAt),
+    index("npc_events_expiry_idx").on(t.expiresAt),
   ],
 );
 

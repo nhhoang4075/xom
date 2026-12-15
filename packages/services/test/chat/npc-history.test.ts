@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { schema } from "@xom/db";
 import { and, eq } from "drizzle-orm";
-import { createNpcHistory } from "#src/index.ts";
+import { createNpcHistory, npcReaction } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -132,4 +132,43 @@ test("midnight resets pending and finished turns and follows a scheduled time zo
   now = midnight;
   const next = await store.open(spaceId, userId);
   expect((await next.snapshot()).resetAt).toBe(Date.parse("2026-03-09T04:00:00Z"));
+});
+
+test("NPC history shows a match result and Mây's reaction without using a turn", async () => {
+  const { spaceId, userId } = await fixture();
+  const store = createNpcHistory(deps.db, "may");
+  const session = await store.open(spaceId, userId);
+  expect(await session.reserve()).toBe(true);
+  await session.finish("lịch sử đối đầu", "chưa chơi lần nào");
+  await store.record(spaceId, userId, { kind: "table_tennis_result", playerScore: 7, npcScore: 6 }, () => 0);
+  await Bun.sleep(5);
+  expect(await session.reserve()).toBe(true);
+  const saved = await session.finish("tỷ số", "cậu thắng");
+  expect(saved?.remaining).toBe(18);
+  expect(saved?.history.map((line) => line.role)).toEqual([
+    "user",
+    "assistant",
+    "event",
+    "assistant",
+    "user",
+    "assistant",
+  ]);
+  expect(saved?.history[2]?.content).toBe("Vừa chơi bóng bàn · 7–6, cậu thắng");
+  expect(saved?.history[3]?.content).toBe("Sát nút quá! Cậu đánh hay thật, ván sau tớ phải gỡ lại mới được.");
+  await store.record(spaceId, userId, { kind: "table_tennis_result", playerScore: 3, npcScore: 7 });
+  const after = await session.snapshot();
+  expect(after.history.at(-2)?.content).toBe("Vừa chơi bóng bàn · 3–7, Mây thắng");
+  expect(after.remaining).toBe(18);
+});
+
+test("NPC reactions depend on who won and by how much", () => {
+  const result = (playerScore: number, npcScore: number) => ({
+    kind: "table_tennis_result" as const,
+    playerScore,
+    npcScore,
+  });
+  expect(npcReaction(result(7, 5), () => 0)).toContain("Sát nút");
+  expect(npcReaction(result(7, 2), () => 0)).toContain("Chịu thua");
+  expect(npcReaction(result(5, 7), () => 0)).toContain("Suýt nữa");
+  expect(npcReaction(result(1, 7), () => 0)).toContain("tớ may");
 });
