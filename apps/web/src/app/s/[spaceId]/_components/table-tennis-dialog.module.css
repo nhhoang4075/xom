@@ -160,10 +160,6 @@
   min-width: 0;
 }
 
-.game[data-result] .playArea {
-  --court-w: clamp(11rem, 32dvh, 16rem);
-}
-
 .court {
   position: relative;
   width: 100%;
@@ -438,6 +434,13 @@
   text-align: center;
 }
 
+.statusAction {
+  position: absolute;
+  inset: calc(50% + var(--xom-space-6)) var(--xom-space-2) auto;
+  display: grid;
+  place-items: center;
+}
+
 .statusPill {
   display: inline-flex;
   align-items: center;
@@ -529,6 +532,22 @@
 .playArea[data-active] .control {
   cursor: ew-resize;
   touch-action: none;
+}
+
+.courtAction {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  aspect-ratio: 5 / 8;
+  display: grid;
+  justify-items: center;
+  box-sizing: border-box;
+  padding-top: calc(80% + var(--xom-space-6));
+  pointer-events: none;
+}
+
+.courtAction > * {
+  pointer-events: auto;
 }
 
 .railRow {
@@ -640,10 +659,6 @@
   min-width: 140px;
 }
 
-.rematch {
-  width: 100%;
-}
-
 @media (max-width: 640px) {
   .game {
     gap: var(--xom-space-2);
@@ -699,10 +714,6 @@
 
   .surface {
     gap: var(--xom-space-1_5);
-  }
-
-  .game[data-result] .playArea {
-    --court-w: clamp(4.5rem, 19dvh, 8rem);
   }
 
   .rail {

@@ -13,7 +13,7 @@ import {
 import type { ClientMessage, NpcReply, ServerMessage, TableTennisMatch } from "@xom/protocol";
 import { createNpcAccess } from "./access.ts";
 import { createNpcPaddle } from "./paddle.ts";
-import { createNpcWander } from "./wander.ts";
+import { createNpcWander, restDelayMs } from "./wander.ts";
 
 type Player = NonNullable<ReturnType<SpaceSim["avatarOf"]>>;
 
@@ -68,7 +68,7 @@ export function createNpcActor(
   }
 
   function rest() {
-    nextStroll = clock() + 2000 + Math.random() * 2000;
+    nextStroll = clock() + restDelayMs();
   }
 
   function reset(busy = false) {

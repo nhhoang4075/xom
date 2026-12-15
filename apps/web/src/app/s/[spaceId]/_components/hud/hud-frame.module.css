@@ -50,7 +50,10 @@
 
 .frame[data-panel] .strip {
   left: calc(2 * var(--edge) + var(--start-width) - var(--xom-space-1));
-  max-width: calc(100% - var(--panel-shift) - 3 * var(--edge) - var(--start-width) - 140px);
+  max-width: max(
+    calc(100% - var(--panel-shift) - 3 * var(--edge) - var(--start-width) - 140px),
+    calc(160px + 2 * var(--xom-space-1))
+  );
   transform: none;
 }
 
@@ -58,10 +61,6 @@
   position: absolute;
   top: var(--top);
   right: var(--edge);
-}
-
-.notices:has([data-recorder]) {
-  z-index: calc(var(--xom-z-dock) - 3);
 }
 
 .notices {
@@ -171,10 +170,6 @@
 
   .trailing {
     display: none;
-  }
-
-  .notices:has([data-recorder]) {
-    top: calc(var(--top) + 128px + var(--xom-size-hud-gap));
   }
 
   .notices {

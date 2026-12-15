@@ -8,6 +8,7 @@ import {
   finishRecordingEgress,
   insertPendingRecording,
   listLiveRecordings,
+  loadBuiltInRecorders,
   loadRecorderItem,
   markRecordingStarted,
   markRecordingStopped,
@@ -20,13 +21,13 @@ const { deps } = useServices("media_zone_recordings");
 const T0 = new Date("2026-12-13T08:00:00.000Z");
 const at = (ms: number) => new Date(T0.getTime() + ms);
 
-async function setup(label: string) {
+async function setup(label: string, zoneKey = "meeting-a") {
   const ownerId = await makeUser(deps.db, label);
   const spaceId = await makeSpace(deps.db, ownerId);
   const zoneId = deps.ids.uuid();
   await deps.db
     .insert(schema.zones)
-    .values({ id: zoneId, spaceId, zoneKey: "meeting-a", name: "Phòng họp A" });
+    .values({ id: zoneId, spaceId, zoneKey, name: zoneKey === "meeting-b" ? "Phòng họp B" : "Phòng họp A" });
   await deps.db
     .insert(schema.items)
     .values([
@@ -88,6 +89,39 @@ const rowOf = async (id: string) => {
 };
 
 describe("loadRecorderItem", () => {
+  test("loads placed built-in recorders as snapshot SpaceItems", async () => {
+    const s = await setup("snapshot", "meeting-b");
+    const builtinId = deps.ids.uuid();
+    await deps.db.insert(schema.spaceItems).values({
+      id: builtinId,
+      spaceId: s.spaceId,
+      itemKey: "recorder",
+      zoneId: s.zoneId,
+      tx: 16,
+      ty: 5,
+      dir: "down",
+      builtin: true,
+      templateObjectKey: "meeting-b-recorder",
+    });
+
+    expect(await loadBuiltInRecorders(deps, s.spaceId)).toEqual([
+      {
+        spaceItemId: builtinId,
+        itemKey: "recorder",
+        function: "recorder",
+        tx: 16,
+        ty: 5,
+        dir: "down",
+        zoneId: s.zoneId,
+        stored: false,
+        level: 1,
+        builtin: true,
+        placedBy: null,
+        state: null,
+      },
+    ]);
+  });
+
   test("returns the zone of a placed recorder, and nothing for other items, spaces or stored items", async () => {
     const s = await setup("item");
     expect(await loadRecorderItem(deps, { ...s, userId: s.ownerId, at: T0 })).toEqual({

@@ -1,15 +1,16 @@
 "use client";
 
 import type { FileDto, Space } from "@xom/protocol";
-import { Button, EmptyState, Icon, List, ListRow } from "@xom/ui";
-import { RotateCcw, Trash2 } from "lucide-react";
+import { Button, ConfirmDialog, EmptyState, Icon, List } from "@xom/ui";
+import { RotateCcw, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useFileActions } from "#src/hooks/use-file-actions.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { canSeeFileTrash } from "#src/lib/files/can-delete-file.ts";
-import { fileTypeIcon } from "#src/lib/files/file-type-icon.ts";
 import { formatFileSize } from "#src/lib/files/format-file-size.ts";
+import { useToast } from "#src/providers/toast.tsx";
+import { CabinetFileRow } from "./cabinet-file-row.tsx";
 import { FileListSkeleton } from "./file-list-skeleton.tsx";
 import styles from "./trash-list.module.css";
 
@@ -35,6 +36,9 @@ export function TrashList({
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [purgeTarget, setPurgeTarget] = useState<FileDto | null>(null);
+  const [purging, setPurging] = useState(false);
+  const { toast } = useToast();
 
   const refresh = useCallback(async () => {
     if (!allowed) return;
@@ -63,6 +67,25 @@ export function TrashList({
     },
   });
 
+  const confirmPurge = useCallback(async () => {
+    if (!purgeTarget || purging) return;
+    setPurging(true);
+    try {
+      await api.purgeFile(purgeTarget.fileId);
+      setPurgeTarget(null);
+      onRestored();
+      await refresh();
+    } catch (reason) {
+      toast.error(
+        reason instanceof ApiError && reason.status === 403
+          ? "Bạn không có quyền"
+          : "Không thể xoá vĩnh viễn",
+      );
+    } finally {
+      setPurging(false);
+    }
+  }, [onRestored, purgeTarget, purging, refresh, toast]);
+
   const loadMore = useCallback(async () => {
     if (!cursor || loading || !allowed) return;
     setLoading(true);
@@ -88,6 +111,10 @@ export function TrashList({
 
   return (
     <section className={styles.trash} aria-label="Thùng rác">
+      <p className={styles.note}>
+        Tài liệu trong thùng rác vẫn tính vào dung lượng cho tới khi được dọn sau 30 ngày. Xoá vĩnh viễn để
+        giải phóng ngay.
+      </p>
       {error ? (
         <p className={styles.error} role="alert">
           {error}
@@ -106,29 +133,38 @@ export function TrashList({
           {files.map((file) => {
             const pending = actions.isPending(file.fileId);
             return (
-              <ListRow
+              <CabinetFileRow
                 key={file.fileId}
-                title={file.name}
+                file={file}
                 description={`${formatFileSize(file.sizeBytes)} · ${file.uploader.displayName}`}
-                leading={
-                  <span className={styles.fileIcon} aria-hidden="true">
-                    <Icon icon={fileTypeIcon(file.contentType)} size={20} />
-                  </span>
-                }
                 trailing={
-                  <Button
-                    type="button"
-                    variant="icon"
-                    size="sm"
-                    shape="pill"
-                    aria-label={`Khôi phục ${file.name}`}
-                    tooltip="Khôi phục"
-                    disabled={pending}
-                    aria-busy={pending}
-                    onClick={() => void actions.restore(file)}
-                  >
-                    <Icon icon={RotateCcw} />
-                  </Button>
+                  <span className={styles.rowActions}>
+                    <Button
+                      type="button"
+                      variant="icon"
+                      size="sm"
+                      shape="pill"
+                      aria-label={`Khôi phục ${file.name}`}
+                      tooltip="Khôi phục"
+                      disabled={pending}
+                      aria-busy={pending}
+                      onClick={() => void actions.restore(file)}
+                    >
+                      <Icon icon={RotateCcw} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="icon"
+                      size="sm"
+                      shape="pill"
+                      aria-label={`Xoá vĩnh viễn ${file.name}`}
+                      tooltip="Xoá vĩnh viễn"
+                      disabled={pending}
+                      onClick={() => setPurgeTarget(file)}
+                    >
+                      <Icon icon={X} />
+                    </Button>
+                  </span>
                 }
               />
             );
@@ -140,6 +176,19 @@ export function TrashList({
           Xem thêm
         </Button>
       ) : null}
+      <ConfirmDialog
+        open={purgeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !purging) setPurgeTarget(null);
+        }}
+        title="Xoá vĩnh viễn?"
+        description={`“${purgeTarget?.name ?? ""}” sẽ bị xoá hẳn và không thể khôi phục.`}
+        confirmLabel="Xoá vĩnh viễn"
+        cancelLabel="Huỷ"
+        tone="danger"
+        loading={purging}
+        onConfirm={() => void confirmPurge()}
+      />
     </section>
   );
 }

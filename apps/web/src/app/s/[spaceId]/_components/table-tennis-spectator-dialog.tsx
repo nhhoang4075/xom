@@ -50,7 +50,7 @@ export function TableTennisSpectatorDialog({
         if (!open) onClose();
       }}
     >
-      <div className={styles.game} data-result={match.phase === "result" || undefined} data-spectating="">
+      <div className={styles.game} data-spectating="">
         <TableTennisScoreboard
           near={{
             name: match.south.name,

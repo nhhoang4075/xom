@@ -163,6 +163,8 @@ channels:
         $ref: "#/components/messages/TableTennisSpectatorState"
       TableTennisWatchEnded:
         $ref: "#/components/messages/TableTennisWatchEnded"
+      TableTennisTablesChanged:
+        $ref: "#/components/messages/TableTennisTablesChanged"
       ZoneEntered:
         $ref: "#/components/messages/ZoneEntered"
       ZoneLeft:
@@ -392,6 +394,7 @@ operations:
       - $ref: "#/channels/world/messages/TableTennisState"
       - $ref: "#/channels/world/messages/TableTennisSpectatorState"
       - $ref: "#/channels/world/messages/TableTennisWatchEnded"
+      - $ref: "#/channels/world/messages/TableTennisTablesChanged"
       - $ref: "#/channels/world/messages/ZoneEntered"
       - $ref: "#/channels/world/messages/ZoneLeft"
       - $ref: "#/channels/world/messages/ZoneBlocked"
@@ -2402,7 +2405,13 @@ components:
           enum:
             - text
             - video
-        volume:
+        meetingVolume:
+          default: 80
+          type: integer
+          minimum: 0
+          maximum: 100
+        masterVolume:
+          default: 100
           type: integer
           minimum: 0
           maximum: 100
@@ -2445,7 +2454,6 @@ components:
         - videoSend
         - videoReceive
         - screenShareMode
-        - volume
         - lastZoomLevel
         - panels
       description: "Device settings (localStorage only, never sent to the server)."
@@ -6801,6 +6809,7 @@ components:
                     enum:
                       - user
                       - assistant
+                      - event
                   content:
                     type: string
                   omitFromModel:
@@ -8827,6 +8836,7 @@ components:
         - $ref: "#/components/schemas/TableTennisStateMessage"
         - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
         - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
+        - $ref: "#/components/schemas/TableTennisTablesChangedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -9833,6 +9843,23 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisTablesChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:tables_changed
+        tableKeys:
+          maxItems: 32
+          type: array
+          items:
+            type: string
+            maxLength: 64
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKeys
+      description: "The tables of this space that have a match in progress, so the UI can offer to watch it."
     TableTennisUnwatchMessage:
       type: object
       properties:
@@ -13214,6 +13241,20 @@ components:
             type: table_tennis:watch_ended
             tableKey: pantry-table-tennis
       description: "Recipients: the connection that stopped watching."
+      x-xom-direction: s2c
+    TableTennisTablesChanged:
+      name: table_tennis:tables_changed
+      title: table_tennis:tables_changed
+      summary: "The tables of this space that have a match in progress, so the UI can offer to watch it."
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisTablesChangedMessage"
+      examples:
+        - payload:
+            type: table_tennis:tables_changed
+            tableKeys:
+              - pantry-table-tennis
+      description: "Recipients: joined space on join and when the set changes."
       x-xom-direction: s2c
     ZoneEntered:
       name: zone:entered

@@ -23,6 +23,7 @@ test("the trash shows skeletons, not the empty state, before the first load", ()
   );
   expect(html).toContain("xom-skeleton");
   expect(html).not.toContain("Thùng rác trống");
+  expect(html).toContain("vẫn tính vào dung lượng");
 });
 
 test("the files stay mounted but hidden while the trash is shown", () => {

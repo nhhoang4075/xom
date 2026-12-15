@@ -1349,6 +1349,41 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/files/{fileId}/permanent":
+    delete:
+      operationId: purgeFile
+      tags:
+        - files
+      summary: Permanently delete a file that is in the trash
+      description: "Minimum permission: owner/admin.\n\n409 conflict when the file is not in the trash. Removes the object and the row, so the quota is freed at once."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/chat-messages":
     get:
       operationId: listSpaceChat
@@ -8939,7 +8974,13 @@ components:
           enum:
             - text
             - video
-        volume:
+        meetingVolume:
+          default: 80
+          type: integer
+          minimum: 0
+          maximum: 100
+        masterVolume:
+          default: 100
           type: integer
           minimum: 0
           maximum: 100
@@ -8982,7 +9023,6 @@ components:
         - videoSend
         - videoReceive
         - screenShareMode
-        - volume
         - lastZoomLevel
         - panels
       description: "Device settings (localStorage only, never sent to the server)."
@@ -13337,6 +13377,7 @@ components:
                     enum:
                       - user
                       - assistant
+                      - event
                   content:
                     type: string
                   omitFromModel:
@@ -15363,6 +15404,7 @@ components:
         - $ref: "#/components/schemas/TableTennisStateMessage"
         - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
         - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
+        - $ref: "#/components/schemas/TableTennisTablesChangedMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -16366,6 +16408,23 @@ components:
         - type
         - matchId
       description: "Swing the player's paddle: serve, or open a short window for a smash or a spin shot."
+    TableTennisTablesChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:tables_changed
+        tableKeys:
+          maxItems: 32
+          type: array
+          items:
+            type: string
+            maxLength: 64
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKeys
+      description: "The tables of this space that have a match in progress, so the UI can offer to watch it."
     TableTennisUnwatchMessage:
       type: object
       properties:

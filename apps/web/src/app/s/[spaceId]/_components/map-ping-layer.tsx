@@ -3,6 +3,7 @@
 import type { WorldView } from "@xom/world-view";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
+import { effectiveEffectsVolume } from "#src/lib/world/effective-volume.ts";
 import { type MapPoint, mapPingKey, mapPingViewportPoint } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { playPingSound } from "#src/lib/world/play-ping-sound.ts";
@@ -74,8 +75,8 @@ export function MapPingLayer({
   const [markers, setMarkers] = useState<readonly Marker[]>([]);
   const heard = useRef(new Set<string>());
   const [settings] = useDeviceSettings();
-  const effectsVolume = useRef(settings.effectsVolume);
-  effectsVolume.current = settings.effectsVolume;
+  const effectsVolume = useRef(effectiveEffectsVolume(settings));
+  effectsVolume.current = effectiveEffectsVolume(settings);
 
   useEffect(() => {
     let raf = 0;

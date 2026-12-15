@@ -395,7 +395,7 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 
 ## NPC interactions (#459)
 
-In “Người”, select the pin by Mây to walk towards the NPC. Press E nearby to open a private thread. Esc closes it. “Rủ chơi bóng bàn” works without AI. Directions mark a private destination for 15 seconds and “Đi tới” starts walking. Reopening restores today's messages, while the latest completed match score and cumulative wins and losses survive the day boundary.
+In “Người”, select the pin by Mây to walk towards the NPC. Press E nearby to open a private thread. Esc closes it. “Chơi bóng bàn” works without AI. Directions mark a private destination for 15 seconds and “Đi tới” starts walking. Reopening restores today's messages, while the latest completed match score and cumulative wins and losses survive the day boundary.
 
 ## 7. Change history
 
