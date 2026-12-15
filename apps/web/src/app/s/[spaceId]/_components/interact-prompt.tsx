@@ -3,9 +3,9 @@
 import type { NearbyInteractable } from "@xom/core/sim";
 import { Icon } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
-import { Archive, BookOpen, Camera, Coffee, Gamepad2, Presentation } from "lucide-react";
+import { Archive, BookOpen, Camera, Coffee, Eye, Gamepad2, Presentation } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
-import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
+import { interactableLabel, WATCH_MATCH_LABEL } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { recorderHintText } from "#src/lib/world/recorder-controls.ts";
 import surface from "./hud/hud-surface.module.css";
@@ -30,7 +30,10 @@ const recorderStatusOf = (model: WorldModel, interactable: NearbyInteractable["i
 
 const keysOf = (model: WorldModel, list: readonly NearbyInteractable[]) =>
   list
-    .map((n) => `${n.interactable.interactableKey}:${recorderStatusOf(model, n.interactable) ?? ""}`)
+    .map(
+      (n) =>
+        `${n.interactable.interactableKey}:${recorderStatusOf(model, n.interactable) ?? ""}:${model.liveTables.has(n.interactable.interactableKey) ? "live" : ""}`,
+    )
     .join("|");
 
 export function InteractPrompt({
@@ -86,7 +89,11 @@ export function InteractPrompt({
       <div ref={box} className={styles.anchor} hidden={visible.length === 0}>
         <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
           {visible.map(({ interactable }, index) => {
-            const label = INTERACTABLE_LABELS[interactable.function];
+            const label = interactableLabel(
+              interactable.function,
+              interactable.interactableKey,
+              model.liveTables,
+            );
             const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
             const recorderStatus =
               interactable.function === "recorder" && spaceItemId
@@ -112,7 +119,7 @@ export function InteractPrompt({
                 <kbd className={styles.key}>
                   {index === 0 ? <span className={styles.shortcut}>E</span> : null}
                   <span className={styles.itemIcon}>
-                    <Icon icon={ICONS[interactable.function]} size={16} />
+                    <Icon icon={label === WATCH_MATCH_LABEL ? Eye : ICONS[interactable.function]} size={16} />
                   </span>
                 </kbd>
                 <span>{hint ?? label}</span>

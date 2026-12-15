@@ -1463,3 +1463,7 @@ The NPC dialog button reads “Chơi bóng bàn” instead of “Rủ chơi bón
 ## 15/12/2026 — Direct message alerts
 
 The project owner asked for direct messages to be noticed: a toast when someone writes while that conversation is not open, an unread count per conversation, and a count on the Chat dock button, plus the label “Đã gửi N ảnh” for an image-only last message. Server-side DM read state stays unavailable (`DmThread.unreadCount` is still 0). The unread counts live in the web client for the current page session only, and clear when the conversation is opened. Persistent read state is a later design.
+
+## 15/12/2026 — Offering to watch a table tennis match
+
+The project owner asked that a table with a match in progress shows “Xem trận” instead of “Chơi bóng bàn” in the interact prompt, while joining a match still needs standing at an end of the table. World now sends the additive message `table_tennis:live_tables` on join and when the set of watchable tables changes. The rematch control also moves from the dialog footer into the court, under the result pill.

@@ -237,6 +237,7 @@ export class WorldModel {
   lastRejected: RejectedView | null = null;
   readonly clock = new ClockSync();
   npc: Extract<ServerMessage, { type: "npc:state" }> | null = null;
+  liveTables: ReadonlySet<string> = new Set();
   coffeeRadio: SpaceItem | null = null;
   recorderSpaceItemId: string | null = null;
   private radioAction: NearbyInteractable | null = null;
@@ -496,8 +497,12 @@ export class WorldModel {
       case "npc:state":
         this.npc = msg;
         return "state";
+      case "table_tennis:live_tables":
+        this.liveTables = new Set(msg.tableKeys);
+        return "state";
       case "space:snapshot": {
         this.npc = null;
+        this.liveTables = new Set();
         this.autoWalk.cancel();
         this.clearMapPings();
         this.selfUserId = msg.self.userId;

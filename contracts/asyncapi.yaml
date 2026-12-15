@@ -163,6 +163,8 @@ channels:
         $ref: "#/components/messages/TableTennisSpectatorState"
       TableTennisWatchEnded:
         $ref: "#/components/messages/TableTennisWatchEnded"
+      TableTennisLiveTables:
+        $ref: "#/components/messages/TableTennisLiveTables"
       ZoneEntered:
         $ref: "#/components/messages/ZoneEntered"
       ZoneLeft:
@@ -392,6 +394,7 @@ operations:
       - $ref: "#/channels/world/messages/TableTennisState"
       - $ref: "#/channels/world/messages/TableTennisSpectatorState"
       - $ref: "#/channels/world/messages/TableTennisWatchEnded"
+      - $ref: "#/channels/world/messages/TableTennisLiveTables"
       - $ref: "#/channels/world/messages/ZoneEntered"
       - $ref: "#/channels/world/messages/ZoneLeft"
       - $ref: "#/channels/world/messages/ZoneBlocked"
@@ -8828,6 +8831,7 @@ components:
         - $ref: "#/components/schemas/TableTennisStateMessage"
         - $ref: "#/components/schemas/TableTennisSpectatorStateMessage"
         - $ref: "#/components/schemas/TableTennisWatchEndedMessage"
+        - $ref: "#/components/schemas/TableTennisLiveTablesMessage"
         - $ref: "#/components/schemas/RecorderConsentRequestedMessage"
         - $ref: "#/components/schemas/RecorderStateMessage"
       description: Every message world sends to the client.
@@ -9446,6 +9450,23 @@ components:
         - type
         - matchId
       description: "Release the player's seat and end the table tennis match."
+    TableTennisLiveTablesMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: table_tennis:live_tables
+        tableKeys:
+          maxItems: 32
+          type: array
+          items:
+            type: string
+            maxLength: 64
+            pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+      required:
+        - type
+        - tableKeys
+      description: "The tables of this space that have a match in progress, so the UI can offer to watch it."
     TableTennisMatch:
       type: object
       properties:
@@ -13215,6 +13236,20 @@ components:
             type: table_tennis:watch_ended
             tableKey: pantry-table-tennis
       description: "Recipients: the connection that stopped watching."
+      x-xom-direction: s2c
+    TableTennisLiveTables:
+      name: table_tennis:live_tables
+      title: table_tennis:live_tables
+      summary: "The tables of this space that have a match in progress, so the UI can offer to watch it."
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/TableTennisLiveTablesMessage"
+      examples:
+        - payload:
+            type: table_tennis:live_tables
+            tableKeys:
+              - pantry-table-tennis
+      description: "Recipients: joined space on join and when the set changes."
       x-xom-direction: s2c
     ZoneEntered:
       name: zone:entered

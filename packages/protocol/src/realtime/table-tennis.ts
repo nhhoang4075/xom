@@ -142,3 +142,13 @@ export const TableTennisWatchEnded = defineMessage(
     audience: "the connection that stopped watching",
   },
 );
+
+export const TableTennisLiveTables = defineMessage(
+  "table_tennis:live_tables",
+  { tableKeys: z.array(MapKey).max(32) },
+  {
+    direction: "s2c",
+    summary: "The tables of this space that have a match in progress, so the UI can offer to watch it.",
+    audience: "joined space on join and when the set changes",
+  },
+);

@@ -557,6 +557,7 @@ test("table tennis spectators share live ticks without seat, control or cross-sp
     await ninth.waitFor("message:rejected", (m) => m.code === "not_found");
     b.send(join);
     const matchId = (await a.waitFor("table_tennis:state", (m) => m.match?.phase === "serve")).match!.matchId;
+    await first.waitFor("table_tennis:live_tables", (m) => m.tableKeys.includes(tableKey));
     a.send(watch);
     await a.waitFor("message:rejected", (m) => m.refType === watch.type && m.code === "conflict");
     const other = await mkEnv();

@@ -153,6 +153,9 @@
       "$ref": "TableTennisWatchEndedMessage.json"
     },
     {
+      "$ref": "TableTennisLiveTablesMessage.json"
+    },
+    {
       "$ref": "RecorderConsentRequestedMessage.json"
     },
     {
