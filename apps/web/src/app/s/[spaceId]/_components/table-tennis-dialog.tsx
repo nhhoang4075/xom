@@ -125,7 +125,7 @@ export function TableTennisDialog({
         if (!open) onLeave();
       }}
     >
-      <div className={styles.game} data-result={result || undefined}>
+      <div className={styles.game}>
         <TableTennisScoreboard
           near={{ name: "Bạn", score: self?.score ?? 0, serving: active && match.serving === seat }}
           far={{
