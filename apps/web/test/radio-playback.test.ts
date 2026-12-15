@@ -10,8 +10,8 @@ test("the radio plays at one volume for everyone in its zone and is silent elsew
   expect(radioGain(false, 100, 80, 40)).toBe(0);
   expect(radioGain(true, 100, 80, 0)).toBe(0);
   expect(
-    DeviceSettings.parse({ ...DEFAULT_DEVICE_SETTINGS, radioVolume: undefined, volume: 65 }),
-  ).toMatchObject({ radioVolume: 40, volume: 65 });
+    DeviceSettings.parse({ ...DEFAULT_DEVICE_SETTINGS, radioVolume: undefined, meetingVolume: 65 }),
+  ).toMatchObject({ radioVolume: 40, meetingVolume: 65 });
 });
 
 test("a late listener uses the shared clock and small drift across a loop boundary does not seek", () => {

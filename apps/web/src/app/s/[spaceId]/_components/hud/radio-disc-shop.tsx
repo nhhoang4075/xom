@@ -3,12 +3,15 @@
 import type { RadioPlaylist } from "@xom/protocol";
 import { PurchaseRadioDiscResponse, RadioDiscAudio, RadioDiscCatalog } from "@xom/protocol";
 import { Button, Dialog, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Volume2 } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
+import { VolumeSlider } from "#src/components/volume-slider.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
+import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { request, seg } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { playDisc } from "#src/lib/media/play-disc.ts";
+import { effectiveRadioVolume } from "#src/lib/world/effective-volume.ts";
 import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
 
@@ -55,6 +58,10 @@ function ShopContent({
   catalog: Catalog | null;
   setCatalog: Dispatch<SetStateAction<Catalog | null>>;
 }) {
+  const [settings, patchSettings] = useDeviceSettings();
+  const level = effectiveRadioVolume(settings) / 100;
+  const previewVolume = useRef(level);
+  previewVolume.current = level;
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<Disc | null>(null);
   const [buying, setBuying] = useState(false);
@@ -69,6 +76,10 @@ function ShopContent({
   const purchaseKey = useRef("");
   const buyingRef = useRef(false);
   const base = `/spaces/${seg(spaceId)}/radio-discs`;
+
+  useEffect(() => {
+    if (audio.current) audio.current.volume = level;
+  }, [level]);
 
   useEffect(() => {
     live.current = true;
@@ -119,6 +130,7 @@ function ShopContent({
       const sources = RadioDiscAudio.parse(await request("GET", `${base}/${seg(disc.discId)}/${variant}`));
       if (generation.current !== current) return;
       const clip = new Audio();
+      clip.volume = previewVolume.current;
       audio.current = clip;
       clip.onended = () => {
         if (generation.current === current) stopPreview();
@@ -262,6 +274,17 @@ function ShopContent({
           </div>
         ) : (
           <>
+            <div className={styles.volume}>
+              <Icon icon={Volume2} size={16} />
+              <label htmlFor="shop-master-volume">Âm lượng tổng</label>
+              <VolumeSlider
+                id="shop-master-volume"
+                className={styles.volumeSlider}
+                value={settings.masterVolume}
+                onChange={(volume) => patchSettings({ masterVolume: volume })}
+              />
+              <output htmlFor="shop-master-volume">{settings.masterVolume}%</output>
+            </div>
             <div className={styles.hint}>
               <span>{catalog.discs.every((disc) => disc.owned) ? "Bấm để nghe" : "Bấm để nghe thử"}</span>
               <Button

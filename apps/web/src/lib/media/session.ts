@@ -615,7 +615,7 @@ export class MediaSession {
     const client = slot.client;
     if (!client || slot.status !== "connected") return;
     const settings = this.deps.settings.get();
-    const master = settings.volume / 100;
+    const master = (settings.meetingVolume * settings.masterVolume) / 10_000;
     const receiveVideo = settings.videoReceive !== "audio_only";
     client.setReceiveVideoQuality(settings.videoReceive === "data_saver" ? "low" : "auto");
     const present = new Set(slot.remotes.map((r) => r.userId));

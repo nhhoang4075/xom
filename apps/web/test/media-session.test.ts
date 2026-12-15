@@ -52,7 +52,7 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
   const sent: string[] = [];
   const clientOptions = { ...options.clientOptions };
   const { factory, clients } = createFakeMediaClientFactory(clientOptions);
-  const settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, volume: 100, ...options.settings };
+  const settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, meetingVolume: 100, ...options.settings };
   const session = new MediaSession({
     world: {
       selfZoneId: () => selfZoneId,

@@ -105,7 +105,7 @@ Each endpoint's own rules are in the contract as structured data `rateLimit: [{ 
 | `revision` | A number that increments on every save. A PATCH with a `revision` that differs from the current one → 409 `conflict`, `details.current` is the latest version (prevents two tabs overwriting each other). Not sending `revision` = overwrite the fields sent |
 | `UserSettings` | `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (each of `NOTIFICATION_KINDS` × channel `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo`, `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `unmuteOnBreak`), `display` (`showChatBubbles`, `showNamesAtMidZoom`), `reducedMotion` |
 | `MemberSettings` | `muteSpace` (mute xóm notifications), `muteSpaceChat` (mute space chat notifications), `pinned` (pin the xóm) |
-| `DeviceSettings` | selected camera/mic/speaker, `mirrorSelf`, `backgroundBlur`, `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `volume`, `lastZoomLevel`, `panels` |
+| `DeviceSettings` | selected camera/mic/speaker, `mirrorSelf`, `backgroundBlur`, `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `meetingVolume`, `masterVolume`, `lastZoomLevel`, `panels` |
 
 ## 8. Endpoint list
 
