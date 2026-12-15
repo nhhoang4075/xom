@@ -13,7 +13,7 @@
 
 .label {
   flex: none;
-  width: 72px;
+  width: 104px;
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-sm);
   line-height: var(--xom-text-sm-lh);
@@ -22,12 +22,14 @@
 .slider {
   flex: 1;
   min-width: 0;
-  accent-color: var(--xom-color-accent);
 }
 
 .value {
-  width: 28px;
+  width: 40px;
+  padding: 2px 0;
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-bg-subtle);
   font-family: var(--xom-font-mono);
   font-size: var(--xom-text-xs);
-  text-align: right;
+  text-align: center;
 }

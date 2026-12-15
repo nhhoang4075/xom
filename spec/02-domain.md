@@ -541,7 +541,8 @@ Keys follow the contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 | `videoSend` | `auto` · `saver` · `standard` · `high` | `auto` |
 | `videoReceive` | `auto` · `data_saver` · `audio_only` | `auto` |
 | `screenShareMode` | `text` · `video` | `text` |
-| `volume` | 0–100 | 80 |
+| `meetingVolume` | 0–100, meeting and call volume (was `volume`; a saved `volume` is read as `meetingVolume`) | 80 |
+| `masterVolume` | 0–100, scales calls, the radio, disc previews and effect sounds | 100 |
 | `radioVolume` | 0–100 | 40 |
 | `effectsVolume` | 0–100 (0 turns the effect sounds off) | 60 |
 | `lastZoomLevel` | `near` · `mid` · `far` | `near` |
