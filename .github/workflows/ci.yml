@@ -81,6 +81,11 @@ jobs:
             echo "A commit message or the PR text has an AI Co-Authored-By or Generated-with line. Remove it (see AGENTS.md, section Commit)."
             exit 1
           fi
+          identity='anthropic\.com|openai\.com|^(claude|copilot|codex|chatgpt|gemini|cursor)( |$)'
+          if git log --format='%an <%ae>%n%cn <%ce>' "$BASE_SHA..$HEAD_SHA" | grep -Eiq "$identity"; then
+            echo "A commit is authored or committed by an AI identity. GitHub turns it into a Co-authored-by line when the PR is squashed. Re-author it with your own git identity (see AGENTS.md, section Commit)."
+            exit 1
+          fi
 
   check:
     runs-on: ubuntu-latest
