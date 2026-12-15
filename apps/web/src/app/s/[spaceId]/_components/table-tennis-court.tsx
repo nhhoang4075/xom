@@ -53,7 +53,6 @@ export function TableTennisCourt({
   rally,
   status,
   target,
-  action,
   children,
 }: {
   courtRef?: Ref<HTMLDivElement>;
@@ -66,7 +65,6 @@ export function TableTennisCourt({
   rally: number;
   status: CourtStatus;
   target?: number | null;
-  action?: ReactNode;
   children?: ReactNode;
 }) {
   const flipY = (y: number) => (flip ? TABLE_TENNIS_LENGTH - y : y);
@@ -132,7 +130,6 @@ export function TableTennisCourt({
           </span>
         ) : null}
       </div>
-      {action ? <div className={styles.statusAction}>{action}</div> : null}
       {children}
     </div>
   );

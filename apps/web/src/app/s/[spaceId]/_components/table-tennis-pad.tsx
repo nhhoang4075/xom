@@ -2,7 +2,7 @@
 
 import { Button } from "@xom/ui";
 import { Zap } from "lucide-react";
-import type { ComponentProps, CSSProperties } from "react";
+import type { ComponentProps, CSSProperties, ReactNode } from "react";
 import type { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
 import { clampVisualX, PADDLE_PERCENT, percentX, TableTennisCourt } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
@@ -16,8 +16,9 @@ export function TableTennisPad({
   controls: ReturnType<typeof useTableTennisControls>;
   active: boolean;
   thumbX: number;
-  court: Omit<ComponentProps<typeof TableTennisCourt>, "courtRef">;
+  court: Omit<ComponentProps<typeof TableTennisCourt>, "courtRef"> & { action?: ReactNode };
 }) {
+  const { action, ...courtProps } = court;
   return (
     <div
       className={styles.playArea}
@@ -25,7 +26,7 @@ export function TableTennisPad({
       data-dragging={controls.dragging || undefined}
     >
       <div className={styles.surface}>
-        <TableTennisCourt courtRef={controls.courtRef} {...court} />
+        <TableTennisCourt courtRef={controls.courtRef} {...courtProps} />
         <div className={styles.railRow}>
           <div ref={controls.railRef} className={styles.rail} aria-hidden="true">
             <div className={styles.railTrack} />
@@ -51,6 +52,7 @@ export function TableTennisPad({
           </Button>
         </div>
         <input className={styles.control} aria-label="Vị trí vợt" {...controls.controlProps} />
+        {action ? <div className={styles.courtAction}>{action}</div> : null}
       </div>
     </div>
   );
