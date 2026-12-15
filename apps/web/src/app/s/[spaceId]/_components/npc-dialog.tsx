@@ -379,7 +379,7 @@ export function NpcDialog({
             {model.hasTableTennis && (
               <Button size="sm" disabled={pending} onClick={() => void send({ action: "invite" })}>
                 <Icon icon={Gamepad2} size={16} />
-                Rủ chơi bóng bàn
+                Chơi bóng bàn
               </Button>
             )}
             {remaining !== undefined && (
