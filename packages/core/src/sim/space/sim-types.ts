@@ -142,6 +142,7 @@ export interface Avatar {
   dir: Dir;
   moving: boolean;
   presence: Presence;
+  publishing: boolean;
   zoneId: string | null;
   intent: IntentState;
   inputs: Map<number, BufferedInput>;

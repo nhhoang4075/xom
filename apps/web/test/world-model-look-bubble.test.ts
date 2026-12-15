@@ -88,6 +88,16 @@ describe("look in the client model", () => {
     expect(m.byUser(YOU)?.look).toEqual(LOOK_B);
     expect(m.self?.look).toBe(mine);
   });
+  test("media:publishing_changed reaches the media world source; a missing field means off", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    const source = mediaWorldSource(m, () => 0);
+    expect(source.otherAvatars().map((a) => a.publishing)).toEqual([false]);
+    m.apply({ type: "media:publishing_changed", userId: YOU, publishing: true, t: 5 } as ServerMessage, 0);
+    expect(source.otherAvatars().map((a) => a.publishing)).toEqual([true]);
+    m.apply({ type: "media:publishing_changed", userId: YOU, publishing: false, t: 6 } as ServerMessage, 0);
+    expect(source.otherAvatars().map((a) => a.publishing)).toEqual([false]);
+  });
   test("the view source hands out the look, the walking flag, the presence and the zone", () => {
     const m = new WorldModel();
     m.apply(snapshot(), 0);

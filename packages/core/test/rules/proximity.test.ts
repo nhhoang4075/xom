@@ -11,9 +11,10 @@ import {
   planProximity,
   proximityVolume,
   shouldRenewMediaToken,
-  someoneNear,
+  spaceRoomLive,
   tileDistance,
   zoneHasCompany,
+  zoneRoomLive,
 } from "#src/rules/proximity.ts";
 
 describe("proximity hysteresis (F-MED-01)", () => {
@@ -95,17 +96,39 @@ describe("token renewal", () => {
 });
 
 describe("connect only when someone is there", () => {
-  test("someone near uses the proximity thresholds: below 3 tiles to start, up to 3.6 to stay", () => {
-    expect(someoneNear([], false)).toBe(false);
-    expect(someoneNear([2.99], false)).toBe(true);
-    expect(someoneNear([3, 8], false)).toBe(false);
-    expect(someoneNear([3.6], true)).toBe(true);
-    expect(someoneNear([3.61], true)).toBe(false);
+  const peer = (distanceTiles: number, publishing = false) => ({ distanceTiles, publishing });
+  test("the space room needs someone near: below 3 tiles to start, up to 3.6 to stay", () => {
+    expect(spaceRoomLive([], true, false)).toBe(false);
+    expect(spaceRoomLive([peer(2.99)], true, false)).toBe(true);
+    expect(spaceRoomLive([peer(3, true), peer(8, true)], true, false)).toBe(false);
+    expect(spaceRoomLive([peer(3.6)], true, true)).toBe(true);
+    expect(spaceRoomLive([peer(3.61)], true, true)).toBe(false);
   });
-  test("a zone needs at least one other person, or a recording", () => {
+  test("the space room also needs a microphone, camera or screen share on in that group", () => {
+    expect(spaceRoomLive([peer(1)], false, false)).toBe(false);
+    expect(spaceRoomLive([peer(1, true)], false, false)).toBe(true);
+    expect(spaceRoomLive([peer(1)], true, false)).toBe(true);
+    expect(spaceRoomLive([peer(1), peer(5, true)], false, false)).toBe(false);
+    expect(spaceRoomLive([peer(3.5, true)], false, true)).toBe(true);
+  });
+  test("a zone has company with at least one other person, or a recording", () => {
     expect(zoneHasCompany(0, false)).toBe(false);
     expect(zoneHasCompany(1, false)).toBe(true);
     expect(zoneHasCompany(0, true)).toBe(true);
+  });
+  test("the zone room needs company and someone with a microphone, camera or screen share on", () => {
+    const zone = (
+      othersInZone: number,
+      othersPublishing: number,
+      recording: boolean,
+      selfPublishing: boolean,
+    ) => zoneRoomLive({ othersInZone, othersPublishing, recording, selfPublishing });
+    expect(zone(2, 0, false, false)).toBe(false);
+    expect(zone(2, 1, false, false)).toBe(true);
+    expect(zone(1, 0, false, true)).toBe(true);
+    expect(zone(0, 0, false, true)).toBe(false);
+    expect(zone(0, 0, true, true)).toBe(true);
+    expect(zone(0, 0, true, false)).toBe(false);
   });
   test("the room stays 30 seconds after the last moment someone was there", () => {
     expect(MEDIA_LINGER_MS).toBe(30_000);

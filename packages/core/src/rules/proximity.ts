@@ -77,12 +77,37 @@ export const MEDIA_LINGER_MS = 30_000;
 export const MEDIA_IDLE_MS = 10 * 60_000;
 export const MEDIA_HIDDEN_IDLE_MS = 2 * 60_000;
 
-export function someoneNear(distancesTiles: readonly number[], wasNear: boolean): boolean {
-  return distancesTiles.some((d) => nextInRange(wasNear, d));
+export interface MediaPeer {
+  distanceTiles: number;
+  publishing: boolean;
+}
+
+export function spaceRoomLive(
+  peers: readonly MediaPeer[],
+  selfPublishing: boolean,
+  wasLive: boolean,
+): boolean {
+  return peers.some((p) => (selfPublishing || p.publishing) && nextInRange(wasLive, p.distanceTiles));
 }
 
 export function zoneHasCompany(othersInZone: number, recording: boolean): boolean {
   return othersInZone > 0 || recording;
+}
+
+export interface ZoneRoomInput {
+  othersInZone: number;
+  othersPublishing: number;
+  recording: boolean;
+  selfPublishing: boolean;
+}
+
+export function zoneRoomLive({
+  othersInZone,
+  othersPublishing,
+  recording,
+  selfPublishing,
+}: ZoneRoomInput): boolean {
+  return zoneHasCompany(othersInZone, recording) && (selfPublishing || othersPublishing > 0);
 }
 
 export interface MediaIdleInput {
@@ -96,7 +121,7 @@ export function isMediaIdle({ sinceActivityMs, pageVisible, exempt }: MediaIdleI
   return sinceActivityMs >= (pageVisible ? MEDIA_IDLE_MS : MEDIA_HIDDEN_IDLE_MS);
 }
 
-export function keepMediaRoom(company: boolean, lastCompanyAtMs: number | null, nowMs: number): boolean {
-  if (company) return true;
-  return lastCompanyAtMs !== null && nowMs - lastCompanyAtMs < MEDIA_LINGER_MS;
+export function keepMediaRoom(live: boolean, lastLiveAtMs: number | null, nowMs: number): boolean {
+  if (live) return true;
+  return lastLiveAtMs !== null && nowMs - lastLiveAtMs < MEDIA_LINGER_MS;
 }

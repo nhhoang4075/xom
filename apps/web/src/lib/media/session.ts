@@ -16,9 +16,10 @@ import {
   keepMediaRoom,
   planProximity,
   shouldRenewMediaToken,
-  someoneNear,
+  spaceRoomLive,
   tileDistance,
   zoneHasCompany,
+  zoneRoomLive,
 } from "@xom/core/rules/proximity";
 import type { ServerMessage } from "@xom/protocol";
 import type {
@@ -45,6 +46,8 @@ interface Slot {
 }
 
 const KINDS: readonly MediaRoomKind[] = ["space", "zone"];
+
+const PUBLISHING_SEND_GAP_MS = 300;
 
 function emptySlot(): Slot {
   return {
@@ -84,9 +87,12 @@ export class MediaSession {
   private readonly slots: Record<MediaRoomKind, Slot> = { space: emptySlot(), zone: emptySlot() };
   private active: MediaRoomKind | null = null;
   private standby = false;
-  private near = false;
-  private lastCompanyAt: number | null = null;
+  private live = false;
+  private lastLiveAt: number | null = null;
   private lastActivityAt: number;
+  private pendingScreenShare: MediaScreenShareMode | null = null;
+  private sentPublishing: boolean | null = false;
+  private lastPublishingSentAt: number | null = null;
   private desiredMic = false;
   private desiredCamera = false;
   private actualMic = false;
@@ -130,12 +136,13 @@ export class MediaSession {
     for (const kind of KINDS) this.slots[kind].grant = null;
     this.active = null;
     this.standby = false;
-    this.near = false;
-    this.lastCompanyAt = null;
+    this.live = false;
+    this.lastLiveAt = null;
     this.awaitingToken = null;
     this.desiredMic = false;
     this.desiredCamera = false;
     this.actualScreenShare = false;
+    this.pendingScreenShare = null;
     this.refresh();
   }
 
@@ -163,6 +170,7 @@ export class MediaSession {
     if (!this.canPublish()) return;
     this.desiredMic = !this.desiredMic;
     this.clearError("microphone");
+    this.evaluateRoom(this.deps.now());
     await this.applyLocal();
   }
 
@@ -170,16 +178,27 @@ export class MediaSession {
     if (!this.canPublish()) return;
     this.desiredCamera = !this.desiredCamera;
     this.clearError("camera");
+    this.evaluateRoom(this.deps.now());
     await this.applyLocal();
   }
 
   async startScreenShare(mode?: MediaScreenShareMode): Promise<void> {
     if (!this.canShareScreen()) return;
-    const client = this.slots.zone.client;
-    if (!client) return;
     this.clearError("screen");
     const chosen = mode ?? this.deps.settings.get().screenShareMode;
-    const result = await client.setScreenShareEnabled(true, chosen);
+    if (this.standby) {
+      this.pendingScreenShare = chosen;
+      this.evaluateRoom(this.deps.now());
+      this.refresh();
+      return;
+    }
+    const client = this.slots.zone.client;
+    if (!client) return;
+    await this.shareScreen(client, chosen);
+  }
+
+  private async shareScreen(client: MediaClient, mode: MediaScreenShareMode): Promise<void> {
+    const result = await client.setScreenShareEnabled(true, mode);
     if (result.ok) {
       this.actualScreenShare = true;
     } else {
@@ -197,6 +216,7 @@ export class MediaSession {
   }
 
   async stopScreenShare(): Promise<void> {
+    this.pendingScreenShare = null;
     const client = this.slots.zone.client;
     if (!client) {
       if (this.actualScreenShare) {
@@ -262,7 +282,27 @@ export class MediaSession {
   }
 
   private canShareScreen(): boolean {
-    return this.active === "zone" && !this.standby && this.canPublish();
+    if (this.active !== "zone" || !this.canPublish()) return false;
+    return !this.standby || this.zoneHasCompany();
+  }
+
+  private wantsPublishing(): boolean {
+    const kind = this.active;
+    if (!kind) return false;
+    if (this.actualScreenShare || this.pendingScreenShare !== null) return true;
+    const publish = this.slots[kind].grant?.canPublish ?? false;
+    return publish && (this.desiredMic || this.desiredCamera);
+  }
+
+  private syncPublishing(now: number): void {
+    const kind = this.active;
+    const publishing = kind !== null && this.wantsPublishing() && !this.isIdle(kind, now);
+    if (publishing === this.sentPublishing) return;
+    if (this.lastPublishingSentAt !== null && now - this.lastPublishingSentAt < PUBLISHING_SEND_GAP_MS)
+      return;
+    if (!this.deps.sendPublishing(publishing)) return;
+    this.sentPublishing = publishing;
+    this.lastPublishingSentAt = now;
   }
 
   private hearsSpeech(): boolean {
@@ -274,22 +314,37 @@ export class MediaSession {
     return slot.remotes.some((r) => r.speaking && (kind === "zone" || this.inRange.get(r.userId)));
   }
 
-  private hasCompany(kind: MediaRoomKind): boolean {
+  private zoneHasCompany(): boolean {
+    const zoneId = this.slots.zone.grant?.zoneId ?? null;
+    if (zoneId === null) return false;
+    const mates = this.deps.world.otherAvatars().filter((a) => a.zoneId === zoneId).length;
+    return zoneHasCompany(mates, this.deps.world.zoneRecording(zoneId));
+  }
+
+  private roomLive(kind: MediaRoomKind): boolean {
     const others = this.deps.world.otherAvatars();
+    const selfPublishing = this.wantsPublishing();
     if (kind === "zone") {
       const zoneId = this.slots.zone.grant?.zoneId ?? null;
       if (zoneId === null) return false;
-      const mates = others.filter((a) => a.zoneId === zoneId).length;
-      return zoneHasCompany(mates, this.deps.world.zoneRecording(zoneId));
+      const mates = others.filter((a) => a.zoneId === zoneId);
+      return zoneRoomLive({
+        othersInZone: mates.length,
+        othersPublishing: mates.filter((a) => a.publishing).length,
+        recording: this.deps.world.zoneRecording(zoneId),
+        selfPublishing,
+      });
     }
     const self = this.deps.world.selfPosition();
     if (!self) {
-      this.near = false;
+      this.live = false;
       return false;
     }
-    const distances = others.filter((a) => a.zoneId === null).map((a) => tileDistance(self, a));
-    this.near = someoneNear(distances, this.near);
-    return this.near;
+    const peers = others
+      .filter((a) => a.zoneId === null)
+      .map((a) => ({ distanceTiles: tileDistance(self, a), publishing: a.publishing }));
+    this.live = spaceRoomLive(peers, selfPublishing, this.live);
+    return this.live;
   }
 
   private isIdle(kind: MediaRoomKind, now: number): boolean {
@@ -305,14 +360,14 @@ export class MediaSession {
   private evaluateRoom(now: number): void {
     const kind = this.active;
     if (!kind || !this.slots[kind].grant) return;
-    const company = this.hasCompany(kind);
-    if (company) this.lastCompanyAt = now;
+    const live = this.roomLive(kind);
+    if (live) this.lastLiveAt = now;
     const idle = this.isIdle(kind, now);
     if (this.standby) {
-      if (company && !idle) this.wake(kind, now);
+      if (live && !idle) this.wake(kind, now);
       return;
     }
-    if (idle || !keepMediaRoom(company, this.lastCompanyAt, now)) this.sleep(kind);
+    if (idle || !keepMediaRoom(live, this.lastLiveAt, now)) this.sleep(kind);
   }
 
   private sleep(kind: MediaRoomKind): void {
@@ -342,6 +397,8 @@ export class MediaSession {
 
   private onSocketResumed(): void {
     this.lastRenewAt = null;
+    this.sentPublishing = null;
+    this.lastPublishingSentAt = null;
     const zone = this.slots.zone.grant;
     if (!zone) return;
     if (this.deps.world.selfZoneId() === zone.zoneId) {
@@ -435,15 +492,15 @@ export class MediaSession {
     const other: MediaRoomKind = kind === "space" ? "zone" : "space";
     this.teardown(other);
     if (this.active !== kind) {
-      this.near = false;
-      this.lastCompanyAt = null;
+      this.live = false;
+      this.lastLiveAt = null;
     }
     this.active = kind;
     this.awaitingToken = null;
     const now = this.deps.now();
-    const company = this.hasCompany(kind);
-    if (company) this.lastCompanyAt = now;
-    if (!company || this.isIdle(kind, now)) {
+    const live = this.roomLive(kind);
+    if (live) this.lastLiveAt = now;
+    if (!live || this.isIdle(kind, now)) {
       if (this.slots[kind].client) this.teardown(kind);
       this.standby = true;
       this.refresh();
@@ -502,6 +559,13 @@ export class MediaSession {
     await this.applySendQuality(client);
     await this.applyDevices(client);
     await this.applyLocal();
+    if (slot.generation !== generation) return;
+    const pendingScreenShare = kind === "zone" ? this.pendingScreenShare : null;
+    if (pendingScreenShare !== null) {
+      this.pendingScreenShare = null;
+      await this.shareScreen(client, pendingScreenShare);
+      if (slot.generation !== generation) return;
+    }
     this.switching = false;
     this.inRange.clear();
     this.appliedSubscription.clear();
@@ -522,6 +586,7 @@ export class MediaSession {
     slot.status = "failed";
     slot.connecting = false;
     this.switching = false;
+    if (kind === "zone") this.pendingScreenShare = null;
     this.warnRoomFailure(code, detail);
     this.setRoomError(kind, code, detail);
     this.refresh();
@@ -590,6 +655,7 @@ export class MediaSession {
 
   private teardown(kind: MediaRoomKind): void {
     const slot = this.slots[kind];
+    if (kind === "zone") this.pendingScreenShare = null;
     if (this.automaticReconnect?.kind === kind) this.cancelAutomaticReconnect();
     slot.generation += 1;
     const client = slot.client;
@@ -825,6 +891,7 @@ export class MediaSession {
   }
 
   private refresh(): void {
+    this.syncPublishing(this.deps.now());
     const kind = this.active;
     const participants = this.buildParticipants();
     const next: MediaSnapshot = {

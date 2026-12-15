@@ -46,9 +46,9 @@ async function flush(): Promise<void> {
 
 function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: FakeMediaClientOptions } = {}) {
   const positions = new Map<string, Point>();
-  const others = new Map<string, Point & { zoneId: string | null }>([
-    ["lobby-mate", { x: TILE_PX, y: 0, zoneId: null }],
-    ["zone-mate", { x: 100 * TILE_PX, y: 0, zoneId: "z1" }],
+  const others = new Map<string, Point & { zoneId: string | null; publishing: boolean }>([
+    ["lobby-mate", { x: TILE_PX, y: 0, zoneId: null, publishing: true }],
+    ["zone-mate", { x: 100 * TILE_PX, y: 0, zoneId: "z1", publishing: true }],
   ]);
   const recording = new Set<string>();
   let visible = true;
@@ -56,6 +56,7 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
   let selfZoneId: string | null = null;
   let now = 1_000_000;
   const sent: string[] = [];
+  const published: boolean[] = [];
   const clientOptions = { ...options.clientOptions };
   const { factory, clients } = createFakeMediaClientFactory(clientOptions);
   const settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, meetingVolume: 100, ...options.settings };
@@ -74,6 +75,10 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
       sent.push(room);
       return true;
     },
+    sendPublishing: (publishing) => {
+      published.push(publishing);
+      return true;
+    },
     isPageVisible: () => visible,
     now: () => now,
   });
@@ -87,6 +92,7 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
     session,
     clients,
     sent,
+    published,
     place,
     join,
     setNow: (t: number) => {
@@ -473,12 +479,13 @@ describe("microphone and camera", () => {
         selfPosition: () => ({ x: 0, y: 0 }),
         positionOf: () => null,
         displayOf: () => null,
-        otherAvatars: () => [{ zoneId: null, x: TILE_PX, y: 0 }],
+        otherAvatars: () => [{ zoneId: null, publishing: true, x: TILE_PX, y: 0 }],
         zoneRecording: () => false,
       },
       settings: { get: () => DEFAULT_DEVICE_SETTINGS, subscribe: () => () => {} },
       loadFactory: async () => factory,
       sendRenew: () => true,
+      sendPublishing: () => true,
       now: () => 0,
     });
     session.handleMessage(grant(SPACE, null, 3_600_000));
@@ -620,7 +627,7 @@ describe("call quality settings (F-MED-06)", () => {
         selfPosition: () => ({ x: 0, y: 0 }),
         positionOf: () => ({ x: 0, y: 0 }),
         displayOf: () => null,
-        otherAvatars: () => [{ zoneId: null, x: TILE_PX, y: 0 }],
+        otherAvatars: () => [{ zoneId: null, publishing: true, x: TILE_PX, y: 0 }],
         zoneRecording: () => false,
       },
       settings: {
@@ -632,6 +639,7 @@ describe("call quality settings (F-MED-06)", () => {
       },
       loadFactory: async () => factory,
       sendRenew: () => true,
+      sendPublishing: () => true,
       now: () => 1_000_000,
     });
     session.start();
@@ -746,11 +754,11 @@ describe("connect only when someone is there", () => {
       rooms: { space: "idle", zone: "idle" },
       canPublish: true,
     });
-    t.others.set("u2", { x: 3 * TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: 3 * TILE_PX, y: 0, zoneId: null, publishing: true });
     t.session.tick();
     await flush();
     expect(t.clients.length).toBe(0);
-    t.others.set("u2", { x: 2.9 * TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: 2.9 * TILE_PX, y: 0, zoneId: null, publishing: true });
     t.session.tick();
     await flush();
     expect(t.clients[0]?.connected?.token).toBe(`tok-${SPACE}`);
@@ -760,7 +768,7 @@ describe("connect only when someone is there", () => {
   test("someone inside a zone does not wake the lobby room", async () => {
     const t = setup();
     t.others.clear();
-    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: "z9" });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: "z9", publishing: true });
     t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
     await flush();
     expect(t.clients.length).toBe(0);
@@ -769,16 +777,16 @@ describe("connect only when someone is there", () => {
   test("the space room stays 30 seconds after the last person moves away beyond 3.6 tiles", async () => {
     const t = setup();
     t.others.clear();
-    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null, publishing: true });
     const start = t.now();
     t.session.handleMessage(grant(SPACE, null, start + 10 * MIN));
     await flush();
     expect(t.clients[0]?.connected).not.toBeNull();
-    t.others.set("u2", { x: 3.5 * TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: 3.5 * TILE_PX, y: 0, zoneId: null, publishing: true });
     t.setNow(start + 60_000);
     t.session.tick();
     expect(t.clients[0]?.connected).not.toBeNull();
-    t.others.set("u2", { x: 3.7 * TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: 3.7 * TILE_PX, y: 0, zoneId: null, publishing: true });
     t.setNow(start + 61_000);
     t.session.tick();
     t.setNow(start + 60_000 + 29_999);
@@ -798,7 +806,7 @@ describe("connect only when someone is there", () => {
     await flush();
     await t.session.toggleMic();
     expect(t.session.getSnapshot()).toMatchObject({ standby: true, localMic: true, canPublish: true });
-    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null, publishing: true });
     t.session.tick();
     await flush();
     expect(t.clients[0]?.micOn).toBe(true);
@@ -813,7 +821,7 @@ describe("connect only when someone is there", () => {
     await flush();
     t.setNow(expiresAt + 1);
     t.session.recordActivity();
-    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null, publishing: true });
     t.session.tick();
     await flush();
     expect(t.sent).toEqual([SPACE]);
@@ -826,7 +834,7 @@ describe("connect only when someone is there", () => {
   test("alone in a zone the zone room waits; a second person connects it", async () => {
     const t = setup();
     t.others.clear();
-    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null, publishing: true });
     t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
     await flush();
     expect(t.clients[0]?.connected).not.toBeNull();
@@ -840,20 +848,23 @@ describe("connect only when someone is there", () => {
       standby: true,
       canShareScreen: false,
     });
-    t.others.set("u3", { x: 50 * TILE_PX, y: 0, zoneId: "z1" });
+    t.others.set("u3", { x: 50 * TILE_PX, y: 0, zoneId: "z1", publishing: true });
     t.session.tick();
     await flush();
     expect(t.clients[1]?.connected?.token).toBe(`tok-${ZONE}`);
     expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "zone", standby: false });
   });
 
-  test("a recording keeps the zone room connected for one person", async () => {
+  test("a recording keeps the zone room connected for one person with the mic on", async () => {
     const t = setup();
     t.others.clear();
     t.setZone("z1");
     t.recording.add("z1");
     t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
     t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "zone", standby: true });
+    await t.session.toggleMic();
     await flush();
     expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "zone", rooms: { zone: "connected" } });
     t.recording.delete("z1");
@@ -866,7 +877,7 @@ describe("connect only when someone is there", () => {
   test("leaving the zone while nobody is near returns to a waiting space room", async () => {
     const t = setup();
     t.others.clear();
-    t.others.set("u3", { x: 0, y: 0, zoneId: "z1" });
+    t.others.set("u3", { x: 0, y: 0, zoneId: "z1", publishing: true });
     t.setZone("z1");
     t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
     t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
@@ -949,6 +960,127 @@ describe("idle and hidden tab", () => {
     t.setNow(start + 30 * MIN);
     t.session.tick();
     await flush();
+    expect(t.session.getSnapshot()).toMatchObject({ standby: false, localScreenShare: true });
+  });
+});
+
+describe("connect only when someone has a microphone, camera or screen share on", () => {
+  const silentMate = (t: ReturnType<typeof setup>, zoneId: string | null) => {
+    t.others.clear();
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId, publishing: false });
+  };
+
+  test("near someone with nothing on the space room waits; it connects when they turn something on", async () => {
+    const t = setup();
+    silentMate(t, null);
+    const start = t.now();
+    t.session.handleMessage(grant(SPACE, null, start + 10 * MIN));
+    await flush();
+    expect(t.clients.length).toBe(0);
+    expect(t.session.getSnapshot()).toMatchObject({ standby: true, canPublish: true });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null, publishing: true });
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected?.token).toBe(`tok-${SPACE}`);
+    t.setNow(start + 1_000);
+    t.session.tick();
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null, publishing: false });
+    t.setNow(start + 1_000 + 29_999);
+    t.session.tick();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.setNow(start + 1_000 + 30_000);
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected).toBeNull();
+    expect(t.session.getSnapshot()).toMatchObject({ standby: true });
+  });
+
+  test("turning the own mic on connects at once and tells world; turning it off tells world too", async () => {
+    const t = setup();
+    silentMate(t, null);
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    expect(t.published).toEqual([]);
+    await t.session.toggleMic();
+    await flush();
+    expect(t.published).toEqual([true]);
+    expect(t.clients[0]?.micOn).toBe(true);
+    expect(t.session.getSnapshot()).toMatchObject({ standby: false, localMic: true });
+    t.setNow(t.now() + 1_000);
+    await t.session.toggleMic();
+    expect(t.published).toEqual([true, false]);
+  });
+
+  test("a mic wish alone in the lobby is still told to world, so whoever comes near connects", async () => {
+    const t = setup();
+    t.others.clear();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    await t.session.toggleMic();
+    await flush();
+    expect(t.clients.length).toBe(0);
+    expect(t.published).toEqual([true]);
+  });
+
+  test("a mic wish that cannot publish (quiet zone) is not told to world and does not connect", async () => {
+    const t = setup();
+    silentMate(t, "z1");
+    t.setZone("z1");
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN, false));
+    await flush();
+    await t.session.toggleMic();
+    await flush();
+    expect(t.published).toEqual([]);
+    expect(t.clients.length).toBe(0);
+  });
+
+  test("idle stops telling world, even with the mic on", async () => {
+    const t = setup();
+    t.others.clear();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    await t.session.toggleMic();
+    t.setNow(t.now() + 10 * MIN);
+    t.session.tick();
+    expect(t.published).toEqual([true, false]);
+    t.setNow(t.now() + 1_000);
+    t.session.recordActivity();
+    t.session.tick();
+    expect(t.published).toEqual([true, false, true]);
+  });
+
+  test("after the socket comes back the state is sent again", async () => {
+    const t = setup();
+    t.others.clear();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    await t.session.toggleMic();
+    t.setNow(t.now() + 1_000);
+    t.session.handleMessage(snapshotMsg);
+    t.session.tick();
+    expect(t.published).toEqual([true, true]);
+  });
+
+  test("in a zone with a silent mate, sharing the screen connects first, then shares", async () => {
+    const t = setup();
+    silentMate(t, "z1");
+    t.setZone("z1");
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    expect(t.clients.length).toBe(0);
+    expect(t.session.getSnapshot()).toMatchObject({
+      activeRoom: "zone",
+      standby: true,
+      canShareScreen: true,
+    });
+    await t.session.startScreenShare("video");
+    expect(t.published).toEqual([true]);
+    await flush();
+    const zone = t.clients[0];
+    expect(zone?.connected?.token).toBe(`tok-${ZONE}`);
+    expect(zone?.screenShareCalls).toEqual([{ enabled: true, mode: "video" }]);
     expect(t.session.getSnapshot()).toMatchObject({ standby: false, localScreenShare: true });
   });
 });

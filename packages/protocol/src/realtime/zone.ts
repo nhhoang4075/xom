@@ -234,3 +234,24 @@ export const MediaRevoked = defineMessage(
     audience: "one user",
   },
 );
+
+export const MediaSetPublishing = defineMessage(
+  "media:set_publishing",
+  { publishing: z.boolean() },
+  {
+    direction: "c2s",
+    summary:
+      "Say whether you have a microphone, camera or screen share on, so others connect to the media room only when someone in their group does.",
+    rate: { max: 4, perMs: 1000 },
+  },
+);
+
+export const MediaPublishingChanged = defineMessage(
+  "media:publishing_changed",
+  { userId: Id, publishing: z.boolean(), t: EpochMs },
+  {
+    direction: "s2c",
+    summary: "A user turned their microphone, camera or screen share on or off (media:set_publishing).",
+    audience: "the whole space",
+  },
+);
