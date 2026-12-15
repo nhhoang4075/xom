@@ -94,6 +94,8 @@ export class DmThreadStore {
     { resolve: () => void; reject: (error: Error) => void }
   >();
   private selfUserId = "";
+  private viewing: string | null = null;
+  private unread: ReadonlyMap<string, number> = new Map();
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -102,6 +104,18 @@ export class DmThreadStore {
 
   getMessages(userId: string): readonly DmThreadEntry[] {
     return this.entries.get(userId) ?? EMPTY_ENTRIES;
+  }
+
+  getUnread = (): ReadonlyMap<string, number> => this.unread;
+
+  setViewing(userId: string | null): void {
+    this.viewing = userId;
+    if (userId && this.unread.has(userId)) {
+      const next = new Map(this.unread);
+      next.delete(userId);
+      this.unread = next;
+      this.publish();
+    }
   }
 
   setSelfUserId(userId: string): void {
@@ -119,12 +133,20 @@ export class DmThreadStore {
     this.setMessages(userId, mergeDmMessages(this.getMessages(userId), additions));
   }
 
-  receive(chatMessage: RealtimeDmMessage): void {
-    if (chatMessage.channel !== "dm") return;
-    const userId = chatMessage.senderId === this.selfUserId ? chatMessage.toUserId : chatMessage.senderId;
-    if (!userId) return;
+  receive(chatMessage: RealtimeDmMessage): string | null {
+    if (chatMessage.channel !== "dm") return null;
+    const fromSelf = chatMessage.senderId === this.selfUserId;
+    const userId = fromSelf ? chatMessage.toUserId : chatMessage.senderId;
+    if (!userId) return null;
     const current = this.getMessages(userId);
+    const known = current.some((entry) => entry.chatMessageId === chatMessage.chatMessageId);
     this.setMessages(userId, mergeDmMessages(current, [fromRealtime(chatMessage)]));
+    if (fromSelf || known || userId === this.viewing) return null;
+    const next = new Map(this.unread);
+    next.set(userId, (this.unread.get(userId) ?? 0) + 1);
+    this.unread = next;
+    this.publish();
+    return userId;
   }
 
   addPending(

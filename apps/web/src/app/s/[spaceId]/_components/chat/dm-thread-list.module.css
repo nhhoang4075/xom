@@ -70,6 +70,11 @@
   white-space: nowrap;
 }
 
+.preview[data-unread] {
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+}
+
 .unread {
   display: grid;
   flex: none;

@@ -15,6 +15,7 @@ import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
@@ -297,6 +298,10 @@ export default function SpacePage() {
     },
     [openPanel],
   );
+  const startDmRef = useRef(startDm);
+  startDmRef.current = startDm;
+  const membersRef = useRef(members);
+  membersRef.current = members;
   const handledDmRoute = useRef<typeof dmRoute>(null);
   const boardWasOpen = useRef(false);
   useEffect(() => {
@@ -380,7 +385,9 @@ export default function SpacePage() {
     },
     [spaceId],
   );
-  const { unread, observe: observeChat } = useChatUnread(panel === "chat");
+  const { unread: roomUnread, observe: observeChat } = useChatUnread(panel === "chat");
+  const dmUnread = useDmUnread(dmStore);
+  const unread = roomUnread + [...dmUnread.values()].reduce((sum, count) => sum + count, 0);
   const handleChangePositionOpenChange = useCallback((open: boolean) => {
     setChangePositionOpen(open);
     if (open) setChangePositionError(null);
@@ -503,8 +510,21 @@ export default function SpacePage() {
         }
         if (msg.type === "space:snapshot" || previousZone !== model.selfZoneId) cancelPing();
         mediaSession.handleMessage(msg);
-        if (msg.type === "chat:message") observeChat(msg.chatMessage.senderId, model.selfUserId);
-        if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") dmStore.receive(msg.chatMessage);
+        if (msg.type === "chat:message" && msg.chatMessage.channel !== "dm")
+          observeChat(msg.chatMessage.senderId, model.selfUserId);
+        if (msg.type === "chat:message" && msg.chatMessage.channel === "dm") {
+          const peerId = dmStore.receive(msg.chatMessage);
+          const peer = peerId
+            ? membersRef.current.find((item) => item.user.userId === peerId)?.user
+            : undefined;
+          if (peerId)
+            toastRef.current.info(
+              `${peer?.displayName ?? model.byUser(peerId)?.displayName ?? "Ai đó"} nhắn riêng cho bạn`,
+              {
+                ...(peer ? { action: { label: "Mở", onClick: () => startDmRef.current(peer) } } : {}),
+              },
+            );
+        }
         if (msg.type === "message:acked" && msg.refId) dmStore.acknowledge(msg.clientMsgId, msg.refId);
         if (msg.type === "message:rejected" && msg.clientMsgId) dmStore.reject(msg.clientMsgId, msg.code);
         if (

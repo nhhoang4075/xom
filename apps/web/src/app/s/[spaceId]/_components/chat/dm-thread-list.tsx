@@ -7,11 +7,20 @@ import { Avatar } from "#src/components/avatar.tsx";
 import { formatChatTime } from "#src/lib/chat/format-chat-time.ts";
 import styles from "./dm-thread-list.module.css";
 
+export function dmPreviewText(thread: DmThreadV2) {
+  const { text, chatImageIds, sender } = thread.lastMessage;
+  if (text.trim()) return text;
+  if (chatImageIds.length === 0) return "";
+  const mine = sender.userId !== thread.withUser.userId;
+  return `${mine ? "Bạn đã gửi" : "Đã gửi"} ${chatImageIds.length} ảnh`;
+}
+
 export function DmThreadList({
   threads,
   loading,
   error,
   hasMore,
+  unread,
   onOpen,
   onLoadMore,
 }: {
@@ -19,6 +28,7 @@ export function DmThreadList({
   loading: boolean;
   error: string | null;
   hasMore: boolean;
+  unread: ReadonlyMap<string, number>;
   onOpen: (thread: DmThreadV2) => void;
   onLoadMore: () => void;
 }) {
@@ -35,30 +45,35 @@ export function DmThreadList({
           <p className={styles.note}>Mở danh sách Người, chọn một người rồi bấm Nhắn tin.</p>
         </div>
       ) : null}
-      {threads.map((thread) => (
-        <button
-          key={thread.withUser.userId}
-          type="button"
-          className={styles.thread}
-          onClick={() => onOpen(thread)}
-        >
-          <Avatar userId={thread.withUser.userId} displayName={thread.withUser.displayName} size={32} />
-          <span className={styles.text}>
-            <span className={styles.top}>
-              <span className={styles.name}>{thread.withUser.displayName}</span>
-              <time className={styles.time} dateTime={thread.lastMessage.createdAt}>
-                {formatChatTime(Date.parse(thread.lastMessage.createdAt))}
-              </time>
+      {threads.map((thread) => {
+        const unreadCount = unread.get(thread.withUser.userId) ?? 0;
+        return (
+          <button
+            key={thread.withUser.userId}
+            type="button"
+            className={styles.thread}
+            onClick={() => onOpen(thread)}
+          >
+            <Avatar userId={thread.withUser.userId} displayName={thread.withUser.displayName} size={32} />
+            <span className={styles.text}>
+              <span className={styles.top}>
+                <span className={styles.name}>{thread.withUser.displayName}</span>
+                <time className={styles.time} dateTime={thread.lastMessage.createdAt}>
+                  {formatChatTime(Date.parse(thread.lastMessage.createdAt))}
+                </time>
+              </span>
+              <span className={styles.preview} data-unread={unreadCount > 0 || undefined}>
+                {dmPreviewText(thread)}
+              </span>
             </span>
-            <span className={styles.preview}>{thread.lastMessage.text}</span>
-          </span>
-          {thread.unreadCount > 0 ? (
-            <span className={styles.unread} role="img" aria-label={`${thread.unreadCount} tin chưa đọc`}>
-              {thread.unreadCount > 99 ? "99+" : thread.unreadCount}
-            </span>
-          ) : null}
-        </button>
-      ))}
+            {unreadCount > 0 ? (
+              <span className={styles.unread} role="img" aria-label={`${unreadCount} tin chưa đọc`}>
+                {unreadCount > 99 ? "99+" : unreadCount}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
       {hasMore ? (
         <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={onLoadMore}>
           {loading ? "Đang tải…" : "Xem thêm"}
