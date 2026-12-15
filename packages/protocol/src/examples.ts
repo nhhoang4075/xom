@@ -388,6 +388,7 @@ export const serverExamples: ByType<ServerMessage> = {
     fileId: null,
     t: T,
   },
+  "table_tennis:tables_changed": { type: "table_tennis:tables_changed", tableKeys: ["pantry-table-tennis"] },
   "table_tennis:watch_ended": { type: "table_tennis:watch_ended", tableKey: "pantry-table-tennis" },
   "table_tennis:spectator_state": {
     type: "table_tennis:spectator_state",

@@ -438,6 +438,13 @@
   text-align: center;
 }
 
+.statusAction {
+  position: absolute;
+  inset: calc(50% + var(--xom-space-6)) var(--xom-space-2) auto;
+  display: grid;
+  place-items: center;
+}
+
 .statusPill {
   display: inline-flex;
   align-items: center;
@@ -638,10 +645,6 @@
 .guideAction {
   flex: 1 1 0;
   min-width: 140px;
-}
-
-.rematch {
-  width: 100%;
 }
 
 @media (max-width: 640px) {

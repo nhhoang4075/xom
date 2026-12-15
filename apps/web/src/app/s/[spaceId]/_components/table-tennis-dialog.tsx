@@ -124,21 +124,6 @@ export function TableTennisDialog({
       onOpenChange={(open) => {
         if (!open) onLeave();
       }}
-      actions={
-        result ? (
-          <Button
-            size="lg"
-            variant="icon"
-            shape="pill"
-            className={styles.rematch}
-            aria-label={self?.ready ? "Chờ đối thủ" : "Chơi lại"}
-            onClick={() => onRematch(match.matchId)}
-            disabled={!connected || self?.ready}
-          >
-            <Icon icon={self?.ready ? Hourglass : RotateCcw} size={20} />
-          </Button>
-        ) : undefined
-      }
     >
       <div className={styles.game} data-result={result || undefined}>
         <TableTennisScoreboard
@@ -165,6 +150,16 @@ export function TableTennisDialog({
               rally: match.rally,
               status,
               target: active ? controls.aim : null,
+              action: result ? (
+                <Button
+                  size="md"
+                  onClick={() => onRematch(match.matchId)}
+                  disabled={!connected || self?.ready}
+                >
+                  <Icon icon={self?.ready ? Hourglass : RotateCcw} size={16} />
+                  {self?.ready ? "Chờ đối thủ" : "Chơi lại"}
+                </Button>
+              ) : undefined,
             }}
           />
         </div>
