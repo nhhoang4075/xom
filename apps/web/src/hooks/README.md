@@ -21,6 +21,7 @@ React hooks shared by several routes.
 | `use-media-devices.ts` | `useMediaDevices`: cameras, microphones and speakers, refreshed on `devicechange`. |
 | `use-device-stream.ts`, `use-mic-level.ts` | Preview stream of one device with its problem (`prompt`, `blocked`, `missing`, `busy`) and the 0 to 8 microphone level. |
 | `use-wearable-shop.ts` | `useMyCoins` (personal Xu from `GET /me/wallets`), `useOwnedWearables` (owned item keys from `GET /me/items`), `useBuyWearable` (`POST /me/purchases` with the caller's `Idempotency-Key`; adds the bought item to the cache, then refreshes wallets and items). |
+| `use-fund.ts` | `useFundBalance`: the xóm fund balance from `GET /spaces/:spaceId/fund`. |
 | `use-collision-debug.ts` | `useCollisionDebug`: toggle for the collision debug overlay. |
 
 ## Notes
