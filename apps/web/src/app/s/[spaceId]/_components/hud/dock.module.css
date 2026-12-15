@@ -80,6 +80,31 @@
   color: var(--xom-color-accent-soft-text);
 }
 
+.focusActive[data-phase="break"] {
+  background: var(--xom-color-success-soft);
+  color: var(--xom-color-success-text);
+}
+
+.focusActive[data-compact] {
+  gap: var(--xom-space-1);
+  padding: 0 var(--xom-space-1) 0 var(--xom-space-2);
+}
+
+.focusActive button.focusStop[data-size] {
+  --button-height: 28px;
+  --button-padding: 0;
+  width: 28px;
+}
+
+.focusActive[data-compact] .focusPhase {
+  display: none;
+}
+
+.focusPhase {
+  font-family: var(--xom-font-sans);
+  font-weight: 600;
+}
+
 .focusReadout {
   display: inline-flex;
   align-items: center;

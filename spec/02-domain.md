@@ -295,7 +295,7 @@ Daily caps; diminishing returns after 3 hours; count limits per reason; idempote
 | Who starts | A member (not a guest) who is in the zone; at most 1 rhythm per zone |
 | Rhythm | `25_5` or `50_10` |
 | The server keeps | `rhythm:{zoneId}` = `{ rhythm, startedAt, startedBy }`; the client computes the phase itself with `rhythmPhaseAt` |
-| A person entering the zone | Sees "Phòng đang theo nhịp 50/10, còn 23 phút" (The room follows the rhythm, with the time left), chooses **Nhập nhịp** (Join the rhythm) themselves |
+| A person entering the zone | Sees "Nhịp 50/10 · còn 23 phút" (Rhythm 50/10, with the time left in the phase; "Nghỉ · còn 5 phút" during a break), chooses **Nhập nhịp** (Join the rhythm) themselves |
 | Joining midway | Enters the running cycle; without a focus session yet, starts a session with the zone's rhythm, counting work minutes from joining |
 | Leaving the zone | Leaves the rhythm; the focus session keeps running, switching to `free` (proposed) |
 | Break time | The mic opens by itself for those who joined if the setting "Tự mở mic giờ nghỉ" (Open mic automatically at breaks) is on; it turns off again when the break ends |
@@ -677,3 +677,4 @@ World controls one NPC in each enabled space across all templates. The World set
 | 1.10 | 15/12/2026 | Owned discs in the shared Radio playlist. |
 | 1.11 | 15/12/2026 | §3 and §7 align the recorder catalog with the free built-in device in `team_office` (owner decision on #340). |
 | 1.12 | 15/12/2026 | §2.1 and §4.9: `file.purge` permanently deletes a file in the trash (Owner/Admin); trashed chat images keep a thumbnail for Owner/Admin (project owner approved, see `_decisions.md`) |
+| 1.13 | 15/12/2026 | §4.2: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |

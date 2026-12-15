@@ -172,7 +172,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 |---|---|---|---|---|---|
 | F-FOC-01 | P0 | Focus sessions of free length: press "Bắt đầu tập trung" (Start focusing), the avatar shows an icon, press stop when done | The clock is kept by the server; no keyboard/mouse measuring, no requirement for the tab to be visible; one session per user at a time | F-WLD-04 | (replaces D5) |
 | F-FOC-02 | P0 | The check-in question "Vẫn đang tập trung chứ?" (Still focusing?) every 60 minutes | Answered with one key or from a push notification; no answer for 10 minutes → the session ends at the last confirmation, the part before it is still kept | F-FOC-01 | |
-| F-FOC-03 | P1 | Shared room rhythm (25/5, 50/10): anyone in the zone can turn it on, a newcomer sees "Phòng đang theo nhịp 50/10, còn 23 phút" and chooses to join | All clients differ by ≤ 1 s; joining midway enters the running cycle; at break time the mic opens by itself for those who joined (if the setting is on) | F-FOC-01 | D5 |
+| F-FOC-03 | P1 | Shared room rhythm (25/5, 50/10): anyone in the zone can turn it on, a newcomer sees "Nhịp 50/10 · còn 23 phút" and chooses to join | All clients differ by ≤ 1 s; joining midway enters the running cycle; at break time the mic opens by itself for those who joined (if the setting is on) | F-FOC-01 | D5 |
 | F-FOC-04 | P1 | Personal rhythm (free, 25/5, 50/10) | Break time earns no Xu | F-FOC-01 | |
 | F-FOC-05 | P2 | My focus time board (by day/week, compared only with yourself) | There is no system-wide leaderboard | F-FOC-01 | |
 
@@ -380,3 +380,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.15 | 13/12/2026 | F-WLD-12 adopts the approved emote order and both thumb gestures (#373). |
 | 0.16 | 14/12/2026 | F-ECO-05: a vote also passes at the deadline with more yes than no and at least 3 yes (decided by the project owner, see `_decisions.md`) |
 | 0.17 | 14/12/2026 | §4.15: F-ECO-07 (buying wearables with personal Xu) scheduled as phase D after phase C (decided by the project owner on 13/12/2026, see `_decisions.md`) |
+| 0.18 | 15/12/2026 | F-FOC-03: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |

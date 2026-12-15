@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
-import { focusSessionSummary, formatFocusElapsed } from "#src/lib/world/focus-session-display.ts";
+import {
+  focusClock,
+  focusDurationText,
+  focusRewardNotice,
+  formatFocusElapsed,
+  zoneRhythmNotice,
+} from "#src/lib/world/focus-session-display.ts";
 
 describe("focus session display", () => {
   test("formats the elapsed free session clock", () => {
@@ -10,9 +16,74 @@ describe("focus session display", () => {
   });
 
   test("summarizes the server's credited focus minutes", () => {
-    expect(focusSessionSummary(0)).toBe("Phiên tập trung: chưa đầy 1 phút");
-    expect(focusSessionSummary(59)).toBe("Phiên tập trung: 59 phút");
-    expect(focusSessionSummary(75)).toBe("Phiên tập trung: 1 giờ 15 phút");
-    expect(focusSessionSummary(120)).toBe("Phiên tập trung: 2 giờ");
+    expect(focusDurationText(0)).toBe("chưa đầy 1 phút");
+    expect(focusDurationText(59)).toBe("59 phút");
+    expect(focusDurationText(75)).toBe("1 giờ 15 phút");
+    expect(focusDurationText(120)).toBe("2 giờ");
+  });
+
+  const session = (rhythm: "free" | "25_5" | "50_10", zoneRhythmZoneId: string | null = null) => ({
+    focusSessionId: "f1",
+    rhythm,
+    startedAt: 0,
+    zoneRhythmZoneId,
+    nextCheckAt: 3_600_000,
+  });
+  const minute = 60_000;
+
+  test("a free session counts up without a phase label", () => {
+    expect(focusClock(session("free"), null, 90_000)).toEqual({
+      text: "01:30",
+      label: null,
+      phase: "work",
+      countdown: false,
+    });
+  });
+
+  test("a rhythm session counts down the work phase, then the break", () => {
+    expect(focusClock(session("25_5"), null, 10 * minute)).toEqual({
+      text: "15:00",
+      label: "Tập trung",
+      phase: "work",
+      countdown: true,
+    });
+    expect(focusClock(session("25_5"), null, 27 * minute)).toEqual({
+      text: "03:00",
+      label: "Nghỉ",
+      phase: "break",
+      countdown: true,
+    });
+  });
+
+  test("a session in a shared rhythm follows the zone's cycle", () => {
+    const zoneRhythm = {
+      zoneId: "z1",
+      rhythm: "50_10" as const,
+      startedAt: 10 * minute,
+      startedBy: "u1",
+      phase: "work" as const,
+      phaseEndsAt: 60 * minute,
+      participantIds: ["u1"],
+    };
+    expect(focusClock(session("free", "z1"), zoneRhythm, 20 * minute).text).toBe("40:00");
+    expect(focusClock(session("free", "z2"), zoneRhythm, 20 * minute).label).toBeNull();
+  });
+
+  test("the room notice names the rhythm and the time left", () => {
+    const zoneRhythm = {
+      zoneId: "z1",
+      rhythm: "50_10" as const,
+      startedAt: 0,
+      startedBy: "u1",
+      phase: "work" as const,
+      phaseEndsAt: 50 * minute,
+      participantIds: [],
+    };
+    expect(zoneRhythmNotice(zoneRhythm, 27 * minute)).toBe("Nhịp 50/10 · còn 23 phút");
+    expect(zoneRhythmNotice(zoneRhythm, 55 * minute)).toBe("Nghỉ · còn 5 phút");
+  });
+
+  test("the reward notice states the Xu earned", () => {
+    expect(focusRewardNotice(15)).toBe("+15 Xu · phiên tập trung");
   });
 });

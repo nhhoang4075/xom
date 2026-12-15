@@ -1,6 +1,7 @@
 "use client";
 
-import type { FocusSessionBrief } from "@xom/protocol";
+import type { Rhythm } from "@xom/core/rules/focus";
+import type { FocusSessionBrief, ZoneRhythm } from "@xom/protocol";
 import { Badge, Button, Icon, Menu, type MenuItem } from "@xom/ui";
 import type { EmoteKey } from "@xom/world-view/emote";
 import {
@@ -23,6 +24,7 @@ import {
   MonitorUp,
   Settings,
   ShoppingBag,
+  Square,
   Timer,
   Type,
   Users,
@@ -33,7 +35,7 @@ import { type KeyboardEvent, useRef, useState } from "react";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
-import { formatFocusElapsed } from "#src/lib/world/focus-session-display.ts";
+import { focusClock } from "#src/lib/world/focus-session-display.ts";
 import { useMedia } from "#src/providers/use-media.ts";
 import { ChangePositionDialog } from "./change-position-dialog.tsx";
 import { DeviceSettingsDialog } from "./device-settings-dialog.tsx";
@@ -100,52 +102,100 @@ function DockButton({
   );
 }
 
+const RHYTHM_ORDER: readonly Rhythm[] = ["free", "25_5", "50_10"];
+const RHYTHM_MENU_LABELS: Record<Rhythm, string> = {
+  free: "Tự do",
+  "25_5": "25 phút tập trung, 5 phút nghỉ",
+  "50_10": "50 phút tập trung, 10 phút nghỉ",
+};
+
 function FocusSessionControl({
   focusSession,
+  zoneRhythm,
   focusNow,
   waiting,
+  defaultRhythm,
+  compact,
   onStart,
   onStop,
 }: {
   focusSession: FocusSessionBrief | null;
+  zoneRhythm: ZoneRhythm | null;
   focusNow: number;
   waiting: boolean;
-  onStart?: (() => void) | undefined;
+  defaultRhythm: Rhythm;
+  compact: boolean;
+  onStart?: ((rhythm: Rhythm) => void) | undefined;
   onStop?: (() => void) | undefined;
 }) {
   if (!focusSession) {
     return (
-      <Button
-        variant="accent"
-        size="md"
-        shape="pill"
-        className={styles.focus}
-        disabled={waiting || !onStart}
-        aria-label="Bắt đầu tập trung"
-        onClick={onStart}
-      >
-        <Icon icon={Timer} size={16} />
-        Bắt đầu tập trung
-      </Button>
+      <Menu
+        align="center"
+        items={RHYTHM_ORDER.map((rhythm) => ({
+          key: rhythm,
+          label: RHYTHM_MENU_LABELS[rhythm] ?? rhythm,
+          checked: rhythm === defaultRhythm,
+          disabled: waiting || !onStart,
+          onSelect: () => onStart?.(rhythm),
+        }))}
+        trigger={
+          compact ? (
+            <Button
+              variant="icon"
+              size="lg"
+              shape="pill"
+              className={styles.button}
+              disabled={waiting || !onStart}
+              aria-label="Bắt đầu tập trung"
+              tooltip="Bắt đầu tập trung"
+            >
+              <Icon icon={Timer} />
+            </Button>
+          ) : (
+            <Button
+              variant="accent"
+              size="md"
+              shape="pill"
+              className={styles.focus}
+              disabled={waiting || !onStart}
+              aria-label="Bắt đầu tập trung"
+            >
+              <Icon icon={Timer} size={16} />
+              Bắt đầu tập trung
+            </Button>
+          )
+        }
+      />
     );
   }
 
-  const elapsed = formatFocusElapsed(focusNow - focusSession.startedAt);
+  const clock = focusClock(focusSession, zoneRhythm, focusNow);
+  const spoken = clock.label ? `${clock.label} ${clock.text}` : `Tập trung ${clock.text}`;
   return (
-    <span className={styles.focusActive} data-focus-session="">
-      <span className={styles.focusReadout} role="timer" aria-label={`Tập trung ${elapsed}`} aria-live="off">
+    <span
+      className={styles.focusActive}
+      data-compact={compact ? "" : undefined}
+      data-focus-session=""
+      data-phase={clock.phase}
+      data-rhythm={focusSession.rhythm}
+    >
+      <span className={styles.focusReadout} role="timer" aria-label={spoken} aria-live="off">
         <Icon icon={Timer} size={16} />
-        {elapsed}
+        {clock.phase === "break" ? <span className={styles.focusPhase}>{clock.label}</span> : null}
+        {clock.text}
       </span>
       <Button
-        variant="secondary"
-        size="md"
+        variant="icon"
+        size="sm"
         shape="pill"
+        className={styles.focusStop}
         disabled={waiting || !onStop}
         aria-label="Dừng phiên tập trung"
+        tooltip="Dừng"
         onClick={onStop}
       >
-        Dừng
+        <Icon icon={Square} size={16} />
       </Button>
     </span>
   );
@@ -170,6 +220,8 @@ export function Dock({
   focusSession = null,
   focusNow = Date.now(),
   focusWaiting = false,
+  zoneRhythm = null,
+  defaultRhythm = "free",
   onStartFocus,
   onStopFocus,
 }: {
@@ -191,7 +243,9 @@ export function Dock({
   focusSession?: FocusSessionBrief | null;
   focusNow?: number;
   focusWaiting?: boolean;
-  onStartFocus?: (() => void) | undefined;
+  zoneRhythm?: ZoneRhythm | null;
+  defaultRhythm?: Rhythm;
+  onStartFocus?: ((rhythm: Rhythm) => void) | undefined;
   onStopFocus?: (() => void) | undefined;
 }) {
   const media = useMedia();
@@ -226,7 +280,6 @@ export function Dock({
       },
     },
   ];
-  const focusElapsed = focusSession ? formatFocusElapsed(focusNow - focusSession.startedAt) : "";
 
   const arrow = (
     <button
@@ -287,21 +340,6 @@ export function Dock({
         if (moreButtonRef.current) onToggle("recordings", moreButtonRef.current);
       },
     },
-    ...(phone
-      ? [
-          {
-            key: "focus",
-            label: focusSession ? `Dừng tập trung · ${focusElapsed}` : "Bắt đầu tập trung",
-            icon: Timer,
-            disabled: focusWaiting || (focusSession ? !onStopFocus : !onStartFocus),
-            onSelect: () => {
-              if (focusWaiting) return;
-              if (focusSession) onStopFocus?.();
-              else onStartFocus?.();
-            },
-          },
-        ]
-      : []),
     soonMenuItem("fund", "Quỹ xóm", Coins),
     ...(phone ? [] : [soonMenuItem("edit", "Chỉnh đồ vật", Hammer)]),
     {
@@ -402,8 +440,11 @@ export function Dock({
           <i className={styles.separator} aria-hidden="true" />
           <FocusSessionControl
             focusSession={focusSession}
+            zoneRhythm={zoneRhythm}
             focusNow={focusNow}
             waiting={focusWaiting}
+            compact={false}
+            defaultRhythm={defaultRhythm}
             onStart={onStartFocus}
             onStop={onStopFocus}
           />
@@ -427,6 +468,18 @@ export function Dock({
         pressed={panel === "people"}
         onClick={(button) => onToggle("people", button)}
       />
+      {phone ? (
+        <FocusSessionControl
+          focusSession={focusSession}
+          zoneRhythm={zoneRhythm}
+          focusNow={focusNow}
+          waiting={focusWaiting}
+          defaultRhythm={defaultRhythm}
+          compact
+          onStart={onStartFocus}
+          onStop={onStopFocus}
+        />
+      ) : null}
       {phone ? null : (
         <>
           <DockButton
