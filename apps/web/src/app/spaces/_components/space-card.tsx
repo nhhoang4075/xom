@@ -1,8 +1,9 @@
 "use client";
 
 import type { Space } from "@xom/protocol";
-import { Button, Card, ProfilePhoto } from "@xom/ui";
+import { Button, Card } from "@xom/ui";
 import { useRouter } from "next/navigation";
+import { Avatar } from "#src/components/avatar.tsx";
 import { joinStateOf } from "./join-state.ts";
 import styles from "./space-card.module.css";
 
@@ -20,7 +21,7 @@ export function SpaceCard({ space, joining, onJoin }: SpaceCardProps) {
   return (
     <Card as="article" className={styles.card}>
       <div className={styles.head}>
-        <ProfilePhoto userId={space.spaceId} name={space.name} size={40} />
+        <Avatar userId={space.spaceId} displayName={space.name} photoKey={space.photoKey} size={40} />
         <div className={styles.titles}>
           <h2 className={styles.name}>{space.name}</h2>
           <span className={styles.meta}>

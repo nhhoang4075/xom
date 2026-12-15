@@ -1012,6 +1012,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           r: 56,
         },
       ],
+      templateObjectKey: "meeting-b-recorder",
     },
     {
       key: "item_21",
@@ -2496,6 +2497,14 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       ty: 26,
       dir: "down",
       zoneKey: "pantry",
+    },
+    {
+      templateObjectKey: "meeting-b-recorder",
+      itemKey: "recorder",
+      tx: 16,
+      ty: 5,
+      dir: "down",
+      zoneKey: "meeting-b",
     },
   ],
   doors: [

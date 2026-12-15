@@ -39,7 +39,6 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  color: var(--xom-color-coin-text);
 }
 
 .bottom {

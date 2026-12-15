@@ -8,6 +8,7 @@ export const TEMPLATE_MAX_MEMBERS = 50;
 const MIN = 60 * SECOND_MS;
 const HOUR = 60 * MIN;
 const DAY = 24 * HOUR;
+export const RECORDING_RETENTION_MS = 30 * DAY;
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 

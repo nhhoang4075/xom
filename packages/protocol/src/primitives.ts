@@ -28,6 +28,17 @@ export const IsoDateTime = z.iso.datetime();
 export const IsoDate = z.iso.date();
 export const EpochMs = z.int().nonnegative();
 
+export const MeetupRsvpCounts = named(
+  "MeetupRsvpCounts",
+  z.object({
+    yes: z.int().nonnegative(),
+    maybe: z.int().nonnegative(),
+    no: z.int().nonnegative(),
+  }),
+  "Counts of meetup responses by answer.",
+);
+export type MeetupRsvpCounts = z.output<typeof MeetupRsvpCounts>;
+
 export const Px = z.int().min(0).max(1_000_000);
 export const Tile = z.int().min(0).max(10_000);
 export const Elevation = z.int().min(0);
@@ -149,12 +160,14 @@ export type ZoneRhythm = z.infer<typeof ZoneRhythm>;
 
 export const RadioRepeatMode = z.enum(["all", "one", "off"]);
 export type RadioRepeatMode = z.infer<typeof RadioRepeatMode>;
+const radioTrackId = z.union([Id, z.literal("chill-lofi")]);
 export const RadioControl = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("select"), trackId: radioTrackId }),
   z.strictObject({ action: z.literal("next") }),
   z.strictObject({ action: z.literal("repeat"), mode: RadioRepeatMode }),
   z.strictObject({
     action: z.literal("seek"),
-    trackId: z.union([Id, z.literal("chill-lofi")]),
+    trackId: radioTrackId,
     offsetMs: z.int().min(0).max(900_000),
   }),
 ]);

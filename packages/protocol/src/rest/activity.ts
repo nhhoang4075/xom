@@ -16,6 +16,7 @@ import {
   IsoDate,
   IsoDateTime,
   MediaRoomName,
+  MeetupRsvpCounts,
   page,
   Rhythm,
   SpaceItem,
@@ -144,11 +145,34 @@ export const ChatMessageDto = named(
   }),
 );
 export type ChatMessageDto = z.output<typeof ChatMessageDto>;
+export const ChatMessageV2Dto = named(
+  "ChatMessageV2",
+  z.object({
+    chatMessageId: Id,
+    channel: ChatChannel,
+    spaceId: Id.nullable(),
+    zoneId: Id.nullable(),
+    sender: UserSummary,
+    toUserId: Id.nullable(),
+    text: z.string().max(2000),
+    mentions: ChatMentions,
+    mentionAll: z.boolean(),
+    fileIds: z.array(Id).max(5),
+    chatImageIds: z.array(Id).max(5),
+    createdAt: IsoDateTime,
+  }),
+);
+export type ChatMessageV2Dto = z.output<typeof ChatMessageV2Dto>;
 export const DmThread = named(
   "DmThread",
   z.object({ withUser: UserSummary, lastMessage: ChatMessageDto, unreadCount: z.int().nonnegative() }),
 );
 export type DmThread = z.output<typeof DmThread>;
+export const DmThreadV2 = named(
+  "DmThreadV2",
+  z.object({ withUser: UserSummary, lastMessage: ChatMessageV2Dto, unreadCount: z.int().nonnegative() }),
+);
+export type DmThreadV2 = z.output<typeof DmThreadV2>;
 
 export const CollabDoc = named(
   "CollabDoc",
@@ -260,11 +284,7 @@ export const Meetup = named(
     rrule: z.string().max(500).nullable(),
     autoRhythm: z.enum(["25_5", "50_10"]).nullable(),
     notesCollabDocId: Id.nullable(),
-    rsvpCounts: z.object({
-      yes: z.int().nonnegative(),
-      maybe: z.int().nonnegative(),
-      no: z.int().nonnegative(),
-    }),
+    rsvpCounts: MeetupRsvpCounts,
     myRsvp: z.enum(RSVP_ANSWERS).nullable(),
     cancelledAt: IsoDateTime.nullable(),
     createdAt: IsoDateTime,
@@ -569,6 +589,21 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: z.object({ channel: z.enum(["space", "zone"]), zoneId: Id.optional(), ...CursorQuery.shape }),
     response: page(ChatMessageDto),
+    deprecated: true,
+    replacedBy: "listSpaceChatV2",
+  }),
+  defineEndpoint({
+    operationId: "listSpaceChatV2",
+    method: "GET",
+    path: "/spaces/:spaceId/chat-messages",
+    version: 2,
+    tag: tagC,
+    summary: "Chat history of the space or zone channel, newest first",
+    auth: "user",
+    permission: "member/guest; private zone: allowed to enter the zone",
+    params: SpaceParams,
+    query: z.object({ channel: z.enum(["space", "zone"]), zoneId: Id.optional(), ...CursorQuery.shape }),
+    response: page(ChatMessageV2Dto),
   }),
   defineEndpoint({
     operationId: "listDmThreads",
@@ -580,6 +615,20 @@ export const activityEndpoints = [
     permission: "self",
     query: CursorQuery,
     response: page(DmThread),
+    deprecated: true,
+    replacedBy: "listDmThreadsV2",
+  }),
+  defineEndpoint({
+    operationId: "listDmThreadsV2",
+    method: "GET",
+    path: "/me/dm-threads",
+    version: 2,
+    tag: tagC,
+    summary: "Direct message threads",
+    auth: "user",
+    permission: "self",
+    query: CursorQuery,
+    response: page(DmThreadV2),
   }),
   defineEndpoint({
     operationId: "listDmMessages",
@@ -592,6 +641,21 @@ export const activityEndpoints = [
     params: z.object({ userId: Id }),
     query: CursorQuery,
     response: page(ChatMessageDto),
+    deprecated: true,
+    replacedBy: "listDmMessagesV2",
+  }),
+  defineEndpoint({
+    operationId: "listDmMessagesV2",
+    method: "GET",
+    path: "/me/dm-threads/:userId",
+    version: 2,
+    tag: tagC,
+    summary: "Direct messages with one person, newest first",
+    auth: "user",
+    permission: "one of the two people",
+    params: z.object({ userId: Id }),
+    query: CursorQuery,
+    response: page(ChatMessageV2Dto),
   }),
   defineEndpoint({
     operationId: "deleteChatMessage",

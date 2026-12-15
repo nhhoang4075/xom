@@ -21,7 +21,7 @@ export function unstuck(state: UnstuckState, userId: string, clientMsgId: string
 
   const position = pickPosition(
     state,
-    { role: av.role, zoneAccess: [...av.zoneAccess], savedPosition: null },
+    { userId, role: av.role, zoneAccess: [...av.zoneAccess], savedPosition: null },
     {
       excludeUserId: userId,
       ...(state.map.spawns.length > 1 ? { excludeTile: { tx: footTx(av.x), ty: footTy(av.y) } } : {}),

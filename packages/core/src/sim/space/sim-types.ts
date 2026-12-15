@@ -5,6 +5,7 @@ import type { DoorGate, DoorHooks } from "#src/sim/door/door-gates.ts";
 import type { FocusTracker } from "#src/sim/focus/sim-focus.ts";
 import { type MapData, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
 import type { IntentState, MoveCommand } from "#src/sim/movement.ts";
+import type { RecordingFact, RecordingRuntime } from "#src/sim/recorder/recorder-types.ts";
 import type { ZoneRhythmRuntime } from "#src/sim/zone/zone-rhythm.ts";
 
 export const GRACE_MS = 30_000;
@@ -33,6 +34,7 @@ export interface Outgoing {
 }
 
 export type SimFact =
+  | RecordingFact
   | { kind: "zone_entered"; userId: string; zoneId: string; via: EntryVia; t: number }
   | { kind: "zone_left"; userId: string; zoneId: string; t: number }
   | { kind: "chat_sent"; chatMessage: ChatMessage }
@@ -161,9 +163,9 @@ export interface KnockRec extends Knock {
 
 export type Reject = { code: ErrorCode; detail?: string; retryAfterMs?: number };
 
-export type SpawnParams = Pick<JoinParams, "role" | "zoneAccess" | "savedPosition">;
+export type SpawnParams = Pick<JoinParams, "userId" | "role" | "zoneAccess" | "savedPosition">;
 
-export type Subject = Pick<Avatar, "role" | "zoneId" | "zoneAccess" | "passes">;
+export type Subject = Pick<Avatar, "userId" | "role" | "zoneId" | "zoneAccess" | "passes">;
 
 export type DoorAvatar = Pick<
   Avatar,
@@ -193,6 +195,7 @@ export interface SimState {
   readonly dirtyPresence: Set<string>;
   readonly focusTrackers: Map<string, FocusTracker>;
   readonly zoneRhythms: Map<string, ZoneRhythmRuntime>;
+  readonly recordings: Map<string, RecordingRuntime>;
   readonly doorGates: readonly DoorGate<DoorAvatar>[];
   readonly doorHooks: DoorHooks | undefined;
 }

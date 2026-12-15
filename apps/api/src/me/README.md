@@ -16,12 +16,14 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | `GET /v1/me` | The signed-in profile. |
 | `PATCH /v1/me` | Partial profile edit (display name, handle, avatar and so on). |
 | `PUT /v1/me/look` | Replaces the character look and publishes `look.changed`. |
+| `POST /v1/me/purchases` | Buys a wearable style with personal Xu (`purchaseWearable`); Idempotency-Key required, the ledger key is `createUserPurchase:{userId}:{key}`; 201. |
 | `POST /v1/me/photo-uploads` | Returns a signed upload URL for the avatar in the object store. |
 | `GET /v1/me/settings` | Account settings, with defaults merged in. |
 | `PATCH /v1/me/settings` | Partial edit, deep-merged. |
 | `POST /v1/push-subscriptions` | Registers this browser; an existing endpoint transfers to the signed-in user. |
 | `DELETE /v1/push-subscriptions` | Deletes this browser's subscription only if it belongs to the signed-in user. |
 | `GET /v1/me/wallets` | Xu, XP, user level, XP of the next level and the Xu earned today (`getMyWallets`). |
+| `GET /v1/me/items` | The wearables the person owns, newest first, retired styles included (`listMyItems`). |
 | `GET /v1/me/ledger` | The person's own ledger, newest first, optional `currency`, signed cursor (`listMyLedger`). |
 | `GET /v1/me/spaces` | The spaces where the person is a member. |
 | `POST /v1/connection-tokens` | Body `{ spaceId }`. Issues a short-lived, single-use connection token for that space; the client uses it to open the WebSocket on `apps/world`. |

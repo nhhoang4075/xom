@@ -1094,7 +1094,8 @@ describe("chat", () => {
       senderId: AN,
       toUserId: null,
       text: "chào cả xóm",
-      fileId: null,
+      fileIds: [],
+      chatImageIds: [],
       t: h.now,
     });
     const ack = ofType(r.out, "message:acked")[0]?.message;

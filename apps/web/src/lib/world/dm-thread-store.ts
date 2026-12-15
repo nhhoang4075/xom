@@ -1,4 +1,4 @@
-import type { ChatMessageDto, ServerMessage } from "@xom/protocol";
+import type { ChatMessageV2Dto, ServerMessage } from "@xom/protocol";
 
 type RealtimeDmMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
@@ -8,7 +8,7 @@ export type DmThreadEntry = {
   senderId: string;
   senderName: string | null;
   text: string;
-  chatImageId?: string | undefined;
+  chatImageIds: readonly string[];
   createdAt: number;
   status: "sending" | "sent" | "failed";
   errorCode?: string;
@@ -16,14 +16,14 @@ export type DmThreadEntry = {
 
 const EMPTY_ENTRIES: readonly DmThreadEntry[] = [];
 
-function fromHistory(chatMessage: ChatMessageDto): DmThreadEntry {
+function fromHistory(chatMessage: ChatMessageV2Dto): DmThreadEntry {
   return {
     chatMessageId: chatMessage.chatMessageId,
     clientMsgId: null,
     senderId: chatMessage.sender.userId,
     senderName: chatMessage.sender.displayName,
     text: chatMessage.text,
-    ...(chatMessage.chatImageId ? { chatImageId: chatMessage.chatImageId } : {}),
+    chatImageIds: chatMessage.chatImageIds,
     createdAt: Date.parse(chatMessage.createdAt),
     status: "sent",
   };
@@ -36,7 +36,7 @@ function fromRealtime(chatMessage: RealtimeDmMessage): DmThreadEntry {
     senderId: chatMessage.senderId,
     senderName: null,
     text: chatMessage.text,
-    ...(chatMessage.chatImageId ? { chatImageId: chatMessage.chatImageId } : {}),
+    chatImageIds: chatMessage.chatImageIds,
     createdAt: chatMessage.t,
     status: "sent",
   };
@@ -114,7 +114,7 @@ export class DmThreadStore {
     });
   }
 
-  mergeHistory(userId: string, chatMessages: readonly ChatMessageDto[]): void {
+  mergeHistory(userId: string, chatMessages: readonly ChatMessageV2Dto[]): void {
     const additions = chatMessages.filter((message) => message.channel === "dm").map(fromHistory);
     this.setMessages(userId, mergeDmMessages(this.getMessages(userId), additions));
   }
@@ -133,7 +133,7 @@ export class DmThreadStore {
     text: string,
     senderName: string,
     createdAt = Date.now(),
-    chatImageId?: string,
+    chatImageIds: readonly string[] = [],
   ): void {
     this.setMessages(
       userId,
@@ -144,7 +144,7 @@ export class DmThreadStore {
           senderId: this.selfUserId,
           senderName,
           text,
-          ...(chatImageId ? { chatImageId } : {}),
+          chatImageIds: [...chatImageIds],
           createdAt,
           status: "sending",
         },

@@ -11,8 +11,6 @@ export function chatRow(spaceId: string, m: ChatMessage): typeof schema.chatMess
     body: m.text,
     mentions: m.mentions,
     mentionAll: m.mentionAll,
-    fileId: m.fileId,
-    chatImageId: m.chatImageId ?? null,
     createdAt: new Date(m.t),
   } as const;
   if (m.channel === "dm") {

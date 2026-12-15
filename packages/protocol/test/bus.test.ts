@@ -22,6 +22,10 @@ describe("BusEvent", () => {
     expect(busEventDefs.find(({ type }) => type === "wallet.changed")?.producer).toEqual(["api", "worker"]);
   });
 
+  test("meetup RSVP changes are published by API", () => {
+    expect(busEventDefs.find(({ type }) => type === "meetup.rsvp_changed")?.producer).toBe("api");
+  });
+
   test("the union covers every definition, each event has an example", () => {
     expect(BusEvent.options.map((o): string => o.shape.type.value).sort()).toEqual(
       busEventDefs.map((d) => d.type).sort(),
@@ -35,7 +39,7 @@ describe("BusEvent", () => {
       const fields = toStreamFields(ex);
       expect(fields.type).toBe(d.type);
       expect(parseStreamFields(fields)).toEqual(ex);
-      expect(BusEvent.safeParse({ ...ex, v: 2 }).success).toBe(false);
+      expect(BusEvent.safeParse({ ...ex, v: ex.v === 1 ? 2 : 1 }).success).toBe(false);
       expect(BusEvent.safeParse({ ...ex, data: {} }).success).toBe(d.type === "space.deleted");
     });
   }

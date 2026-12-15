@@ -7,7 +7,9 @@
 
 ## Radio (F-GAM-10)
 
-Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Keep the bundled track locked. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
+Interacting opens “Radio” with a coffee icon, “Đang phát” while playing, track, timeline, personal volume, repeat menu, play/stop and next. Only Owner/Admin can click or drag the timeline with a hover timestamp or seek by five seconds with arrows. Members see progress. Click a track or activate it with Enter or Space to play it for everyone. Dragging or opening its menu does not select it. Keep the bundled track locked against edits but playable. Owner/Admin have “Thêm bài”, ordering, confirmed removal and “Đĩa nhạc”. Use app menus in both themes.
+
+The disc shop plays the preview for unowned discs and the full recording for discs owned by the xóm. Prefer AAC when supported and fall back to MP3. Shop playback is local and stops on leaving the shop. Owner/Admin can choose “Thêm vào Radio” on an owned disc, then select the track in Radio for synchronized playback. Show “Đã có trong Radio” while listed. Confirm “Gỡ khỏi Radio” without losing ownership.
 
 ## 1. Screen map
 
@@ -173,10 +175,10 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 | Panel / feature | Main content | Special states |
 |---|---|---|
-| **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Xóm (Whole xóm) · Trực tiếp (Direct messages). Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
+| **Chat** (F-CHT-01…06) | Channel picker: Phòng (Room) · Xóm (Whole xóm) · Trực tiếp (Direct messages). Hide the channel picker inside a direct conversation and use the panel header back button to return to the direct message list. Message list, composer (Enter sends, Shift+Enter new line), attach files (saved into the document cabinet, folder "Từ chat" (From chat)) | Outside a room: the Room channel is off. Entering a room: shows the 50 latest messages within 24 hours, divider "Tin trước khi bạn vào" (Messages before you joined). Quiet room: the composer says "Phòng yên lặng: chỉ chat" (Quiet room: chat only) |
 | **Người** (People) (F-WLD-15, F-ECO-08, F-MED-12, F-ADM-05) | Grouped by where they are: meeting room (5), lobby (3), not in the xóm. Each row: photo, name, status, role, actions (Đi tới (Go to), Nhắn tin (Message), Cảm ơn (Thank), Theo dõi (Follow); admins: Tắt mic (Mute), Mời ra (Remove)) as icon buttons with a tooltip, on one line | Search by name. Guests have the label "Khách" (Guest) |
 | **Tủ tài liệu** (Document cabinet) (F-FIL-01, F-FIL-04) | Folders (Từ chat (From chat), …), document list, search by name, "Tải lên" (Upload), capacity as a bar with "320 MB / 1 GB" under it. Opened from the dock or by pressing E at the cabinet (in `team_office` also at the meeting room A bookshelf) | Drag and drop files into the panel. Too large: "Tệp lớn hơn 25 MB" (File larger than the limit) |
-| **Lịch** (Calendar) (F-CAL-01, F-CAL-07) | This week as a list by day; "Tạo sự kiện" (Create event); `.ics` link | Empty: "Chưa có sự kiện nào tuần này" (No events this week) |
+| **Lịch** (Calendar) (F-CAL-01, F-CAL-07) | The weekly list by day opens by default. Switch to a Monday-first month grid with event markers, select a date to list its events and prefill it when creating an event. Show the date range alone in weekly navigation. "Tạo sự kiện" (Create event); `.ics` link | Empty: "Chưa có sự kiện nào tuần này" (No events this week) |
 | **Phiên tập trung + nhịp chung** (Focus session + shared rhythm) (F-FOC-01…04) | Dock button "Bắt đầu tập trung" (Start focusing) → choose a rhythm (Tự do (Free) · 25/5 · 50/10). In a room with a shared rhythm: chip "Phòng đang theo nhịp 50/10, còn 23 phút" (The room is following this rhythm, with the time left) + "Nhập nhịp" (Join rhythm) | Check-in at ~60 minutes: small card "Vẫn đang tập trung chứ?" (Still focusing?) + "Vẫn đang" (Still am). End: "Phiên 1 giờ 15 phút · +15 Xu · một cây mới trong vườn" (Session length · Xu earned · a new tree in the garden) |
 | **Ví** (Wallet) (F-ECO-01, F-ECO-02) | Balance, level + XP, 10 latest ledger lines, "Góp vào quỹ xóm" (Contribute to the xóm fund) | |
 | **Cửa hàng** (Shop) (F-ECO-04, F-ECO-07) | Tabs: Đồ trong xóm (Xóm items) (bought with the fund) · Đồ mặc (Wearables) (bought with the wallet). Filter: functional / decoration. Item card: picture, name, function, price | Not enough Xu: button disabled + "Thiếu 120 Xu" (Short of Xu). Item > 500 Xu from the fund: "Mở bình chọn" (Open a vote) |
@@ -276,7 +278,18 @@ The left column groups items by tier with the eyebrows "TÀI KHOẢN" (ACCOUNT) 
 
 ### S19 · Look (my items)
 
-Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Mua Mũ len với 80 Xu?" (Buy the beanie at this price?).
+Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Bạn đồng ý bỏ ra 80 Xu?" (Buy the beanie at this price?).
+
+| Part | Content | States |
+|---|---|---|
+| Balance | Chip with the personal Xu balance (`GET /me/wallets`) next to the title, e.g. "1.240 Xu" | Updates after a purchase without reloading |
+| Tab Diện mạo (Look) | Layers Tông da · Tóc · Trang phục; free styles plus the paid styles the user owns | Bald head ("Không tóc") only here |
+| Tab Bộ sưu tập (Collection) | Layers Tóc · Trang phục; paid styles the user owns (bought or granted), retired ones included | Empty: "Chưa có đồ nào" + button "Xem cửa hàng" (See the shop) |
+| Tab Cửa hàng (Shop) | Layers Tóc · Trang phục; paid styles the user does not own, not retired; each choice shows its price. Picking a choice tries it on the preview, in any of its colours (one purchase unlocks every colour) | Empty: "Chưa có đồ nào" |
+| Actions | "Hoàn tác" · "Lưu diện mạo" | While the preview wears a style the user does not own: "Lưu diện mạo" is replaced by "Mua 80 Xu" (Buy for 80 Xu); balance too small: that button is disabled and reads "Thiếu 20 Xu" (Short of Xu) |
+| Confirmation | Title "Bạn đồng ý bỏ ra 80 Xu?", text "Còn 1.160 Xu. Không hoàn lại." (Xu left, no refund), buttons "Để sau" (Later) · "Mua" (Buy) | Waits for the server ("Đang lưu…", spec/10 §6.3), one `Idempotency-Key` per confirmation; success: toast "Đã mua Mũ len", the style moves to Bộ sưu tập and stays on the preview |
+
+Labels stay short: no hint lines explaining the tabs or try-on (project owner, 13/12/2026, see `_decisions.md`).
 
 ### S20 · Errors and system states
 
@@ -332,10 +345,10 @@ Rule: full onboarding is not required before entering; remind to create a charac
 ### L6 · Buying an item with the fund (with a vote) · F-ECO-04, F-ECO-05, F-ECO-06
 
 1. Hà (admin) opens the shop → tab Đồ trong xóm (Xóm items) → projector 300 Xu → "Mua bằng quỹ" (Buy with fund) → confirmation dialog → item edit mode to place it → "Xong" (Done). The fund ledger records "Hà mua Máy chiếu −300 Xu" (Hà bought the projector, with the amount).
-2. Item > 500 Xu (for example the video camera, 600): button "Mở bình chọn" (Open a vote) → dialog (reason, 48-hour deadline (proposed)).
-3. Members get a notification; vote card in the fund panel: "Đồng ý" / "Không đồng ý" (Agree / Disagree), progress "7/12 · cần 7" (votes so far · votes needed).
-4. More than half of the members agree → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có Máy quay" (The xóm now has a video camera).
-5. Deadline passed without enough: "Bình chọn không đủ phiếu" (The vote did not get enough votes); the fund is not debited.
+2. Item > 500 Xu: button "Mở bình chọn" (Open a vote) → dialog (reason, 72-hour deadline (proposed)). Hà's own ballot counts as yes.
+3. Members get a notification; vote card in the fund panel: "Đồng ý" / "Không đồng ý" (Agree / Disagree), counts "5 đồng ý · 1 không đồng ý" (yes · no) with a hint such as "Sẽ qua khi hết hạn" (Passes at the deadline).
+4. More than half of the members agree, or at the deadline more agree than disagree with at least 3 yes → the server buys it, puts the item into storage waiting to be placed; toast for the whole xóm "Xóm đã có <tên món>" (The xóm now has <item name>).
+5. Deadline passed with fewer than 3 yes, or no votes not fewer than yes: "Bình chọn không đủ phiếu" (The vote did not get enough votes); the fund is not debited.
 
 ### L7 · Focus session and shared rhythm · F-FOC-01, F-FOC-02, F-FOC-03
 
@@ -402,3 +415,10 @@ UI words that need to be in `00-glossary.md` and are not there yet (this agent d
 | 13/12/2026 | 1.6 | S10: the dock has "Ping bản đồ" (#401, project owner approved, see `_decisions.md`) |
 | 14/12/2026 | 1.7 | Radio panel and role-aware seek (F-GAM-10, owner approved, see `_decisions.md`) |
 | 14/12/2026 | 1.8 | S14: the Tổng quan and Xóm tabs are merged into one "Xóm" tab (project owner decided, see `_decisions.md`) |
+| 14/12/2026 | 1.9 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
+| 14/12/2026 | 2.0 | L6: 72-hour vote deadline (was 48, matching `02-domain.md` §3.9), the proposer counts as yes, the new passing rule and vote card counts (project owner decided, see `_decisions.md`) |
+| 14/12/2026 | 2.1 | Calendar month view and direct conversation navigation (owner decision, see `_decisions.md`) |
+| 15/12/2026 | 2.2 | Shop playback of AAC and MP3 discs (F-ECO-10). |
+| 14/12/2026 | 2.3 | S19: tabs Diện mạo, Bộ sưu tập, Cửa hàng, balance, buy action replacing "Lưu diện mạo" while a style is not owned, and confirmation for F-ECO-07 (approved by the project owner, see `_decisions.md`) |
+| 15/12/2026 | 2.4 | Add and remove owned discs in Radio. |
+| 15/12/2026 | 2.5 | L6: the purchase vote no longer uses the recorder (600 Xu) as its example, since the recorder of `team_office` is now built in and not for sale (project owner decided on #340, see `_decisions.md`) |

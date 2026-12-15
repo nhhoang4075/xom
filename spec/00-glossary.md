@@ -136,9 +136,12 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `ZoneVisit` | — | One stay of an avatar in a zone, from entering to leaving. The base data for gatherings and attendance | study_session |
 | `Gathering` | **tụ họp** | A period in which ≥ 3 members are in the same zone for ≥ 30 minutes, doing anything. Computed by the worker | study group session, "phiên nhóm" (group session) |
 | `Meetup` | **sự kiện** | An entry on the "Lịch" (Calendar): a meeting, work, fun… with a time and a hosting zone. Can repeat; each repetition is an **occurrence** (`occurrence`) | event, calendar event, "hẹn phiên" (session appointment) |
+| `MeetupRsvpCounts` | — | The number of meetup responses for each answer: `yes`, `maybe` and `no` | |
 | `MeetupStatus` | sắp diễn ra / đang diễn ra / đã xong / đã huỷ | `upcoming` · `live` · `ended` · `cancelled`, computed from the time and `cancelledAt` | |
 | `MeetupKind` | loại sự kiện | `meeting`, `work`, `fun`, `other` | |
 | `Rsvp` | trả lời | `yes` ("tham gia", attending), `maybe` ("có thể"), `no` ("không") | |
+| `meetup.rsvp_changed` | — | BusEvent published by api after an RSVP is saved, with the updated `MeetupRsvpCounts` | |
+| `meetup:rsvp_changed` | — | Realtime message sent by world to the whole space when `MeetupRsvpCounts` change | |
 | `Attendance` | có mặt | People who actually entered the hosting zone during the event time, computed from `ZoneVisit` | check-in |
 | `Thanks` | cảm ơn | One user thanks another (may attach a file) | like, kudos |
 | `Streak` | chuỗi | The number of consecutive days with activity. "Chuỗi của tôi" (My streak) (there is only the personal streak; the pair streak has been dropped) | |
@@ -167,12 +170,17 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
 | `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space; in `team_office` the meeting room A bookshelf also opens it | drive, library, "tủ sách" (bookshelf), "kệ tài liệu" (room shelf, removed 13/12/2026) |
 | `RadioRepeatMode` | chế độ lặp | Shared playback mode: `all` (default), `one`, or `off` | |
-| `RadioControl` | điều khiển radio | Next track, repeat mode or seek intent submitted to World | |
+| `RadioControl` | điều khiển radio | Track selection, next track, repeat mode or seek intent submitted to World | |
+| `RadioDiscTrack` | đĩa nhạc trong danh sách phát | A Radio playlist entry referencing a disc owned by the xóm, with its own track ID | private upload |
 | `RadioTrack` | bài nhạc riêng | A private audio file an Owner/Admin uploaded for the xóm radio, stored in `radio_tracks` and R2; it plays only after the server has verified its duration | song, upload (bare) |
 | `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
 | `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
+| `ChatMessageV2Dto` | — | REST v2 history representation of a `ChatMessage`, with ordered `fileIds` and `chatImageIds` lists | |
+| `DmThreadV2` | — | REST v2 direct-message thread representation, whose last message uses `ChatMessageV2Dto` | |
 | `ChatImage` | ảnh trong tin nhắn | Verified private Room or DM image (`chatImageId`) bound to one `ChatMessage` and its send-time audience; never a cabinet `File` | |
+| `fileIds` | — | Ordered list of up to five cabinet `File` IDs attached to a `ChatMessage` in the `space` channel | `fileId` (for chat attachments) |
+| `chatImageIds` | — | Ordered list of up to five private `ChatImage` IDs attached to a `ChatMessage` in the `zone` or `dm` channel | `chatImageId` (for chat attachments) |
 | `mentions` | nhắc tên (@) | The validated user IDs mentioned by a ChatMessage; the message text keeps the readable `@name` form | |
 | `mentionAll` | nhắc tất cả (@all) | Whether a ChatMessage mentions everyone who can see it; only Owner/Admin may use it in space or zone channels | |
 | `Post` | bài đăng | A post on the feed; `kind`: `text` or `recap` | status, story |
@@ -250,8 +258,8 @@ The table names are official; column details are in `packages/db`, business deta
 | Economy | `wallets`, `ledger_entries`, `wallet_changes`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
 | Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
-| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages`, `chat_images`, `chat_message_images` | |
-| Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) |
+| Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages`, `chat_message_files`, `chat_images`, `chat_message_images` | |
+| Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) and owned disc entries |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
 Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).

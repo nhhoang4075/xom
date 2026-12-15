@@ -1,6 +1,6 @@
 "use client";
 
-import type { DmThread } from "@xom/protocol";
+import type { DmThreadV2 } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { MessageCircle } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -15,11 +15,11 @@ export function DmThreadList({
   onOpen,
   onLoadMore,
 }: {
-  threads: readonly DmThread[];
+  threads: readonly DmThreadV2[];
   loading: boolean;
   error: string | null;
   hasMore: boolean;
-  onOpen: (thread: DmThread) => void;
+  onOpen: (thread: DmThreadV2) => void;
   onLoadMore: () => void;
 }) {
   return (

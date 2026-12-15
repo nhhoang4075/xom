@@ -8,6 +8,7 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 | --- | --- | --- |
 | `look.ts` | `lookOf`, `loadUserLook`, `checkUserLook` | The stored look as a valid `Look`, and the check of a look against the user's owned items. |
 | `look-update.ts` | `updateMyLook` | Saves the user's look and publishes `look.changed`. |
+| `my-items.ts` | `listMyItems` | Read only, for `GET /me/items` (F-ECO-07): the wearables the user owns (`user_items`), newest first on `(created_at, id)`, retired styles included. |
 | `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
 | `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. A stored `timeZone` is read with `matchTimeZone` (letter case ignored, alias to canonical name, otherwise `Asia/Ho_Chi_Minh`); `isValidTimeZone` only accepts canonical names from `TIMEZONES`. |
 | `reward-time-zone.ts` | `effectiveRewardTimeZone`, `scheduleRewardTimeZone` | Keeps the effective time zone history in the existing settings JSON for rewards. Changes take effect at the previous zone's next midnight. Reward decisions use the recipient's zone at the activity timestamp. The settings form reads the chosen value. |

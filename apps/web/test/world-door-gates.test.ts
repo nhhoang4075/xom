@@ -109,6 +109,19 @@ class Pair {
 }
 
 describe("client door prediction matches the server", () => {
+  test("only rooms in opened areas are available for meetups", () => {
+    const data = withDatabaseZoneIds(TEAM_OFFICE_MAP_DATA);
+    const p = new Pair(data, { x: 1330, y: 440 }, "member", [], TEAM_OFFICE_MAP_DATA);
+    const open = (key: string) =>
+      p.client.isZoneAreaOpen(data.zones.find((z) => z.mapKey === key)?.zoneId ?? "");
+    expect(open("meeting-a")).toBe(true);
+    expect(open("event-hall")).toBe(false);
+    expect(open("garden")).toBe(false);
+    p.deliver(p.sim.unlockArea("garden", null, p.now).out);
+    expect(open("garden")).toBe(true);
+    expect(open("event-hall")).toBe(false);
+  });
+
   test("the event hall door stays closed while its area is locked and opens after area:unlocked", () => {
     const p = new Pair(TEAM_OFFICE_MAP_DATA, { x: 1330, y: 440 }, "member");
     p.run(4, 0, 0);

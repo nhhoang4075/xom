@@ -99,6 +99,9 @@
       "$ref": "MeetupCancelledBusEvent.json"
     },
     {
+      "$ref": "MeetupRsvpChangedBusEvent.json"
+    },
+    {
       "$ref": "VoteOpenedBusEvent.json"
     },
     {

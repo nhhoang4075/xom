@@ -2,13 +2,14 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { PresenceStore } from "@xom/core/ports/presence-store";
+import type { Recorder } from "@xom/core/ports/recorder";
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
 import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
-import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
+import { CHAT_SENT_EVENT_VERSION } from "@xom/protocol/bus";
 import { decodeClientMessage, encodeServerMessage } from "@xom/protocol/codec";
 import {
   AppError,
@@ -19,6 +20,7 @@ import {
   touchOpenFocusSessions,
   touchOpenZoneVisits,
   verifyConnectionToken,
+  waitForLatestMigration,
 } from "@xom/services";
 import type { Server } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
@@ -31,17 +33,21 @@ import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
 import { createMediaRemovals } from "./media-removals.ts";
+import { createMeetupRsvpSync } from "./meetup-rsvp-sync.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
 import { createPresenceWriter, startPresenceRefresh } from "./presence-writer.ts";
+import { createRecordingBusPublisher } from "./recording-bus.ts";
+import { createRecordingEgressSync } from "./recording-egress-sync.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
 import { createWalletSync } from "./wallet-sync.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 import { createZoneLeftPublisher } from "./zone-left-publisher.ts";
+import { createZoneRecorder, type ZoneRecorder } from "./zone-recorder.ts";
 import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
 export const FLUSH_INTERVAL_MS = 500;
@@ -70,6 +76,7 @@ export interface WorldOptions {
   userTopic: UserTopic;
   bus?: EventBus;
   zoneRhythmStore?: ZoneRhythmStore;
+  recorder?: Recorder;
   newId?: () => string;
   random?: () => number;
   logger?: Logger;
@@ -90,9 +97,11 @@ export interface WorldServer {
   stats(): { spaces: number; connections: number; pendingFacts: number };
 }
 
-export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
+export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Promise<WorldServer> {
   const { config, db, clock, media, presenceStore, userTopic } = opts;
   const log = opts.logger ?? consoleLogger;
+  await waitForLatestMigration({ db, logger: log }, signal);
+
   const newId = opts.newId ?? (() => Bun.randomUUIDv7());
   const random = opts.random ?? Math.random;
   const sleep = opts.sleep ?? Bun.sleep;
@@ -123,6 +132,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     { clock, retrySleep, random },
     (focusSessionId) => markFocusEndEventPublished({ db }, focusSessionId),
   );
+
+  let zoneRecorder: ZoneRecorder | undefined;
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -188,7 +199,23 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     sendBytes,
     encode,
     onOutgoing: mediaGrants.notify,
+    onRecordingFacts: (rt, facts) => zoneRecorder?.handle(rt, facts),
   });
+  const recordingBus = createRecordingBusPublisher(opts.bus, log, { clock, retrySleep, random });
+  if (opts.recorder) {
+    zoneRecorder = createZoneRecorder({
+      db,
+      recorder: opts.recorder,
+      bus: recordingBus,
+      log,
+      now,
+      runtimes,
+      retry: { clock, retrySleep, random },
+    });
+    const staleRecordings = await zoneRecorder.recoverStale();
+    if (staleRecordings > 0)
+      log.warn(`closed ${staleRecordings} recordings left pending or recording by a previous run`);
+  }
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
     await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
@@ -205,7 +232,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       await opts.bus.publish({
         busEventId: newId(),
         type: "chat.sent",
-        v: BUS_EVENT_VERSION,
+        v: CHAT_SENT_EVENT_VERSION,
         t: m.t,
         spaceId: m.spaceId,
         data: {
@@ -214,7 +241,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           senderId: m.senderId,
           zoneId: m.zoneId,
           toUserId: m.toUserId,
-          fileId: m.fileId,
+          fileIds: m.fileIds,
+          chatImageIds: m.chatImageIds,
           length: m.text.length,
           mentions: m.mentions,
           mentionAll: m.mentionAll,
@@ -242,6 +270,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     runtimes,
     mediaGrants,
     presenceWriter,
+    recorderEnabled: opts.recorder !== undefined,
     sendTo,
     reject,
     closeConn,
@@ -466,6 +495,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
     const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
+    const onMeetupRsvpChanged = createMeetupRsvpSync({ runtimes, now, encode, sendBytes });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
@@ -478,6 +508,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           "wallet.changed",
           "space.level_changed",
           "chat.removed",
+          "meetup.rsvp_changed",
           "radio.playlist_changed",
         ],
       },
@@ -531,6 +562,10 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
           await onChatRemoved(busEvent);
           return;
         }
+        if (busEvent.type === "meetup.rsvp_changed") {
+          await onMeetupRsvpChanged(busEvent);
+          return;
+        }
         onMemberLeft(busEvent);
         await onZoneSettings(busEvent);
         await onZoneConfigured(busEvent);
@@ -538,13 +573,19 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
       },
     );
     const onNotificationCreated = createNotificationSync({ db, userTopic });
+    const onEgressEnded = zoneRecorder
+      ? createRecordingEgressSync({ db, log, now, runtimes, zoneRecorder, bus: recordingBus })
+      : undefined;
     notificationBusHandle = await opts.bus.subscribe(
       {
         group: WORLD_NOTIFICATION_GROUP,
         consumer: config.instance,
-        types: ["notification.created"],
+        types: onEgressEnded ? ["notification.created", "recording.egress_ended"] : ["notification.created"],
       },
-      onNotificationCreated,
+      async (busEvent) => {
+        if (busEvent.type === "recording.egress_ended") await onEgressEnded?.(busEvent);
+        else await onNotificationCreated(busEvent);
+      },
     );
   }
 
@@ -559,6 +600,8 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     const stopped = server.stop();
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
     runtimes.leaveAll(now());
+    runtimes.tick(now());
+    await zoneRecorder?.idle();
     for (let i = 0; i < 3 && writer.pending > 0; i++) await writer.flush();
     await runtimes.topicIdle();
     await topicConnections.close();
@@ -580,6 +623,7 @@ export async function startWorld(opts: WorldOptions): Promise<WorldServer> {
     flush: async () => {
       await writer.flush();
       await zoneLeftPublisher?.flush();
+      await zoneRecorder?.idle();
     },
     recheckMembership: membership.recheck,
     touchZoneVisits,

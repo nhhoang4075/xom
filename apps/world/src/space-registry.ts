@@ -1,7 +1,7 @@
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
-import type { Outgoing, SimFact, SimResult } from "@xom/core/sim";
-import { SpaceSim } from "@xom/core/sim";
+import type { Outgoing, RecordingFact, SimFact, SimResult } from "@xom/core/sim";
+import { isRecordingFact, SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import type { TableTennisMatch } from "@xom/protocol/realtime";
@@ -19,6 +19,8 @@ import type { Logger } from "./logger.ts";
 import { TableTennisSpectators } from "./table-tennis-spectators.ts";
 
 export const SPACE_DISPOSE_GRACE_MS = 60_000;
+
+type PersistedSimFact = Exclude<SimFact, RecordingFact>;
 
 export interface SpaceRuntime {
   spaceId: string;
@@ -49,6 +51,7 @@ export interface SpaceRuntimesDeps {
   sendBytes: (conn: Conn, bytes: Uint8Array) => void;
   encode: (msg: ServerMessage) => Uint8Array | null;
   onOutgoing: (rt: SpaceRuntime, outgoing: Outgoing[]) => void;
+  onRecordingFacts?: (rt: SpaceRuntime, facts: readonly RecordingFact[]) => void;
 }
 
 export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
@@ -66,12 +69,13 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     sendBytes,
     encode,
     onOutgoing,
+    onRecordingFacts,
   } = d;
   const ready = new Map<string, SpaceRuntime>();
   const creating = new Map<string, Promise<SpaceRuntime>>();
   const pendingTopics = new Set<Promise<void>>();
 
-  const normalizeFact = (rt: SpaceRuntime, f: SimFact): SimFact | null => {
+  const normalizeFact = (rt: SpaceRuntime, f: PersistedSimFact): PersistedSimFact | null => {
     if (f.kind === "chat_sent") {
       const m = f.chatMessage;
       return m.channel !== "zone" || (m.zoneId !== null && rt.persistedZoneIds.has(m.zoneId)) ? f : null;
@@ -177,7 +181,12 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     onOutgoing(rt, res.out);
     if (res.facts.length === 0) return;
     const queued: QueuedFact[] = [];
+    const recordingFacts: RecordingFact[] = [];
     for (const raw of res.facts) {
+      if (isRecordingFact(raw)) {
+        recordingFacts.push(raw);
+        continue;
+      }
       const fact = normalizeFact(rt, raw);
       if (!fact) continue;
       if (fact.kind === "zone_entered") {
@@ -194,6 +203,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       }
     }
     writer.enqueue(queued);
+    if (recordingFacts.length > 0) onRecordingFacts?.(rt, recordingFacts);
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {

@@ -1,12 +1,12 @@
 import { type DbOrTx, schema } from "@xom/db";
 import type { PurchaseRadioDiscRequest } from "@xom/protocol";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or } from "drizzle-orm";
 import { lockWallets, post, walletIdOf } from "#src/economy/ledger.ts";
 import { ensureWallet } from "#src/economy/wallets.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
 
-const { ledgerEntries, radioDiscs, radioDiscUnlocks, spaceMembers, spaces } = schema;
+const { ledgerEntries, radioDiscs, radioDiscUnlocks, radioTracks, spaceMembers, spaces } = schema;
 const canPurchase = (role: string) => role === "owner" || role === "admin";
 
 async function memberRole(db: DbOrTx, spaceId: string, actorId: string, lock = false) {
@@ -32,17 +32,31 @@ export async function listRadioDiscs(deps: Pick<Deps, "db">, spaceId: string, ac
       price: radioDiscs.price,
       previewDurationMs: radioDiscs.previewDurationMs,
       unlockId: radioDiscUnlocks.id,
+      trackId: radioTracks.id,
     })
     .from(radioDiscs)
     .leftJoin(
       radioDiscUnlocks,
       and(eq(radioDiscUnlocks.discId, radioDiscs.id), eq(radioDiscUnlocks.spaceId, spaceId)),
     )
-    .where(eq(radioDiscs.onSale, true))
+    .leftJoin(
+      radioTracks,
+      and(
+        eq(radioTracks.spaceId, spaceId),
+        eq(radioTracks.discId, radioDiscs.id),
+        isNull(radioTracks.deletedAt),
+        isNotNull(radioTracks.position),
+      ),
+    )
+    .where(or(eq(radioDiscs.onSale, true), isNotNull(radioDiscUnlocks.id)))
     .orderBy(asc(radioDiscs.title), asc(radioDiscs.id));
   return {
     canPurchase: canPurchase(role),
-    discs: rows.map(({ unlockId, ...disc }) => ({ ...disc, owned: unlockId !== null })),
+    discs: rows.map(({ unlockId, trackId, ...disc }) => ({
+      ...disc,
+      owned: unlockId !== null,
+      inPlaylist: trackId !== null,
+    })),
   };
 }
 
@@ -139,15 +153,18 @@ export async function getRadioDiscAudio(
     if (!unlock) throw forbidden("Xóm chưa sở hữu đĩa nhạc này.");
   }
 
-  const key = `radio-discs/${discId}/${variant}.mp3`;
-  const meta = await deps.objectStore.head(key);
-  if (!meta || meta.sizeBytes <= 0 || meta.contentType !== "audio/mpeg") {
-    throw notFound("Âm thanh chưa có sẵn.");
+  const base = `radio-discs/${discId}/${variant}`;
+  const ttlSeconds = variant === "preview" ? 120 : 900;
+  async function sign(extension: string, contentType: string) {
+    const key = `${base}.${extension}`;
+    const meta = await deps.objectStore.head(key);
+    if (!meta || meta.sizeBytes <= 0 || meta.contentType !== contentType) return null;
+    return deps.objectStore.presignGet(key, { contentType, contentDisposition: "inline", ttlSeconds });
   }
-  const { url, expiresAt } = await deps.objectStore.presignGet(key, {
-    contentType: "audio/mpeg",
-    contentDisposition: "inline",
-    ttlSeconds: variant === "preview" ? 120 : 900,
-  });
-  return { url, expiresAt: expiresAt.toISOString() };
+  const [mp3, aac] = await Promise.all([
+    sign("mp3", "audio/mpeg"),
+    sign("m4a", "audio/mp4").catch(() => null),
+  ]);
+  if (!mp3) throw notFound("Âm thanh chưa có sẵn.");
+  return { url: mp3.url, expiresAt: mp3.expiresAt.toISOString(), ...(aac && { aacUrl: aac.url }) };
 }

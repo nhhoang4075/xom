@@ -18,6 +18,10 @@ Purpose: read and check the environment variables of `apps/world` once, at start
 | `WEB_ORIGIN` | required | The only origin allowed to open the WebSocket (see below). |
 | `WORLD_INSTANCE` | `world-1` | Instance name. It is the consumer name and the suffix of the event-bus group `world:<name>`, so every running instance needs its own name. |
 
+## Recorder variables
+
+`main.ts` builds the `Recorder` with `createRecorder(process.env)` from `@xom/adapters`, outside `loadConfig`. With `LIVEKIT_*` set it needs `OBJECT_STORE=r2` and `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the private bucket that api serves recordings from); without `LIVEKIT_*` (only with `APP_ENV` `dev` or `test`) it needs `OBJECT_STORE=disk` with `OBJECT_STORE_SECRET` and `OBJECT_STORE_DIR`. A missing value throws at boot.
+
 ## Rules
 
 - `WEB_ORIGIN` must be one exact origin: an absolute URL with no `*`, no path and no trailing slash. In production it must be `https:`. The same rule is in `apps/api`. The origin is checked on every WebSocket upgrade to block cross-site WebSocket hijacking.

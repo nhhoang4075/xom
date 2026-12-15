@@ -81,18 +81,10 @@ function loadImage(file: File | Blob): Promise<HTMLImageElement> {
   });
 }
 
-/**
- * Tải ảnh đại diện đã cắt và xem trước lên kho lưu trữ:
- * 1. Xin vé tải lên từ POST /me/photo-uploads.
- * 2. PUT nhị phân trực tiếp lên R2 / dev store.
- * Trả về `photoKey` sẵn sàng để PATCH /me.
- */
-export async function uploadAvatar(blob: Blob, contentType: "image/webp" | "image/jpeg"): Promise<string> {
-  const ticket = await api.createPhotoUpload({
-    contentType,
-    sizeBytes: blob.size,
-  });
-
+async function putPhoto(
+  ticket: { uploadUrl: string; uploadHeaders: Record<string, string>; photoKey: string },
+  blob: Blob,
+): Promise<string> {
   const res = await fetch(ticket.uploadUrl, {
     method: "PUT",
     headers: ticket.uploadHeaders,
@@ -104,4 +96,16 @@ export async function uploadAvatar(blob: Blob, contentType: "image/webp" | "imag
   }
 
   return ticket.photoKey;
+}
+
+export async function uploadAvatar(blob: Blob, contentType: "image/webp" | "image/jpeg"): Promise<string> {
+  return putPhoto(await api.createPhotoUpload({ contentType, sizeBytes: blob.size }), blob);
+}
+
+export async function uploadSpacePhoto(
+  spaceId: string,
+  blob: Blob,
+  contentType: "image/webp" | "image/jpeg",
+): Promise<string> {
+  return putPhoto(await api.createSpacePhotoUpload(spaceId, { contentType, sizeBytes: blob.size }), blob);
 }

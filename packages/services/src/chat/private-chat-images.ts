@@ -2,7 +2,7 @@ import { can, canEnterPrivateZone } from "@xom/core/rules";
 import { isFileContentType, matchesMagicBytes } from "@xom/core/rules/files";
 import { type DbOrTx, schema } from "@xom/db";
 import { CHAT_IMAGE_CONTENT_TYPES, type CreateChatImageRequest, MAX_FILE_BYTES } from "@xom/protocol";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { type ChatMessage, chatRow } from "#src/chat/chat-row.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, notFound } from "#src/shared/errors.ts";
@@ -138,11 +138,14 @@ export async function storePrivateChatMessage(
   deps: Pick<Deps, "db">,
   spaceId: string,
   message: ChatMessage,
-  chatImageId: string,
+  chatImageIds: readonly string[],
   recipients: readonly string[],
 ) {
   if (message.channel !== "zone" && message.channel !== "dm") throw unavailable();
-  if (message.fileId !== null) throw unavailable();
+  if (message.fileIds.length || chatImageIds.length < 1 || chatImageIds.length > 5)
+    throw new AppError("validation_failed", "Tin nhắn riêng tư phải có từ 1 đến 5 ảnh.");
+  if (new Set(chatImageIds).size !== chatImageIds.length)
+    throw new AppError("validation_failed", "Danh sách ảnh đính kèm không được trùng lặp.");
   const peer = message.toUserId;
   if (message.channel === "dm" && (!peer || !(await activeDm(deps, message.senderId, peer))))
     throw unavailable();
@@ -153,32 +156,49 @@ export async function storePrivateChatMessage(
     throw unavailable();
 
   return deps.db.transaction(async (tx) => {
-    const [image] = await tx.select().from(chatImages).where(eq(chatImages.id, chatImageId)).for("update");
-    if (!image?.verifiedAt || image.uploaderId !== message.senderId || image.channel !== message.channel)
-      throw unavailable();
-    if (
-      message.channel === "zone"
-        ? image.spaceId !== spaceId || image.zoneId !== message.zoneId
-        : image.peerId !== peer
-    )
-      throw unavailable();
-    const [claimed] = await tx
+    const lockedImages = await tx
+      .select()
+      .from(chatImages)
+      .where(inArray(chatImages.id, [...chatImageIds]))
+      .orderBy(asc(chatImages.id))
+      .for("update");
+    if (lockedImages.length !== chatImageIds.length) throw unavailable();
+    const images = await tx
       .select()
       .from(chatMessageImages)
-      .where(eq(chatMessageImages.chatImageId, chatImageId));
-    if (claimed) {
-      if (claimed.chatMessageId === message.chatMessageId) return;
+      .where(inArray(chatMessageImages.chatImageId, [...chatImageIds]));
+    if (images.length) {
+      if (
+        images.length === chatImageIds.length &&
+        images.every((image) => image.chatMessageId === message.chatMessageId)
+      )
+        return;
       throw conflict("Ảnh này đã được gửi trong một tin nhắn khác.");
+    }
+    const imagesById = new Map(lockedImages.map((image) => [image.id, image]));
+    for (const chatImageId of chatImageIds) {
+      const image = imagesById.get(chatImageId);
+      if (!image?.verifiedAt || image.uploaderId !== message.senderId || image.channel !== message.channel)
+        throw unavailable();
+      if (
+        message.channel === "zone"
+          ? image.spaceId !== spaceId || image.zoneId !== message.zoneId
+          : image.peerId !== peer
+      )
+        throw unavailable();
     }
     const audience =
       message.channel === "dm" && peer ? [message.senderId, peer] : [message.senderId, ...recipients];
-    await tx.insert(chatMessages).values(chatRow(spaceId, { ...message, chatImageId }));
-    await tx.insert(chatMessageImages).values({
-      chatMessageId: message.chatMessageId,
-      chatImageId,
-      recipientIds: [...new Set(audience)],
-      sentAt: new Date(message.t),
-    });
+    await tx.insert(chatMessages).values(chatRow(spaceId, message));
+    await tx.insert(chatMessageImages).values(
+      chatImageIds.map((chatImageId, position) => ({
+        chatMessageId: message.chatMessageId,
+        position,
+        chatImageId,
+        recipientIds: [...new Set(audience)],
+        sentAt: new Date(message.t),
+      })),
+    );
   });
 }
 
@@ -186,6 +206,7 @@ export async function getPrivateChatImage(
   deps: Pick<Deps, "db" | "clock" | "objectStore">,
   actorId: string,
   chatMessageId: string,
+  chatImageId?: string,
 ) {
   const [row] = await deps.db
     .select({ message: chatMessages, binding: chatMessageImages, image: chatImages })
@@ -193,13 +214,21 @@ export async function getPrivateChatImage(
     .innerJoin(chatImages, eq(chatImages.id, chatMessageImages.chatImageId))
     .innerJoin(chatMessages, eq(chatMessages.id, chatMessageImages.chatMessageId))
     .innerJoin(users, and(eq(users.id, actorId), isNull(users.deletedAt)))
-    .where(and(eq(chatMessageImages.chatMessageId, chatMessageId), isNull(chatMessages.deletedAt)));
+    .where(
+      and(
+        eq(chatMessageImages.chatMessageId, chatMessageId),
+        chatImageId ? eq(chatMessageImages.chatImageId, chatImageId) : undefined,
+        isNull(chatMessages.deletedAt),
+      ),
+    )
+    .orderBy(asc(chatMessageImages.position))
+    .limit(1);
   if (
     !row?.image.verifiedAt ||
     !row.binding.recipientIds.includes(actorId) ||
     row.image.uploaderId !== row.message.authorId ||
     row.image.channel !== row.message.channel ||
-    row.message.chatImageId !== row.image.id
+    row.binding.chatImageId !== row.image.id
   )
     throw unavailable();
 

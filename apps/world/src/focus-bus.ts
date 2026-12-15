@@ -1,53 +1,10 @@
-import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
-import { fullJitterDelay } from "@xom/core/rules";
-import type { BusEvent } from "@xom/protocol/bus";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import type { QueuedFact } from "@xom/services";
+import { type BusRetryOptions, publishWithRetry } from "./bus-publish.ts";
 import type { Logger } from "./logger.ts";
 
-const FOCUS_PUBLISH_ATTEMPTS = 3;
-const FOCUS_RETRY_BASE_MS = 100;
-const FOCUS_RETRY_CAP_MS = 500;
-
-export interface FocusBusRetryOptions {
-  clock: Clock;
-  retrySleep: (ms: number) => Promise<unknown>;
-  random: () => number;
-}
-
-async function publishWithRetry(
-  bus: EventBus,
-  busEvent: BusEvent,
-  log: Logger,
-  { clock, retrySleep, random }: FocusBusRetryOptions,
-): Promise<boolean> {
-  const startedAt = clock.now().getTime();
-  let lastError: unknown;
-  for (let attempt = 0; attempt < FOCUS_PUBLISH_ATTEMPTS; attempt++) {
-    try {
-      await bus.publish(busEvent, { deduplicate: true });
-      return true;
-    } catch (error) {
-      lastError = error;
-      if (attempt + 1 < FOCUS_PUBLISH_ATTEMPTS) {
-        await retrySleep(
-          fullJitterDelay(attempt, {
-            baseMs: FOCUS_RETRY_BASE_MS,
-            capMs: FOCUS_RETRY_CAP_MS,
-            random,
-          }),
-        );
-      }
-    }
-  }
-  const elapsedMs = clock.now().getTime() - startedAt;
-  log.error(
-    `failed to emit ${busEvent.type} after ${FOCUS_PUBLISH_ATTEMPTS} attempts (${elapsedMs}ms)`,
-    lastError,
-  );
-  return false;
-}
+export type FocusBusRetryOptions = BusRetryOptions;
 
 export async function emitFocusBusEvents(
   bus: EventBus | undefined,

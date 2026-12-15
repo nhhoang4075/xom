@@ -4,7 +4,6 @@
   "type": "object",
   "properties": {
     "trackIds": {
-      "maxItems": 20,
       "type": "array",
       "items": {
         "type": "string",

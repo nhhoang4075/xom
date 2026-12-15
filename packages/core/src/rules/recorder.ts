@@ -36,3 +36,7 @@ export function recordingAutoStop(
   if (occupants.size === 0) return "emptied";
   return now >= startedAt + RECORDING_MAX_MS ? "time_limit" : null;
 }
+
+export function recordingObjectKey(spaceId: string, recordingId: string): string {
+  return `spaces/${spaceId}/recordings/${recordingId}.mp4`;
+}

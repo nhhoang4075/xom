@@ -1,12 +1,23 @@
 # Media use cases
 
-Purpose: sign the MediaToken (a LiveKit token for one user into one media room) after the rules say the user may join, and remove a user from a room. World and api share `signMediaGrant`; the REST fallback adds the permission checks.
+Purpose: sign the MediaToken (a LiveKit token for one user into one media room) after the rules say the user may join, and remove a user from a room. World and api share `signMediaGrant`; the REST fallback adds the permission checks. It also holds the database side of the zone recorder that `apps/world` runs (F-MED-11): world is the only writer of `recordings` for the consent, start, stop and finish of a recording (spec/03 §5).
 
 ## Files
 
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `media-grant.ts` | `signMediaGrant`, `createMediaToken`, `removeFromMediaRoom`, `MediaGrantInput`, `MediaRemovalInput` | Signing, removal and the REST use case behind `POST /spaces/:spaceId/media-tokens`. |
+| `recordings.ts` | `listSpaceRecordings`, `getRecordingDownload`, `deleteRecording` | Members can read ready recordings during the 30-day window. Owner and admin can set only `deleted_at`. |
+| `recording-key.ts` | `isRecordingKey` | Checks the space prefix and MP4 key before storage access. |
+| `recording-cleanup.ts` | `purgeExpiredRecordings` | Locks each eligible row, deletes the object, then deletes the row (spec 06 §3). |
+| `recording-ended.ts` | `publishRecordingEnded` | Matches a verified report to a recording and publishes the terminal event. World owns status changes. |
+| `zone-recordings.ts` | `loadRecorderItem`, `insertPendingRecording`, `cancelPendingRecording`, `failRecordingStart`, `markRecordingStarted`, `markRecordingStopped`, `finishRecordingEgress`, `loadRecordingForEgress`, `listLiveRecordings` | The `recordings` row of a zone recording as `apps/world` moves it (spec/04 §11a). |
+
+## Zone recordings
+
+- Every write is conditional on the current status, so a repeated or late call changes nothing and returns `false` (or `ignored`). `pending` becomes `recording` (`started_at`, `egress_id`), `cancelled` (`end_reason` `declined`, `expired` or `emptied`) or `failed`; a row that never started keeps `ended_at` empty (spec/06). `recording` becomes `processing` with `ended_at` and the end reason (`stopped`, `emptied`, `time_limit`).
+- `loadRecorderItem` returns the zone of a placed (not stored) item whose catalog `function` is `recorder`, and whether the user hosts a meetup of that zone that is live now (not cancelled, `starts_at <= now < ends_at`). Only nonrecurring events qualify (`rrule IS NULL`, spec/04 §11a).
+- `finishRecordingEgress` applies a `recording.egress_ended` report. `complete` or `limit_reached` without size or duration, or with a duration over 2 hours (the column limit), is `failed`. On a `processing` row the stop reason stays and the file becomes `ready` or `failed`. `limit_reached` or `failed` on a row that is still `recording` ends it now (`endedByProvider`): `ready` with `end_reason = limit_reached`, or `failed` with `end_reason = failed`. `complete` on a row that is still `recording` is ignored.
 
 ## Rules
 

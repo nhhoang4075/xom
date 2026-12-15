@@ -6,6 +6,7 @@ import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { Db } from "@xom/db";
 import {
+  addRadioDiscTrack,
   completeRadioTrack,
   createRadioTrack,
   deleteRadioTrack,
@@ -38,6 +39,12 @@ export class RadioTracksController {
       rateLimiter: this.rateLimiter,
       eventBus: this.eventBus,
     };
+  }
+
+  @Put("spaces/:spaceId/radio-tracks/discs/:discId")
+  async addDisc(@Req() req: Request, @AuthUserId() actor: string) {
+    const { spaceId, discId } = contract("addRadioDiscTrack").params(req.params);
+    return contract("addRadioDiscTrack").response(await addRadioDiscTrack(this.deps, actor, spaceId, discId));
   }
 
   @Post("spaces/:spaceId/radio-tracks")

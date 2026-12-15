@@ -15,6 +15,15 @@ Purpose: the Railway infrastructure of Xóm written as code in `railway.ts` (Rai
 
 The `api`, `world`, `collab` and `web` services listen on port 8080 (`API_PORT`, `WORLD_PORT`, `COLLAB_PORT`, `WEB_PORT`). The build context is the repository root. These HTTP services have a health check timeout of 120 seconds and restart on failure up to 10 times. The worker has no port or HTTP health check and restarts on failure up to 10 times.
 
+
+## Database schema readiness
+
+GitHub auto-deploys the API, World and worker independently. The API pre-deploy command runs migrations and seeds the catalog. World waits for the latest migration shipped with its image to commit before serving `/health` or accepting WebSocket connections. The worker checks its own image's latest migration before subscribing to BusEvents or starting jobs. Both images already copy `packages/db/drizzle`, and both services read Drizzle's committed migration history. Newer committed migrations can coexist with the required entry during rolling deployment. Waiting consumes no reward delivery attempts. If the delay exceeds World's health check timeout, Railway keeps the prior healthy deployment active. [Railway deployment ordering](https://docs.railway.com/deployments/deployment-actions#deployment-dependencies-startup-ordering) · [Railway health checks](https://docs.railway.com/deployments/healthchecks#healthcheck-timeout)
+
+Migration `0030` commits the fund backfill and its schema changes together. The first updated World snapshot reads the committed fund level. The owner-approved exception for a missed live level-up notification during the first mixed-version rollout still applies. [Owner decision](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7675492422)
+
+Readiness matches the journal timestamp and SQL hash, allowing LF and CRLF checkouts of the same SQL. The history entry is committed in the same transaction as the migration. An empty history or a rolled-back migration keeps the service waiting, as does a temporary loss of PostgreSQL connectivity.
+
 ## Sleeping
 
 The `api`, `world`, `collab` and `web` services set `deploy.sleepApplication: true` (serverless). They sleep after a period without outbound traffic and wake on the next request. The first request after sleep waits for the container start. The worker sets `deploy.sleepApplication: false`: it has no inbound HTTP route to wake it and must keep consuming events and jobs while idle.
@@ -38,7 +47,7 @@ The current worker does not start the R2 file cleanup jobs described in `spec/06
 Kept by Railway with `preserve()` (set once in the dashboard, apply never overwrites them):
 
 - `api`: `APP_ENV`, `APP_VERSION`, `ACCESS_TOKEN_KEYS`, `ACCESS_TOKEN_CURRENT_KID`, `REFRESH_TOKEN_SECRET`, `CURSOR_SECRET`, `IDENTITY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `COLLAB_INTERNAL_SECRET` (the same value as on `collab`, chosen by the project owner; without it, or without `COLLAB_INTERNAL_URL`, api counts every whiteboard page as in use and collab refuses every internal call), `MAILER`, `RESEND_API_KEY`, `MAIL_FROM`, `TURNSTILE_SECRET_KEY`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, `OBJECT_STORE`, `OBJECT_STORE_SECRET`, `OBJECT_STORE_DIR`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the private bucket for user uploads; keep it different from the public assets bucket).
-- `world`: `APP_ENV`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+- `world`: `APP_ENV`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`, and for the recorder `OBJECT_STORE` (`r2`), `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the same private bucket as `api`). Without them world does not start.
 - `collab`: `APP_ENV`, `COLLAB_INTERNAL_SECRET`.
 - `web`: `NEXT_PUBLIC_FILES_URL`.
 

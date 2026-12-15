@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type {
   FocusSessionBrief,
+  MeetupRsvpCounts,
   Member,
   RadioControl,
   Space,
@@ -56,6 +57,7 @@ import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
 import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
+import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
@@ -82,6 +84,8 @@ import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MapPingLayer } from "./_components/map-ping-layer.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
+import { RecorderNotices } from "./_components/recorder-notices.tsx";
+import { RecordingsPanel } from "./_components/recordings-panel.tsx";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { TableTennisGuide } from "./_components/table-tennis-guide.tsx";
@@ -113,6 +117,7 @@ export default function SpacePage() {
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
+  const [dmUploading, setDmUploading] = useState(false);
   const [dmTarget, setDmTarget] = useState<{ user: UserSummary; nonce: number } | null>(null);
   const clientRef = useRef<WorldClient | null>(null);
   const idlePresenceRef = useRef<IdlePresence | null>(null);
@@ -286,6 +291,11 @@ export default function SpacePage() {
       clientRef.current?.send({ type: "table_tennis:swing", matchId, spin }) ?? false,
     [],
   );
+  const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
+  const [meetupRsvpUpdates, setMeetupRsvpUpdates] = useState<
+    Map<string, { counts: MeetupRsvpCounts; revision: number }>
+  >(() => new Map());
+  const meetupRsvpRevision = useRef(0);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
   const startDm = useCallback(
     (user: UserSummary) => {
@@ -495,6 +505,14 @@ export default function SpacePage() {
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
         }
+        if (msg.type === "meetup:rsvp_changed") {
+          const revision = ++meetupRsvpRevision.current;
+          setMeetupRsvpUpdates((current) =>
+            new Map(current).set(msg.meetupId, { counts: msg.counts, revision }),
+          );
+        }
+        if (msg.type === "message:rejected" && msg.refType === "recorder:consent")
+          toast.error("Không gửi được câu trả lời về việc ghi hình.");
         const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const previousZone = model.selfZoneId;
         const change = model.apply(msg, performance.now());
@@ -951,6 +969,24 @@ export default function SpacePage() {
           }
           notices={
             <>
+              <RecorderNotices
+                model={model}
+                now={model.estimatedServerNow(performance.now(), Date.now())}
+                connected={status === "open"}
+                onAnswer={(prompt, accept) => {
+                  if (
+                    model.recordingPrompt !== prompt ||
+                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
+                  )
+                    return;
+                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
+                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
+                    return;
+                  }
+                  model.recordingPrompt = null;
+                  rerender();
+                }}
+              />
               <MediaErrorNotice />
               <NetworkHint />
               {focusCheck &&
@@ -1030,8 +1066,16 @@ export default function SpacePage() {
           panel={
             <SidePanel
               open={panel}
+              onBack={
+                panel === "chat" && dmTarget
+                  ? () => setDmTarget(null)
+                  : panel === "calendar" && selectedMeetupId
+                    ? () => setSelectedMeetupId(null)
+                    : undefined
+              }
+              backDisabled={panel === "chat" && dmUploading}
               onClose={closeToOpener}
-              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} />}
+              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
               chat={
                 <ChatPanel
                   spaceId={spaceId}
@@ -1039,17 +1083,17 @@ export default function SpacePage() {
                   model={model}
                   members={members}
                   dmStore={dmStore}
-                  onSendDm={(toUserId, text, clientMsgId, chatImageId) =>
-                    clientRef.current?.dm(toUserId, text, clientMsgId, chatImageId) ?? false
+                  onSendDm={(toUserId, text, clientMsgId, chatImageIds) =>
+                    clientRef.current?.dm(toUserId, text, clientMsgId, chatImageIds) ?? false
                   }
-                  onSend={(ch, text, mentions, mentionAll, fileId, chatImageId) => {
+                  onSend={(ch, text, mentions, mentionAll, fileIds, chatImageIds) => {
                     const clientMsgId = clientRef.current?.chat(
                       ch,
                       text,
                       mentions,
                       mentionAll,
-                      fileId,
-                      chatImageId,
+                      fileIds,
+                      chatImageIds,
                     );
                     if (!clientMsgId) return false;
                     model.addPendingChat(
@@ -1059,8 +1103,8 @@ export default function SpacePage() {
                       Date.now(),
                       mentions,
                       mentionAll,
-                      fileId ?? null,
-                      chatImageId,
+                      fileIds,
+                      chatImageIds,
                     );
                     rerender();
                     return true;
@@ -1075,8 +1119,8 @@ export default function SpacePage() {
                       failed.text,
                       failed.mentions,
                       failed.mentionAll,
-                      failed.fileId ?? undefined,
-                      failed.chatImageId,
+                      failed.fileIds,
+                      failed.chatImageIds,
                     );
                     if (!clientMsgId) return;
                     if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();
@@ -1084,10 +1128,30 @@ export default function SpacePage() {
                   zoneName={zone?.name}
                   visible={panel === "chat"}
                   directTarget={dmTarget}
+                  onOpenUser={startDm}
+                  onDmUploading={setDmUploading}
                   onActiveChannelChange={reportOpenChat}
                 />
               }
               people={<MemberPanel model={model} members={members} onMessage={startDm} />}
+              calendar={
+                <CalendarView
+                  selectedId={selectedMeetupId}
+                  setSelectedId={setSelectedMeetupId}
+                  spaceId={spaceId}
+                  model={model}
+                  role={space?.myRole ?? null}
+                  visible={panel === "calendar"}
+                  rsvpUpdates={meetupRsvpUpdates}
+                />
+              }
+              recordings={
+                status === "open" && model.ready ? (
+                  <RecordingsPanel spaceId={spaceId} userId={model.selfUserId} myRole={model.role} />
+                ) : (
+                  <p role="status">Đang kết nối lại…</p>
+                )
+              }
               cabinet={
                 <CabinetView
                   spaceId={spaceId}

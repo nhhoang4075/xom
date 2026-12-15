@@ -246,12 +246,14 @@ Per `_decisions.md` section "World collision and interaction areas" (04/11/2026)
 | Tiled field | Type | Meaning |
 |---|---|---|
 | `name` | string kebab-case | Stable key within the template, for example `lobby-cabinet`. The server creates `space_items` by this key |
-| property `item` | string | `itemKey` in `packages/core/src/catalog/items.ts`, an item with `builtin: true` (`cabinet`, `calendar`, `whiteboard`, `note_board`) |
+| property `item` | string | `itemKey` in `packages/core/src/catalog/items.ts`, an item with `builtin: true` (`cabinet`, `calendar`, `whiteboard`, `note_board`, `recorder`) |
 | property `dir` | `down` \| `left` \| `right` \| `up` | Placement direction, default `down` |
-| property `zone` | string | Key of the owning zone (required for a `whiteboard` in a zone) |
+| property `zone` | string | Key of the owning zone (required for the `recorder` and for a `whiteboard` in a zone) |
 | position | point | Bottom-left corner of the footprint, tile-snapped |
 
-Built-in items required in every template: `cabinet` (document cabinet) and `calendar` (calendar board) in the lobby; at least one `whiteboard` (space level 1 = 1 whiteboard). Only items with `builtin: true` in `items.ts` (`whiteboard`, `note_board`, `cabinet`, `calendar`) may be placed in the `items` layer; other fixed decorations use the `decor` layer.
+Built-in items required in every template: `cabinet` (document cabinet) and `calendar` (calendar board) in the lobby; at least one `whiteboard` (space level 1 = 1 whiteboard). Only items with `builtin: true` in `items.ts` (`whiteboard`, `note_board`, `cabinet`, `calendar`, `recorder`) may be placed in the `items` layer; other fixed decorations use the `decor` layer.
+
+Only `team_office` includes a `recorder`. Its one `meeting-b-recorder` belongs to `meeting-b` at tile (16, 5), facing down, on the drawn camera (`item_17`). It is built in at level 1 and free. New spaces receive it on creation. A migration supplies it to existing team offices with meeting room B. No admin placement or purchase is needed.
 
 `spawns`: points named `spawn` (several points, only in the lobby area). The server picks the nearest free point, scattering randomly within a radius of 2 tiles so people entering at the same time do not overlap.
 
@@ -476,3 +478,4 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 12/12/2026 | §4.3a: accepted-request/event-pass entry remains valid; a shared door holds open while an avatar's foot box overlaps its closed collider, then closes after it clears (coordinator decided, see `_decisions.md`). |
 | 08/12/2026 | §3.1: the presets are 2, 1, 0.5 only (whole ratios of the 32 px art); the fit-the-map zoom is removed; screens under 480 px start at 0.5 (see `_decisions.md`). |
 | 08/12/2026 | §3.1: the minimum zoom is 1 (presets 2 and 1); the linear filtering at 0.5 is dropped (see `_decisions.md`). |
+| 13/12/2026 | §4.5 adds a built-in recorder in meeting room B of `team_office` (owner decision on #340). |

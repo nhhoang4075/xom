@@ -1,10 +1,10 @@
 "use client";
 
-import type { LookLayer } from "@xom/core/catalog/wearables";
+import { getWearable, type LookLayer, type WearableItem } from "@xom/core/catalog/wearables";
 import type { Look } from "@xom/protocol";
-import { SegmentedControl } from "@xom/ui";
-import { useState } from "react";
-import { isOptional, stylesOf, withStyle, withVariant } from "#src/lib/look/look-options.ts";
+import { SegmentedControl, type SegmentedOptions } from "@xom/ui";
+import { type ReactNode, useState } from "react";
+import { isOptional, withStyle, withVariant } from "#src/lib/look/look-options.ts";
 import { ColourSwatches } from "./colour-swatches.tsx";
 import styles from "./layer-picker.module.css";
 import { LookOption } from "./look-option.tsx";
@@ -16,11 +16,29 @@ const CROPS: Record<LookLayer, { top: number; height: number }> = {
   outfit: { top: 8, height: 56 },
 };
 
-export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: Look) => void }) {
-  const [layer, setLayer] = useState<LookLayer>("body");
+export function LayerPicker({
+  look,
+  onChange,
+  layers,
+  stylesFor,
+  withNone = false,
+  priced = false,
+  empty,
+}: {
+  look: Look;
+  onChange: (look: Look) => void;
+  layers: SegmentedOptions<LookLayer>;
+  stylesFor: (layer: LookLayer) => readonly WearableItem[];
+  withNone?: boolean;
+  priced?: boolean;
+  empty?: ReactNode;
+}) {
+  const [layer, setLayer] = useState<LookLayer>(layers[0].value);
   const [outfitColours, setOutfitColours] = useState<Record<string, string>>({});
   const part = look[layer];
-  const current = stylesOf(layer).find((item) => item.itemKey === part?.itemKey);
+  const current = part ? getWearable(part.itemKey) : undefined;
+  const choices = stylesFor(layer);
+  const none = withNone && isOptional(layer);
 
   function change(next: Look) {
     setOutfitColours((known) => ({
@@ -37,11 +55,7 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
         label="Lớp diện mạo"
         value={layer}
         onValueChange={setLayer}
-        options={[
-          { value: "body", label: "Tông da" },
-          { value: "hair", label: "Tóc" },
-          { value: "outfit", label: "Trang phục" },
-        ]}
+        options={layers}
       />
       {layer !== "body" ? (
         <ColourSwatches
@@ -52,27 +66,32 @@ export function LayerPicker({ look, onChange }: { look: Look; onChange: (look: L
         />
       ) : null}
       <div className={styles.choices}>
-        <div className={styles.grid}>
-          {isOptional(layer) ? (
-            <LookOption
-              label="Không tóc"
-              crop={CROPS[layer]}
-              look={withStyle(look, layer, null)}
-              selected={part === null}
-              onSelect={change}
-            />
-          ) : null}
-          {stylesOf(layer).map((item) => (
-            <LookOption
-              key={item.itemKey}
-              label={item.name}
-              crop={CROPS[layer]}
-              look={withStyle(look, layer, item, outfitColours[item.itemKey])}
-              selected={part?.itemKey === item.itemKey}
-              onSelect={change}
-            />
-          ))}
-        </div>
+        {choices.length === 0 && !none ? (
+          empty
+        ) : (
+          <div className={styles.grid}>
+            {none ? (
+              <LookOption
+                label="Không tóc"
+                crop={CROPS[layer]}
+                look={withStyle(look, layer, null)}
+                selected={part === null}
+                onSelect={change}
+              />
+            ) : null}
+            {choices.map((item) => (
+              <LookOption
+                key={item.itemKey}
+                label={item.name}
+                price={priced ? (item.price ?? 0) : undefined}
+                crop={CROPS[layer]}
+                look={withStyle(look, layer, item, outfitColours[item.itemKey])}
+                selected={part?.itemKey === item.itemKey}
+                onSelect={change}
+              />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

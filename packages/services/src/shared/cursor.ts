@@ -14,9 +14,12 @@ export type CursorKind =
   | "dm_threads"
   | "dm_messages"
   | "files"
+  | "recordings"
   | "files_trash"
   | "notifications"
-  | "fund_ledger";
+  | "comments"
+  | "fund_ledger"
+  | "space_purchases";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

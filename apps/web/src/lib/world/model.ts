@@ -25,6 +25,7 @@ import {
   zoneAtFoot,
 } from "@xom/core/sim";
 import { type Avatar, DIRS, type Look, type ServerMessage, type SpaceItem } from "@xom/protocol";
+import type { RecorderState } from "@xom/protocol/realtime";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
 
@@ -64,8 +65,8 @@ export interface PendingChatView {
   mentions: readonly string[];
   mentionAll: boolean;
   status: "sending" | "rejected";
-  fileId: string | null;
-  chatImageId?: string | undefined;
+  fileIds: readonly string[];
+  chatImageIds: readonly string[];
 }
 
 export interface AvatarView {
@@ -102,6 +103,7 @@ export interface KnockView {
 }
 
 export interface BlockedView {
+  reason?: Extract<ServerMessage, { type: "zone:blocked" }>["reason"];
   zoneId: string;
   canKnock: boolean;
   at: number;
@@ -227,6 +229,8 @@ export class WorldModel {
   readonly bubbles = new Map<string, BubbleView>();
   readonly emotes = new Map<string, EmoteView>();
   knocks: KnockView[] = [];
+  readonly recorders = new Map<string, RecorderState>();
+  recordingPrompt: Extract<ServerMessage, { type: "recorder:consent_requested" }> | null = null;
   blocked: BlockedView | null = null;
   myKnock: MyKnock | null = null;
   lastRejected: RejectedView | null = null;
@@ -318,8 +322,8 @@ export class WorldModel {
     now: number,
     mentions: readonly string[] = [],
     mentionAll = false,
-    fileId: string | null = null,
-    chatImageId?: string,
+    fileIds: readonly string[] = [],
+    chatImageIds: readonly string[] = [],
   ): void {
     if (this.pendingChat.some((p) => p.clientMsgId === clientMsgId)) return;
     this.pendingChat = [
@@ -334,8 +338,8 @@ export class WorldModel {
         mentions: [...mentions],
         mentionAll,
         status: "sending",
-        fileId,
-        ...(chatImageId ? { chatImageId } : {}),
+        fileIds: [...fileIds],
+        chatImageIds: [...chatImageIds],
       },
     ];
   }
@@ -368,6 +372,22 @@ export class WorldModel {
     if (own?.facing) return { dir: own.facing, moving: own.moving };
     const sample = stateSampleAt(a, now);
     return { dir: sample?.dir ?? a.dir, moving: sample?.moving ?? a.moving };
+  }
+
+  isZoneAreaOpen(zoneId: string): boolean {
+    const id = this.mapZoneIdOf(zoneId);
+    const rect = id ? this.map?.zone(id)?.rect : undefined;
+    if (!this.map || !rect) return false;
+    const x = rect.tx + rect.tw / 2;
+    const y = rect.ty + rect.th / 2;
+    return !this.map.areas.some(
+      ({ bounds, unlocked }) =>
+        !unlocked &&
+        x >= bounds.tx &&
+        x < bounds.tx + bounds.tw &&
+        y >= bounds.ty &&
+        y < bounds.ty + bounds.th,
+    );
   }
 
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {
@@ -480,6 +500,9 @@ export class WorldModel {
             }
           : null;
         this.clock.recordTick(msg.t, msg.tick);
+        this.recordingPrompt = null;
+        this.recorders.clear();
+        for (const recorder of msg.recorders ?? []) this.recorders.set(recorder.spaceItemId, recorder);
         this.avatars.clear();
         this.bubbles.clear();
         this.emotes.clear();
@@ -555,6 +578,7 @@ export class WorldModel {
         if (msg.userId === this.selfUserId) {
           this.clearMapPings();
           this.blocked = null;
+          if (this.recordingPrompt?.zoneId === msg.zoneId) this.recordingPrompt = null;
           if (this.myKnock?.zoneId === msg.zoneId) this.myKnock = null;
           const pending = msg.context?.pendingKnockUserIds ?? [];
           for (const userId of pending) {
@@ -575,6 +599,7 @@ export class WorldModel {
         if (msg.userId === this.selfUserId) {
           this.clearMapPings();
           this.knocks = [];
+          if (this.recordingPrompt?.zoneId === msg.zoneId) this.recordingPrompt = null;
         }
         return "state";
       }
@@ -614,9 +639,35 @@ export class WorldModel {
         }
         return "state";
       }
+      case "recorder:state": {
+        const { spaceItemId, zoneId, recording } = msg;
+        const previous = this.recorders.get(spaceItemId);
+        if (!recording && this.blocked?.zoneId === zoneId && this.blocked.reason === "recording")
+          this.blocked = null;
+        if (recording) this.recorders.set(spaceItemId, { spaceItemId, zoneId, recording });
+        else this.recorders.delete(spaceItemId);
+        if (
+          this.recordingPrompt?.spaceItemId === spaceItemId &&
+          (this.recordingPrompt.recordingId !== recording?.recordingId ||
+            (previous?.recording.status === "pending" && recording.status === "recording"))
+        )
+          this.recordingPrompt = null;
+        return "state";
+      }
+      case "recorder:consent_requested": {
+        const current = this.recorders.get(msg.spaceItemId);
+        if (
+          msg.expiresAt <= msg.t ||
+          (current && (current.recording.recordingId !== msg.recordingId || current.zoneId !== msg.zoneId))
+        )
+          return "none";
+        if (msg.byUserId === this.selfUserId && current?.recording.status !== "recording") return "none";
+        this.recordingPrompt = msg;
+        return "state";
+      }
       case "zone:blocked": {
         this.autoWalk.cancel();
-        this.blocked = { zoneId: msg.zoneId, canKnock: msg.canKnock, at: now };
+        this.blocked = { zoneId: msg.zoneId, reason: msg.reason, canKnock: msg.canKnock, at: now };
         return "state";
       }
       case "zone:knocked": {
@@ -654,8 +705,10 @@ export class WorldModel {
               p.channel === m.channel &&
               p.zoneId === m.zoneId &&
               p.text === m.text &&
-              p.fileId === m.fileId &&
-              p.chatImageId === m.chatImageId,
+              p.fileIds.length === m.fileIds.length &&
+              p.fileIds.every((id, index) => id === m.fileIds[index]) &&
+              p.chatImageIds.length === m.chatImageIds.length &&
+              p.chatImageIds.every((id, index) => id === m.chatImageIds[index]),
           );
           if (idx !== -1) this.pendingChat = this.pendingChat.filter((_, i) => i !== idx);
         }
@@ -694,8 +747,8 @@ export class WorldModel {
             text: pending.text,
             mentions: [...pending.mentions],
             mentionAll: pending.mentionAll,
-            fileId: pending.fileId,
-            ...(pending.chatImageId ? { chatImageId: pending.chatImageId } : {}),
+            fileIds: [...pending.fileIds],
+            chatImageIds: [...pending.chatImageIds],
             t: msg.t,
           });
         }

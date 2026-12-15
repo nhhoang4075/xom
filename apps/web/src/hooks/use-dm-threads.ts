@@ -1,6 +1,6 @@
 "use client";
 
-import type { DmThread, UserSummary } from "@xom/protocol";
+import type { DmThreadV2, UserSummary } from "@xom/protocol";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { DmThreadEntry, DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
@@ -9,7 +9,7 @@ const PAGE_SIZE = 50;
 const EMPTY_ENTRIES: readonly DmThreadEntry[] = [];
 
 export function useDmThreads(visible: boolean) {
-  const [threads, setThreads] = useState<DmThread[]>([]);
+  const [threads, setThreads] = useState<DmThreadV2[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

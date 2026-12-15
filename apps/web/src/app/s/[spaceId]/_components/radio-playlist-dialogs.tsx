@@ -1,9 +1,10 @@
 "use client";
 
-import type { RadioTrack } from "@xom/protocol";
+import type { RadioDiscTrack, RadioPlaylist, RadioTrack } from "@xom/protocol";
 import { Button, Checkbox, Dialog, Field, Icon } from "@xom/ui";
 import { Music2 } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useId, useRef, useState } from "react";
+import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { RadioDiscShop } from "./hud/radio-disc-shop.tsx";
@@ -76,6 +77,7 @@ function AddTrackDialog({
   const [metadataState, setMetadataState] = useState<MetadataState>("empty");
   const [errors, setErrors] = useState<AddTrackErrors>({});
   const [busy, setBusy] = useState(false);
+  const showLoading = useDelayedLoading(busy);
   const [draggingFile, setDraggingFile] = useState(false);
 
   const clearPreview = useCallback(() => {
@@ -245,14 +247,15 @@ function AddTrackDialog({
       size="md"
       actions={
         <>
-          <Button disabled={busy} onClick={() => changeOpen(false)}>
+          <Button disabled={showLoading} aria-disabled={busy} onClick={() => changeOpen(false)}>
             Huỷ
           </Button>
           <Button
             variant="primary"
             type="submit"
             form={formId}
-            loading={busy}
+            aria-disabled={busy}
+            loading={showLoading}
             loadingLabel="Đang tải bài nhạc…"
           >
             Thêm bài
@@ -365,13 +368,14 @@ export function RadioDeleteTrackDialog({
   onOpenChange,
   onDeleted,
 }: {
-  track: RadioTrack | null;
+  track: RadioTrack | RadioDiscTrack | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onDeleted: () => void;
 }) {
   const working = useRef(false);
   const [busy, setBusy] = useState(false);
+  const showLoading = useDelayedLoading(busy);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -388,7 +392,12 @@ export function RadioDeleteTrackDialog({
       onDeleted();
       onOpenChange(false);
     } catch (cause) {
-      setError(radioPlaylistError(cause, "Không xoá được bài nhạc. Hãy thử lại."));
+      setError(
+        radioPlaylistError(
+          cause,
+          track.kind === "disc" ? "Không gỡ được đĩa. Hãy thử lại." : "Không xoá được bài nhạc. Hãy thử lại.",
+        ),
+      );
     } finally {
       working.current = false;
       setBusy(false);
@@ -400,28 +409,34 @@ export function RadioDeleteTrackDialog({
     onOpenChange(nextOpen);
   }
 
-  const description = track ? `${track.title} sẽ bị xoá khỏi danh sách phát.` : "";
+  const isDisc = track?.kind === "disc";
+  const description = isDisc
+    ? `Xóm vẫn sở hữu “${track.title}”.`
+    : track
+      ? `${track.title} sẽ bị xoá khỏi danh sách phát.`
+      : "";
 
   return (
     <Dialog
       open={open && track !== null}
       onOpenChange={changeOpen}
-      title="Xoá bài nhạc?"
+      title={isDisc ? "Gỡ đĩa khỏi Radio?" : "Xoá bài nhạc?"}
       description={description}
       closeLabel="Đóng"
       size="md"
       actions={
         <>
-          <Button disabled={busy} onClick={() => changeOpen(false)}>
+          <Button disabled={showLoading} aria-disabled={busy} onClick={() => changeOpen(false)}>
             Giữ lại
           </Button>
           <Button
             variant="danger"
-            loading={busy}
-            loadingLabel="Đang xoá bài nhạc…"
+            aria-disabled={busy}
+            loading={showLoading}
+            loadingLabel={isDisc ? "Đang gỡ đĩa…" : "Đang xoá bài nhạc…"}
             onClick={() => void removeTrack()}
           >
-            Xoá bài
+            {isDisc ? "Gỡ đĩa" : "Xoá bài"}
           </Button>
         </>
       }
@@ -436,6 +451,7 @@ export function RadioDeleteTrackDialog({
 }
 
 export function RadioDiscDialog({
+  onPlaylistChange,
   spaceId,
   open,
   onOpenChange,
@@ -443,10 +459,11 @@ export function RadioDiscDialog({
   spaceId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onPlaylistChange: (playlist: RadioPlaylist) => void;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Đĩa nhạc" closeLabel="Đóng cửa hàng" size="md">
-      <RadioDiscShop spaceId={spaceId} />
+      <RadioDiscShop spaceId={spaceId} onPlaylistChange={onPlaylistChange} embedded />
     </Dialog>
   );
 }

@@ -60,8 +60,14 @@ const NOUNS = new Set([
 const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
 const BANNED = /\b(room|player|event|session|chunk|pomodoro|state_delta)\b/;
 
-test("protocol version reflects the breaking table-tennis contract change", () => {
-  expect(PROTOCOL_VERSION).toBe(5);
+test("protocol version reflects breaking realtime contract changes", () => {
+  expect(PROTOCOL_VERSION).toBe(6);
+});
+
+test("meetup:rsvp_changed carries nonnegative answer counts", () => {
+  const message = serverExamples["meetup:rsvp_changed"];
+  expect(ServerMessage.safeParse(message).success).toBe(true);
+  expect(ServerMessage.safeParse({ ...message, counts: { yes: 1, maybe: -1, no: 0 } }).success).toBe(false);
 });
 
 describe("message names", () => {

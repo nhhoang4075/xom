@@ -114,6 +114,7 @@ export const ServerMessage = named(
     S.FilesChanged,
     S.MeetupStarting,
     S.MeetupStarted,
+    S.MeetupRsvpChanged,
     S.MeetupEnded,
     S.ThanksGiven,
     S.NotificationCreated,
