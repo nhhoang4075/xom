@@ -52,16 +52,6 @@
   outline-offset: 1px;
 }
 
-.label {
-  display: grid;
-  gap: 1px;
-}
-
-.hint {
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-xs);
-}
-
 .key {
   display: grid;
   flex: none;
