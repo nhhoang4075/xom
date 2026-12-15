@@ -1453,3 +1453,7 @@ The project owner requested clicking a specific track to play it. Previously lis
 ## 15/12/2026 — NPC interactions (#459)
 
 The project owner approved taking the local Mây prototype into World so members can share one roaming resident, talk privately, find accessible places, check today's calendar and play table tennis. Do not implement focus sessions or sitting. Replace the prototype account and local JSON with a runtime avatar and isolated durable data. The owner chose daily chat rollover and separate typed, versioned memory across days for match statistics, allowing more kinds without retaining old conversations. The people panel replaces the floating locator. The owner requested availability for all spaces so members on maps without a table can still chat, use directions and check the calendar.
+
+## 15/12/2026 — NPC chat events and reactions
+
+The project owner approved showing a marker in the NPC chat when an action ends, starting with a finished table tennis match, and approved the resident reacting to it with one line. The marker and the reaction live in a new table `npc_events` and in the day's history only; they expire at the next local midnight like turns, do not count as turns and add no long-term memory beyond the existing typed `table_tennis` memory. The reaction is a canned line chosen by who won and by how much, so it needs no AI turn. The history sent to the model carries the marker as a system note so a reply written before the match is not read as a mistake. Other action kinds come later.

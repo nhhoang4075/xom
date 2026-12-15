@@ -302,11 +302,12 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 
 ## NPC interactions (#459)
 
-The chat service owns `npc_turns` and `npc_memories`. Successful AI exchanges expire at the next local midnight in the effective space timezone (UTC fallback). Enforce 20 turns per member and 200 per space for the resident, with atomic reservations for at most two minutes. Ignore expired rows immediately and sweep every minute while enabled. A memory uses (space, member, NPC key, kind), an integer version and validated JSONB data. The first kind, table_tennis v1, stores the latest completed match ID for deduplication, both scores and cumulative player wins and losses across days. Only scores and totals enter model context. Membership deletion cascades to memories.
+The chat service owns `npc_turns`, `npc_events` and `npc_memories`. Successful AI exchanges expire at the next local midnight in the effective space timezone (UTC fallback). Enforce 20 turns per member and 200 per space for the resident, with atomic reservations for at most two minutes. Ignore expired rows immediately and sweep every minute while enabled. A memory uses (space, member, NPC key, kind), an integer version and validated JSONB data. The first kind, table_tennis v1, stores the latest completed match ID for deduplication, both scores and cumulative player wins and losses across days. Only scores and totals enter model context. Membership deletion cascades to memories. `npc_events` holds the day's non-turn lines for a member: a finished table tennis result and the resident's canned reaction to it (kinds `table_tennis_result` and `npc_say`). Rows expire at the same next local midnight as turns, never count toward the turn limits and appear in the day's history in time order. The model sees a result as a system note and the reaction as the resident's own line.
 
 ## Change history
 
 - 15/12/2026 — Added NPC interactions (#459).
+- 15/12/2026 — Added `npc_events` for match results and the resident's reaction in the day's NPC chat (`0040_npc_events`, approved by the project owner, see `_decisions.md`).
 
 - v0.1 (17/10/2026): first version, 39 tables, migrations `0000_extensions`, `0001_init`, `0002_guards`.
 - v0.2 (17/10/2026): added `reports`, `space_bans`, `push_subscriptions` (`0003_moderation`); `space_items` gets the xóm storage: `stored_at`, `tx`/`ty` nullable (`0004_item_storage`). 42 tables in total.
