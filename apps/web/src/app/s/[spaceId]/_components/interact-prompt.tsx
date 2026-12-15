@@ -7,6 +7,7 @@ import { Archive, BookOpen, Camera, Coffee, Gamepad2, Presentation } from "lucid
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { recorderHintText } from "#src/lib/world/recorder-controls.ts";
 import surface from "./hud/hud-surface.module.css";
 import styles from "./interact-prompt.module.css";
 
@@ -27,10 +28,12 @@ const keysOf = (list: readonly NearbyInteractable[]) =>
 export function InteractPrompt({
   model,
   viewRef,
+  pendingRecorderSpaceItemIds,
   onInteract,
 }: {
   model: WorldModel;
   viewRef: RefObject<WorldView | null>;
+  pendingRecorderSpaceItemIds: ReadonlySet<string>;
   onInteract: (item: NearbyInteractable["interactable"]) => void;
 }) {
   const [items, setItems] = useState<NearbyInteractable[]>([]);
@@ -74,12 +77,24 @@ export function InteractPrompt({
         <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
           {items.map(({ interactable }, index) => {
             const label = INTERACTABLE_LABELS[interactable.function];
+            const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
+            const recorderStatus =
+              interactable.function === "recorder" && spaceItemId
+                ? (model.recorders.get(spaceItemId)?.recording.status ?? null)
+                : null;
+            const hint = interactable.function === "recorder" ? recorderHintText(recorderStatus) : null;
+            const disabled =
+              interactable.function === "recorder" &&
+              spaceItemId !== null &&
+              spaceItemId !== undefined &&
+              pendingRecorderSpaceItemIds.has(spaceItemId);
             return (
               <button
                 key={interactable.interactableKey}
                 type="button"
                 className={styles.row}
-                aria-label={`Tương tác: ${label}`}
+                aria-label={`Tương tác: ${label}${hint ? `, ${hint}` : ""}`}
+                disabled={disabled}
                 data-first={index === 0 || undefined}
                 data-table-tennis={interactable.function === "table_tennis" || undefined}
                 onClick={() => onInteract(interactable)}
@@ -90,7 +105,10 @@ export function InteractPrompt({
                     <Icon icon={ICONS[interactable.function]} size={16} />
                   </span>
                 </kbd>
-                <span>{label}</span>
+                <span className={styles.label}>
+                  <span>{label}</span>
+                  {hint ? <span className={styles.hint}>{hint}</span> : null}
+                </span>
               </button>
             );
           })}
