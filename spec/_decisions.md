@@ -3,6 +3,14 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Connect to LiveKit only when someone is there (project owner decided 15/12/2026)
+
+- **Original:** `04-realtime.md` §8 Media: the client joins `space-{spaceId}` right after `space:snapshot` and `zone-{zoneId}` on entering a zone, and stays connected the whole time the tab is open, even alone.
+- **Problem:** LiveKit Cloud bills connected minutes per participant whether or not the microphone or camera is on. The free plan's 5,000 minutes ran out on 15/12/2026 although people mostly sat alone with the tab open.
+- **Decided** (project owner nhhoang4075, 15/12/2026, "Làm 1, 2, 3 đi"): (1) join the space room only while another avatar in the lobby is near (< 3 tiles to start, up to 3.6 tiles to stay); (2) leave when idle or the tab is hidden: 10 minutes without activity on a visible page, 2 minutes on a hidden one, never while sharing the screen or recording; reconnect on return; (3) join a zone room only with at least one other person in the zone, or while that zone's recorder is pending or recording. After the rule stops holding the client stays 30 seconds before leaving. The server keeps granting both rooms as before, so tokens, renewal, recordings and server-side removal are unchanged.
+- **Values chosen by the implementer:** 30 second linger, 10 minute visible idle (same as the `away` presence), 2 minute hidden idle; activity includes speech heard or spoken so a quiet listener in a live call is not dropped.
+- **Lost:** the first word after walking up to someone waits for the connection (about a second); someone alone in a room cannot test their microphone through LiveKit.
+
 ## Owned discs in Radio (project owner, 15/12/2026)
 
 Extend local disc listening to shared playback on request. Reference the unlock in the existing Radio timeline so adding a disc keeps playback aligned and never duplicates a purchase or consumes a private upload slot.

@@ -39,6 +39,7 @@ export interface MediaParticipantView {
 export interface MediaSnapshot {
   rooms: Record<MediaRoomKind, MediaRoomStatus>;
   activeRoom: MediaRoomKind | null;
+  standby: boolean;
   canPublish: boolean;
   canShareScreen: boolean;
   localMic: boolean;
@@ -51,11 +52,19 @@ export interface MediaSnapshot {
   errors: readonly MediaErrorView[];
 }
 
+export interface MediaAvatarPlace {
+  zoneId: string | null;
+  x: number;
+  y: number;
+}
+
 export interface MediaWorldSource {
   selfZoneId(): string | null;
   selfPosition(): { x: number; y: number } | null;
   positionOf(userId: string): { x: number; y: number } | null;
   displayOf(userId: string): { displayName: string; handle: string } | null;
+  otherAvatars(): readonly MediaAvatarPlace[];
+  zoneRecording(zoneId: string): boolean;
 }
 
 export interface MediaSettingsSource {
