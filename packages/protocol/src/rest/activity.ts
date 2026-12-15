@@ -566,6 +566,20 @@ export const activityEndpoints = [
       "409 conflict when the file is not deleted; 404 not_found when it was deleted more than 30 days ago. Soft-deleted files already count toward the quota, so restoring does not change it.",
   }),
   defineEndpoint({
+    operationId: "purgeFile",
+    method: "DELETE",
+    path: "/files/:fileId/permanent",
+    tag: tagF,
+    summary: "Permanently delete a file that is in the trash",
+    auth: "user",
+    permission: "owner/admin",
+    params: FileParams,
+    response: null,
+    status: 204,
+    notes:
+      "409 conflict when the file is not in the trash. Removes the object and the row, so the quota is freed at once.",
+  }),
+  defineEndpoint({
     operationId: "deleteFile",
     method: "DELETE",
     path: "/files/:fileId",

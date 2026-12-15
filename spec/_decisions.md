@@ -1467,3 +1467,15 @@ The project owner asked for direct messages to be noticed: a toast when someone 
 ## 15/12/2026 — Offering to watch a table tennis match
 
 The project owner asked that a table with a match in progress shows “Xem trận” instead of “Chơi bóng bàn” in the interact prompt, while joining a match still needs standing at an end of the table. World now sends the additive message `table_tennis:tables_changed` on join and when the set of watchable tables changes. The rematch control also moves from the dialog footer into the court, under the result pill.
+
+## 15/12/2026 — Document cabinet trash: permanent delete, thumbnails and quota note
+
+The project owner asked (nhhoang4075, "Tôi muốn làm cả 3") for three changes to the cabinet trash.
+
+- **Original:** `02-domain.md` §4.9 and `05-api.md` §8 let Owner/Admin restore a soft-deleted file within 30 days and nothing else; the quota keeps counting soft-deleted files until the cleanup job removes them. `GET /files/:fileId/chat-image` refuses deleted files, so the trash showed only icons.
+- **Decision:** (1) the trash tells people that trashed files still count toward the quota until they are cleaned after 30 days (a UI note, no contract change); (2) new action `file.purge` (Owner ✅, Admin ✅, Member ❌, Guest ❌) and `DELETE /files/:fileId/permanent`: a file already in the trash can be deleted for good before the 30 days, which removes the object and the row and frees the quota at once; 409 `conflict` when the file is not in the trash; (3) `GET /files/:fileId/chat-image` serves a trashed chat image (within 30 days) to Owner/Admin (`file.restore`) so the trash can show a thumbnail.
+- **Reason:** people expect "delete" to free space and want a way to remove sensitive files at once; the trash was hard to scan without thumbnails.
+
+## 15/12/2026 — Master volume
+
+The project owner asked for one master volume that scales every sound, because the disc shop preview had no volume control, and then asked for the call volume to stay its own slider. New `DeviceSettings.masterVolume` (0–100, default 100, localStorage only); `volume` is renamed `meetingVolume` (the owner: it is no longer the general volume); a saved `volume` is read as `meetingVolume`. Effective level = kind × `masterVolume` / 100 for calls, the radio, disc previews and effect sounds. The radio no longer depends on the call volume. The disc shop gets a master slider, and the volume sliders share one look.

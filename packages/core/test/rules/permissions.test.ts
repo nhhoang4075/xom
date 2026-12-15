@@ -59,6 +59,10 @@ describe("can", () => {
     expect(can("admin", "file.restore")).toBe(true);
     expect(can("member", "file.restore", { isAuthor: true })).toBe(false);
     expect(can("guest", "file.restore")).toBe(false);
+    expect(can("owner", "file.purge")).toBe(true);
+    expect(can("admin", "file.purge")).toBe(true);
+    expect(can("member", "file.purge", { isAuthor: true })).toBe(false);
+    expect(can("guest", "file.purge")).toBe(false);
   });
   test("kick/ban by rank", () => {
     expect(can("admin", "member.kick", { targetRole: "member" })).toBe(true);

@@ -182,3 +182,29 @@
 .error {
   color: var(--xom-color-danger-text);
 }
+
+.volume {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.volume label {
+  flex: none;
+}
+
+.volume output {
+  flex: none;
+  width: 4ch;
+  font-family: var(--xom-font-mono);
+  text-align: right;
+}
+
+.volumeSlider {
+  width: 0;
+  min-width: 0;
+  flex: 1;
+}
