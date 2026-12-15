@@ -538,6 +538,22 @@
   touch-action: none;
 }
 
+.courtAction {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  aspect-ratio: 5 / 8;
+  display: grid;
+  justify-items: center;
+  box-sizing: border-box;
+  padding-top: calc(80% + var(--xom-space-6));
+  pointer-events: none;
+}
+
+.courtAction > * {
+  pointer-events: auto;
+}
+
 .railRow {
   display: flex;
   align-items: center;
