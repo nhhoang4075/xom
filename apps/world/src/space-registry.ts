@@ -8,6 +8,7 @@ import type { ServerMessage } from "@xom/protocol";
 import type { TableTennisMatch } from "@xom/protocol/realtime";
 import {
   createNpcHistory,
+  loadBuiltInRecorders,
   loadSpaceMap,
   loadZoneHistory,
   type QueuedFact,
@@ -214,17 +215,19 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
-    const [{ data, persistedZoneIds }, coffeeRadio, spaceLevel] = await Promise.all([
+    const [{ data, persistedZoneIds }, coffeeRadio, recorders, spaceLevel] = await Promise.all([
       loadSpaceMap({ db }, spaceId),
       refreshCoffeeRadioPlaylist({ db }, spaceId, now).then((value) => value?.radio),
+      loadBuiltInRecorders({ db }, spaceId),
       readSpaceLevel({ db }, spaceId),
     ]);
+    const spaceItems = [coffeeRadio, ...recorders].filter((item) => item !== undefined);
     const sim = new SpaceSim({
       spaceId,
       map: data,
       newId,
       random,
-      spaceItems: coffeeRadio ? [coffeeRadio] : [],
+      spaceItems,
       spaceLevel,
     });
     const t = now();

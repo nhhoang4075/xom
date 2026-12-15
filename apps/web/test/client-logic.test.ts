@@ -135,11 +135,25 @@ describe("world model", () => {
         ...message,
         spaceItems: [
           {
+            spaceItemId: "0198a000-0000-7000-8000-0000000000c2",
+            itemKey: "radio",
+            function: "radio",
+            tx: 2,
+            ty: 2,
+            dir: "down",
+            zoneId: ZONE,
+            stored: false,
+            level: 1,
+            builtin: true,
+            placedBy: null,
+            state: null,
+          },
+          {
             spaceItemId,
             itemKey: "recorder",
             function: "recorder",
-            tx: 1,
-            ty: 1,
+            tx: 16,
+            ty: 5,
             dir: "down",
             zoneId: ZONE,
             stored: false,
@@ -153,6 +167,7 @@ describe("world model", () => {
       0,
     );
     expect(model.recorderSpaceItemId).toBe(spaceItemId);
+    expect(model.coffeeRadio?.spaceItemId).toBe("0198a000-0000-7000-8000-0000000000c2");
   });
 
   test("presence changes refresh only the named avatar, including its activity", () => {

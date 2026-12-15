@@ -732,7 +732,7 @@ export default function SpacePage() {
       if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
       if (item.function === "recorder") {
         const spaceItemId = item.spaceItemId ?? model.recorderSpaceItemId;
-        if (!spaceItemId) return;
+        if (!spaceItemId) return toast.info("Camera chưa sẵn sàng");
         const status = model.recorders.get(spaceItemId)?.recording.status ?? null;
         runRecorderInteraction(status, pendingRecorderRequestIds.has(spaceItemId), {
           request: () => sendRecorderAction("request", spaceItemId),

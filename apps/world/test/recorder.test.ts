@@ -208,7 +208,7 @@ class Client {
   }
 }
 
-async function enter(env: Env, userId: string): Promise<Client> {
+async function enter(env: Pick<Env, "spaceId">, userId: string): Promise<Client> {
   const { connectionToken } = await issueConnectionToken(deps, userId, env.spaceId);
   const url = `ws://localhost:${world.port}/ws?token=${encodeURIComponent(connectionToken)}`;
   const c = await new Promise<Client>((resolve, reject) => {
@@ -291,6 +291,38 @@ async function startRecording(env: Env) {
 }
 
 describe("recorder (spec/04 §11a)", () => {
+  test("the join snapshot includes the built-in meeting room B recorder", async () => {
+    const owner = await mkUser("snapshot");
+    const space = await createSpace(deps, owner, {
+      name: "Recorder snapshot",
+      templateKey: "team_office",
+      visibility: "private",
+      description: "",
+    });
+    const camera = (
+      await deps.db.select().from(spaceItems).where(eq(spaceItems.spaceId, space.spaceId))
+    ).find((item) => item.templateObjectKey === "meeting-b-recorder");
+    if (!camera) throw new Error("createSpace did not create the built-in meeting room B recorder");
+
+    const client = await enter({ spaceId: space.spaceId }, owner);
+    const snapshot = client.of("space:snapshot")[0];
+    if (!snapshot) throw new Error("World did not send a space snapshot");
+    expect(snapshot.spaceItems).toContainEqual({
+      spaceItemId: camera.id,
+      itemKey: "recorder",
+      function: "recorder",
+      tx: 16,
+      ty: 5,
+      dir: "down",
+      zoneId: camera.zoneId,
+      stored: false,
+      level: 1,
+      builtin: true,
+      placedBy: null,
+      state: null,
+    });
+  });
+
   test("ask, agree, record, stop and finish", async () => {
     const env = await mkEnv();
     const { O, A, recordingId } = await startRecording(env);
