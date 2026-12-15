@@ -161,7 +161,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. |
 | POST | `/chat-images` | Bearer | authenticated Room member or eligible DM sender | `CreateChatImageRequest` | `CreateChatImageResponse` | Reserve a private upload for the intended zone or peer. Same image MIME and 25 MB file limit; never writes the cabinet. |
 | POST | `/chat-images/:chatImageId/complete` | Bearer | the uploader | — | `ChatImage` | Check size and media signature; only verified bytes become readable after message binding. |
-| GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | — | `DownloadUrl` | 5-minute inline URL, no cabinet access or `file.opened` event. Deleted or expired messages cannot mint a URL. |
+| GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | optional `chatImageId` query | `DownloadUrl` | 5-minute inline URL for one verified image, no cabinet access or `file.opened` event. Omitting `chatImageId` returns the first image for compatibility. Deleted or expired messages cannot mint a URL. |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
@@ -169,12 +169,12 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatResponse` | Chat history of the space or zone channel, newest first |
-| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsResponse` | Private conversations |
-| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesResponse` | Direct messages with one person, newest first |
+| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatV2Response` | v2 chat history, newest first; v1 is deprecated and returns only the first image |
+| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsV2Response` | v2 private conversations; v1 is deprecated and returns only the first image |
+| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesV2Response` | v2 direct messages, newest first; v1 is deprecated and returns only the first image |
 | DELETE | `/chat-messages/:chatMessageId` | Bearer | the sender or owner/admin (per 02-domain) | — | — | Deletes a message (sender or owner/admin). 204; world sends chat:removed. |
 
-`ChatMessageDto` in space, zone and DM history, and in the last message of a DM thread, includes the validated `mentions` user IDs and `mentionAll`. DM `mentions` is always `[]` and `mentionAll` is always `false`.
+The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` fields for compatibility. The v2 `ChatMessageV2Dto` in space, zone and DM history, and in the last message of a `DmThreadV2`, includes ordered `fileIds` and `chatImageIds`, validated `mentions` user IDs and `mentionAll`. DM `mentions` is always `[]` and `mentionAll` is always `false`. The v2 history endpoints are the web client's source.
 
 #### collab
 
@@ -342,7 +342,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item with the xóm fund (no item has upgrades since the document shelf was removed on 13/12/2026). **Idempotency-Key**; 201 |
 | POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin; members propose through a vote (per 02-domain) | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201; 202 + vote_required if price > 500 Xu (proposed). 409 insufficient_funds, slot_limit_reached, level_required. |
 | GET | `/spaces/:spaceId/purchases` | Bearer | member (per 02-domain) | query | `ListSpacePurchasesResponse` | Purchase history of the space |
-| POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201 |
+| POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201. 404 not_found for an unknown or non-wearable item; 409 conflict for a free or retired style or one already owned (nothing is charged); 409 insufficient_funds with `balance` and `price` |
 | GET | `/spaces/:spaceId/votes` | Bearer | member (per 02-domain) | query | `ListVotesResponse` | Purchase votes |
 | GET | `/votes/:voteId` | Bearer | member (per 02-domain) | — | `Vote` | One vote |
 | PUT | `/votes/:voteId/ballot` | Bearer | member (guests do not vote) (per 02-domain) | `BallotRequest` | `Vote` | Casts a ballot (casting again overwrites) |
@@ -350,9 +350,11 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 #### Premium radio discs
 
+`RadioDiscAudio.url` is the MP3 fallback. Optional `aacUrl` signs the matching M4A object under the same access rules and lifetime. Preview responses never include either full recording.
+
 | Method | Path | Auth | Permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership and purchase capability; no audio keys. |
+| GET | `/spaces/:spaceId/radio-discs` | Bearer | current member | — | `RadioDiscCatalog` | Includes shared ownership, inPlaylist and purchase capability, including owned discs no longer for sale; no audio keys. |
 | GET | `/spaces/:spaceId/radio-discs/:discId/preview` | Bearer | current member | — | `RadioDiscAudio` | A signed URL to the separate preview, valid for 120 seconds. |
 | POST | `/radio-disc-purchases` | Bearer | current Owner/Admin | `PurchaseRadioDiscRequest` | `PurchaseRadioDiscResponse` | **Idempotency-Key**; body contains space, disc and confirmed price; 200 on purchase or already owned, 409 if the price changed or the fund is short. |
 | GET | `/spaces/:spaceId/radio-discs/:discId/stream` | Bearer | current member of owning xóm | — | `RadioDiscAudio` | Inline playback URL, valid for 15 minutes; never exposed by preview. |
@@ -375,9 +377,10 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | POST | `/spaces/:spaceId/radio-tracks` | Owner/Admin | `{ title, mimeType, sizeBytes }` → `{ trackId, uploadUrl, uploadHeaders }`. Signed PUT valid for five minutes. Return 409 when 20 upload slots are in use and 429 after 10 upload requests per hour for this xóm. |
 | POST | `/radio-tracks/:trackId/complete` | Uploader who is still Owner/Admin of the owning xóm | `{ rightsConfirmed: true }` → `RadioTrack`. Verify size, media signature and server-derived duration. A browser-supplied duration is not accepted. |
 | GET | `/spaces/:spaceId/radio-tracks` | Current Owner/Admin/Member | Ordered list: bundled track first, then finalized tracks from this xóm; no private object keys. |
-| PUT | `/spaces/:spaceId/radio-tracks/order` | Owner/Admin | `{ trackIds }` orders the finalized private tracks in this xóm; the bundled track is not included. |
-| DELETE | `/radio-tracks/:trackId` | Owner/Admin of the owning xóm | Soft delete only a private track. |
-| GET | `/radio-tracks/:trackId/stream` | Current Owner/Admin/Member of the owning xóm | Return a one-hour signed read URL for a finalized, non-deleted uploaded track. This lets the browser fetch further byte ranges while playing a long track. |
+| PUT | `/spaces/:spaceId/radio-tracks/discs/:discId` | Owner/Admin | Append an owned disc once and return `RadioPlaylist`. No charge. Return 403 without ownership and 409 for missing duration or invalid title. |
+| PUT | `/spaces/:spaceId/radio-tracks/order` | Owner/Admin | `{ trackIds }` orders finalized uploads and owned disc entries in this xóm; the bundled track is not included. |
+| DELETE | `/radio-tracks/:trackId` | Owner/Admin of the owning xóm | Soft delete an upload or disc entry. Retain disc ownership. |
+| GET | `/radio-tracks/:trackId/stream` | Current Owner/Admin/Member of the owning xóm | For a disc, return full MP3 and optional AAC URLs valid for 15 minutes after verifying membership and ownership. Return a one-hour signed read URL for a finalized, non-deleted uploaded track. This lets the browser fetch further byte ranges while playing a long track. |
 
 Titles are 1–80 characters. A file is at most 15 MB. Accept only MP3 (`audio/mpeg`) and M4A (`audio/mp4`). Read duration from the file on the server (MP3 frame metadata or MP4 `mvhd`); reject unreadable or out-of-range duration (10 seconds to 15 minutes). The bundled track does not use a private signed upload or stream URL.
 
@@ -440,3 +443,7 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 | 12/12/2026 | §8 recordings (F-MED-11): `GET /spaces/:spaceId/recordings`, `GET /recordings/:recordingId/download`, `DELETE /recordings/:recordingId` for owner/admin; the LiveKit webhook emits `recording.egress_ended` (project owner approved, see `_decisions.md`) |
 | 13/12/2026 | §8 private radio-track upload, ordering, deletion and signed playback (#322, project owner approved) |
 | 14/12/2026 | §8 `POST /spaces/:spaceId/photo-uploads` issues WebP/JPEG owner/admin tickets with matching extensions; public `GET /photos/*key` serves space photos through a 1-hour signed redirect without per-space authorization (project owner decided; see `_decisions.md`) |
+| 14/12/2026 | §8 private chat image URL identifies one image in a multi-image message by `chatMessageId` and optional `chatImageId`; omitting the selector preserves the #442 single-image behavior (project owner approved, see `_decisions.md`) |
+| 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |
+| 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
+| 15/12/2026 | Add owned discs to Radio and stream them by track ID. |

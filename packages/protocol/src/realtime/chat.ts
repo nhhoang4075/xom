@@ -15,8 +15,8 @@ export const RtChatMessage = named(
     text: z.string().max(2000),
     mentions: ChatMentions,
     mentionAll: z.boolean(),
-    fileId: Id.nullable(),
-    chatImageId: Id.optional(),
+    fileIds: z.array(Id).max(5),
+    chatImageIds: z.array(Id).max(5),
     t: EpochMs,
   }),
   "ChatMessage in realtime (time is epoch ms).",
@@ -31,19 +31,26 @@ export const ChatSend = defineMessage(
     mentions: ChatMentions.optional(),
     mentionAll: z.boolean().optional(),
     toUserId: Id.optional(),
-    fileId: Id.optional(),
-    chatImageId: Id.optional(),
+    fileIds: z.array(Id).max(5).optional(),
+    chatImageIds: z.array(Id).max(5).optional(),
   },
   {
     direction: "c2s",
     summary:
-      "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption.",
+      "Send text to a chat channel, or attach up to five verified images in the matching channel. Images can have an empty caption.",
     ack: true,
     rate: { max: 5, perMs: 10_000 },
   },
   (message) => {
-    if (message.chatImageId) return message.channel !== "space" && !message.fileId;
-    return message.fileId ? message.channel === "space" : message.text.length > 0;
+    const fileIds = message.fileIds ?? [];
+    const chatImageIds = message.chatImageIds ?? [];
+    if (new Set(fileIds).size !== fileIds.length || new Set(chatImageIds).size !== chatImageIds.length)
+      return false;
+    const hasFileIds = fileIds.length > 0;
+    const hasChatImageIds = chatImageIds.length > 0;
+    if (hasFileIds && hasChatImageIds) return false;
+    if (message.channel === "space") return !hasChatImageIds && (message.text.length > 0 || hasFileIds);
+    return !hasFileIds && (message.text.length > 0 || hasChatImageIds);
   },
 );
 

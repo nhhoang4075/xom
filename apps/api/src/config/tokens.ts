@@ -15,6 +15,7 @@ export const COLLAB = Symbol("COLLAB");
 export const MAILER = Symbol("MAILER");
 export const HUMAN_CHECK = Symbol("HUMAN_CHECK");
 export const MEDIA = Symbol("MEDIA");
+export const LIVEKIT_WEBHOOK = Symbol("LIVEKIT_WEBHOOK");
 export const EVENT_BUS = Symbol("EVENT_BUS");
 /** Token của port `IdentityProvider`. */
 export const IDENTITY = Symbol("IDENTITY");

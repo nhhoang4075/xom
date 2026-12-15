@@ -9,7 +9,7 @@ apps/api/src/spaces/spaces.module.ts 1
 apps/api/test/api.test.ts 66
 apps/web/src/hooks/use-optimistic-patch.ts 8
 apps/web/src/lib/optimistic-patch.ts 17
-apps/web/src/lib/photo.ts 6
+apps/web/src/lib/photo.ts 5
 apps/web/src/lib/world/chat-error.ts 1
 apps/web/src/providers/toast-store.ts 6
 apps/web/src/providers/toast.tsx 3
@@ -26,7 +26,7 @@ packages/db/test/db.test.ts 20
 packages/protocol/src/bus/index.ts 60
 packages/protocol/src/enums.ts 63
 packages/protocol/src/examples.ts 6
-packages/protocol/src/rest/spaces.ts 80
+packages/protocol/src/rest/spaces.ts 79
 packages/services/src/shared/cursor.ts 5
 packages/services/src/shared/deps.ts 16
 packages/services/src/shared/idempotency.ts 4

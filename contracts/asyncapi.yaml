@@ -2,7 +2,7 @@
 asyncapi: 3.0.0
 info:
   title: Xóm realtime + EventBus
-  version: 5.0.0
+  version: 6.0.0
   description: "Generated from packages/protocol. World: binary WebSocket, one MessagePack message per frame, distinguished by `type`. EventBus: Redis Stream `bus:activity`, fields `type` + `payload` (JSON). Spec: spec/04-realtime.md."
 defaultContentType: application/msgpack
 servers:
@@ -127,6 +127,8 @@ channels:
         $ref: "#/components/messages/MeetupStarting"
       MeetupStarted:
         $ref: "#/components/messages/MeetupStarted"
+      MeetupRsvpChanged:
+        $ref: "#/components/messages/MeetupRsvpChanged"
       MeetupEnded:
         $ref: "#/components/messages/MeetupEnded"
       ThanksSend:
@@ -256,6 +258,8 @@ channels:
         $ref: "#/components/messages/MeetupUpdatedBusEvent"
       MeetupCancelledBusEvent:
         $ref: "#/components/messages/MeetupCancelledBusEvent"
+      MeetupRsvpChangedBusEvent:
+        $ref: "#/components/messages/MeetupRsvpChangedBusEvent"
       VoteOpenedBusEvent:
         $ref: "#/components/messages/VoteOpenedBusEvent"
       VoteClosedBusEvent:
@@ -372,6 +376,7 @@ operations:
       - $ref: "#/channels/world/messages/FilesChanged"
       - $ref: "#/channels/world/messages/MeetupStarting"
       - $ref: "#/channels/world/messages/MeetupStarted"
+      - $ref: "#/channels/world/messages/MeetupRsvpChanged"
       - $ref: "#/channels/world/messages/MeetupEnded"
       - $ref: "#/channels/world/messages/ThanksGiven"
       - $ref: "#/channels/world/messages/NotificationCreated"
@@ -426,6 +431,7 @@ operations:
       - $ref: "#/channels/busActivity/messages/MeetupCreatedBusEvent"
       - $ref: "#/channels/busActivity/messages/MeetupUpdatedBusEvent"
       - $ref: "#/channels/busActivity/messages/MeetupCancelledBusEvent"
+      - $ref: "#/channels/busActivity/messages/MeetupRsvpChangedBusEvent"
       - $ref: "#/channels/busActivity/messages/VoteOpenedBusEvent"
       - $ref: "#/channels/busActivity/messages/VoteClosedBusEvent"
       - $ref: "#/channels/busActivity/messages/GatheringEndedBusEvent"
@@ -955,6 +961,7 @@ components:
         - $ref: "#/components/schemas/MeetupCreatedBusEvent"
         - $ref: "#/components/schemas/MeetupUpdatedBusEvent"
         - $ref: "#/components/schemas/MeetupCancelledBusEvent"
+        - $ref: "#/components/schemas/MeetupRsvpChangedBusEvent"
         - $ref: "#/components/schemas/VoteOpenedBusEvent"
         - $ref: "#/components/schemas/VoteClosedBusEvent"
         - $ref: "#/components/schemas/GatheringEndedBusEvent"
@@ -1134,6 +1141,82 @@ components:
         - type
         - chatMessage
       description: A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.
+    ChatMessageV2:
+      type: object
+      properties:
+        chatMessageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        channel:
+          type: string
+          enum:
+            - space
+            - zone
+            - dm
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        zoneId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        sender:
+          $ref: "#/components/schemas/UserSummary"
+        toUserId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        text:
+          type: string
+          maxLength: 2000
+        mentions:
+          maxItems: 10
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        mentionAll:
+          type: boolean
+        fileIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - chatMessageId
+        - channel
+        - spaceId
+        - zoneId
+        - sender
+        - toUserId
+        - text
+        - mentions
+        - mentionAll
+        - fileIds
+        - chatImageIds
+        - createdAt
     ChatRemovedBusEvent:
       type: object
       properties:
@@ -1261,20 +1344,26 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        fileId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        chatImageId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        fileIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       required:
         - type
         - clientMsgId
         - channel
         - text
-      description: "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption."
+      description: "Send text to a chat channel, or attach up to five verified images in the matching channel. Images can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -1287,7 +1376,7 @@ components:
           const: chat.sent
         v:
           type: number
-          const: 1
+          const: 2
         t:
           type: integer
           minimum: 0
@@ -1327,12 +1416,20 @@ components:
                   format: uuid
                   pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                 - type: "null"
-            fileId:
-              anyOf:
-                - type: string
-                  format: uuid
-                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-                - type: "null"
+            fileIds:
+              maxItems: 5
+              type: array
+              items:
+                type: string
+                format: uuid
+                pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            chatImageIds:
+              maxItems: 5
+              type: array
+              items:
+                type: string
+                format: uuid
+                pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             length:
               type: integer
               minimum: 0
@@ -1352,7 +1449,8 @@ components:
             - senderId
             - zoneId
             - toUserId
-            - fileId
+            - fileIds
+            - chatImageIds
             - length
             - mentions
             - mentionAll
@@ -2348,6 +2446,21 @@ components:
           $ref: "#/components/schemas/UserSummary"
         lastMessage:
           $ref: "#/components/schemas/ChatMessage"
+        unreadCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - withUser
+        - lastMessage
+        - unreadCount
+    DmThreadV2:
+      type: object
+      properties:
+        withUser:
+          $ref: "#/components/schemas/UserSummary"
+        lastMessage:
+          $ref: "#/components/schemas/ChatMessageV2"
         unreadCount:
           type: integer
           minimum: 0
@@ -4083,6 +4196,22 @@ components:
               properties:
                 action:
                   type: string
+                  const: select
+                trackId:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                      pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    - type: string
+                      const: chill-lofi
+              required:
+                - action
+                - trackId
+              additionalProperties: false
+            - type: object
+              properties:
+                action:
+                  type: string
                   const: next
               required:
                 - action
@@ -4560,6 +4689,22 @@ components:
       required:
         - items
         - nextCursor
+    ListDmMessagesV2Response:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageV2"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListDmThreadsResponse:
       type: object
       properties:
@@ -4567,6 +4712,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DmThread"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    ListDmThreadsV2Response:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DmThreadV2"
         nextCursor:
           anyOf:
             - type: string
@@ -4836,6 +4997,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ChatMessage"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    ListSpaceChatV2Response:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageV2"
         nextCursor:
           anyOf:
             - type: string
@@ -5409,24 +5586,7 @@ components:
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
         rsvpCounts:
-          type: object
-          properties:
-            "yes":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            maybe:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            "no":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-          required:
-            - "yes"
-            - maybe
-            - "no"
+          $ref: "#/components/schemas/MeetupRsvpCounts"
         myRsvp:
           anyOf:
             - type: string
@@ -5776,6 +5936,86 @@ components:
         - user
         - answer
         - updatedAt
+    MeetupRsvpChangedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: meetup.rsvp_changed
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            meetupId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            counts:
+              $ref: "#/components/schemas/MeetupRsvpCounts"
+          required:
+            - meetupId
+            - counts
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A meetup RSVP was saved with updated answer counts.
+    MeetupRsvpChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: meetup:rsvp_changed
+        meetupId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        counts:
+          $ref: "#/components/schemas/MeetupRsvpCounts"
+      required:
+        - type
+        - meetupId
+        - counts
+      description: The meetup RSVP answer counts changed.
+    MeetupRsvpCounts:
+      type: object
+      properties:
+        "yes":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        maybe:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        "no":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - "yes"
+        - maybe
+        - "no"
+      description: Counts of meetup responses by answer.
     MeetupStartedBusEvent:
       type: object
       properties:
@@ -6510,7 +6750,6 @@ components:
       type: object
       properties:
         trackIds:
-          maxItems: 20
           type: array
           items:
             type: string
@@ -7176,6 +7415,8 @@ components:
           maximum: 20000
         owned:
           type: boolean
+        inPlaylist:
+          type: boolean
       required:
         - discId
         - title
@@ -7187,6 +7428,9 @@ components:
       type: object
       properties:
         url:
+          type: string
+          format: uri
+        aacUrl:
           type: string
           format: uri
         expiresAt:
@@ -7208,6 +7452,42 @@ components:
       required:
         - canPurchase
         - discs
+    RadioDiscTrack:
+      type: object
+      properties:
+        kind:
+          type: string
+          const: disc
+        trackId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        artist:
+          type: string
+        durationMs:
+          type: integer
+          minimum: 10000
+          maximum: 900000
+        position:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - kind
+        - trackId
+        - discId
+        - title
+        - artist
+        - durationMs
+        - position
     RadioPlaylist:
       type: object
       properties:
@@ -7216,7 +7496,6 @@ components:
           pattern: "^[a-f0-9]{32}$"
         items:
           minItems: 1
-          maxItems: 21
           type: array
           items:
             oneOf:
@@ -7246,6 +7525,7 @@ components:
                   - durationMs
                   - position
               - $ref: "#/components/schemas/RadioTrack"
+              - $ref: "#/components/schemas/RadioDiscTrack"
       required:
         - playlistRevision
         - items
@@ -7313,8 +7593,8 @@ components:
           maximum: 900000
         position:
           type: integer
-          minimum: 1
-          maximum: 20
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
       required:
         - kind
         - trackId
@@ -7326,6 +7606,9 @@ components:
       type: object
       properties:
         url:
+          type: string
+          format: uri
+        aacUrl:
           type: string
           format: uri
         expiresAt:
@@ -8236,16 +8519,20 @@ components:
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         mentionAll:
           type: boolean
-        fileId:
-          anyOf:
-            - type: string
-              format: uuid
-              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            - type: "null"
-        chatImageId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        fileIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         t:
           type: integer
           minimum: 0
@@ -8260,7 +8547,8 @@ components:
         - text
         - mentions
         - mentionAll
-        - fileId
+        - fileIds
+        - chatImageIds
         - t
       description: ChatMessage in realtime (time is epoch ms).
     SearchResponse:
@@ -8380,6 +8668,7 @@ components:
         - $ref: "#/components/schemas/FilesChangedMessage"
         - $ref: "#/components/schemas/MeetupStartingMessage"
         - $ref: "#/components/schemas/MeetupStartedMessage"
+        - $ref: "#/components/schemas/MeetupRsvpChangedMessage"
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
@@ -10232,6 +10521,10 @@ components:
           type: integer
           exclusiveMinimum: 0
           maximum: 9007199254740991
+        minYes:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
         myBallot:
           anyOf:
             - type: string
@@ -10258,6 +10551,7 @@ components:
         - "yes"
         - "no"
         - needed
+        - minYes
         - myBallot
         - closesAt
         - createdAt
@@ -11449,7 +11743,7 @@ components:
     ChatSend:
       name: chat:send
       title: chat:send
-      summary: "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption."
+      summary: "Send text to a chat channel, or attach up to five verified images in the matching channel. Images can have an empty caption."
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/ChatSendMessage"
@@ -11489,7 +11783,8 @@ components:
               mentions:
                 - 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
               mentionAll: true
-              fileId: null
+              fileIds: []
+              chatImageIds: []
               t: 1792224000000
       description: "Recipients: space: the whole space; zone: people in the zone; dm: the two people."
       x-xom-direction: s2c
@@ -11699,7 +11994,7 @@ components:
         - payload:
             type: space:join
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
-            protocolVersion: 5
+            protocolVersion: 6
             clientVersion: web-0.1.0
       x-xom-direction: c2s
       x-xom-rate:
@@ -11732,7 +12027,7 @@ components:
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             tick: 1200
             t: 1792224000000
-            protocolVersion: 5
+            protocolVersion: 6
             self:
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               shortId: 3
@@ -12439,6 +12734,23 @@ components:
             t: 1792224000000
       description: "Recipients: the whole space."
       x-xom-direction: s2c
+    MeetupRsvpChanged:
+      name: meetup:rsvp_changed
+      title: meetup:rsvp_changed
+      summary: The meetup RSVP answer counts changed.
+      contentType: application/msgpack
+      payload:
+        $ref: "#/components/schemas/MeetupRsvpChangedMessage"
+      examples:
+        - payload:
+            type: meetup:rsvp_changed
+            meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
+            counts:
+              "yes": 3
+              maybe: 1
+              "no": 2
+      description: "Recipients: the whole space."
+      x-xom-direction: s2c
     MeetupEnded:
       name: meetup:ended
       title: meetup:ended
@@ -13109,7 +13421,7 @@ components:
         - payload:
             busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
             type: chat.sent
-            v: 1
+            v: 2
             t: 1792224000000
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             data:
@@ -13118,7 +13430,8 @@ components:
               senderId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               zoneId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a04
               toUserId: null
-              fileId: null
+              fileIds: []
+              chatImageIds: []
               length: 11
               mentions:
                 - 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
@@ -13605,6 +13918,27 @@ components:
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             data:
               meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
+      x-xom-producer: api
+    MeetupRsvpChangedBusEvent:
+      name: meetup.rsvp_changed
+      title: meetup.rsvp_changed
+      summary: A meetup RSVP was saved with updated answer counts.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/MeetupRsvpChangedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: meetup.rsvp_changed
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              meetupId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a0a
+              counts:
+                "yes": 3
+                maybe: 1
+                "no": 2
       x-xom-producer: api
     VoteOpenedBusEvent:
       name: vote.opened

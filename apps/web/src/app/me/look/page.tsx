@@ -3,6 +3,7 @@
 import page from "#src/components/page.module.css";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { LookEditor } from "./_components/look-editor.tsx";
+import { LookHeader } from "./_components/look-header.tsx";
 
 export default function LookPage() {
   const me = useRequireMe();
@@ -11,7 +12,7 @@ export default function LookPage() {
 
   return (
     <main className={page.page}>
-      <h1 className={page.title3xl}>Diện mạo</h1>
+      <LookHeader />
       <LookEditor saved={me.look} />
     </main>
   );

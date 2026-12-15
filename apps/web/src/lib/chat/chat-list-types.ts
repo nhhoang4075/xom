@@ -4,8 +4,8 @@ export type ChatListMessage = {
   senderName: string;
   senderPhotoKey?: string | null;
   text: string;
-  fileId?: string | null;
-  chatImageId?: string | undefined;
+  fileIds?: readonly string[] | undefined;
+  chatImageIds?: readonly string[] | undefined;
   sentAt: number | null;
   deleted?: boolean;
   mentionNames?: readonly string[];

@@ -1,5 +1,7 @@
 /** HTTP smoke test: real Nest app on Bun, real Postgres (database `${TEST_DB_NAME ?? "xom_api_test"}_http`). */
+
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { createHash, createHmac } from "node:crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import {
   ConsoleMailer,
@@ -9,6 +11,7 @@ import {
   FakeHumanCheck,
   FakeIdentityProvider,
   FakeMediaProvider,
+  liveKitWebhook,
   MemoryEventBus,
   MemoryRateLimiter,
   randomIds,
@@ -34,6 +37,8 @@ import { transactionAwareDb } from "#src/shared/transaction-aware-db.ts";
 const DB = `${process.env.TEST_DB_NAME ?? "xom_api_test"}_http`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
 const ORIGIN = "http://web.test";
+const webhookKey = "test-webhook";
+const webhookSecret = "isolated-webhook-fixture-0123456789";
 
 let app: NestExpressApplication;
 let base: string;
@@ -87,7 +92,7 @@ beforeAll(async () => {
     version: "test",
     trustCfConnectingIp: false,
   };
-  app = await createApp(config, deps);
+  app = await createApp(config, { ...deps, livekitWebhook: liveKitWebhook(webhookKey, webhookSecret) });
   await app.listen(0);
   base = `${await app.getUrl()}`.replace("[::1]", "localhost").replace("0.0.0.0", "localhost");
   (diskStore as unknown as { apiOrigin: string }).apiOrigin = base;
@@ -263,6 +268,35 @@ describe("api over HTTP", () => {
       (row) => row.endpoint === endpoint,
     );
     expect(afterDelete).toHaveLength(0);
+  });
+
+  test("F-MED-11: creating a team office provisions the room B recorder once", async () => {
+    const owner = await login("recorder-owner@ex.vn");
+    const create = () =>
+      owner.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": "meeting-b-recorder-340" },
+        json: { name: "Xóm thử", templateKey: "team_office", visibility: "private" },
+      });
+    const created = await create();
+    expect(created.status).toBe(201);
+    const spaceId = created.body.spaceId as string;
+    expect((await create()).body.spaceId).toBe(spaceId);
+    const room = (await deps.db.select().from(schema.zones)).find(
+      (zone) => zone.spaceId === spaceId && zone.zoneKey === "meeting-b",
+    );
+    expect(room).toBeDefined();
+    const devices = (await deps.db.select().from(schema.spaceItems)).filter(
+      (item) => item.spaceId === spaceId && item.itemKey === "recorder",
+    );
+    expect(devices).toHaveLength(1);
+    expect(devices[0]).toMatchObject({
+      zoneId: room?.id,
+      templateObjectKey: "meeting-b-recorder",
+      builtin: true,
+      ledgerEntryId: null,
+      placedBy: null,
+    });
   });
 
   test("F-ADM-01/03: templates, discovery, join and open zones follow the approved scope", async () => {
@@ -1399,6 +1433,87 @@ describe("api over HTTP", () => {
   });
 });
 
+describe("POST /spaces/:spaceId/meetups", () => {
+  test("replays the created meetup when the same Idempotency-Key is retried", async () => {
+    const owner = await login("meetup-idempotency@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-idem-space-key" },
+      json: { name: "Meetup idempotency", templateKey: "team_office" },
+    });
+    expect(space.status).toBe(201);
+    const spaceId: string = space.body.spaceId;
+    const startsAt = new Date(Date.now() + 60 * 60_000);
+    const body = {
+      title: "Idempotent meetup",
+      kind: "meeting",
+      visibility: "members",
+      zoneId: null,
+      reserveZone: false,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 60 * 60_000).toISOString(),
+    };
+    const headers = { "Idempotency-Key": "meetup-retry-key-123456" };
+    const first = await owner.http(`/spaces/${spaceId}/meetups`, { method: "POST", headers, json: body });
+    const replay = await owner.http(`/spaces/${spaceId}/meetups`, { method: "POST", headers, json: body });
+
+    expect(first.status).toBe(201);
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    expect(
+      (await deps.db.select().from(schema.meetups)).filter((meetup) => meetup.spaceId === spaceId),
+    ).toHaveLength(1);
+  });
+
+  test("rolls back the meetup and idempotency reservation when the handler fails", async () => {
+    const owner = await login("meetup-idempotency-rollback@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-rollback-space-key" },
+      json: { name: "Meetup rollback", templateKey: "team_office" },
+    });
+    expect(space.status).toBe(201);
+    const spaceId: string = space.body.spaceId;
+    const key = "meetup-rollback-key-123456";
+    const startsAt = new Date(Date.now() + 60 * 60_000);
+    const body = {
+      title: "Rollback meetup",
+      kind: "meeting",
+      visibility: "members",
+      zoneId: null,
+      reserveZone: false,
+      startsAt: startsAt.toISOString(),
+      endsAt: new Date(startsAt.getTime() + 60 * 60_000).toISOString(),
+    };
+    const publish = deps.eventBus.publish.bind(deps.eventBus);
+    let responseStatus: number | undefined;
+    try {
+      deps.eventBus.publish = async (event, options) => {
+        if (event.type === "meetup.created") throw new Error("event bus unavailable");
+        await publish(event, options);
+      };
+      const response = await owner.http(`/spaces/${spaceId}/meetups`, {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        json: body,
+      });
+      responseStatus = response.status;
+    } finally {
+      deps.eventBus.publish = publish;
+    }
+
+    expect(responseStatus).toBe(500);
+    expect(
+      (await deps.db.select().from(schema.meetups)).filter((meetup) => meetup.spaceId === spaceId),
+    ).toEqual([]);
+    expect(
+      (await deps.db.select().from(schema.idempotencyKeys)).filter(
+        (entry) => entry.userId === owner.auth.user.userId && entry.key === key,
+      ),
+    ).toHaveLength(0);
+  });
+});
+
 describe("POST /spaces/:spaceId/media-tokens", () => {
   test("201 for a space room, 403 outside a zone, refused for a stranger and without a token, 429 after 30 a minute", async () => {
     const owner = await login("media-owner@ex.vn");
@@ -1480,12 +1595,63 @@ describe("PATCH /spaces/:spaceId/zones/:zoneId", () => {
   });
 });
 
+describe("POST /me/purchases", () => {
+  test("F-ECO-07: buys a paid style with personal Xu, replays the same key, then the look accepts any colour of it", async () => {
+    const { http, auth } = await login("wear-buyer@ex.vn");
+    const userId = auth.user.userId as string;
+    await deps.db
+      .insert(schema.items)
+      .values({ itemKey: "hair_10", kind: "wearable", layer: "hair", name: "Kiểu tóc 10", price: 30 })
+      .onConflictDoNothing();
+    await adjustWallet(deps, {
+      owner: { userId },
+      currency: "coin",
+      delta: 40,
+      idempotencyKey: `seed:${userId}`,
+    });
+    const look = (variant: string) => ({
+      body: { itemKey: "body_01" },
+      outfit: { itemKey: "outfit_01", variant: "01" },
+      hair: { itemKey: "hair_10", variant },
+    });
+    const buy = (key?: string) =>
+      http("/me/purchases", {
+        method: "POST",
+        json: { itemKey: "hair_10" },
+        ...(key ? { headers: { "Idempotency-Key": key } } : {}),
+      });
+
+    expect((await http("/me/look", { method: "PUT", json: { look: look("03") } })).status).toBe(403);
+    expect((await buy()).status).toBe(400);
+    const first = await buy("wear-buy-0001");
+    expect(first.status).toBe(201);
+    expect(first.body).toMatchObject({
+      itemKey: "hair_10",
+      walletOwner: "user",
+      price: 30,
+      buyer: { userId },
+    });
+    const replay = await buy("wear-buy-0001");
+    expect(replay.status).toBe(201);
+    expect(replay.body).toEqual(first.body);
+    const again = await buy("wear-buy-0002");
+    expect(again.status).toBe(409);
+    expect(again.body.error.code).toBe("conflict");
+    expect((await http("/me/wallets")).body).toMatchObject({ coins: 10 });
+    for (const variant of ["01", "07"])
+      expect((await http("/me/look", { method: "PUT", json: { look: look(variant) } })).status).toBe(200);
+    expect(
+      (await http("/me/purchases", { method: "POST", json: { itemKey: "hair_10" }, bearer: false })).status,
+    ).toBe(401);
+  });
+});
+
 describe("PUT /me/look", () => {
   test("200 with the saved look, 400 for an unknown item, 401 without a token", async () => {
     const { http } = await login("look-owner@ex.vn");
     const look = {
       body: { itemKey: "body_03" },
-      outfit: { itemKey: "outfit_05", variant: "05" },
+      outfit: { itemKey: "outfit_01", variant: "05" },
       hair: null,
     };
     const put = (json: unknown) => http("/me/look", { method: "PUT", json });
@@ -1921,6 +2087,24 @@ describe("loadConfig fails closed", () => {
     );
   });
 
+  test("F-ECO-07: /me/items needs a session and lists only the caller's items", async () => {
+    expect((await client()("/me/items")).status).toBe(401);
+    const me = await login("items-me@ex.vn");
+    const other = await login("items-other@ex.vn");
+    expect((await me.http("/me/items")).body).toEqual({ items: [] });
+    await deps.db
+      .insert(schema.items)
+      .values({ itemKey: "hair_26", kind: "wearable", layer: "hair", name: "Kiểu tóc", price: 50 })
+      .onConflictDoNothing();
+    await deps.db.insert(schema.userItems).values({ userId: me.auth.user.userId, itemKey: "hair_26" });
+    const mine = await me.http("/me/items");
+    expect(mine.status).toBe(200);
+    expect(mine.body.items).toEqual([
+      { userItemId: expect.any(String), itemKey: "hair_26", acquiredAt: expect.any(String) },
+    ]);
+    expect((await other.http("/me/items")).body).toEqual({ items: [] });
+  });
+
   test("rate limit keys never carry a raw email or feed token", () => {
     const req = {
       body: { email: " Lan@Example.vn " },
@@ -2022,4 +2206,240 @@ describe("whiteboard pages", () => {
     expect((await owner.http(`/board-pages/${pageId}`, { method: "DELETE" })).status).toBe(204);
     gateway.setConnections(pageId, 0);
   });
+});
+
+async function recordingFixture(email: string) {
+  const owner = await login(email);
+  const created = await owner.http("/spaces", {
+    method: "POST",
+    headers: { "Idempotency-Key": Bun.randomUUIDv7() },
+    json: { name: "Meeting", templateKey: "team_office", visibility: "private" },
+  });
+  expect(created.status).toBe(201);
+  const spaceId = created.body.spaceId as string;
+  const zoneId = (await owner.http(`/spaces/${spaceId}/zones`)).body.items[0].zoneId as string;
+  const spaceItemId = Bun.randomUUIDv7();
+  await deps.db
+    .insert(schema.items)
+    .values({
+      itemKey: "recorder",
+      kind: "furniture",
+      function: "recorder",
+      name: "Recorder",
+      footprintW: 1,
+      footprintH: 1,
+    })
+    .onConflictDoNothing();
+  await deps.db
+    .insert(schema.spaceItems)
+    .values({ id: spaceItemId, spaceId, zoneId, itemKey: "recorder", tx: 16, ty: 6 });
+  const endedAt = new Date(Date.now() - 10000);
+  async function insert(data: Partial<typeof schema.recordings.$inferInsert> = {}) {
+    const id = data.id ?? Bun.randomUUIDv7();
+    const [row] = await deps.db
+      .insert(schema.recordings)
+      .values({
+        id,
+        spaceId,
+        zoneId,
+        spaceItemId,
+        objectKey: `spaces/${spaceId}/recordings/${id}.mp4`,
+        status: "ready",
+        startedAt: new Date(+endedAt - 1000),
+        endedAt,
+        durationMs: 1000,
+        sizeBytes: 3,
+        startedBy: owner.auth.user.userId,
+        ...data,
+      })
+      .returning();
+    return row!;
+  }
+  return { owner, spaceId, zoneId, insert, endedAt };
+}
+
+test("F-MED-11: HTTP membership, private downloads, cursor ties and staff soft deletion", async () => {
+  const { owner, spaceId, insert, endedAt } = await recordingFixture("rec-owner@ex.vn");
+  const member = await login("rec-member@ex.vn");
+  const guest = await login("rec-guest@ex.vn");
+  const other = await recordingFixture("rec-outsider@ex.vn");
+  const outsider = other.owner;
+  const unrelated = await other.insert();
+  const admin = await login("rec-admin@ex.vn");
+  await deps.db.insert(schema.spaceMembers).values([
+    { spaceId, userId: member.auth.user.userId, role: "member" },
+    { spaceId, userId: admin.auth.user.userId, role: "admin" },
+    { spaceId, userId: guest.auth.user.userId, role: "guest" },
+  ]);
+  const a = await insert({ id: "0194d6c0-0000-7000-8000-000000000001", startedBy: member.auth.user.userId });
+  const b = await insert({ id: "0194d6c0-0000-7000-8000-000000000002", startedBy: null });
+  expect((await owner.http(`/recordings/${unrelated.id}/download`)).status).toBe(404);
+  expect((await owner.http(`/recordings/${unrelated.id}`, { method: "DELETE" })).status).toBe(404);
+  const hidden = [
+    await insert({ status: "processing" }),
+    await insert({ deletedAt: endedAt }),
+    await insert({ endedAt: new Date(+endedAt - 30 * 86400000) }),
+  ];
+  const list = `/spaces/${spaceId}/recordings`;
+  const path = `/recordings/${a.id}`;
+  const download = `${path}/download`;
+  for (const [http, status] of [
+    [client(), 401],
+    [guest.http, 403],
+    [outsider.http, 404],
+  ] as const) {
+    expect((await http(list)).status).toBe(status);
+    expect((await http(download)).status).toBe(status);
+    expect((await http(path, { method: "DELETE" })).status).toBe(status);
+  }
+  for (const row of hidden) {
+    expect((await member.http(`/recordings/${row.id}/download`)).status).toBe(404);
+    expect((await owner.http(`/recordings/${row.id}`, { method: "DELETE" })).status).toBe(404);
+  }
+  const first = await member.http(`${list}?limit=1`);
+  expect(first.status).toBe(200);
+  expect(first.body.items).toHaveLength(1);
+  expect(first.body.items[0]).toMatchObject({
+    recordingId: b.id,
+    startedBy: null,
+    expiresAt: new Date(+endedAt + 30 * 86400000).toISOString(),
+  });
+  expect(first.body.items[0]).not.toHaveProperty("objectKey");
+  const second = await member.http(`${list}?limit=1&cursor=${first.body.nextCursor}`);
+  expect(second.body.items[0]).toMatchObject({
+    recordingId: a.id,
+    startedBy: { userId: member.auth.user.userId },
+  });
+  expect(second.body.nextCursor).toBeNull();
+  expect((await member.http(`${list}?cursor=${first.body.nextCursor}x`)).status).toBe(400);
+  expect((await member.http(path, { method: "DELETE" })).status).toBe(403);
+  const disk = deps.objectStore as DiskObjectStore;
+  disk.saveObject(a.objectKey, Buffer.from("mp4"), "video/mp4");
+  try {
+    expect((await fetch(`${base}/dev/objects/${a.objectKey}`)).status).toBe(403);
+    const signed = await member.http(download);
+    expect(signed.status).toBe(200);
+    expect(Date.parse(signed.body.expiresAt) - Date.now()).toBeLessThanOrEqual(300000);
+    const file = await fetch(signed.body.url);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("content-disposition")).toStartWith("attachment");
+    expect(file.headers.get("content-type")).toBe("video/mp4");
+    expect(await file.text()).toBe("mp4");
+    const forged = new URL(signed.body.url);
+    forged.searchParams.set("disposition", "inline");
+    expect((await fetch(forged)).status).toBe(403);
+    expect((await admin.http(path, { method: "DELETE" })).status).toBe(204);
+    expect((await member.http(download)).status).toBe(404);
+    expect(await disk.head(a.objectKey)).not.toBeNull();
+    const stored = (await deps.db.select().from(schema.recordings)).find((row) => row.id === a.id);
+    expect(stored).toEqual({ ...a, deletedAt: expect.any(Date) });
+    expect((await owner.http(`/recordings/${b.id}`, { method: "DELETE" })).status).toBe(204);
+    expect((await member.http(list)).body.items).toEqual([]);
+  } finally {
+    await disk.delete(a.objectKey);
+  }
+});
+
+function signWebhook(body: string) {
+  const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const payload = encode({
+    iss: webhookKey,
+    exp: Math.floor(Date.now() / 1000) + 60,
+    sha256: createHash("sha256").update(body).digest("base64"),
+  });
+  const token = `${encode({ alg: "HS256", typ: "JWT" })}.${payload}`;
+  return `${token}.${createHmac("sha256", webhookSecret).update(token).digest("base64url")}`;
+}
+
+test("F-MED-11: only verified terminal webhooks matching the stored egress publish once, without writing status", async () => {
+  const { insert, spaceId, zoneId } = await recordingFixture("rec-webhook@ex.vn");
+  const pending = (egressId: string) =>
+    insert({ egressId, status: "processing", sizeBytes: null, durationMs: null });
+  const ok = await pending("EG_ok");
+  const failed = await pending("EG_failed");
+  const limit = await pending("EG_limit");
+  const over = await pending("EG_over");
+  const roomName = `zone-${zoneId}`;
+  const events: BusEvent[] = [];
+  const handle = await deps.eventBus.subscribe(
+    { group: "recording-test", consumer: "worker", types: ["recording.egress_ended"] },
+    async (event) => {
+      events.push(event);
+    },
+  );
+  const send = async (body: string, authorization = signWebhook(body), type = "application/webhook+json") =>
+    client()("/webhooks/livekit", { method: "POST", body, headers: { "content-type": type, authorization } });
+  const ended = (row: typeof ok, status: string, duration: string, overrides: Record<string, unknown> = {}) =>
+    JSON.stringify(
+      {
+        event: "egress_ended",
+        egressInfo: {
+          egressId: row.egressId,
+          roomName,
+          status,
+          fileResults:
+            status === "EGRESS_FAILED" ? [] : [{ filename: row.objectKey, size: "3456", duration }],
+          ...overrides,
+        },
+      },
+      null,
+      2,
+    );
+  try {
+    const body = ended(ok, "EGRESS_COMPLETE", "7200000000000");
+    expect((await send(body, "")).status).toBe(401);
+    expect((await send(`${body} `, signWebhook(body))).status).toBe(401);
+    expect((await send(JSON.stringify({ event: "participant_joined" }))).status).toBe(204);
+    expect((await send(ended(ok, "EGRESS_COMPLETE", "1000000", { egressId: "unknown" }))).status).toBe(204);
+    expect((await send(ended(ok, "EGRESS_COMPLETE", "1000000", { roomName: "other" }))).status).toBe(400);
+    expect((await send(ended(ok, "EGRESS_COMPLETE", "1000000", { egressId: failed.egressId }))).status).toBe(
+      400,
+    );
+    const providerLimit = await send(ended(limit, "EGRESS_LIMIT_REACHED", "7200000000000"));
+    const excessDuration = await send(ended(over, "EGRESS_COMPLETE", "7200001000000"));
+    expect(providerLimit.status).toBe(204);
+    expect(excessDuration.status).toBe(503);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      type: "recording.egress_ended",
+      spaceId,
+      data: {
+        recordingId: limit.id,
+        egressId: limit.egressId,
+        outcome: "limit_reached",
+        durationMs: 7200000,
+        sizeBytes: 3456,
+      },
+    });
+    expect((await send(body)).status).toBe(204);
+    expect((await send(body, signWebhook(body), "application/json")).status).toBe(204);
+    expect((await send(ended(failed, "EGRESS_FAILED", "0"))).status).toBe(204);
+    expect(events).toHaveLength(3);
+    expect(events[1]).toMatchObject({
+      type: "recording.egress_ended",
+      spaceId,
+      data: {
+        recordingId: ok.id,
+        egressId: ok.egressId,
+        outcome: "complete",
+        durationMs: 7200000,
+        sizeBytes: 3456,
+      },
+    });
+    expect(events[2]).toMatchObject({
+      type: "recording.egress_ended",
+      spaceId,
+      data: {
+        recordingId: failed.id,
+        egressId: failed.egressId,
+        outcome: "failed",
+        durationMs: null,
+        sizeBytes: null,
+      },
+    });
+    const rows = await deps.db.select().from(schema.recordings);
+    for (const row of [ok, failed, limit, over]) expect(rows.find((r) => r.id === row.id)).toEqual(row);
+  } finally {
+    await handle.stop();
+  }
 });

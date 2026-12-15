@@ -9,7 +9,6 @@
     },
     "items": {
       "minItems": 1,
-      "maxItems": 21,
       "type": "array",
       "items": {
         "oneOf": [
@@ -49,6 +48,9 @@
           },
           {
             "$ref": "RadioTrack.json"
+          },
+          {
+            "$ref": "RadioDiscTrack.json"
           }
         ]
       }

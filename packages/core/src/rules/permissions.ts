@@ -97,6 +97,8 @@ export function canStopRecording(role: Role, userId: string, byUserId: string): 
 }
 
 const isMember = (r: Role) => r !== "guest";
+export const canReadRecording = isMember;
+export const canDeleteRecording = isStaff;
 const zoneOk = (c: PermissionCtx) => c.zonePrivacy !== "private" || c.hasZoneAccess === true;
 const matureAccount = (c: PermissionCtx) => (c.accountAgeDays ?? 0) >= NEW_ACCOUNT_DAYS;
 

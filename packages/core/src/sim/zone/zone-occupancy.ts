@@ -1,6 +1,7 @@
 import { can } from "#src/rules/permissions.ts";
 import { lockSurvives } from "#src/rules/zone.ts";
 import { zoneAtFoot } from "#src/sim/movement.ts";
+import { onEnterZoneRecording } from "#src/sim/recorder/recorder-ask.ts";
 import { toUser } from "#src/sim/space/sim-replies.ts";
 import type { Avatar, EntryVia, SimResult, SimState } from "#src/sim/space/sim-types.ts";
 import { type ChatHistoryState, zoneHistory } from "./zone-chat.ts";
@@ -12,7 +13,7 @@ export type OccupancyState = ZoneEntryState &
   KnockResolveState &
   ChatHistoryState &
   ZoneRhythmState &
-  Pick<SimState, "avatars" | "occupants" | "activeMeetups">;
+  Pick<SimState, "avatars" | "occupants" | "activeMeetups" | "recordings">;
 
 export function syncZone(state: OccupancyState, av: Avatar, now: number, r: SimResult): void {
   const target = zoneAtFoot(state.map, av.x, av.y);
@@ -69,6 +70,7 @@ function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: numbe
     message: { type: "chat:history", channel: "zone", zoneId, chatMessages: zoneHistory(state, zoneId, now) },
   });
   r.facts.push({ kind: "zone_entered", userId: av.userId, zoneId, via, t: now });
+  onEnterZoneRecording(state, av, zoneId, now, r);
 }
 
 export function unlockZonesWithoutUnlockers(state: OccupancyState, now: number, r: SimResult): void {

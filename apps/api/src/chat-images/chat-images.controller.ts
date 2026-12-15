@@ -48,8 +48,9 @@ export class ChatImagesController {
   @Header("Cache-Control", "private, no-store")
   async read(@Req() req: Request, @AuthUserId() actor: string) {
     const { chatMessageId } = contract("getPrivateChatImage").params(req.params);
+    const { chatImageId } = contract("getPrivateChatImage").query(req.query);
     return contract("getPrivateChatImage").response(
-      await getPrivateChatImage(this.deps, actor, chatMessageId),
+      await getPrivateChatImage(this.deps, actor, chatMessageId, chatImageId),
     );
   }
 }

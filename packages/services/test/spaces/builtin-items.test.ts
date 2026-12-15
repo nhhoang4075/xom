@@ -54,6 +54,14 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
       },
       {
         ...common,
+        templateObjectKey: "meeting-b-recorder",
+        itemKey: "recorder",
+        tx: 16,
+        ty: 5,
+        zoneKey: "meeting-b",
+      },
+      {
+        ...common,
         templateObjectKey: "meeting-b-whiteboard",
         itemKey: "whiteboard",
         tx: 19,

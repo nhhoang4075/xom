@@ -11,8 +11,14 @@ export function requiresVote(price: number): boolean {
   return price > VOTE_PRICE_THRESHOLD;
 }
 
+export const VOTE_MIN_YES_AT_DEADLINE = 3;
+
 export function votesNeeded(eligible: number): number {
   return Math.floor(eligible / 2) + 1;
+}
+
+export function minYesAtDeadline(eligible: number): number {
+  return Math.min(VOTE_MIN_YES_AT_DEADLINE, votesNeeded(eligible));
 }
 
 export type VoteState = "open" | "passed" | "rejected" | "expired";
@@ -24,12 +30,12 @@ export function voteOutcome(v: {
   now: number;
   closesAt: number;
 }): VoteState {
-  const need = votesNeeded(v.eligible);
-  if (v.yes >= need) return "passed";
-  const remaining = Math.max(0, v.eligible - v.yes - v.no);
-  if (v.yes + remaining < need) return "rejected";
-  if (v.now >= v.closesAt) return "expired";
-  return "open";
+  if (v.yes >= votesNeeded(v.eligible)) return "passed";
+  if (v.no > v.eligible - votesNeeded(v.eligible)) return "rejected";
+  if (v.now < v.closesAt) return "open";
+  if (v.yes > v.no && v.yes >= minYesAtDeadline(v.eligible)) return "passed";
+  if (v.no > 0 && v.no >= v.yes) return "rejected";
+  return "expired";
 }
 
 export type PlaceCheck =

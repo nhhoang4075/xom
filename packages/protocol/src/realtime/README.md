@@ -2,7 +2,7 @@
 
 Purpose: every WebSocket message between the client and `apps/world` (MessagePack frames, discriminated by `type`). `index.ts` builds the `ClientMessage` and `ServerMessage` unions from the `defineMessage` calls in the other files. Messages are described in spec/04-realtime.md; this README only keeps what the code does not say.
 
-Current contract: `PROTOCOL_VERSION = 5` (`connection.ts`), with tick-tagged moves (spec/04 §3, §14), the three-layer `Look` (spec/13 §6), avatar `elevation` (spec/12 §3.2) in `Avatar` and both `avatars:delta` tuples (`[shortId, x, y, elevation, state]`), and required table-tennis state fields `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` (spec/04 §10a). A table-tennis serve starts from `table_tennis:swing` or automatically after five seconds with `spin = 0`. A `space:join` with another version is rejected with `protocol_mismatch`.
+Current contract: `PROTOCOL_VERSION = 6` (`connection.ts`), with tick-tagged moves (spec/04 §3, §14), the three-layer `Look` (spec/13 §6), avatar `elevation` (spec/12 §3.2) in `Avatar` and both `avatars:delta` tuples (`[shortId, x, y, elevation, state]`), chat image lists capped at five IDs (spec/04 §9), and required table-tennis state fields `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` (spec/04 §10a). A table-tennis serve starts from `table_tennis:swing` or automatically after five seconds with `spin = 0`. A `space:join` with another version is rejected with `protocol_mismatch`.
 
 ## Files and messages
 
@@ -13,7 +13,7 @@ Current contract: `PROTOCOL_VERSION = 5` (`connection.ts`), with tick-tagged mov
 | `zone.ts` | `zone:entered`, `zone:left`, `zone:blocked`, `zone:lock`, `zone:unlock`, `zone:locked`, `zone:unlocked`, `zone:access_changed`, `zone:knock`, `zone:cancel_knock`, `zone:knocked`, `zone:answer`, `zone:knock_answered`, `zone:configured`, `media:granted`, `media:renew`, `media:revoked` |
 | `chat.ts` | `chat:send`, `chat:message`, `chat:history`, `chat:removed` |
 | `focus.ts` | `focus:start`, `focus:stop`, `focus:started`, `focus:check`, `focus:confirm`, `focus:ended`, `rhythm:start`, `rhythm:stop`, `rhythm:join`, `rhythm:leave`, `rhythm:state` |
-| `space-state.ts` | `item:placed`, `item:moved`, `item:removed`, `item:set_state`, `item:state_changed`, `area:unlocked`, `quest:progressed`, `space:level_changed`, `wallet:changed`, `files:changed`, `meetup:starting`, `meetup:started`, `meetup:ended`, `thanks:send`, `thanks:given`, `notification:created` |
+| `space-state.ts` | `item:placed`, `item:moved`, `item:removed`, `item:set_state`, `item:state_changed`, `area:unlocked`, `quest:progressed`, `space:level_changed`, `wallet:changed`, `files:changed`, `meetup:starting`, `meetup:started`, `meetup:rsvp_changed`, `meetup:ended`, `thanks:send`, `thanks:given`, `notification:created` |
 | `table-tennis.ts` | `table_tennis:join`, `table_tennis:aim`, `table_tennis:swing`, `table_tennis:leave`, `table_tennis:rematch`, `table_tennis:state`, `table_tennis:watch`, `table_tennis:unwatch`, `table_tennis:spectator_state`, `table_tennis:watch_ended` (plus `TABLE_TENNIS_MAX_SPECTATORS`, the field size, paddle width, winning score and `TABLE_TENNIS_SHOTS`) |
 | `recorder.ts` | `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state` (plus `RecorderRecording`, `RecorderState`, `RECORDING_CONSENT_MS` = 60 s, `RECORDING_MAX_MS` = 2 hours) |
 | `define.ts` | `defineMessage`, `messageDefs`, `messageSchemaId`, `perSecond`, `ClientMsgId` |

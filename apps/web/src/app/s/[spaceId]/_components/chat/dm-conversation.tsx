@@ -1,8 +1,6 @@
 "use client";
 
-import { CHAT_IMAGE_CONTENT_TYPES, type UserSummary } from "@xom/protocol";
-import { Button, Icon } from "@xom/ui";
-import { ArrowLeft } from "lucide-react";
+import { CHAT_IMAGE_CONTENT_TYPES, MAX_FILE_BYTES, type UserSummary } from "@xom/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
@@ -14,97 +12,127 @@ import styles from "./dm-conversation.module.css";
 export function DmConversation({
   user,
   selfUserId,
+  onUploading,
   messages,
   loading,
   error,
   text,
   onTextChange,
   onSend,
-  onBack,
   onDelete,
   loadOlder,
 }: {
   user: UserSummary;
   selfUserId: string;
+  onUploading: (busy: boolean) => void;
   messages: readonly ChatListMessage[];
   loading: boolean;
   error: string | null;
   text: string;
   onTextChange: (next: string) => void;
-  onSend?: ((chatImageId?: string) => void) | undefined;
-  onBack: () => void;
+  onSend?: ((chatImageIds?: readonly string[]) => void) | undefined;
   onDelete: (id: string) => void;
   loadOlder?: (() => void) | undefined;
 }) {
-  const [file, setFile] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [files, setFiles] = useState<File[]>([]);
+  const [previews, setPreviews] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [imageError, setImageError] = useState("");
   const uploading = useRef(false);
+  const uploaded = useRef(new Map<File, string>());
   const live = useRef(false);
   useEffect(() => {
     live.current = true;
     return () => {
       live.current = false;
+      onUploading(false);
     };
-  }, []);
+  }, [onUploading]);
   useEffect(() => {
-    if (!file) {
-      setPreview(null);
+    if (!files.length) {
+      setPreviews([]);
       return;
     }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
+    const urls = files.map((file) => URL.createObjectURL(file));
+    setPreviews(urls);
+    return () =>
+      urls.forEach((url) => {
+        URL.revokeObjectURL(url);
+      });
+  }, [files]);
 
-  function selectImage(candidate: File) {
+  function selectImages(candidates: readonly File[]) {
     if (uploading.current) return;
-    if (!isPrivateChatImageFile(candidate)) {
+    if (candidates.some((candidate) => !isPrivateChatImageFile(candidate))) {
       setImageError("Chọn PNG, JPEG, WebP hoặc GIF không quá 25 MB.");
       return;
     }
+    const next = [...files];
+    for (const candidate of candidates) {
+      if (!next.includes(candidate)) next.push(candidate);
+    }
+    if (next.length > 5 || next.some((file) => file.size > MAX_FILE_BYTES)) {
+      setImageError("Mỗi tin nhắn chỉ được gửi tối đa 5 ảnh.");
+      return;
+    }
     setImageError("");
-    setFile(candidate);
+    setFiles(next);
   }
 
   async function send() {
     if (!onSend || uploading.current) return;
-    if (!file) {
+    if (!files.length) {
       onSend();
       return;
     }
     uploading.current = true;
     setBusy(true);
+    onUploading(true);
     setImageError("");
     try {
-      const image = await uploadPrivateChatImage(file, { channel: "dm", toUserId: user.userId });
+      const chatImageIds: string[] = [];
+      for (const file of files) {
+        let chatImageId = uploaded.current.get(file);
+        if (!chatImageId) {
+          chatImageId = await uploadPrivateChatImage(file, { channel: "dm", toUserId: user.userId });
+          uploaded.current.set(file, chatImageId);
+        }
+        chatImageIds.push(chatImageId);
+      }
       if (live.current) {
-        onSend(image);
-        setFile(null);
+        onSend(chatImageIds);
+        for (const file of files) uploaded.current.delete(file);
+        setFiles([]);
       }
     } catch (error) {
       if (live.current) setImageError(error instanceof Error ? error.message : "Không tải được ảnh.");
     } finally {
       uploading.current = false;
-      if (live.current) setBusy(false);
+      if (live.current) {
+        setBusy(false);
+        onUploading(false);
+      }
     }
   }
+
+  const imagePreviews = files.flatMap((file, index) => {
+    const url = previews[index];
+    if (!url) return [];
+    return [
+      {
+        url,
+        uploading: busy,
+        onRemove: () => {
+          uploaded.current.delete(file);
+          setFiles((current) => current.filter((item) => item !== file));
+        },
+      },
+    ];
+  });
 
   return (
     <>
       <div className={styles.header}>
-        <Button
-          type="button"
-          variant="icon"
-          size="sm"
-          aria-label="Về danh sách hội thoại"
-          tooltip="Hội thoại"
-          onClick={onBack}
-          disabled={busy}
-        >
-          <Icon icon={ArrowLeft} size={16} />
-        </Button>
         <Avatar userId={user.userId} displayName={user.displayName} photoKey={user.photoKey} size={24} />
         <span className={styles.name}>{user.displayName}</span>
       </div>
@@ -130,11 +158,9 @@ export function DmConversation({
           onSend
             ? {
                 accept: CHAT_IMAGE_CONTENT_TYPES.join(","),
-                hasImage: !!file,
-                onSelect: selectImage,
-                preview: preview
-                  ? { url: preview, uploading: busy, onRemove: () => setFile(null) }
-                  : undefined,
+                hasImages: files.length > 0,
+                onSelect: selectImages,
+                previews: imagePreviews,
               }
             : undefined
         }

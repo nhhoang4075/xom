@@ -24,8 +24,10 @@ import {
   getMyWallets,
   getUserSettings,
   issueConnectionToken,
+  listMyItems,
   listMyLedger,
   listMySpaces,
+  purchaseWearable,
   registerPushSubscription,
   type ServiceConfig,
   submitFocusConfirmation,
@@ -138,6 +140,11 @@ export class MeController {
     );
   }
 
+  @Get("me/items")
+  async myItems(@AuthUserId() userId: string) {
+    return contract("listMyItems").response(await listMyItems({ db: this.db }, userId));
+  }
+
   @Get("me/ledger")
   async myLedger(@Req() req: Request, @AuthUserId() userId: string) {
     const query = contract("listMyLedger").query(req.query);
@@ -172,5 +179,18 @@ export class MeController {
   async removePushSubscription(@AuthUserId() userId: string, @Query() rawQuery: Record<string, string>) {
     const query = contract("deletePushSubscription").query(rawQuery);
     await deletePushSubscription({ db: this.db }, userId, query.endpoint);
+  }
+
+  @Post("me/purchases")
+  @HttpCode(201)
+  async purchase(@Req() req: Request, @AuthUserId() userId: string) {
+    const { itemKey } = contract("createUserPurchase").body(req.body);
+    const key = req.header("idempotency-key") ?? "";
+    return contract("createUserPurchase").response(
+      await purchaseWearable(
+        { db: this.db, eventBus: this.eventBus },
+        { userId, itemKey, idempotencyKey: `createUserPurchase:${userId}:${key}` },
+      ),
+    );
   }
 }

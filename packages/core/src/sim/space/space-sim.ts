@@ -18,6 +18,9 @@ import {
   transferFocusTracker,
 } from "#src/sim/focus/sim-focus.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
+import { answerRecording, type RecorderItem, requestRecording } from "#src/sim/recorder/recorder-ask.ts";
+import { finishRecording, recordingStarted, stopRecording } from "#src/sim/recorder/recorder-run.ts";
+import { recordingById } from "#src/sim/recorder/recorder-types.ts";
 import { TableTennis } from "#src/sim/table-tennis/table-tennis.ts";
 import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
 import { removeChat, seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
@@ -54,6 +57,8 @@ import {
 import { buildSnapshot, toAvatarDto } from "./space-snapshot.ts";
 import { runTick } from "./space-tick.ts";
 
+export type { RecorderItem } from "#src/sim/recorder/recorder-ask.ts";
+export { isRecordingFact, type RecordingFact } from "#src/sim/recorder/recorder-types.ts";
 export {
   type DoorAvatar,
   GRACE_MS,
@@ -121,6 +126,7 @@ export class SpaceSim {
       dirtyPresence: new Set(),
       focusTrackers: new Map(),
       zoneRhythms: new Map(),
+      recordings: new Map(),
       doorGates: [
         ...builtInDoorGates<DoorAvatar>(this.map, (av, zoneId, now) =>
           entryVerdict(this.state, av, zoneId, now),
@@ -248,6 +254,10 @@ export class SpaceSim {
         return this.joinRhythm(userId, msg.clientMsgId, now);
       case "rhythm:leave":
         return this.leaveRhythm(userId, msg.clientMsgId, now);
+      case "recorder:consent":
+        return answerRecording(this.state, userId, msg, now);
+      case "recorder:stop":
+        return stopRecording(this.state, userId, msg, now);
       case "space:leave":
         return this.leave(userId, now);
       case "table_tennis:join": {
@@ -341,6 +351,35 @@ export class SpaceSim {
     return answerKnock(this.state, userId, m, now);
   }
 
+  requestRecording(
+    userId: string,
+    m: { clientMsgId: string; spaceItemId: string },
+    item: RecorderItem | null,
+    now: number,
+  ): SimResult {
+    return requestRecording(this.state, userId, m, item, now);
+  }
+
+  hasRecording(recordingId: string): boolean {
+    return recordingById(this.state, recordingId) !== undefined;
+  }
+
+  recordingStarted(
+    recordingId: string,
+    started: { egressId: string; startedAt: number },
+    now: number,
+  ): SimResult {
+    return recordingStarted(this.state, recordingId, started, now);
+  }
+
+  finishRecording(
+    recordingId: string,
+    reason: NonNullable<Msg<"recorder:state">["reason"]>,
+    now: number,
+  ): SimResult {
+    return finishRecording(this.state, recordingId, reason, now);
+  }
+
   setPresence(userId: string, state: Exclude<PresenceStateValue, "offline">): SimResult {
     return setPresence(this.state, userId, state);
   }
@@ -377,8 +416,8 @@ export class SpaceSim {
       mentions?: readonly string[];
       mentionAll?: boolean;
       toUserId?: string;
-      fileId?: string;
-      chatImageId?: string;
+      fileIds?: readonly string[];
+      chatImageIds?: readonly string[];
     },
     now: number,
     mentionMembers?: ReadonlyMap<string, MentionMember>,

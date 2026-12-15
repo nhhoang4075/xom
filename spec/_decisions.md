@@ -3,6 +3,25 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Owned discs in Radio (project owner, 15/12/2026)
+
+Extend local disc listening to shared playback on request. Reference the unlock in the existing Radio timeline so adding a disc keeps playback aligned and never duplicates a purchase or consumes a private upload slot.
+
+## Live RSVP counts for calendar meetups (project owner approved 15/12/2026)
+
+- **Original:** spec/04 defined no realtime path for RSVP counts.
+- **Decided:** api publishes `meetup.rsvp_changed` after saving an RSVP, with the updated counts; world broadcasts `meetup:rsvp_changed` to the whole space; the answer list continues to reload over REST. The new realtime message is additive under spec/04 §14, so `PROTOCOL_VERSION` stays 6. Meetups with `visibility = invited` are not broadcast, so people who may not see them never receive their counts (a security review finding on #457); their counts load over REST.
+- **Who:** project owner, 15/12/2026: “ok làm đi”.
+- **Reason:** F-CAL-03 requires answer counts to update within 2 seconds for everyone with the space open.
+
+## Curated disc playback (project owner, 15/12/2026)
+
+The owner chose AAC at 160 kbps for smaller streams and MP3 for compatibility. Encode both directly from the source to avoid another lossy conversion. Keep the original MP3 URL for older clients. The shop plays the authorized full recording for owners of a disc using the existing stream endpoint.
+
+## Calendar and direct conversation navigation (project owner, 14/12/2026)
+
+The owner requested a month view alongside the weekly list so people can browse dates across weeks. Keep the weekly list as the default, remove the redundant week caption and mark dates with events in the month grid. The owner also requested hiding the three channel tabs inside an open direct conversation to reduce clutter. Use the same header back action as calendar details and restore the channel picker on the thread list.
+
 ## Phase A reward recovery (project owner approved 12/12/2026, PR #278)
 
 - **Original design:** the spec had reward ledger idempotency, per-reason Redis caps and an activity stream. It did not define durable zero-Xu decisions, gathering recovery, saved whiteboard update evidence, a pending zone exit flag, or the additional Redis keys.
@@ -23,6 +42,11 @@
 - **Rationale:** A committed posting can resume publication after a crash or lost acknowledgement. Atomic EventBus deduplication covers overlapping publisher attempts within the Redis retention window. An outage can delay live delivery beyond five seconds. World reconnect snapshots use the committed level.
 - **Reference rollout order:** Pause old fund writers before applying the migration. Activate upgraded World with the level subscription before resuming upgraded API and worker on the shared Redis EventBus. This avoids credits from writers that cannot queue transitions and events acknowledged by World instances that cannot forward them. [Owner approval](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7674403403) · [Approved proposal](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7669416414)
 - **Rollout exception (project owner decided 13/12/2026):** Railway deploys api, World and worker independently on the first rollout. The api pre-deploy step applies migration `0030_phase_b_fund`; it does not serialize the other services. During that rollout a live level-up notification may be lost, and connected clients may show the previous level until their next snapshot. REST, snapshots and the ledger stay correct. [Owner decision](https://github.com/nhhoang4075/xom/pull/353#issuecomment-7675492422)
+
+## Database schema readiness (Nguyễn Huy Hoàng requested 14/12/2026, PR #444)
+
+- **Original approach:** Worker and World waited for the schema objects introduced by the Phase B fund migration.
+- **Decision and reason:** Both services wait for the latest migration shipped in their own image to commit. This covers future migrations automatically when Railway starts the services independently. The API pre-deploy step continues to own migration execution. [Owner review](https://github.com/nhhoang4075/xom/pull/444#issuecomment-7695713283)
 
 ## Product scope
 
@@ -1362,3 +1386,66 @@ Focusing the first icon button when opening a surface could open its tooltip and
 - **Decided:** pressing G while the map has focus pings the tile under the pointer straight away, without arming the mode. It sends the same `map_ping:send`, so rate limit and room rules are unchanged. With no pointer over the map (touch, pointer outside) it does nothing.
 - **Who:** project owner nhh4075, 14/12/2026: "bấm phím G sẽ ping ở vị trí con trỏ".
 - **Reason:** faster than arming the mode and clicking.
+
+## Direct Radio track selection (14/12/2026)
+
+The project owner requested clicking a specific track to play it. Previously listeners had to advance sequentially. Use the same nearby member permissions as next, preserve repeat mode and let World start the selected track. Selecting the playing track leaves the playhead unchanged so a member cannot use selection to seek.
+
+## Fund votes pass on the ballots cast (project owner decided 14/12/2026)
+
+- **Original** (`02-domain.md` §3.9, F-ECO-05): a vote passed only when yes votes reached more than half of the whole eligible list fixed at opening (`⌊eligible/2⌋ + 1`), within 72 hours. Members who never voted counted as a no, so a large xóm with many inactive members could never buy an item above 500 Xu or start a construction project. `11-screens.md` L6 also said 48 hours while §3.9 said 72.
+- **Changed to**: a vote passes at once when more than half of the list agree (unchanged), or at the 72-hour deadline when yes votes are more than no votes and at least `min(3, ⌊eligible/2⌋ + 1)` (3, fewer only for lists under 4 people). Members who did not vote do not count. The proposer's own ballot counts as yes and can be changed. It is rejected early once even every remaining yes could not pass it, and at the deadline when no ≥ yes (with at least one no); with too few yes it expires. L6 uses 72 hours. `Vote` gains `minYes`; `needed` stays the early-pass number, stored as `votes.required_yes` (no schema change).
+- **Who:** project owner nhhoang4075, 14/12/2026: "Mục tiêu là thúc đẩy sự hợp tác vui vẻ, không đặt nặng tính khắt khe. Xử lý cái bỏ phiếu", then chose option 1 (majority of ballots cast, at least 3 yes) over "silence means yes" and "count only recently active members".
+- **Reason:** the goal is friendly cooperation, not strict control. Counting only ballots cast keeps a busy xóm able to decide, and the minimum of 3 yes stops one or two people from spending a big part of the fund alone.
+- **Cost:** in a large quiet xóm a purchase usually waits the full 72 hours. A small active group can decide for an inactive majority; the fund ledger stays public and every member is notified when a vote opens.
+
+## Wearables: prices and the personal purchase flow, F-ECO-07 (project owner approved 13/12/2026)
+
+- **Original:** `spec/13-avatar.md` §6–§7: every wearable costs 0 until the project owner sets prices; buy once, use every colour variant (proposed). `spec/01-product.md` §4.15 lists F-ECO-07 under "Later".
+- **Decided** (project owner on #357, 13/12/2026: "Tôi làm mà hình cửa hàng, đồng ý với các đề xuất"):
+  1. F-ECO-07 is phase D, after phase C.
+  2. Bodies are always free; a starter set of 4 outfits and 8 hair styles is free; every other style costs 30 to 150 Xu. Per-style prices are in `packages/core/src/catalog/wearables.ts` and `13-avatar.md` §7.
+  3. One purchase of a style unlocks every colour variant of it.
+  4. Someone whose stored look already wears a style that becomes paid is granted that style by a migration (`user_items` with no ledger entry).
+  5. No refunds, no resale, personal Xu only (never the xóm fund), no level requirement; a retired style stays wearable by its owners and is no longer sold.
+  6. The project owner builds the shop screens (S19 shop and collection tabs, #361; the in-xóm shop tab, #362).
+- **Who:** project owner, relayed on #357 on 13/12/2026.
+- **Reason:** a starter set keeps the onboarding look free, and the price range fits the focus reward of about 12 Xu per hour.
+
+## Multiple images per chat message (project owner approved 14/12/2026)
+
+- **Original:** one image per chat message.
+- **Decided:** a chat message may carry up to five images. Space messages use an ordered `fileIds` list; Room and DM messages use an ordered `chatImageIds` list. A message cannot mix the two lists.
+- **Who:** project owner nhhoang4075, 14/12/2026 ("I agree to support multiple image attachments (up to five).").
+- **Reason:** the project owner approved sending up to five images in one chat message.
+
+## Wearable shop screen S19 (project owner nhhoang4075 approved 13/12/2026)
+
+- **Original:** S19 in `spec/11-screens.md` was one line (tabs Bộ sưu tập and Cửa hàng, try on before buying, balance in the corner, "Mua Mũ len với 80 Xu?"). The design file (`design/screens/33-s17-s20.html`) added a "Mặc thử" button, hint lines under the grids ("Mặc thử trên nhân vật ở bên trái trước khi mua.", "Đồ bạn đã mua hoặc nhận từ cấp xóm.") and a two-sentence confirmation text.
+- **Decided:** the tab split, try-on, buy action and confirmation in the S19 table. Tab Diện mạo shows free plus owned styles; Bộ sưu tập shows owned paid styles, retired ones included; Cửa hàng shows paid styles not owned. Picking a shop choice is the try-on, so there is no "Mặc thử" button. While the preview wears an unowned style, the buy button takes the place of "Lưu diện mạo" (no disabled save button next to it). The confirmation reads "Còn {n} Xu. Không hoàn lại.". No hint lines; no wearable comes from the xóm level, so "nhận từ cấp xóm" was wrong under F-ECO-07.
+- **Who:** project owner in the chat, 13/12/2026: "3 điểm trên tôi đồng ý" (tab split, try-on with saving disabled, confirmation with no refund and "Thiếu {n} Xu"), then on the Bộ sưu tập hint line: "Hạn chế các label dài dòng, giải thích k cần thiết", then "Làm đi nhé".
+- **Also decided (14/12/2026):** the owner asked why three buttons showed at once (Hoàn tác, a disabled "Lưu diện mạo", "Thiếu 80 Xu") and then said "ok làm đi" to dropping the disabled save button; the first version of this entry kept it next to the buy button. "Hoàn tác" keeps its name.
+- **Also decided (14/12/2026):** the confirmation title drops the item name and reads "Bạn đồng ý bỏ ra {giá} Xu?" (owner, seeing "Mua Trang phục 14 với 80 Xu?": "bỏ cái tên khỏi text trên đi", then "Bạn đồng ý bỏ ra ... Xu để mua món đồ này?", then "Bạn đồng ý bỏ ra 80 Xu?"); the preview already shows which style is being bought.
+- **Reason:** the screen follows the F-ECO-07 decisions on #357 (one purchase unlocks every colour, no refund, personal Xu only, granted styles for current wearers) with as little text as possible.
+
+## Built-in recorder for meeting room B (project owner nhhoang4075 decided 13/12/2026)
+
+- **Original:** the `team_office` map already drew a camera in meeting room B, but the catalog treated the `recorder` as a level 2 purchase for 600 Xu, so creating a xóm left the camera without a device and nobody could record.
+- **Decided:** the recorder of meeting room B is a built-in item of the `team_office` template, like the document cabinet and the whiteboard: free, from level 1, `templateObjectKey` `meeting-b-recorder` at tile (16, 5). New xóm get it when they are created; existing xóm get it through migration `0038_backfill_meeting_b_recorder`, not by an admin placing it. It is not for sale and `removable: false` (it belongs to the room, like the cabinet). Spec 02 §3.8 and 12 §4.5 are updated, and 11 L6 no longer uses it as the example of a purchase over 500 Xu.
+- **Who:** project owner on #340, 13/12/2026 ([comment](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7669747073)).
+- **Reason:** gives the drawn camera a real device in every `team_office` xóm. Buying recorders with the fund and the recording fee (the proposed 50 Xu per hour, unchanged) wait for the economy work.
+
+## World recording consent and recovery (13/12/2026)
+
+- **Original:** Spec 04 §11a covered unanimous consent, normal stops and provider limits. It left the timing of new arrivals, conflicting commands, event eligibility, unexpected provider reports, restarts and unsuccessful stops unclear.
+- **Who:** Project owner nhhoang4075 [approved](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7674977293) all eight [cases proposed by baocode2](https://github.com/nhhoang4075/xom/issues/340#issuecomment-7671030133) on 13/12/2026 for #413.
+- **Reason:** Keep everyone in the zone covered by consent, distinguish provider failure from a normal finish and make interrupted recordings traceable during recovery.
+- **Decided:**
+  1. While the row is `recording`, log and ignore LiveKit `complete`. Leave the recording state unchanged.
+  2. LiveKit `failed` during REC ends the recording with reason `failed`.
+  3. A newcomer blocked during REC has 60 seconds to answer. Reject late replies.
+  4. Anyone entering during the pending vote must consent by the same deadline as the other occupants.
+  5. Return `conflict` for a refusal by an occupant after REC starts or a stop before REC starts.
+  6. The host exception applies only to a current, uncancelled, nonrecurring event in that zone. Recurring events await #378.
+  7. On startup cancel pending requests and stop active recordings with `emptied`. Only a single World instance can assume all live rows belong to a previous run. Revisit this before scaling so one instance cannot stop another's recordings.
+  8. After three failed `Recorder.stop` attempts, still move the recording to `processing`. An MP4 may be incomplete and the egress may still be running. Log the recording ID, egress ID and attempt count for cleanup. Omit raw provider errors and credentials.

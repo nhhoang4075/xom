@@ -126,6 +126,9 @@
       "$ref": "MeetupStartedMessage.json"
     },
     {
+      "$ref": "MeetupRsvpChangedMessage.json"
+    },
+    {
       "$ref": "MeetupEndedMessage.json"
     },
     {

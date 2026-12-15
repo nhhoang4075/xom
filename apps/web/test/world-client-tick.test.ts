@@ -7,6 +7,7 @@ import {
 } from "@xom/protocol";
 import { api } from "#src/lib/api/endpoints.ts";
 import { WorldClient, type WorldClientEvents } from "#src/lib/world/client.ts";
+import { WorldModel } from "#src/lib/world/model.ts";
 
 const SPACE_ID = "0198a000-0000-7000-8000-0000000000c3";
 const ME = "0198a000-0000-7000-8000-0000000000a1";
@@ -143,6 +144,21 @@ describe("WorldClient presence (spec/04 §7)", () => {
 });
 
 describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
+  test("dispatches meetup RSVP count updates to the page", async () => {
+    const received: ServerMessage[] = [];
+    const ws = await joinWithSnapshot({ onMessage: (message) => received.push(message) });
+    received.length = 0;
+    const update: ServerMessage = {
+      type: "meetup:rsvp_changed",
+      meetupId: "0198a000-0000-7000-8000-0000000000d4",
+      counts: { yes: 2, maybe: 1, no: 0 },
+    };
+
+    ws.onmessage?.({ data: serverFrame(update) });
+
+    expect(received).toEqual([update]);
+  });
+
   test("move sends avatar:move tagged with the given tick and no seq", async () => {
     const ws = await joinWithSnapshot();
     expect(client?.move(42, 1, 0)).toBe(true);
@@ -176,7 +192,8 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
 
   test("dm sends chat:send with the direct channel and recipient", async () => {
     const ws = await joinWithSnapshot();
-    expect(client?.dm(OTHER_USER, "Hello", "client-dm-1")).toBe(true);
+    const chatImageIds = [Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    expect(client?.dm(OTHER_USER, "Hello", "client-dm-1", chatImageIds)).toBe(true);
 
     expect(sentMessages(ws).at(-1)).toEqual({
       type: "chat:send",
@@ -184,7 +201,19 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
       channel: "dm",
       toUserId: OTHER_USER,
       text: "Hello",
+      chatImageIds,
     });
+  });
+
+  test("space and zone chat preserve ordered attachment ID lists", async () => {
+    const ws = await joinWithSnapshot();
+    const fileIds = Array.from({ length: 5 }, () => Bun.randomUUIDv7());
+    expect(client?.chat("space", "", [], false, fileIds)).not.toBeNull();
+    expect(sentMessages(ws).at(-1)).toMatchObject({ channel: "space", text: "", fileIds });
+
+    const chatImageIds = [Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    expect(client?.chat("zone", "Room images", [], false, [], chatImageIds)).not.toBeNull();
+    expect(sentMessages(ws).at(-1)).toMatchObject({ channel: "zone", chatImageIds });
   });
 
   test("a ping goes out when the socket opens, with an integer clientT", async () => {
@@ -391,5 +420,82 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     expect(sentMessages(ws1).some((message) => message.type === "space:leave")).toBe(true);
     const resent = sentMessages(ws2).find((message) => message.type === "chat:send");
     expect(resent?.type === "chat:send" ? resent.clientMsgId : undefined).toBe(clientMsgId);
+  });
+});
+
+describe("F-MED-11 recorder messages over the world socket", () => {
+  const item = { zoneId: Bun.randomUUIDv7(), spaceItemId: Bun.randomUUIDv7() };
+  const recording = {
+    recordingId: Bun.randomUUIDv7(),
+    status: "recording" as const,
+    byUserId: OTHER_USER,
+    startedAt: 1000,
+  };
+  const prompt = {
+    type: "recorder:consent_requested" as const,
+    ...item,
+    recordingId: recording.recordingId,
+    byUserId: OTHER_USER,
+    t: 1000,
+    expiresAt: 61000,
+  };
+  const live = { type: "recorder:state" as const, ...item, recording, reason: null, t: 1000 };
+  const receive = (ws: FakeSocket, msg: ServerMessage) => ws.onmessage?.({ data: serverFrame(msg) });
+  test("a refusal is acknowledged and clearing the pending recorder removes its prompt", async () => {
+    const model = new WorldModel();
+    const ws = await joinWithSnapshot({ onMessage: (msg) => model.apply(msg, 1) });
+    receive(ws, { ...live, recording: { ...recording, status: "pending", startedAt: null } });
+    receive(ws, prompt);
+    expect(model.recordingPrompt).toMatchObject(prompt);
+    expect(client?.answerRecording(prompt.recordingId, false)).toBe(true);
+    const sent = sentMessages(ws).at(-1);
+    if (sent?.type !== "recorder:consent") throw new Error("Missing answer");
+    expect(sent).toMatchObject({ recordingId: recording.recordingId, accept: false });
+    expect(client?.pendingAckCount).toBe(1);
+    receive(ws, {
+      type: "message:acked",
+      clientMsgId: sent.clientMsgId,
+      refId: recording.recordingId,
+      t: 1001,
+    });
+    receive(ws, { ...live, recording: null, reason: "declined", t: 1002 });
+    expect(client?.pendingAckCount).toBe(0);
+    expect(model.recorders.size).toBe(0);
+    expect(model.recordingPrompt).toBeNull();
+  });
+  test("late entry needs an explicit answer and a reconnect replaces live state without granting entry", async () => {
+    const model = new WorldModel();
+    const ws = await joinWithSnapshot({ onMessage: (msg) => model.apply(msg, 1) });
+    receive(ws, live);
+    receive(ws, { type: "zone:blocked", reason: "recording", zoneId: item.zoneId, canKnock: false, t: 1001 });
+    expect(model.blocked?.canKnock).toBe(false);
+    expect(model.recordingPrompt).toBeNull();
+    receive(ws, prompt);
+    expect(model.recordingPrompt?.recordingId).toBe(recording.recordingId);
+    expect(sentMessages(ws).some((msg) => msg.type === "recorder:consent")).toBe(false);
+    ws.readyState = 3;
+    ws.onclose?.();
+    expect(client?.answerRecording(recording.recordingId, true)).toBe(false);
+    await waitForSocket(2);
+    const next = FakeSocket.instances.at(-1)!;
+    next.readyState = 1;
+    next.onopen?.();
+    const reconnect = snapshot();
+    if (reconnect.type !== "space:snapshot") throw new Error("Expected snapshot");
+    receive(next, { ...reconnect, recorders: [{ ...item, recording }] });
+    expect(model.recordingPrompt).toBeNull();
+    expect(model.recorders.get(item.spaceItemId)?.recording.status).toBe("recording");
+    expect(sentMessages(next).some((msg) => msg.type === "recorder:consent")).toBe(false);
+    receive(next, prompt);
+    expect(client?.answerRecording(recording.recordingId, true)).toBe(true);
+    expect(sentMessages(next).at(-1)).toMatchObject({
+      type: "recorder:consent",
+      recordingId: recording.recordingId,
+      accept: true,
+    });
+    expect(model.selfZoneId).toBeNull();
+    receive(next, snapshot());
+    expect(model.recordingPrompt).toBeNull();
+    expect(model.recorders.size).toBe(0);
   });
 });

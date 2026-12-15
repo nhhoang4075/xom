@@ -1355,8 +1355,10 @@ paths:
       tags:
         - chat
       summary: "Chat history of the space or zone channel, newest first"
-      description: "Minimum permission: member/guest; private zone: allowed to enter the zone."
+      description: "Minimum permission: member/guest; private zone: allowed to enter the zone.\n\nDeprecated: use `listSpaceChatV2` instead."
       x-xom-auth: user
+      deprecated: true
+      x-xom-replaced-by: listSpaceChatV2
       security:
         - bearer: []
       parameters:
@@ -1418,14 +1420,85 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v2/spaces/{spaceId}/chat-messages":
+    get:
+      operationId: listSpaceChatV2
+      tags:
+        - chat
+      summary: "Chat history of the space or zone channel, newest first"
+      description: "Minimum permission: member/guest; private zone: allowed to enter the zone."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: channel
+          in: query
+          required: true
+          schema:
+            type: string
+            enum:
+              - space
+              - zone
+        - name: zoneId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSpaceChatV2Response"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   /v1/me/dm-threads:
     get:
       operationId: listDmThreads
       tags:
         - chat
       summary: Direct message threads
-      description: "Minimum permission: self."
+      description: "Minimum permission: self.\n\nDeprecated: use `listDmThreadsV2` instead."
       x-xom-auth: user
+      deprecated: true
+      x-xom-replaced-by: listDmThreadsV2
       security:
         - bearer: []
       parameters:
@@ -1465,9 +1538,112 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  /v2/me/dm-threads:
+    get:
+      operationId: listDmThreadsV2
+      tags:
+        - chat
+      summary: Direct message threads
+      description: "Minimum permission: self."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDmThreadsV2Response"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/me/dm-threads/{userId}":
     get:
       operationId: listDmMessages
+      tags:
+        - chat
+      summary: "Direct messages with one person, newest first"
+      description: "Minimum permission: one of the two people.\n\nDeprecated: use `listDmMessagesV2` instead."
+      x-xom-auth: user
+      deprecated: true
+      x-xom-replaced-by: listDmMessagesV2
+      security:
+        - bearer: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListDmMessagesResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v2/me/dm-threads/{userId}":
+    get:
+      operationId: listDmMessagesV2
       tags:
         - chat
       summary: "Direct messages with one person, newest first"
@@ -1504,7 +1680,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ListDmMessagesResponse"
+                $ref: "#/components/schemas/ListDmMessagesV2Response"
         "400":
           $ref: "#/components/responses/E400"
         "401":
@@ -3084,7 +3260,7 @@ paths:
       operationId: getPrivateChatImage
       tags:
         - chat
-      summary: Sign a five-minute image URL for an authorized message recipient
+      summary: Sign a five-minute URL for an authorized chat message image
       description: "Minimum permission: a recipient at send time who may still read the message."
       x-xom-auth: user
       security:
@@ -3093,6 +3269,13 @@ paths:
         - name: chatMessageId
           in: path
           required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: chatImageId
+          in: query
+          required: false
           schema:
             type: string
             format: uuid
@@ -3295,6 +3478,52 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/radio-tracks/discs/{discId}":
+    put:
+      operationId: addRadioDiscTrack
+      tags:
+        - radio
+      summary: Append an owned disc to the shared radio playlist once
+      description: "Minimum permission: owner or admin of the owning space."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: discId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RadioPlaylist"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/radio-tracks":
     post:
       operationId: createRadioTrack
@@ -3428,7 +3657,7 @@ paths:
       operationId: orderRadioTracks
       tags:
         - radio
-      summary: Reorder finalized uploaded tracks
+      summary: Reorder uploaded tracks and owned discs
       description: "Minimum permission: owner or admin."
       x-xom-auth: user
       security:
@@ -3473,7 +3702,7 @@ paths:
       operationId: deleteRadioTrack
       tags:
         - radio
-      summary: Soft delete an uploaded track
+      summary: Remove an upload or an owned disc from the playlist
       description: "Minimum permission: owner or admin."
       x-xom-auth: user
       security:
@@ -3508,7 +3737,7 @@ paths:
       operationId: getRadioTrackStream
       tags:
         - radio
-      summary: Sign a private one-hour playback URL
+      summary: Sign a private upload or owned disc for playback
       description: "Minimum permission: current space member."
       x-xom-auth: user
       security:
@@ -7279,6 +7508,7 @@ components:
         - $ref: "#/components/schemas/MeetupCreatedBusEvent"
         - $ref: "#/components/schemas/MeetupUpdatedBusEvent"
         - $ref: "#/components/schemas/MeetupCancelledBusEvent"
+        - $ref: "#/components/schemas/MeetupRsvpChangedBusEvent"
         - $ref: "#/components/schemas/VoteOpenedBusEvent"
         - $ref: "#/components/schemas/VoteClosedBusEvent"
         - $ref: "#/components/schemas/GatheringEndedBusEvent"
@@ -7458,6 +7688,82 @@ components:
         - type
         - chatMessage
       description: A new message. The space/zone channel shows a bubble above the avatar for 4 seconds.
+    ChatMessageV2:
+      type: object
+      properties:
+        chatMessageId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        channel:
+          type: string
+          enum:
+            - space
+            - zone
+            - dm
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        zoneId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        sender:
+          $ref: "#/components/schemas/UserSummary"
+        toUserId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        text:
+          type: string
+          maxLength: 2000
+        mentions:
+          maxItems: 10
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        mentionAll:
+          type: boolean
+        fileIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - chatMessageId
+        - channel
+        - spaceId
+        - zoneId
+        - sender
+        - toUserId
+        - text
+        - mentions
+        - mentionAll
+        - fileIds
+        - chatImageIds
+        - createdAt
     ChatRemovedBusEvent:
       type: object
       properties:
@@ -7585,20 +7891,26 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        fileId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        chatImageId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        fileIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
       required:
         - type
         - clientMsgId
         - channel
         - text
-      description: "Send text to a chat channel, or attach a verified image in the matching channel. An image can have an empty caption."
+      description: "Send text to a chat channel, or attach up to five verified images in the matching channel. Images can have an empty caption."
     ChatSentBusEvent:
       type: object
       properties:
@@ -7611,7 +7923,7 @@ components:
           const: chat.sent
         v:
           type: number
-          const: 1
+          const: 2
         t:
           type: integer
           minimum: 0
@@ -7651,12 +7963,20 @@ components:
                   format: uuid
                   pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
                 - type: "null"
-            fileId:
-              anyOf:
-                - type: string
-                  format: uuid
-                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-                - type: "null"
+            fileIds:
+              maxItems: 5
+              type: array
+              items:
+                type: string
+                format: uuid
+                pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            chatImageIds:
+              maxItems: 5
+              type: array
+              items:
+                type: string
+                format: uuid
+                pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             length:
               type: integer
               minimum: 0
@@ -7676,7 +7996,8 @@ components:
             - senderId
             - zoneId
             - toUserId
-            - fileId
+            - fileIds
+            - chatImageIds
             - length
             - mentions
             - mentionAll
@@ -8671,6 +8992,21 @@ components:
           $ref: "#/components/schemas/UserSummary"
         lastMessage:
           $ref: "#/components/schemas/ChatMessage"
+        unreadCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - withUser
+        - lastMessage
+        - unreadCount
+    DmThreadV2:
+      type: object
+      properties:
+        withUser:
+          $ref: "#/components/schemas/UserSummary"
+        lastMessage:
+          $ref: "#/components/schemas/ChatMessageV2"
         unreadCount:
           type: integer
           minimum: 0
@@ -10406,6 +10742,22 @@ components:
               properties:
                 action:
                   type: string
+                  const: select
+                trackId:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                      pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                    - type: string
+                      const: chill-lofi
+              required:
+                - action
+                - trackId
+              additionalProperties: false
+            - type: object
+              properties:
+                action:
+                  type: string
                   const: next
               required:
                 - action
@@ -10882,6 +11234,22 @@ components:
       required:
         - items
         - nextCursor
+    ListDmMessagesV2Response:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageV2"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListDmThreadsResponse:
       type: object
       properties:
@@ -10889,6 +11257,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/DmThread"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    ListDmThreadsV2Response:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DmThreadV2"
         nextCursor:
           anyOf:
             - type: string
@@ -11158,6 +11542,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ChatMessage"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    ListSpaceChatV2Response:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessageV2"
         nextCursor:
           anyOf:
             - type: string
@@ -11731,24 +12131,7 @@ components:
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
         rsvpCounts:
-          type: object
-          properties:
-            "yes":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            maybe:
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-            "no":
-              type: integer
-              minimum: 0
-              maximum: 9007199254740991
-          required:
-            - "yes"
-            - maybe
-            - "no"
+          $ref: "#/components/schemas/MeetupRsvpCounts"
         myRsvp:
           anyOf:
             - type: string
@@ -12098,6 +12481,86 @@ components:
         - user
         - answer
         - updatedAt
+    MeetupRsvpChangedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: meetup.rsvp_changed
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            meetupId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            counts:
+              $ref: "#/components/schemas/MeetupRsvpCounts"
+          required:
+            - meetupId
+            - counts
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A meetup RSVP was saved with updated answer counts.
+    MeetupRsvpChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: meetup:rsvp_changed
+        meetupId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        counts:
+          $ref: "#/components/schemas/MeetupRsvpCounts"
+      required:
+        - type
+        - meetupId
+        - counts
+      description: The meetup RSVP answer counts changed.
+    MeetupRsvpCounts:
+      type: object
+      properties:
+        "yes":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        maybe:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        "no":
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - "yes"
+        - maybe
+        - "no"
+      description: Counts of meetup responses by answer.
     MeetupStartedBusEvent:
       type: object
       properties:
@@ -12832,7 +13295,6 @@ components:
       type: object
       properties:
         trackIds:
-          maxItems: 20
           type: array
           items:
             type: string
@@ -13498,6 +13960,8 @@ components:
           maximum: 20000
         owned:
           type: boolean
+        inPlaylist:
+          type: boolean
       required:
         - discId
         - title
@@ -13509,6 +13973,9 @@ components:
       type: object
       properties:
         url:
+          type: string
+          format: uri
+        aacUrl:
           type: string
           format: uri
         expiresAt:
@@ -13530,6 +13997,42 @@ components:
       required:
         - canPurchase
         - discs
+    RadioDiscTrack:
+      type: object
+      properties:
+        kind:
+          type: string
+          const: disc
+        trackId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        discId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        artist:
+          type: string
+        durationMs:
+          type: integer
+          minimum: 10000
+          maximum: 900000
+        position:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+      required:
+        - kind
+        - trackId
+        - discId
+        - title
+        - artist
+        - durationMs
+        - position
     RadioPlaylist:
       type: object
       properties:
@@ -13538,7 +14041,6 @@ components:
           pattern: "^[a-f0-9]{32}$"
         items:
           minItems: 1
-          maxItems: 21
           type: array
           items:
             oneOf:
@@ -13568,6 +14070,7 @@ components:
                   - durationMs
                   - position
               - $ref: "#/components/schemas/RadioTrack"
+              - $ref: "#/components/schemas/RadioDiscTrack"
       required:
         - playlistRevision
         - items
@@ -13635,8 +14138,8 @@ components:
           maximum: 900000
         position:
           type: integer
-          minimum: 1
-          maximum: 20
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
       required:
         - kind
         - trackId
@@ -13648,6 +14151,9 @@ components:
       type: object
       properties:
         url:
+          type: string
+          format: uri
+        aacUrl:
           type: string
           format: uri
         expiresAt:
@@ -14558,16 +15064,20 @@ components:
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         mentionAll:
           type: boolean
-        fileId:
-          anyOf:
-            - type: string
-              format: uuid
-              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-            - type: "null"
-        chatImageId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        fileIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        chatImageIds:
+          maxItems: 5
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
         t:
           type: integer
           minimum: 0
@@ -14582,7 +15092,8 @@ components:
         - text
         - mentions
         - mentionAll
-        - fileId
+        - fileIds
+        - chatImageIds
         - t
       description: ChatMessage in realtime (time is epoch ms).
     SearchResponse:
@@ -14702,6 +15213,7 @@ components:
         - $ref: "#/components/schemas/FilesChangedMessage"
         - $ref: "#/components/schemas/MeetupStartingMessage"
         - $ref: "#/components/schemas/MeetupStartedMessage"
+        - $ref: "#/components/schemas/MeetupRsvpChangedMessage"
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"
         - $ref: "#/components/schemas/NotificationCreatedMessage"
@@ -16548,6 +17060,10 @@ components:
           type: integer
           exclusiveMinimum: 0
           maximum: 9007199254740991
+        minYes:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
         myBallot:
           anyOf:
             - type: string
@@ -16574,6 +17090,7 @@ components:
         - "yes"
         - "no"
         - needed
+        - minYes
         - myBallot
         - closesAt
         - createdAt

@@ -1,16 +1,19 @@
 import type {
   BoardPage,
-  ChatMessageDto,
+  ChatMessageV2Dto,
   CollabDoc,
+  Comment,
   ConnectionTokenResponse,
   CreateBoardPageRequest,
   CreateChatImageRequest,
+  CreateCommentRequest,
   CreateFileRequest,
   CreateFileResponse,
   CreateInviteRequest,
+  CreateMeetupRequest,
   CreateRadioTrackRequest,
   CreateSpaceRequest,
-  DmThread,
+  DmThreadV2,
   DownloadUrl,
   EmailLoginResult,
   FileDto,
@@ -19,20 +22,27 @@ import type {
   InvitePreview,
   MarkNotificationsReadRequest,
   Me,
+  Meetup,
+  MeetupRsvp,
   Member,
   MemberSettings,
+  MyWallets,
   Notification,
   OpenBoardResponse,
   PhotoUploadRequest,
   PhotoUploadResponse,
   Profile,
+  Purchase,
   PushSubscriptionRequest,
   RadioPlaylist,
   RadioTrack,
+  RadioTrackStream,
+  RecordingDto,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   Space,
   UpdateLookRequest,
+  UpdateMeetupRequest,
   UpdateMemberRequest,
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
@@ -40,6 +50,8 @@ import type {
   UpdateUserSettingsRequest,
   UpdateWhiteboardLibraryRequest,
   UpdateZoneRequest,
+  UserItem,
+  UserPurchaseRequest,
   UserSettings,
   UserSummary,
   WhiteboardLibrary,
@@ -57,8 +69,11 @@ export const api = {
     ),
   completeChatImage: (chatImageId: string) =>
     request<{ chatImageId: string }>("POST", `/chat-images/${seg(chatImageId)}/complete`),
-  privateChatImageUrl: (chatMessageId: string) =>
-    request<DownloadUrl>("GET", `/chat-messages/${seg(chatMessageId)}/image`),
+  privateChatImageUrl: (chatMessageId: string, chatImageId: string) =>
+    request<DownloadUrl>(
+      "GET",
+      `/chat-messages/${seg(chatMessageId)}/image?chatImageId=${encodeURIComponent(chatImageId)}`,
+    ),
   radioPlaylist: (spaceId: string) => request<RadioPlaylist>("GET", `/spaces/${seg(spaceId)}/radio-tracks`),
   createRadioTrack: (spaceId: string, body: CreateRadioTrackRequest) =>
     request<{ trackId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
@@ -68,11 +83,13 @@ export const api = {
     ),
   completeRadioTrack: (trackId: string) =>
     request<RadioTrack>("POST", `/radio-tracks/${seg(trackId)}/complete`, { rightsConfirmed: true }),
-  radioTrackStream: (trackId: string) => request<DownloadUrl>("GET", `/radio-tracks/${seg(trackId)}/stream`),
+  addRadioDiscTrack: (spaceId: string, discId: string) =>
+    request<RadioPlaylist>("PUT", `/spaces/${seg(spaceId)}/radio-tracks/discs/${seg(discId)}`),
+  radioTrackStream: (trackId: string) =>
+    request<RadioTrackStream>("GET", `/radio-tracks/${seg(trackId)}/stream`),
   orderRadioTracks: (spaceId: string, trackIds: string[]) =>
     request<RadioPlaylist>("PUT", `/spaces/${seg(spaceId)}/radio-tracks/order`, { trackIds }),
   deleteRadioTrack: (trackId: string) => request<void>("DELETE", `/radio-tracks/${seg(trackId)}`),
-
   startEmail: (email: string, humanCheckToken: string, redirectPath?: string) =>
     request<void>("POST", "/auth/email/start", {
       email,
@@ -97,8 +114,14 @@ export const api = {
   me: () => request<Me>("GET", "/me"),
   updateMe: (patch: UpdateMeRequest) => request<Me>("PATCH", "/me", patch),
   updateLook: (body: UpdateLookRequest) => request<Me>("PUT", "/me/look", body),
+  myWallets: () => request<MyWallets>("GET", "/me/wallets"),
+  myItems: () => request<{ items: UserItem[] }>("GET", "/me/items"),
+  buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
+    request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
+  createSpacePhotoUpload: (spaceId: string, req: PhotoUploadRequest) =>
+    request<PhotoUploadResponse>("POST", `/spaces/${seg(spaceId)}/photo-uploads`, req),
   mySpaces: () => request<{ items: { space: Space; memberSettings: MemberSettings }[] }>("GET", "/me/spaces"),
   memberSettings: (spaceId: string) =>
     request<MemberSettings>("GET", `/spaces/${seg(spaceId)}/members/me/settings`),
@@ -130,6 +153,13 @@ export const api = {
       `/spaces/${seg(spaceId)}/files${search ? `?${search}` : ""}`,
     );
   },
+  listSpaceRecordings: (spaceId: string, cursor?: string) =>
+    request<{ items: RecordingDto[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/recordings${cursor ? `?cursor=${seg(cursor)}` : ""}`,
+    ),
+  recordingDownloadUrl: (recordingId: string) =>
+    request<DownloadUrl>("GET", `/recordings/${seg(recordingId)}/download`),
   fileQuota: (spaceId: string) => request<FileQuota>("GET", `/spaces/${seg(spaceId)}/file-quota`),
   createFile: (spaceId: string, body: CreateFileRequest) =>
     request<CreateFileResponse>("POST", `/spaces/${seg(spaceId)}/files`, body),
@@ -226,9 +256,11 @@ export const api = {
     if (opts.zoneId) params.set("zoneId", opts.zoneId);
     if (opts.cursor) params.set("cursor", opts.cursor);
     if (opts.limit !== undefined) params.set("limit", String(opts.limit));
-    return request<{ items: ChatMessageDto[]; nextCursor: string | null }>(
+    return request<{ items: ChatMessageV2Dto[]; nextCursor: string | null }>(
       "GET",
       `/spaces/${seg(spaceId)}/chat-messages?${params.toString()}`,
+      undefined,
+      { version: 2 },
     );
   },
   listDmThreads: (opts?: { cursor?: string; limit?: number }) => {
@@ -236,9 +268,11 @@ export const api = {
     if (opts?.cursor) params.set("cursor", opts.cursor);
     if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
     const qs = params.toString();
-    return request<{ items: DmThread[]; nextCursor: string | null }>(
+    return request<{ items: DmThreadV2[]; nextCursor: string | null }>(
       "GET",
       `/me/dm-threads${qs ? `?${qs}` : ""}`,
+      undefined,
+      { version: 2 },
     );
   },
   listDmMessages: (userId: string, opts?: { cursor?: string; limit?: number }) => {
@@ -246,11 +280,35 @@ export const api = {
     if (opts?.cursor) params.set("cursor", opts.cursor);
     if (opts?.limit !== undefined) params.set("limit", String(opts.limit));
     const qs = params.toString();
-    return request<{ items: ChatMessageDto[]; nextCursor: string | null }>(
+    return request<{ items: ChatMessageV2Dto[]; nextCursor: string | null }>(
       "GET",
       `/me/dm-threads/${seg(userId)}${qs ? `?${qs}` : ""}`,
+      undefined,
+      { version: 2 },
     );
   },
   deleteChatMessage: (chatMessageId: string) =>
     request<void>("DELETE", `/chat-messages/${seg(chatMessageId)}`),
+  listMeetups: (spaceId: string, from: string, to: string) =>
+    request<{ items: Meetup[] }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/meetups?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    ),
+  createMeetup: (spaceId: string, body: CreateMeetupRequest, idempotencyKey: string) =>
+    request<Meetup>("POST", `/spaces/${seg(spaceId)}/meetups`, body, {
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  getMeetup: (meetupId: string) => request<Meetup>("GET", `/meetups/${seg(meetupId)}`),
+  updateMeetup: (meetupId: string, body: UpdateMeetupRequest) =>
+    request<Meetup>("PATCH", `/meetups/${seg(meetupId)}`, body),
+  cancelMeetup: (meetupId: string) => request<void>("DELETE", `/meetups/${seg(meetupId)}`),
+  setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
+    request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
+  listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
+  listComments: (targetKind: "post" | "meetup" | "file", targetId: string, cursor?: string) => {
+    const params = new URLSearchParams({ targetKind, targetId });
+    if (cursor) params.set("cursor", cursor);
+    return request<{ items: Comment[]; nextCursor: string | null }>("GET", `/comments?${params.toString()}`);
+  },
+  createComment: (body: CreateCommentRequest) => request<Comment>("POST", "/comments", body),
 };

@@ -1,6 +1,6 @@
 # Social use cases
 
-Purpose: the feed (posts from people and spaces you follow, plus posts in your spaces) and follows.
+Purpose: the feed, follows and comments on posts, meetups and files.
 
 ## Files
 
@@ -8,6 +8,13 @@ Purpose: the feed (posts from people and spaces you follow, plus posts in your s
 | --- | --- | --- |
 | `feed.ts` | `feedPage`, `readablePostCondition` | Feed page and the SQL predicate that decides who may read a post. |
 | `follows.ts` | `areFriends`, `follow`, `unfollow`, `listFollowers`, `listFollowing` | Mutual Follow lookup, follow and unfollow, and the follower and following lists. |
+| `comments.ts` | `listComments`, `createComment`, `deleteComment` | Readable comments, creation events and soft deletion. |
+
+## Comments
+
+- Comments use the existing `comments` table and REST contract. A meetup or file comment requires a current member; an invited guest can read comments on an event they can view.
+- Lists are newest first with a signed cursor; the screen reverses each page for oldest-first display.
+- Creating a comment publishes `comment.created` for the worker notification flow. Deleting a comment sets `deletedAt`.
 
 ## Feed
 
@@ -36,3 +43,4 @@ Purpose: the feed (posts from people and spaces you follow, plus posts in your s
 
 - `test/social/feed.test.ts`: the read matrix of the predicate, with the core rule as the reference.
 - `test/social/follows.test.ts`: the cases above, mutual-Follow friend lookup, paging, and a tampered cursor.
+- `test/social/comments.test.ts`: meetup comments, guest permissions, soft deletion, and private-event visibility.

@@ -140,10 +140,14 @@ export class WorldClient {
     text: string,
     mentions: readonly string[] = [],
     mentionAll = false,
-    fileId?: string,
-    chatImageId?: string,
+    fileIds: readonly string[] = [],
+    chatImageIds: readonly string[] = [],
   ): string | null {
-    if ((fileId || chatImageId) && (!this.joined || this.ws?.readyState !== WebSocket.OPEN)) return null;
+    if (
+      (fileIds.length > 0 || chatImageIds.length > 0) &&
+      (!this.joined || this.ws?.readyState !== WebSocket.OPEN)
+    )
+      return null;
     const clientMsgId = crypto.randomUUID();
     const msg = {
       type: "chat:send" as const,
@@ -152,15 +156,15 @@ export class WorldClient {
       text,
       ...(mentions.length > 0 ? { mentions: [...mentions] } : {}),
       ...(mentionAll ? { mentionAll: true } : {}),
-      ...(fileId ? { fileId } : {}),
-      ...(chatImageId ? { chatImageId } : {}),
+      ...(fileIds.length ? { fileIds: [...fileIds] } : {}),
+      ...(chatImageIds.length ? { chatImageIds: [...chatImageIds] } : {}),
     };
     if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return null;
     this.send(msg);
     return clientMsgId;
   }
 
-  dm(toUserId: string, text: string, clientMsgId: string, chatImageId?: string): boolean {
+  dm(toUserId: string, text: string, clientMsgId: string, chatImageIds: readonly string[] = []): boolean {
     if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
     const msg = {
       type: "chat:send" as const,
@@ -168,7 +172,7 @@ export class WorldClient {
       channel: "dm" as const,
       toUserId,
       text,
-      ...(chatImageId ? { chatImageId } : {}),
+      ...(chatImageIds.length ? { chatImageIds: [...chatImageIds] } : {}),
     };
     if (frame(msg).byteLength > MAX_CLIENT_FRAME_BYTES) return false;
     return this.send(msg);
@@ -184,6 +188,11 @@ export class WorldClient {
     const clientMsgId = crypto.randomUUID();
     this.send({ type: "zone:unlock", clientMsgId, ...(zoneId === undefined ? {} : { zoneId }) });
     return clientMsgId;
+  }
+
+  answerRecording(recordingId: string, accept: boolean): boolean {
+    if (!this.joined || this.ws?.readyState !== WebSocket.OPEN) return false;
+    return this.send({ type: "recorder:consent", clientMsgId: crypto.randomUUID(), recordingId, accept });
   }
 
   knock(zoneId: string): string {

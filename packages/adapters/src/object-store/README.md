@@ -6,7 +6,7 @@ Purpose: store uploaded files behind presigned PUT URLs, serve private files beh
 
 | File | Implements | Port |
 | --- | --- | --- |
-| `disk.ts` | `DiskObjectStore` (options `DiskObjectStoreOptions`: `baseDir`, `apiOrigin`, `secret`, `clock`), `assertSafeKey(key)`, and `needsSignedGet(key)` (true for `spaces/{spaceId}/files/...`, any letter case, so a case-insensitive disk cannot be used to skip it). | `ObjectStore` (`@xom/core/ports/object-store`) |
+| `disk.ts` | `DiskObjectStore` (options `DiskObjectStoreOptions`: `baseDir`, `apiOrigin`, `secret`, `clock`), `assertSafeKey(key)`, and `needsSignedGet(key)` (true for `spaces/{spaceId}/files/...` and `spaces/{spaceId}/recordings/...`, any letter case, so a case-insensitive disk cannot be used to skip it). | `ObjectStore` (`@xom/core/ports/object-store`) |
 | `r2.ts` | `R2ObjectStore` (options `R2ObjectStoreOptions`): Cloudflare R2 adapter built on `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`. | `ObjectStore` |
 
 ## Disk store

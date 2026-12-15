@@ -20,7 +20,8 @@ const message: UserTopicMessage = {
     text: "direct message",
     mentions: [],
     mentionAll: false,
-    fileId: null,
+    fileIds: [],
+    chatImageIds: [],
     t: 1_765_443_600_000,
   },
 };

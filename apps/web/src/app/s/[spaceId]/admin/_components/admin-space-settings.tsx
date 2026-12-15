@@ -8,6 +8,7 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import { AdminSaveError, visibilityLabels } from "./admin-view.tsx";
 import styles from "./space-admin.module.css";
+import { SpacePhotoEditor } from "./space-photo-editor.tsx";
 
 const visibilityOptions = (["public", "unlisted", "private"] as const).map((value) => ({
   value,
@@ -43,59 +44,62 @@ export function AdminSpaceSettings({ space, queryKey }: { space: Space; queryKey
   });
 
   return (
-    <form
-      className={`${styles.surface} ${styles.form}`}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (input.success && dirty && !save.isPending) save.mutate(input.data);
-      }}
-    >
-      <Field
-        label="Tên xóm"
-        value={name}
-        onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-        minLength={2}
-        maxLength={60}
-        required
-        disabled={save.isPending}
-      />
-      <TextareaField
-        label="Mô tả"
-        value={description}
-        rows={4}
-        maxLength={500}
-        onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-        disabled={save.isPending}
-      />
-      <Select
-        label="Hiển thị"
-        options={visibilityOptions}
-        value={visibility}
-        onValueChange={(next) => setDraft({ ...draft, visibility: next })}
-        hint={visibility === "private" ? "Chỉ người có lời mời mới vào được." : undefined}
-        disabled={save.isPending}
-      />
-      {space.myRole === "owner" && (
+    <>
+      <SpacePhotoEditor space={space} queryKey={queryKey} />
+      <form
+        className={`${styles.surface} ${styles.form}`}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (input.success && dirty && !save.isPending) save.mutate(input.data);
+        }}
+      >
         <Field
-          label="Múi giờ"
-          value={timezone}
-          onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
-          placeholder="Asia/Ho_Chi_Minh"
-          hint="Dùng tên múi giờ IANA. Mỗi ngày đổi được một lần."
-          error={
-            input.error?.issues.some((issue) => issue.path[0] === "timezone")
-              ? "Múi giờ không hợp lệ."
-              : undefined
-          }
+          label="Tên xóm"
+          value={name}
+          onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+          minLength={2}
+          maxLength={60}
+          required
           disabled={save.isPending}
         />
-      )}
-      <AdminSaveError error={save.error} />
-      <div className={styles.actions}>
-        <Button type="submit" variant="primary" loading={save.isPending} disabled={!dirty}>
-          {save.isPending ? "Đang lưu…" : "Lưu thay đổi"}
-        </Button>
-      </div>
-    </form>
+        <TextareaField
+          label="Mô tả"
+          value={description}
+          rows={4}
+          maxLength={500}
+          onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+          disabled={save.isPending}
+        />
+        <Select
+          label="Hiển thị"
+          options={visibilityOptions}
+          value={visibility}
+          onValueChange={(next) => setDraft({ ...draft, visibility: next })}
+          hint={visibility === "private" ? "Chỉ người có lời mời mới vào được." : undefined}
+          disabled={save.isPending}
+        />
+        {space.myRole === "owner" && (
+          <Field
+            label="Múi giờ"
+            value={timezone}
+            onChange={(event) => setDraft({ ...draft, timezone: event.target.value })}
+            placeholder="Asia/Ho_Chi_Minh"
+            hint="Dùng tên múi giờ IANA. Mỗi ngày đổi được một lần."
+            error={
+              input.error?.issues.some((issue) => issue.path[0] === "timezone")
+                ? "Múi giờ không hợp lệ."
+                : undefined
+            }
+            disabled={save.isPending}
+          />
+        )}
+        <AdminSaveError error={save.error} />
+        <div className={styles.actions}>
+          <Button type="submit" variant="primary" loading={save.isPending} disabled={!dirty}>
+            {save.isPending ? "Đang lưu…" : "Lưu thay đổi"}
+          </Button>
+        </div>
+      </form>
+    </>
   );
 }

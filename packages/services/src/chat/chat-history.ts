@@ -1,16 +1,58 @@
 import { can, canEnterPrivateZone } from "@xom/core/rules";
 import { schema } from "@xom/db";
-import type { ChatMessageDto, DmThread } from "@xom/protocol";
+import type { ChatMessageV2Dto, DmThreadV2 } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
-import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, notExists, or, sql } from "drizzle-orm";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { chatMessageImages, chatMessages, users, zones, zoneAccess } = schema;
+const { chatMessageFiles, chatMessageImages, chatMessages, users, zones, zoneAccess } = schema;
 type ChatRow = typeof chatMessages.$inferSelect;
+
+type ChatAttachments = { fileIds: string[]; chatImageIds: string[] };
+
+async function loadChatAttachments(
+  deps: Pick<Deps, "db">,
+  actorId: string,
+  chatMessageIds: readonly string[],
+) {
+  const attachments = new Map<string, ChatAttachments>();
+  if (!chatMessageIds.length) return attachments;
+  const [fileRows, imageRows] = await Promise.all([
+    deps.db
+      .select({ chatMessageId: chatMessageFiles.chatMessageId, fileId: chatMessageFiles.fileId })
+      .from(chatMessageFiles)
+      .where(inArray(chatMessageFiles.chatMessageId, [...chatMessageIds]))
+      .orderBy(asc(chatMessageFiles.position)),
+    deps.db
+      .select({
+        chatMessageId: chatMessageImages.chatMessageId,
+        chatImageId: chatMessageImages.chatImageId,
+      })
+      .from(chatMessageImages)
+      .where(
+        and(
+          inArray(chatMessageImages.chatMessageId, [...chatMessageIds]),
+          sql`${actorId}::uuid = ANY(${chatMessageImages.recipientIds})`,
+        ),
+      )
+      .orderBy(asc(chatMessageImages.position)),
+  ]);
+  for (const row of fileRows) {
+    const value = attachments.get(row.chatMessageId) ?? { fileIds: [], chatImageIds: [] };
+    value.fileIds.push(row.fileId);
+    attachments.set(row.chatMessageId, value);
+  }
+  for (const row of imageRows) {
+    const value = attachments.get(row.chatMessageId) ?? { fileIds: [], chatImageIds: [] };
+    value.chatImageIds.push(row.chatImageId);
+    attachments.set(row.chatMessageId, value);
+  }
+  return attachments;
+}
 
 async function loadSenders(deps: Pick<Deps, "db">, userIds: string[]) {
   const unique = [...new Set(userIds)];
@@ -22,7 +64,8 @@ async function loadSenders(deps: Pick<Deps, "db">, userIds: string[]) {
 function toChatMessageDto(
   row: ChatRow,
   senders: Map<string, ReturnType<typeof toUserSummary>>,
-): ChatMessageDto {
+  attachments: ChatAttachments = { fileIds: [], chatImageIds: [] },
+): ChatMessageV2Dto {
   const sender = senders.get(row.authorId);
   if (!sender) throw notFound("Không tìm thấy người gửi.");
   const toUserId =
@@ -37,8 +80,8 @@ function toChatMessageDto(
     text: row.body,
     mentions: row.mentions,
     mentionAll: row.mentionAll,
-    fileId: row.fileId,
-    ...(row.chatImageId ? { chatImageId: row.chatImageId } : {}),
+    fileIds: attachments.fileIds,
+    chatImageIds: attachments.chatImageIds,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -53,7 +96,7 @@ export async function listSpaceChat(
     cursor?: string | undefined;
     limit: number;
   },
-): Promise<{ items: ChatMessageDto[]; nextCursor: string | null }> {
+): Promise<{ items: ChatMessageV2Dto[]; nextCursor: string | null }> {
   const { role } = await requireMember(deps, spaceId, actorId);
 
   if (query.channel === "zone") {
@@ -86,7 +129,6 @@ export async function listSpaceChat(
       createdAtRaw: sql<string>`${chatMessages.createdAt}::text`,
     })
     .from(chatMessages)
-    .leftJoin(chatMessageImages, eq(chatMessageImages.chatMessageId, chatMessages.id))
     .where(
       and(
         eq(chatMessages.channel, query.channel),
@@ -95,7 +137,25 @@ export async function listSpaceChat(
           ? eq(chatMessages.zoneId, query.zoneId)
           : isNull(chatMessages.zoneId),
         isNull(chatMessages.deletedAt),
-        or(isNull(chatMessages.chatImageId), sql`${actorId}::uuid = ANY(${chatMessageImages.recipientIds})`),
+        or(
+          notExists(
+            deps.db
+              .select({ chatMessageId: chatMessageImages.chatMessageId })
+              .from(chatMessageImages)
+              .where(eq(chatMessageImages.chatMessageId, chatMessages.id)),
+          ),
+          exists(
+            deps.db
+              .select({ chatMessageId: chatMessageImages.chatMessageId })
+              .from(chatMessageImages)
+              .where(
+                and(
+                  eq(chatMessageImages.chatMessageId, chatMessages.id),
+                  sql`${actorId}::uuid = ANY(${chatMessageImages.recipientIds})`,
+                ),
+              ),
+          ),
+        ),
         after
           ? sql`(${chatMessages.createdAt}, ${chatMessages.id}) < (${after.sortKey}::timestamptz, ${after.id}::uuid)`
           : undefined,
@@ -109,7 +169,12 @@ export async function listSpaceChat(
     deps,
     pageRows.map((r) => r.row.authorId),
   );
-  const items = pageRows.map(({ row }) => toChatMessageDto(row, senders));
+  const attachments = await loadChatAttachments(
+    deps,
+    actorId,
+    pageRows.map((r) => r.row.id),
+  );
+  const items = pageRows.map(({ row }) => toChatMessageDto(row, senders, attachments.get(row.id)));
   const last = pageRows.at(-1);
   const nextCursor =
     rows.length > query.limit && last
@@ -126,7 +191,7 @@ export async function listDmThreads(
   deps: { db: Deps["db"]; config: Pick<Deps["config"], "cursorSecret"> },
   actorId: string,
   query: { cursor?: string | undefined; limit: number },
-): Promise<{ items: DmThread[]; nextCursor: string | null }> {
+): Promise<{ items: DmThreadV2[]; nextCursor: string | null }> {
   const after = query.cursor
     ? await decodeCursor(deps.config.cursorSecret, "dm_threads", query.cursor)
     : null;
@@ -144,8 +209,6 @@ export async function listDmThreads(
         body: chatMessages.body,
         mentions: chatMessages.mentions,
         mentionAll: chatMessages.mentionAll,
-        fileId: chatMessages.fileId,
-        chatImageId: chatMessages.chatImageId,
         editedAt: chatMessages.editedAt,
         deletedAt: chatMessages.deletedAt,
         createdAt: chatMessages.createdAt,
@@ -187,14 +250,19 @@ export async function listDmThreads(
     if (otherId) userIds.push(otherId);
   }
   const userMap = await loadSenders(deps, userIds);
+  const attachments = await loadChatAttachments(
+    deps,
+    actorId,
+    pageRows.map((row) => row.id),
+  );
 
-  const items: DmThread[] = pageRows.map((r) => {
+  const items: DmThreadV2[] = pageRows.map((r) => {
     const otherId = r.dmUserLow === actorId ? r.dmUserHigh : r.dmUserLow;
     const withUser = otherId ? userMap.get(otherId) : undefined;
     if (!withUser) throw notFound("Không tìm thấy người dùng.");
     return {
       withUser,
-      lastMessage: toChatMessageDto(r, userMap),
+      lastMessage: toChatMessageDto(r, userMap, attachments.get(r.id)),
       unreadCount: 0,
     };
   });
@@ -216,7 +284,7 @@ export async function listDmMessages(
   actorId: string,
   otherUserId: string,
   query: { cursor?: string | undefined; limit: number },
-): Promise<{ items: ChatMessageDto[]; nextCursor: string | null }> {
+): Promise<{ items: ChatMessageV2Dto[]; nextCursor: string | null }> {
   const [other] = await deps.db
     .select({ id: users.id, deletedAt: users.deletedAt })
     .from(users)
@@ -256,7 +324,12 @@ export async function listDmMessages(
     deps,
     pageRows.map((r) => r.row.authorId),
   );
-  const items = pageRows.map(({ row }) => toChatMessageDto(row, senders));
+  const attachments = await loadChatAttachments(
+    deps,
+    actorId,
+    pageRows.map((r) => r.row.id),
+  );
+  const items = pageRows.map(({ row }) => toChatMessageDto(row, senders, attachments.get(row.id)));
   const last = pageRows.at(-1);
   const nextCursor =
     rows.length > query.limit && last

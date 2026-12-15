@@ -8,7 +8,7 @@ import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatTime } from "#src/lib/chat/format-chat-time.ts";
 import { groupMessages } from "#src/lib/chat/group-messages.ts";
 import { MENTION_ALL_NAME } from "#src/lib/chat/mention-text.ts";
-import { ChatImage } from "./chat-image.tsx";
+import { ChatImage, ChatImageSkeleton } from "./chat-image.tsx";
 import styles from "./chat-message-list.module.css";
 import { DeleteMessageDialog } from "./delete-message-dialog.tsx";
 import { MessageText } from "./message-text.tsx";
@@ -61,6 +61,7 @@ export function ChatMessageList({
       ) : null}
       {grouped.map((message) => {
         const mine = message.senderId === selfUserId;
+        const imageCount = (message.fileIds?.length ?? 0) + (message.chatImageIds?.length ?? 0);
         const removable = !message.deleted && message.canDelete !== false && (mine || canDeleteOthers);
         return (
           <div
@@ -98,24 +99,38 @@ export function ChatMessageList({
                   <div
                     className={styles.bubble}
                     data-all={message.mentionAll || undefined}
+                    data-images={imageCount > 0 || undefined}
                     style={message.sendStatus?.kind === "sending" ? { opacity: 0.6 } : undefined}
                   >
-                    {message.fileId ? <ChatImage key={message.fileId} fileId={message.fileId} /> : null}
-                    {message.chatImageId ? (
-                      message.sendStatus ? (
-                        <span>Ảnh đính kèm</span>
-                      ) : (
-                        <ChatImage key={message.chatImageId} chatMessageId={message.id} />
-                      )
+                    {imageCount > 0 ? (
+                      <div className={styles.imageGrid} data-count={imageCount}>
+                        {message.fileIds?.map((fileId) => (
+                          <ChatImage key={fileId} fileId={fileId} single={imageCount === 1} />
+                        ))}
+                        {message.chatImageIds?.map((chatImageId) =>
+                          message.sendStatus ? (
+                            <ChatImageSkeleton key={chatImageId} single={imageCount === 1} />
+                          ) : (
+                            <ChatImage
+                              key={chatImageId}
+                              chatMessageId={message.id}
+                              chatImageId={chatImageId}
+                              single={imageCount === 1}
+                            />
+                          ),
+                        )}
+                      </div>
                     ) : null}
-                    <MessageText
-                      text={message.text}
-                      names={
-                        message.mentionAll
-                          ? [...(message.mentionNames ?? []), MENTION_ALL_NAME]
-                          : (message.mentionNames ?? [])
-                      }
-                    />
+                    <span className={styles.caption}>
+                      <MessageText
+                        text={message.text}
+                        names={
+                          message.mentionAll
+                            ? [...(message.mentionNames ?? []), MENTION_ALL_NAME]
+                            : (message.mentionNames ?? [])
+                        }
+                      />
+                    </span>
                   </div>
                 )}
                 {removable ? (

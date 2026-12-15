@@ -10,20 +10,23 @@ import {
 } from "@xom/adapters";
 
 import { createDb } from "@xom/db";
-import { startFundPublication } from "@xom/services";
+import { startFundPublication, waitForLatestMigration } from "@xom/services";
 import { loadConfig } from "#src/config/config.ts";
 import { registerConsumers, startConsumers } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
 import { startFileCleanup } from "#src/jobs/file-cleanup.ts";
 import { startGatheringCloseJob } from "#src/jobs/gathering-close.ts";
 import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
+import { startRecordingCleanup } from "#src/jobs/recording-cleanup.ts";
 import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
+const { db, close } = createDb(config.databaseUrl);
+await waitForLatestMigration({ db, logger: consoleLogger });
+
 const notifier = createNotifier(process.env);
 const presenceStore = createPresenceStore(process.env);
-const { db, close } = createDb(config.databaseUrl);
 // Throws at boot when staging/production has no real EVENT_BUS (never falls back to the in-memory bus there).
 const bus = createEventBus(process.env);
 const jobQueue = createJobQueue(process.env);
@@ -60,6 +63,12 @@ const fileCleanupHandle = await startFileCleanup(
   consoleLogger,
   repeatsCleanup(config.appEnv),
 );
+const recordingCleanupHandle = await startRecordingCleanup(
+  jobQueue,
+  { db, clock: wallClock, objectStore },
+  consoleLogger,
+  repeatsCleanup(config.appEnv),
+);
 console.log(`worker started as ${config.consumerName} (APP_ENV=${config.appEnv})`);
 
 // One bad event must never take the worker down: log and keep consuming.
@@ -81,6 +90,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
       gatheringCloseHandle.stop(),
       idempotencyCleanupHandle.stop(),
       fileCleanupHandle.stop(),
+      recordingCleanupHandle.stop(),
       rewardCleanupHandle.stop(),
     ]);
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)

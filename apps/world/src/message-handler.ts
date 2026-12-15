@@ -4,11 +4,12 @@ import type { ClientMessage, ServerMessage } from "@xom/protocol";
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
 import {
   AppError,
-  canAttachChatImage,
+  canAttachChatImages,
   checkDm,
   currentMembers,
   loadMemberProfile,
   loadMentionMembers,
+  loadRecorderItem,
   loadZoneSettings,
   readSpaceLevel,
   setCoffeeRadio,
@@ -34,6 +35,7 @@ export interface MessageHandlerDeps {
   runtimes: SpaceRuntimes;
   mediaGrants: MediaGrants;
   presenceWriter: PresenceWriter;
+  recorderEnabled?: boolean;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
   reject: (
     conn: Conn,
@@ -52,6 +54,7 @@ export function createMessageHandler({
   runtimes,
   mediaGrants,
   presenceWriter,
+  recorderEnabled = false,
   sendTo,
   reject,
   closeConn,
@@ -199,9 +202,9 @@ export function createMessageHandler({
       return;
     }
     if (msg.type === "chat:send") {
-      if (msg.fileId !== undefined) {
+      if (msg.fileIds?.length) {
         if (msg.channel !== "space") return reject(conn, msg.type, "unavailable", { clientMsgId });
-        if (!(await canAttachChatImage({ db }, conn.spaceId, conn.userId, msg.fileId)))
+        if (!(await canAttachChatImages({ db }, conn.spaceId, conn.userId, msg.fileIds)))
           return reject(conn, msg.type, "forbidden", { clientMsgId });
         if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
       }
@@ -223,7 +226,7 @@ export function createMessageHandler({
         return reject(conn, msg.type, "not_in_zone", { clientMsgId });
       const t = now();
       const result = rt.sim.sendChat(conn.userId, msg, t, members, zoneSettings?.privacy);
-      if (msg.chatImageId) {
+      if (msg.chatImageIds?.length) {
         const outgoing = result.out.find((entry) => entry.message.type === "chat:message");
         if (outgoing?.message.type === "chat:message" && outgoing.to.kind === "users") {
           try {
@@ -231,7 +234,7 @@ export function createMessageHandler({
               { db },
               conn.spaceId,
               outgoing.message.chatMessage,
-              msg.chatImageId,
+              msg.chatImageIds,
               outgoing.to.userIds,
             );
           } catch (error) {
@@ -243,6 +246,23 @@ export function createMessageHandler({
         }
       }
       runtimes.emit(rt, result, t);
+      return;
+    }
+    if (msg.type === "recorder:request") {
+      if (!recorderEnabled)
+        return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "recorder is not configured" });
+      const item = await loadRecorderItem(
+        { db },
+        {
+          spaceId: conn.spaceId,
+          spaceItemId: msg.spaceItemId,
+          userId: conn.userId,
+          at: new Date(now()),
+        },
+      );
+      if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+      const t = now();
+      runtimes.emit(rt, rt.sim.requestRecording(conn.userId, msg, item, t), t);
       return;
     }
     if (msg.type === "media:renew") {

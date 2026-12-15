@@ -33,8 +33,8 @@ export function sendChat(
     mentions?: readonly string[];
     mentionAll?: boolean;
     toUserId?: string;
-    fileId?: string;
-    chatImageId?: string;
+    fileIds?: readonly string[];
+    chatImageIds?: readonly string[];
   },
   now: number,
   mentionMembers: ReadonlyMap<string, MentionMember> = new Map(),
@@ -45,7 +45,20 @@ export function sendChat(
   const av = state.avatars.get(userId);
   if (!av) return reject(r, userId, ref, { code: "not_joined" }, m.clientMsgId);
   const text = m.text.trim();
-  if ((!text && !(m.channel === "space" ? m.fileId : m.chatImageId)) || text.length > CHAT.maxLength)
+  const fileIds = m.fileIds ?? [];
+  const chatImageIds = m.chatImageIds ?? [];
+  const hasDuplicateIds =
+    new Set(fileIds).size !== fileIds.length || new Set(chatImageIds).size !== chatImageIds.length;
+  const hasWrongChannelImages = m.channel === "space" ? chatImageIds.length > 0 : fileIds.length > 0;
+  const hasImages = m.channel === "space" ? fileIds.length > 0 : chatImageIds.length > 0;
+  if (
+    fileIds.length > 5 ||
+    chatImageIds.length > 5 ||
+    hasDuplicateIds ||
+    hasWrongChannelImages ||
+    (!text && !hasImages) ||
+    text.length > CHAT.maxLength
+  )
     return reject(r, userId, ref, { code: "validation_failed", detail: "text" }, m.clientMsgId);
   if ((m.channel === "dm") !== (m.toUserId !== undefined) || m.toUserId === userId)
     return reject(r, userId, ref, { code: "validation_failed", detail: "toUserId" }, m.clientMsgId);
@@ -107,11 +120,11 @@ export function sendChat(
     text,
     mentions,
     mentionAll: m.mentionAll ?? false,
-    fileId: m.fileId ?? null,
-    ...(m.chatImageId ? { chatImageId: m.chatImageId } : {}),
+    fileIds: [...fileIds],
+    chatImageIds: [...chatImageIds],
     t: now,
   };
-  if (zoneId && !m.chatImageId) {
+  if (zoneId && !chatImageIds.length) {
     const list = state.zoneChat.get(zoneId) ?? [];
     list.push(chatMessage);
     if (list.length > CHAT.zoneHistory.count) list.splice(0, list.length - CHAT.zoneHistory.count);

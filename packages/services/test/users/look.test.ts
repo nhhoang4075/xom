@@ -13,8 +13,8 @@ const { deps, codeOf } = useServices("users_look");
 const BODIES = ["body_01", "body_02", "body_03"];
 const VALID_LOOK = {
   body: { itemKey: "body_03" },
-  outfit: { itemKey: "outfit_05", variant: "05" },
-  hair: { itemKey: "hair_26", variant: "07" },
+  outfit: { itemKey: "outfit_01", variant: "05" },
+  hair: { itemKey: "hair_09", variant: "07" },
 };
 
 async function storeLook(userId: string, look: unknown) {
@@ -75,7 +75,7 @@ describe("the look of a user", () => {
 
   test("a variant the style does not have is replaced by the default of its layer", () => {
     const userId = "0194d6c0-0000-7000-8000-000000000043";
-    const look = lookOf(userId, { ...VALID_LOOK, hair: { itemKey: "hair_26", variant: "08" } });
+    const look = lookOf(userId, { ...VALID_LOOK, hair: { itemKey: "hair_09", variant: "08" } });
     expect(look.hair).toEqual(defaultLook(userId).hair);
   });
 });

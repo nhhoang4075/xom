@@ -28,8 +28,10 @@ export async function purgeExpiredRadioTracks(deps: Pick<Deps, "db" | "clock" | 
         .limit(BATCH)
         .for("update", { skipLocked: true });
       for (const row of rows) {
-        await deps.objectStore.delete(row.objectKey);
-        await deps.objectStore.delete(radioStagingKey(row.objectKey));
+        if (row.objectKey !== null) {
+          await deps.objectStore.delete(row.objectKey);
+          await deps.objectStore.delete(radioStagingKey(row.objectKey));
+        }
         await tx.delete(radioTracks).where(eq(radioTracks.id, row.id));
       }
       return rows.length;

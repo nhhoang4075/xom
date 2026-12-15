@@ -59,7 +59,8 @@ const chat = (id: string, senderId: string, channel: "space" | "zone" | "dm", te
       text,
       mentions: [],
       mentionAll: false,
-      fileId: null,
+      fileIds: [],
+      chatImageIds: [],
       t: 1,
     },
   }) as ServerMessage;

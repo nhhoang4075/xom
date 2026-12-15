@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkPurchase,
+  minYesAtDeadline,
   recorderCharge,
   requiresVote,
   shelfUpgradePrice,
@@ -29,13 +30,38 @@ describe("vote", () => {
     expect(votesNeeded(4)).toBe(3);
     expect(votesNeeded(5)).toBe(3);
   });
-  test("outcome", () => {
+  test("deadline minimum is 3, fewer only for lists under 4", () => {
+    expect(minYesAtDeadline(1)).toBe(1);
+    expect(minYesAtDeadline(2)).toBe(2);
+    expect(minYesAtDeadline(3)).toBe(2);
+    expect(minYesAtDeadline(4)).toBe(3);
+    expect(minYesAtDeadline(40)).toBe(3);
+  });
+  test("passes early with more than half", () => {
     const v = { eligible: 6, yes: 0, no: 0, now: 0, closesAt: 100 };
     expect(voteOutcome({ ...v, yes: 4 })).toBe("passed");
     expect(voteOutcome({ ...v, yes: 3 })).toBe("open");
+    expect(voteOutcome({ ...v, eligible: 1, yes: 1 })).toBe("passed");
+  });
+  test("rejected early once it can no longer pass", () => {
+    const v = { eligible: 6, yes: 0, no: 0, now: 0, closesAt: 100 };
     expect(voteOutcome({ ...v, yes: 2, no: 3 })).toBe("rejected");
     expect(voteOutcome({ ...v, yes: 3, no: 3 })).toBe("rejected");
-    expect(voteOutcome({ ...v, yes: 3, now: 100 })).toBe("expired");
+    expect(voteOutcome({ ...v, yes: 1, no: 2 })).toBe("open");
+    expect(voteOutcome({ ...v, eligible: 5, yes: 1, no: 3 })).toBe("rejected");
+    expect(voteOutcome({ ...v, eligible: 5, yes: 1, no: 2 })).toBe("open");
+  });
+  test("at the deadline only ballots cast count", () => {
+    const v = { eligible: 40, yes: 0, no: 0, now: 100, closesAt: 100 };
+    expect(voteOutcome({ ...v, yes: 3 })).toBe("passed");
+    expect(voteOutcome({ ...v, yes: 5, no: 4 })).toBe("passed");
+    expect(voteOutcome({ ...v, yes: 4, no: 4 })).toBe("rejected");
+    expect(voteOutcome({ ...v, yes: 3, no: 5 })).toBe("rejected");
+    expect(voteOutcome({ ...v, yes: 2 })).toBe("expired");
+    expect(voteOutcome({ ...v, yes: 1 })).toBe("expired");
+    expect(voteOutcome(v)).toBe("expired");
+    expect(voteOutcome({ ...v, eligible: 2, yes: 1 })).toBe("expired");
+    expect(voteOutcome({ ...v, eligible: 3, yes: 1, no: 1 })).toBe("rejected");
   });
 });
 
@@ -64,11 +90,13 @@ describe("checkPurchase", () => {
     });
     expect(checkPurchase({ ...base, itemKey: "whiteboard", totalContributed: 1500 }).ok).toBe(true);
   });
-  test("recorder needs level 2", () => {
-    expect(checkPurchase({ ...base, itemKey: "recorder", zoneId: "z" })).toEqual({
-      ok: false,
-      reason: "level_too_low",
-    });
+  test("the built-in recorder cannot be bought at any space level", () => {
+    for (const totalContributed of [0, 1500, 1_000_000]) {
+      expect(checkPurchase({ ...base, itemKey: "recorder", zoneId: "z", totalContributed })).toEqual({
+        ok: false,
+        reason: "not_for_sale",
+      });
+    }
   });
   test("insufficient funds (exactly the price can still be bought)", () => {
     expect(checkPurchase({ ...base, fundBalance: 29 })).toEqual({ ok: false, reason: "insufficient_funds" });

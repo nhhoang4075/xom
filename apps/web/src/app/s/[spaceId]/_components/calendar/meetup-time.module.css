@@ -1,0 +1,117 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-1_5);
+  min-width: 0;
+  font-family: var(--xom-font-sans);
+}
+
+.label {
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.trigger span {
+  font-family: var(--xom-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.trigger {
+  width: 100%;
+  min-width: 0;
+}
+
+.popover.popover {
+  box-sizing: border-box;
+  width: min(248px, calc(100vw - 24px));
+  padding: var(--xom-space-2);
+  overflow: hidden;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--xom-space-2);
+}
+
+.column {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.columnLabel {
+  display: block;
+  width: 100%;
+  margin-bottom: var(--xom-space-1);
+  padding: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: var(--xom-text-xs-lh);
+  text-align: center;
+}
+
+.options {
+  position: relative;
+  box-sizing: border-box;
+  height: min(224px, calc(var(--radix-popover-content-available-height) - 48px));
+  padding: var(--xom-space-0_5);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.option {
+  display: block;
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  height: var(--xom-size-control-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option > span {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding-inline: var(--xom-space-2);
+  border: 1px solid transparent;
+  border-radius: var(--xom-radius-md);
+  color: var(--xom-color-text);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.option:hover > span {
+  background: var(--xom-color-surface-hover);
+}
+
+.radio:checked + span {
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+  font-weight: var(--xom-font-weight-semibold);
+}
+
+.radio:focus-visible + span {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: -2px;
+}

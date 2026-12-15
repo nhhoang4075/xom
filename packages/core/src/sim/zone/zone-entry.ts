@@ -1,8 +1,10 @@
+import { canEnterRecording } from "#src/rules/recorder.ts";
 import { decideZoneEntry } from "#src/rules/zone.ts";
 import { canStand, type EntryVerdict, type StandContext } from "#src/sim/movement.ts";
+import { gatingRecording } from "#src/sim/recorder/recorder-types.ts";
 import type { SimState, Subject } from "#src/sim/space/sim-types.ts";
 
-export type ZoneEntryState = Pick<SimState, "map" | "zones">;
+export type ZoneEntryState = Pick<SimState, "map" | "zones" | "recordings">;
 
 export function standContext(state: ZoneEntryState, av: Subject, now: number): StandContext {
   return {
@@ -32,7 +34,7 @@ export function canStandAt(
 export function entryDecision(state: ZoneEntryState, av: Subject, zoneId: string, now: number) {
   const z = state.zones.get(zoneId);
   if (!z) throw new Error(`unknown zone ${zoneId}`);
-  return decideZoneEntry({
+  const d = decideZoneEntry({
     role: av.role,
     privacy: z.privacy,
     hasZoneAccess: av.zoneAccess.has(zoneId),
@@ -41,6 +43,11 @@ export function entryDecision(state: ZoneEntryState, av: Subject, zoneId: string
     liveInvitedOnlyMeetup: false,
     isLiveMeetupInvitee: false,
   });
+  if (!d.allow || av.zoneId === zoneId) return d;
+  const rec = gatingRecording(state, zoneId);
+  if (rec && !canEnterRecording(rec.answers.get(av.userId)))
+    return { allow: false as const, reason: "recording" as const, canKnock: false };
+  return d;
 }
 
 export function hasPass(av: Subject, zoneId: string, now: number): boolean {
