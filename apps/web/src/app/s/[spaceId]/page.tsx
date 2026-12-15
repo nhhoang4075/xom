@@ -299,6 +299,14 @@ export default function SpacePage() {
     [],
   );
   const focusMapSoon = useCallback(() => requestAnimationFrame(focusMap), [focusMap]);
+  const goToZone = useCallback(
+    (zoneId: string) => {
+      const found = model.walkToZone(zoneId);
+      if (found) focusMapSoon();
+      return found;
+    },
+    [model, focusMapSoon],
+  );
   const spectator = useTableTennisSpectator({ send: sendWorld, toast: toastRef, onClosed: focusMapSoon });
   const spectatorRef = useRef(spectator);
   spectatorRef.current = spectator;
@@ -1018,6 +1026,7 @@ export default function SpacePage() {
                   role={space?.myRole ?? null}
                   visible={panel === "calendar"}
                   rsvpUpdates={meetupRsvpUpdates}
+                  onGoTo={goToZone}
                 />
               }
               recordings={

@@ -31,6 +31,7 @@ export function MeetupDetail({
   canManage,
   onChange,
   onCancelled,
+  onGoTo,
 }: {
   meetup: Meetup;
   rsvpRevision: number;
@@ -38,10 +39,12 @@ export function MeetupDetail({
   canManage: boolean;
   onChange: (meetup: Meetup) => void;
   onCancelled: (meetupId: string) => void;
+  onGoTo?: () => boolean;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [noPath, setNoPath] = useState(false);
   const showLoading = useDelayedLoading(cancelling);
   const status = meetupStatus(meetup, Date.now());
   const repeat = repeatLabel(meetup.rrule);
@@ -111,7 +114,12 @@ export function MeetupDetail({
         {zoneName ? (
           <li className={styles.fact}>
             <Icon icon={MapPin} size={16} />
-            {zoneName}
+            <span className={styles.zoneName}>{zoneName}</span>
+            {onGoTo && status !== "cancelled" && status !== "ended" ? (
+              <Button variant="secondary" size="sm" onClick={() => setNoPath(!onGoTo())}>
+                Đi tới
+              </Button>
+            ) : null}
           </li>
         ) : null}
         <li className={styles.fact}>
@@ -153,6 +161,7 @@ export function MeetupDetail({
           </ul>
         </div>
       ) : null}
+      {noPath ? <p className={styles.error}>Không tìm được đường tới phòng này.</p> : null}
       {error ? <p className={styles.error}>{error}</p> : null}
       {canManage && status !== "cancelled" && status !== "ended" ? (
         <div className={styles.actions}>

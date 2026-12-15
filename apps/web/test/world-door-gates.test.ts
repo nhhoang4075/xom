@@ -122,6 +122,17 @@ describe("client door prediction matches the server", () => {
     expect(open("event-hall")).toBe(false);
   });
 
+  test("walking to a meetup room starts an auto-walk only when the room is on the map", () => {
+    const data = withDatabaseZoneIds(TEAM_OFFICE_MAP_DATA);
+    const p = new Pair(data, { x: 1330, y: 440 }, "member", [], TEAM_OFFICE_MAP_DATA);
+    p.run(2, 0, 0);
+    const zoneId = (key: string) => data.zones.find((z) => z.mapKey === key)?.zoneId ?? "";
+    expect(p.client.walkToZone("0198b000-0000-7000-8000-999999999999")).toBe(false);
+    expect(p.client.autoWalk.walking).toBe(false);
+    expect(p.client.walkToZone(zoneId("pantry"))).toBe(true);
+    expect(p.client.autoWalk.walking).toBe(true);
+  });
+
   test("the event hall door stays closed while its area is locked and opens after area:unlocked", () => {
     const p = new Pair(TEAM_OFFICE_MAP_DATA, { x: 1330, y: 440 }, "member");
     p.run(4, 0, 0);
