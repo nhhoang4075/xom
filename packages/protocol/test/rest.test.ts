@@ -130,6 +130,16 @@ describe("DTO", () => {
       DEFAULT_DEVICE_SETTINGS,
     );
   });
+  test("purgeFile is DELETE /files/:fileId/permanent without a body", () => {
+    const purge = endpointById("purgeFile");
+    expect([purge.method, purge.path, purge.status, purge.response]).toEqual([
+      "DELETE",
+      "/files/:fileId/permanent",
+      204,
+      null,
+    ]);
+  });
+
   test("listSpaceFiles takes a trimmed q of 1-100 characters and a deleted flag; restoreFile is POST /files/:fileId/restore", () => {
     const list = endpointById("listSpaceFiles");
     expect(list.query.parse({ q: "  báo cáo  ", deleted: "true" })).toMatchObject({

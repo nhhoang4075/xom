@@ -46,6 +46,7 @@ export const PERMISSION_ACTIONS = [
   "file.report",
   "file.hide",
   "file.restore",
+  "file.purge",
   "meetup.view",
   "meetup.create",
   "meetup.update",
@@ -159,6 +160,7 @@ const RULES: Record<PermissionAction, Rule> = {
   "file.report": () => true,
   "file.hide": (r) => isStaff(r),
   "file.restore": (r) => isStaff(r),
+  "file.purge": (r) => isStaff(r),
 
   "meetup.view": (r, c) =>
     isStaff(r) || c.isLiveMeetupInvitee === true || c.isAuthor === true || c.zonePrivacy !== "private",

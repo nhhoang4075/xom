@@ -1,5 +1,5 @@
-import { can, FILES } from "@xom/core/rules";
-import { fileContentDisposition, isFileContentType } from "@xom/core/rules/files";
+import { can, FILES, type Role } from "@xom/core/rules";
+import { fileContentDisposition, isFileContentType, isRestorable } from "@xom/core/rules/files";
 import { schema } from "@xom/db";
 import {
   CHAT_IMAGE_CONTENT_TYPES,
@@ -16,7 +16,7 @@ import {
   spaceMaxBytes,
   usedSpaceBytes,
 } from "#src/files/file-access.ts";
-import { toFileDto, toFileDtos } from "#src/files/file-dto.ts";
+import { type FileRow, toFileDto, toFileDtos } from "#src/files/file-dto.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { forbidden, notFound } from "#src/shared/errors.ts";
@@ -120,12 +120,23 @@ export async function getFile(deps: Pick<Deps, "db">, actorId: string, fileId: s
   return toFileDto(deps, await viewableFile(deps, actorId, fileId));
 }
 
+function trashedFileForStaff(file: FileRow, role: Role, now: Date): FileRow {
+  if (!file.completedAt || file.zoneId !== null || !file.uploadedBy || !file.deletedAt)
+    throw notFound(FILE_NOT_FOUND);
+  if (!can(role, "file.restore") || !isRestorable(file.deletedAt.getTime(), now.getTime()))
+    throw notFound(FILE_NOT_FOUND);
+  return file;
+}
+
 export async function getChatImage(
-  deps: Pick<Deps, "db" | "objectStore">,
+  deps: Pick<Deps, "db" | "clock" | "objectStore">,
   actorId: string,
   fileId: string,
 ): Promise<DownloadUrl> {
-  const file = await viewableFile(deps, actorId, fileId);
+  const { file: found, role } = await fileWithRole(deps, actorId, fileId);
+  const file = found.deletedAt
+    ? trashedFileForStaff(found, role, deps.clock.now())
+    : await viewableFile(deps, actorId, fileId);
   if (file.source !== "chat" || !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(file.mime))
     throw notFound(FILE_NOT_FOUND);
   const signed = await deps.objectStore.presignGet(file.objectKey, {

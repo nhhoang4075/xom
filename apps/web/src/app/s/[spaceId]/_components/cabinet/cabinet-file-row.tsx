@@ -22,14 +22,16 @@ function formatRelativeDate(createdAt: string): string {
   return relativeTime.format(Math.round(seconds / (365 * 24 * 60 * 60)), "year");
 }
 
-function ChatImageRow({ file, actions }: { file: FileDto; actions?: ReactNode }) {
+type RowExtras = { actions?: ReactNode; trailing?: ReactNode; description?: string };
+
+function ChatImageRow({ file, actions, trailing, description }: { file: FileDto } & RowExtras) {
   const { url, failed } = useChatImageUrl({ fileId: file.fileId });
   const [open, setOpen] = useState(false);
   return (
     <>
       <ListRow
         title={file.name}
-        description={fileDescription(file)}
+        description={description ?? fileDescription(file)}
         leading={
           url ? (
             <img className={styles.thumb} src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
@@ -41,6 +43,7 @@ function ChatImageRow({ file, actions }: { file: FileDto; actions?: ReactNode })
         }
         onSelect={url ? () => setOpen(true) : undefined}
         actions={actions}
+        trailing={trailing}
       />
       {url ? <Lightbox src={url} alt={file.name} open={open} onOpenChange={setOpen} /> : null}
     </>
@@ -51,20 +54,21 @@ function fileDescription(file: FileDto): string {
   return `${formatFileSize(file.sizeBytes)} · ${file.uploader.displayName} · ${formatRelativeDate(file.createdAt)}`;
 }
 
-export function CabinetFileRow({ file, actions }: { file: FileDto; actions?: ReactNode }) {
+export function CabinetFileRow({ file, actions, trailing, description }: { file: FileDto } & RowExtras) {
   if (file.source === "chat" && file.contentType.startsWith("image/")) {
-    return <ChatImageRow file={file} actions={actions} />;
+    return <ChatImageRow file={file} actions={actions} trailing={trailing} description={description} />;
   }
   return (
     <ListRow
       title={file.name}
-      description={fileDescription(file)}
+      description={description ?? fileDescription(file)}
       leading={
         <span className={styles.fileIcon} aria-hidden="true">
           <Icon icon={fileTypeIcon(file.contentType)} size={20} />
         </span>
       }
       actions={actions}
+      trailing={trailing}
     />
   );
 }

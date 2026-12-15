@@ -55,6 +55,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Delete a file | `file.delete` | ✅ | ✅ | ◐ | ❌ | Own files |
 | Hide a reported file | `file.hide` | ✅ | ✅ | ❌ | ❌ | |
 | Restore a deleted file, see the trash | `file.restore` | ✅ | ✅ | ❌ | ❌ | Within 30 days of deletion (§4.9) |
+| Permanently delete a file in the trash | `file.purge` | ✅ | ✅ | ❌ | ❌ | Only a file already in the trash; frees its quota at once (§4.9) |
 | View an event | `meetup.view` | ✅ | ✅ | ◐ | ◐ | Private event (`invited`): host and invitees; others only see a "Sự kiện riêng" (Private event) block + the time (proposed) |
 | Create an event | `meetup.create` | ✅ | ✅ | ✅ | ❌ | |
 | Edit, cancel an event | `meetup.update` | ✅ | ✅ | ◐ | ❌ | Event host |
@@ -416,7 +417,7 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 | Upload | Presigned PUT 5 minutes → `complete` → the API checks the real size → write `files` → `files:changed` |
 | Download | A GET URL signed for 5 minutes (proposed) after the permission check; `Content-Disposition: attachment` except PDF and images; domain `files.xom.app` |
 | Opening a file | Write `file_opens (file_id, user_id)` the first time, no duplicate counting; the uploader does not count |
-| Deletion | Soft (`deleted_at`) for 30 days, Owner/Admin can restore; a job cleans R2 after 30 days |
+| Deletion | Soft (`deleted_at`) for 30 days, Owner/Admin can restore; a job cleans R2 after 30 days. Owner/Admin can also delete a file in the trash permanently before then (object and row removed, quota freed at once). Owner/Admin see a thumbnail of a trashed chat image |
 | Reports | Owner/Admin hide immediately; 3 reports from 3 people → hidden automatically pending review (proposed) |
 
 ### 4.10 Chat
@@ -674,3 +675,4 @@ World controls one NPC in each enabled space across all templates. The World set
 | 1.9 | 14/12/2026 | §3.9: a vote passes early with more than half of the list, or at the deadline with more yes than no and at least 3 yes (fewer in a xóm of under 4 voters); the proposer counts as a yes (project owner decided, see `_decisions.md`) |
 | 1.10 | 15/12/2026 | Owned discs in the shared Radio playlist. |
 | 1.11 | 15/12/2026 | §3 and §7 align the recorder catalog with the free built-in device in `team_office` (owner decision on #340). |
+| 1.12 | 15/12/2026 | §2.1 and §4.9: `file.purge` permanently deletes a file in the trash (Owner/Admin); trashed chat images keep a thumbnail for Owner/Admin (project owner approved, see `_decisions.md`) |

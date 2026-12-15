@@ -55,3 +55,16 @@ export async function restoreFile(
   if (!row) throw conflict("File này chưa bị xoá.");
   return toFileDto(deps, row);
 }
+
+export async function purgeFile(
+  deps: Pick<Deps, "db" | "objectStore">,
+  actorId: string,
+  fileId: string,
+): Promise<void> {
+  const { file, role } = await fileWithRole(deps, actorId, fileId);
+  if (!file.completedAt || file.zoneId !== null || !file.uploadedBy) throw notFound(FILE_NOT_FOUND);
+  if (!can(role, "file.purge")) throw forbidden("Chỉ chủ xóm và quản trị viên xoá vĩnh viễn được file.");
+  if (!file.deletedAt) throw conflict("File này chưa nằm trong thùng rác.");
+  await deps.objectStore.delete(file.objectKey);
+  await deps.db.delete(files).where(and(eq(files.id, file.id), isNotNull(files.deletedAt)));
+}
