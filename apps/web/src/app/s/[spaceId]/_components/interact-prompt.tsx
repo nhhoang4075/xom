@@ -22,8 +22,16 @@ const ICONS = {
 const GAP_PX = 28;
 const FEET_TO_CHEST_PX = 28;
 
-const keysOf = (list: readonly NearbyInteractable[]) =>
-  list.map((n) => n.interactable.interactableKey).join("|");
+const recorderStatusOf = (model: WorldModel, interactable: NearbyInteractable["interactable"]) => {
+  if (interactable.function !== "recorder") return null;
+  const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
+  return spaceItemId ? (model.recorders.get(spaceItemId)?.recording.status ?? null) : null;
+};
+
+const keysOf = (model: WorldModel, list: readonly NearbyInteractable[]) =>
+  list
+    .map((n) => `${n.interactable.interactableKey}:${recorderStatusOf(model, n.interactable) ?? ""}`)
+    .join("|");
 
 export function InteractPrompt({
   model,
@@ -46,7 +54,7 @@ export function InteractPrompt({
       raf = requestAnimationFrame(tick);
       const now = Date.now();
       const list = model.nearbyInteractables(now);
-      const key = keysOf(list);
+      const key = keysOf(model, list);
       if (key !== shown) {
         shown = key;
         setItems(list);
@@ -71,11 +79,13 @@ export function InteractPrompt({
     return () => cancelAnimationFrame(raf);
   }, [model, viewRef]);
 
+  const visible = items.filter(({ interactable }) => recorderStatusOf(model, interactable) !== "recording");
+
   return (
     <div className={styles.layer}>
-      <div ref={box} className={styles.anchor} hidden={items.length === 0}>
+      <div ref={box} className={styles.anchor} hidden={visible.length === 0}>
         <nav className={`${surface.surface} ${styles.list}`} aria-label="Vật có thể tương tác">
-          {items.map(({ interactable }, index) => {
+          {visible.map(({ interactable }, index) => {
             const label = INTERACTABLE_LABELS[interactable.function];
             const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
             const recorderStatus =
