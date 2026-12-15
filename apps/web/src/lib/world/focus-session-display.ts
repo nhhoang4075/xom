@@ -1,3 +1,64 @@
+import { type Rhythm, type RhythmPhase, rhythmPhaseAt } from "@xom/core/rules/focus";
+import type { FocusSessionBrief, ZoneRhythm } from "@xom/protocol";
+
+export const RHYTHM_LABELS: Record<Rhythm, string> = {
+  free: "Tự do",
+  "25_5": "25/5",
+  "50_10": "50/10",
+};
+
+export interface FocusClock {
+  text: string;
+  label: string | null;
+  phase: RhythmPhase;
+  countdown: boolean;
+}
+
+export function focusClock(
+  session: FocusSessionBrief,
+  zoneRhythm: ZoneRhythm | null,
+  now: number,
+): FocusClock {
+  const shared =
+    session.zoneRhythmZoneId !== null && zoneRhythm !== null && zoneRhythm.zoneId === session.zoneRhythmZoneId
+      ? zoneRhythm
+      : null;
+  const rhythm: Rhythm = shared ? shared.rhythm : session.rhythm;
+  if (rhythm === "free") {
+    return {
+      text: formatFocusElapsed(now - session.startedAt),
+      label: null,
+      phase: "work",
+      countdown: false,
+    };
+  }
+  const anchor = shared ? shared.startedAt : session.startedAt;
+  const info = rhythmPhaseAt(rhythm, anchor, now);
+  return {
+    text: formatFocusElapsed(Math.max(0, info.phaseEndsAt - now)),
+    label: info.phase === "work" ? "Tập trung" : "Nghỉ",
+    phase: info.phase,
+    countdown: true,
+  };
+}
+
+export function zoneRhythmNotice(zoneRhythm: ZoneRhythm, now: number): string {
+  const info = rhythmPhaseAt(zoneRhythm.rhythm, zoneRhythm.startedAt, now);
+  const minutes = Math.max(1, Math.ceil((info.phaseEndsAt - now) / 60_000));
+  return info.phase === "work"
+    ? `Nhịp ${RHYTHM_LABELS[zoneRhythm.rhythm]} · còn ${minutes} phút`
+    : `Nghỉ · còn ${minutes} phút`;
+}
+
+export function focusRewardNotice(delta: number): string {
+  return `+${delta} Xu · phiên tập trung`;
+}
+
+export interface FocusSummary {
+  minutes: number;
+  xu: number | null;
+}
+
 export function formatFocusElapsed(elapsedMs: number): string {
   const totalSeconds = Math.floor(Math.max(0, elapsedMs) / 1000);
   const seconds = totalSeconds % 60;
@@ -11,14 +72,14 @@ export function formatFocusElapsed(elapsedMs: number): string {
     : `${twoDigits(totalMinutes)}:${twoDigits(seconds)}`;
 }
 
-export function focusSessionSummary(focusedMinutes: number): string {
+export function focusDurationText(focusedMinutes: number): string {
   const minutes = Math.max(0, Math.floor(focusedMinutes));
-  if (minutes === 0) return "Phiên tập trung: chưa đầy 1 phút";
+  if (minutes === 0) return "chưa đầy 1 phút";
   const hours = Math.floor(minutes / 60);
   const remainingMinutes = minutes % 60;
   const duration =
     hours > 0
       ? `${hours} giờ${remainingMinutes > 0 ? ` ${remainingMinutes} phút` : ""}`
       : `${remainingMinutes} phút`;
-  return `Phiên tập trung: ${duration}`;
+  return duration;
 }

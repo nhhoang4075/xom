@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import type { Rhythm } from "@xom/core/rules/focus";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type {
   FocusSessionBrief,
@@ -16,6 +17,7 @@ import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
+import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -43,7 +45,7 @@ import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
 import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
 import { type FocusCheck, focusCheckAfterRefresh, pendingFocusCheck } from "#src/lib/world/focus-check.ts";
-import { focusSessionSummary } from "#src/lib/world/focus-session-display.ts";
+import { type FocusSummary, focusRewardNotice } from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
@@ -72,6 +74,7 @@ import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
 import { FocusCheckNotice } from "./_components/hud/focus-check-notice.tsx";
+import { FocusSummaryCard } from "./_components/hud/focus-summary-card.tsx";
 import { HudFrame } from "./_components/hud/hud-frame.tsx";
 import { MediaErrorNotice } from "./_components/hud/media-error-notice.tsx";
 import { Minimap } from "./_components/hud/minimap.tsx";
@@ -111,6 +114,16 @@ type PendingRecorderAction = { kind: RecorderActionKind; spaceItemId: string };
 
 type FocusCommand = { clientMsgId: string; action: "start" | "stop" };
 
+function rhythmCommandError(code: string): string {
+  if (code === "rhythm_active") return "Phòng đã có nhịp chung rồi.";
+  if (code === "rhythm_not_active") return "Phòng không có nhịp chung.";
+  if (code === "not_in_zone") return "Bạn cần đứng trong phòng.";
+  if (code === "forbidden") return "Bạn chưa thể làm việc này trong phòng.";
+  return "Chưa thực hiện được. Hãy thử lại.";
+}
+
+const SUMMARY_WAIT_MS = 4000;
+
 function focusCommandError(action: FocusCommand["action"], code: string): string {
   if (code === "focus_active") return "Bạn đang có phiên tập trung rồi.";
   if (code === "focus_not_active") return "Không có phiên tập trung đang chạy.";
@@ -147,6 +160,17 @@ export default function SpacePage() {
   const [focusCheck, setFocusCheck] = useState<FocusCheck | null>(null);
   const [focusWaiting, setFocusWaiting] = useState(false);
   const focusCommandRef = useRef<FocusCommand | null>(null);
+  const rhythmCommandRef = useRef<string | null>(null);
+  const [rhythmWaiting, setRhythmWaiting] = useState(false);
+  const summaryRef = useRef<{ minutes: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const focusSummaryRef = useRef<FocusSummary | null>(null);
+  const [focusSummary, setFocusSummary] = useState<FocusSummary | null>(null);
+  const showFocusSummary = useCallback((summary: FocusSummary | null) => {
+    focusSummaryRef.current = summary;
+    setFocusSummary(summary);
+  }, []);
+  const closeFocusSummary = useCallback(() => showFocusSummary(null), [showFocusSummary]);
+  const { settings: accountSettings } = useAccountSettings();
   const mediaSession = useMemo(
     () =>
       new MediaSession({
@@ -401,7 +425,33 @@ export default function SpacePage() {
     focusSessionRef.current = session;
     setFocusSession(session);
   }, []);
-  const sendFocusCommand = useCallback((action: FocusCommand["action"]) => {
+  const sendRhythmCommand = useCallback((send: (client: WorldClient) => string) => {
+    if (rhythmCommandRef.current) return;
+    const client = clientRef.current;
+    if (!client) {
+      toastRef.current.error(rhythmCommandError("unavailable"));
+      return;
+    }
+    rhythmCommandRef.current = send(client);
+    setRhythmWaiting(true);
+  }, []);
+  const startRhythm = useCallback(
+    (rhythm: "25_5" | "50_10") => sendRhythmCommand((client) => client.startRhythm(rhythm)),
+    [sendRhythmCommand],
+  );
+  const stopRhythm = useCallback(
+    () => sendRhythmCommand((client) => client.stopRhythm()),
+    [sendRhythmCommand],
+  );
+  const joinRhythm = useCallback(
+    () => sendRhythmCommand((client) => client.joinRhythm()),
+    [sendRhythmCommand],
+  );
+  const leaveRhythm = useCallback(
+    () => sendRhythmCommand((client) => client.leaveRhythm()),
+    [sendRhythmCommand],
+  );
+  const sendFocusCommand = useCallback((action: FocusCommand["action"], rhythm: Rhythm = "free") => {
     if (focusCommandRef.current) return;
     const client = clientRef.current;
     if (!client) {
@@ -411,10 +461,10 @@ export default function SpacePage() {
     const clientMsgId = crypto.randomUUID();
     focusCommandRef.current = { clientMsgId, action };
     setFocusWaiting(true);
-    if (action === "start") client.send({ type: "focus:start", clientMsgId, rhythm: "free" });
+    if (action === "start") client.send({ type: "focus:start", clientMsgId, rhythm });
     else client.send({ type: "focus:stop", clientMsgId });
   }, []);
-  const startFocus = useCallback(() => sendFocusCommand("start"), [sendFocusCommand]);
+  const startFocus = useCallback((rhythm: Rhythm) => sendFocusCommand("start", rhythm), [sendFocusCommand]);
   const stopFocus = useCallback(() => sendFocusCommand("stop"), [sendFocusCommand]);
   const confirmFocusCheck = useCallback(() => {
     if (!focusCheck) return false;
@@ -516,13 +566,43 @@ export default function SpacePage() {
           updateFocusSession(msg.focusSession);
           setFocusCheck((current) => focusCheckAfterRefresh(current, previous, msg.focusSession, msg.t));
         }
+        if (
+          msg.type === "wallet:changed" &&
+          msg.reason === "focus" &&
+          msg.owner === "user" &&
+          msg.delta > 0
+        ) {
+          const waiting = summaryRef.current;
+          if (waiting) {
+            clearTimeout(waiting.timer);
+            summaryRef.current = null;
+            showFocusSummary({ minutes: waiting.minutes, xu: msg.delta });
+          } else if (focusSummaryRef.current) {
+            const current = focusSummaryRef.current;
+            showFocusSummary({ ...current, xu: (current.xu ?? 0) + msg.delta });
+          } else {
+            toastRef.current.success(focusRewardNotice(msg.delta));
+          }
+        }
+        if (
+          (msg.type === "message:acked" || msg.type === "message:rejected") &&
+          msg.clientMsgId === rhythmCommandRef.current
+        ) {
+          rhythmCommandRef.current = null;
+          setRhythmWaiting(false);
+          if (msg.type === "message:rejected") toastRef.current.error(rhythmCommandError(msg.code));
+        }
         if (msg.type === "focus:ended" && focusSessionRef.current?.focusSessionId === msg.focusSessionId) {
           updateFocusSession(null);
           setFocusCheck(null);
-          const summary = focusSessionSummary(msg.focusedMinutes);
-          toastRef.current.info(
-            msg.reason === "check_missed" ? `${summary}. Đã kết thúc vì chưa xác nhận hỏi thăm.` : summary,
-          );
+          if (msg.reason === "check_missed")
+            toastRef.current.info("Phiên đã kết thúc vì chưa xác nhận hỏi thăm.");
+          const minutes = msg.focusedMinutes;
+          const timer = setTimeout(() => {
+            summaryRef.current = null;
+            showFocusSummary({ minutes, xu: null });
+          }, SUMMARY_WAIT_MS);
+          summaryRef.current = { minutes, timer };
         }
         if (
           (msg.type === "message:acked" || msg.type === "message:rejected") &&
@@ -702,6 +782,10 @@ export default function SpacePage() {
           cancelPing();
           setFocusCheck(null);
         }
+        if (s === "closed" && rhythmCommandRef.current !== null) {
+          rhythmCommandRef.current = null;
+          setRhythmWaiting(false);
+        }
         if (s === "closed" && focusCommandRef.current !== null) {
           focusCommandRef.current = null;
           setFocusWaiting(false);
@@ -749,6 +833,7 @@ export default function SpacePage() {
     cancelPing,
     focusMap,
     updateFocusSession,
+    showFocusSummary,
     toast,
     queryClient,
     updateChangePositionCooldownUntil,
@@ -930,6 +1015,9 @@ export default function SpacePage() {
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
   const blocked = model.blocked && performance.now() - model.blocked.at < 4000 ? model.blocked : null;
   const blockedZone = blocked ? model.zones.get(blocked.zoneId) : undefined;
+  const focusZoneRhythm =
+    (focusSession?.zoneRhythmZoneId ? model.zones.get(focusSession.zoneRhythmZoneId)?.zoneRhythm : null) ??
+    null;
   const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > serverNow - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
@@ -1046,6 +1134,14 @@ export default function SpacePage() {
               <SpaceCard spaceId={spaceId} space={space ?? undefined} />
               <RoomChip
                 zone={zone}
+                now={serverNow}
+                userId={model.selfUserId}
+                canStartRhythm={model.role !== "guest" && zone !== undefined}
+                rhythmWaiting={rhythmWaiting || status !== "open"}
+                onStartRhythm={startRhythm}
+                onStopRhythm={stopRhythm}
+                onJoinRhythm={joinRhythm}
+                onLeaveRhythm={leaveRhythm}
                 onLock={() => {
                   clientRef.current?.lockZone();
                   if (zone) toast.success(`Đã khoá ${zone.name}`);
@@ -1128,6 +1224,13 @@ export default function SpacePage() {
           }
           notices={
             <>
+              {focusSummary ? (
+                <FocusSummaryCard
+                  key={`${focusSummary.minutes}-${focusSummary.xu}`}
+                  summary={focusSummary}
+                  onClose={closeFocusSummary}
+                />
+              ) : null}
               <MediaErrorNotice />
               <NetworkHint />
               {focusCheck &&
@@ -1200,6 +1303,8 @@ export default function SpacePage() {
               focusSession={focusSession}
               focusNow={serverNow}
               focusWaiting={focusWaiting || status !== "open"}
+              zoneRhythm={focusZoneRhythm}
+              defaultRhythm={accountSettings?.focus.defaultRhythm ?? "free"}
               onStartFocus={startFocus}
               onStopFocus={stopFocus}
             />
