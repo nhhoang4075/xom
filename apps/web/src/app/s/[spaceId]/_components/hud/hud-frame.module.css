@@ -50,7 +50,10 @@
 
 .frame[data-panel] .strip {
   left: calc(2 * var(--edge) + var(--start-width) - var(--xom-space-1));
-  max-width: calc(100% - var(--panel-shift) - 3 * var(--edge) - var(--start-width) - 140px);
+  max-width: max(
+    calc(100% - var(--panel-shift) - 3 * var(--edge) - var(--start-width) - 140px),
+    calc(160px + 2 * var(--xom-space-1))
+  );
   transform: none;
 }
 
