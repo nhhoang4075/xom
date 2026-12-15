@@ -1,9 +1,9 @@
 "use client";
 
 import type { UserSummary } from "@xom/protocol";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDmSend } from "#src/hooks/use-dm-send.ts";
-import { useDmThreadHistory, type useDmThreads } from "#src/hooks/use-dm-threads.ts";
+import { useDmThreadHistory, type useDmThreads, useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
@@ -36,6 +36,12 @@ export function DmHistoryView({
   const [draft, setDraft] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const history = useDmThreadHistory(store, selectedUser, visible);
+  const unread = useDmUnread(store);
+  const viewingId = visible && selectedUser ? selectedUser.userId : null;
+  useEffect(() => {
+    store.setViewing(viewingId);
+    return () => store.setViewing(null);
+  }, [store, viewingId]);
   const dmSend = useDmSend(store, selectedUser?.userId ?? null, selfDisplayName, onSend);
 
   async function removeMessage(chatMessageId: string) {
@@ -111,6 +117,7 @@ export function DmHistoryView({
       loading={threadList.loading}
       error={threadList.error}
       hasMore={threadList.cursor !== null}
+      unread={unread}
       onOpen={(thread) => onOpenUser(thread.withUser)}
       onLoadMore={() => void threadList.loadMore()}
     />

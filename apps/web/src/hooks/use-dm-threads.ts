@@ -107,3 +107,7 @@ export function useDmThreadHistory(store: DmThreadStore, user: UserSummary | nul
   const messages: readonly DmThreadEntry[] = useSyncExternalStore(store.subscribe, getMessages, getMessages);
   return { messages, cursor, loading, error, loadOlder };
 }
+
+export function useDmUnread(store: DmThreadStore) {
+  return useSyncExternalStore(store.subscribe, store.getUnread, store.getUnread);
+}
