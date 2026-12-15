@@ -764,6 +764,8 @@ export default function SpacePage() {
       if (item.function === "cabinet") return void openPanel("cabinet");
       if (item.function === "table_tennis") {
         if (spectatorRef.current.watching.current) return;
+        if (model.liveTables.has(item.interactableKey))
+          return spectatorRef.current.watch(item.interactableKey);
         if (!tableTennisGuideSeen) setTableTennisGuide({ tableKey: item.interactableKey });
         else joinTableTennis(item.interactableKey);
         return;

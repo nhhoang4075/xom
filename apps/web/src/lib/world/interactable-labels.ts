@@ -8,3 +8,15 @@ export const INTERACTABLE_LABELS: Record<InteractableFunction, string> = {
   table_tennis: "Chơi bóng bàn",
   radio: "Radio",
 };
+
+export const WATCH_MATCH_LABEL = "Xem trận";
+
+export function interactableLabel(
+  fn: InteractableFunction,
+  interactableKey: string,
+  liveTables: ReadonlySet<string>,
+) {
+  return fn === "table_tennis" && liveTables.has(interactableKey)
+    ? WATCH_MATCH_LABEL
+    : INTERACTABLE_LABELS[fn];
+}

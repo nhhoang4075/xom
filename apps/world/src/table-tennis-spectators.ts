@@ -18,6 +18,10 @@ export class TableTennisSpectators {
     private readonly sendBytes: (conn: Conn, bytes: Uint8Array) => void,
   ) {}
 
+  liveTableKeys() {
+    return [...this.tables.keys()].sort();
+  }
+
   has(conn: Conn) {
     return this.watching.has(conn);
   }
