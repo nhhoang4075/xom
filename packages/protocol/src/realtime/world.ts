@@ -86,6 +86,7 @@ export const FocusSessionBrief = named(
     nextCheckAt: EpochMs,
   }),
 );
+export type FocusSessionBrief = z.infer<typeof FocusSessionBrief>;
 
 export const SpaceJoin = defineMessage(
   "space:join",

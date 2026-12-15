@@ -69,7 +69,7 @@ export class WorldClient {
     void this.connect(generation);
   }
 
-  stop(): void {
+  stop({ leave = true }: { leave?: boolean } = {}): void {
     if (this.stopped) return;
     this.stopped = true;
     this.generation++;
@@ -79,7 +79,7 @@ export class WorldClient {
     clearInterval(this.pingTimer);
     const ws = this.ws;
     this.ws = null;
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    if (leave && ws && ws.readyState === WebSocket.OPEN) {
       try {
         ws.send(frame({ type: "space:leave" }));
       } catch {
