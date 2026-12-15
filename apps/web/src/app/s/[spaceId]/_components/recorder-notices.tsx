@@ -55,6 +55,8 @@ export function RecorderNotices({
             {live ? null : <span>Chờ đồng ý ghi hình</span>}
             {live && canStopRecording(model.role, model.selfUserId, recording.byUserId) ? (
               <Button
+                size="sm"
+                className={styles.stop}
                 aria-label="Dừng ghi hình"
                 disabled={pendingStopSpaceItemIds.has(spaceItemId)}
                 onClick={() => onStop(spaceItemId)}
