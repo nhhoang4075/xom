@@ -5,7 +5,14 @@ export function FocusCheckNotice({ disabled, onConfirm }: { disabled: boolean; o
   return (
     <div className={styles.card}>
       <span role="status">Vẫn đang tập trung chứ?</span>
-      <Button size="sm" variant="accent" disabled={disabled} onClick={onConfirm} aria-keyshortcuts="Enter">
+      <Button
+        className={styles.confirm}
+        size="sm"
+        variant="accent"
+        disabled={disabled}
+        onClick={onConfirm}
+        aria-keyshortcuts="Enter"
+      >
         Vẫn đang
       </Button>
     </div>

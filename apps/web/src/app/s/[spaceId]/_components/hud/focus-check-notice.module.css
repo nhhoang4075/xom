@@ -10,3 +10,10 @@
   background: var(--xom-color-surface);
   pointer-events: auto;
 }
+
+@media (any-pointer: coarse) {
+  .confirm {
+    min-inline-size: var(--xom-size-control-lg);
+    min-block-size: var(--xom-size-control-lg);
+  }
+}
