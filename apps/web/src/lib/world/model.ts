@@ -83,6 +83,7 @@ export interface AvatarView {
   handle: string;
   displayName: string;
   presence: Avatar["presence"];
+  publishing: boolean;
   zoneId: string | null;
   dir: Dir;
   moving: boolean;
@@ -214,6 +215,7 @@ function viewOf(av: Avatar, now: number): AvatarView {
     handle: av.handle,
     displayName: av.displayName,
     presence: av.presence,
+    publishing: av.publishing ?? false,
     zoneId: av.zoneId,
     dir: av.dir,
     moving: av.moving,
@@ -602,6 +604,11 @@ export class WorldModel {
         const a = this.byUser(msg.userId);
         if (a) a.presence = msg.presence;
         return "state";
+      }
+      case "media:publishing_changed": {
+        const a = this.byUser(msg.userId);
+        if (a) a.publishing = msg.publishing;
+        return "none";
       }
       case "map_ping:shown":
         this.mapPingBuffer.show(msg, this.selfZoneId, this.estimatedServerNow(now, Date.now()));

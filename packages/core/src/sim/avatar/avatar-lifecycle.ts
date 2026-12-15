@@ -20,7 +20,7 @@ import { pruneChatRate } from "#src/sim/zone/zone-chat.ts";
 import { cancelKnocksBy } from "#src/sim/zone/zone-knock.ts";
 import { exitZone, type OccupancyState, syncZone } from "#src/sim/zone/zone-occupancy.ts";
 import { clearInputs } from "./avatar-inputs.ts";
-import { type PresenceStore, setPresenceState } from "./avatar-presence.ts";
+import { type PresenceStore, setPresenceState, setPublishing } from "./avatar-presence.ts";
 
 export type LifecycleState = OccupancyState &
   SpawnState &
@@ -74,6 +74,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     dir: "down",
     moving: false,
     presence: { state: "online", activity: null },
+    publishing: false,
     zoneId: null,
     intent: idleIntent(),
     inputs: new Map(),
@@ -120,6 +121,7 @@ export function disconnect(state: LifecycleState, userId: string, now: number): 
   av.graceUntil = now + GRACE_MS;
   clearInputs(av);
   setPresenceState(state, av, "away");
+  r.out.push(...setPublishing(state, userId, false, now).out);
   disconnectFocus(state, userId, now, r);
   return r;
 }

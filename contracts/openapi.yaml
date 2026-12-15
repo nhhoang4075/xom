@@ -7172,6 +7172,8 @@ components:
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
+        publishing:
+          type: boolean
       required:
         - userId
         - shortId
@@ -7185,7 +7187,7 @@ components:
         - moving
         - presence
         - zoneId
-      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined."
+      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false."
     AvatarJoinedMessage:
       type: object
       properties:
@@ -8081,6 +8083,7 @@ components:
         - $ref: "#/components/schemas/ZoneCancelKnockMessage"
         - $ref: "#/components/schemas/ZoneAnswerMessage"
         - $ref: "#/components/schemas/MediaRenewMessage"
+        - $ref: "#/components/schemas/MediaSetPublishingMessage"
         - $ref: "#/components/schemas/ChatSendMessage"
         - $ref: "#/components/schemas/FocusStartMessage"
         - $ref: "#/components/schemas/FocusStopMessage"
@@ -12059,6 +12062,28 @@ components:
         - expiresAt
         - canPublish
       description: "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 10 minutes."
+    MediaPublishingChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: media:publishing_changed
+        userId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        publishing:
+          type: boolean
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - type
+        - userId
+        - publishing
+        - t
+      description: "A user turned their microphone, camera or screen share on or off (media:set_publishing)."
     MediaRenewMessage:
       type: object
       properties:
@@ -12097,6 +12122,18 @@ components:
         - reason
         - t
       description: "The client must leave the media room (left the zone, the zone switched to quiet, removed)."
+    MediaSetPublishingMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: media:set_publishing
+        publishing:
+          type: boolean
+      required:
+        - type
+        - publishing
+      description: "Say whether you have a microphone, camera or screen share on, so others connect to the media room only when someone in their group does."
     MediaTokenRequest:
       type: object
       properties:
@@ -15378,6 +15415,7 @@ components:
         - $ref: "#/components/schemas/ZoneKnockAnsweredMessage"
         - $ref: "#/components/schemas/ZoneConfiguredMessage"
         - $ref: "#/components/schemas/MediaGrantedMessage"
+        - $ref: "#/components/schemas/MediaPublishingChangedMessage"
         - $ref: "#/components/schemas/MediaRevokedMessage"
         - $ref: "#/components/schemas/ChatMessageMessage"
         - $ref: "#/components/schemas/ChatHistoryMessage"

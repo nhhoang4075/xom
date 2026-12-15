@@ -54,6 +54,7 @@ export interface MediaSnapshot {
 
 export interface MediaAvatarPlace {
   zoneId: string | null;
+  publishing: boolean;
   x: number;
   y: number;
 }
@@ -77,6 +78,7 @@ export interface MediaSessionDeps {
   settings: MediaSettingsSource;
   loadFactory: (url: string) => Promise<MediaClientFactory>;
   sendRenew: (mediaRoom: string) => boolean;
+  sendPublishing: (publishing: boolean) => boolean;
   isPageVisible?: () => boolean;
   now: () => number;
 }
