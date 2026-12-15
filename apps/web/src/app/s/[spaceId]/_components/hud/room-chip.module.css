@@ -3,8 +3,9 @@
   flex-direction: column;
   justify-content: center;
   gap: var(--xom-space-1);
-  height: calc(var(--xom-space-2) * 2 + var(--xom-text-md-lh) + 2px);
-  padding: 0 14px;
+  box-sizing: border-box;
+  min-height: calc(var(--xom-space-2) * 2 + var(--xom-text-md-lh) + 2px);
+  padding: var(--xom-space-2) 14px;
 }
 
 .line {
