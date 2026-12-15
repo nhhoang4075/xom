@@ -402,6 +402,13 @@ describe("WorldClient ack queue, resend and stop (spec/04 §2, §4)", () => {
     expect(sentMessages(ws).filter((m) => m.type === "space:leave")).toHaveLength(1);
   });
 
+  test("pausing the socket for Focus does not send an explicit space leave", async () => {
+    const ws = await joinWithSnapshot();
+    client?.stop({ leave: false });
+    client?.stop();
+    expect(sentMessages(ws).some((m) => m.type === "space:leave")).toBe(false);
+  });
+
   test("starts a new connection after pagehide stops the client for bfcache", async () => {
     const ws1 = await joinWithSnapshot();
     const clientMsgId = client?.chat("space", "gửi sau khi quay lại");

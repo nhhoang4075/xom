@@ -634,7 +634,11 @@ export default function SpacePage() {
     });
     clientRef.current = client;
     client.start();
-    const unbindLifecycle = bindBfcacheLifecycle(window, client);
+    const unbindLifecycle = bindBfcacheLifecycle(
+      window,
+      client,
+      () => focusSessionRef.current !== null || focusCommandRef.current?.action === "start",
+    );
     if (process.env.NODE_ENV !== "production") {
       (window as unknown as { __xom?: unknown }).__xom = { model, client };
     }
