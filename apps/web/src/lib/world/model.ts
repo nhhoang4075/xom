@@ -238,6 +238,7 @@ export class WorldModel {
   readonly clock = new ClockSync();
   npc: Extract<ServerMessage, { type: "npc:state" }> | null = null;
   coffeeRadio: SpaceItem | null = null;
+  recorderSpaceItemId: string | null = null;
   private radioAction: NearbyInteractable | null = null;
   readonly lead = new LeadController();
 
@@ -504,6 +505,9 @@ export class WorldModel {
         this.role = msg.self.role;
         this.coffeeRadio =
           msg.spaceItems.find((item) => item.builtin && item.function === "radio" && !item.stored) ?? null;
+        this.recorderSpaceItemId =
+          msg.spaceItems.find((item) => item.builtin && item.function === "recorder" && !item.stored)
+            ?.spaceItemId ?? null;
         this.radioAction = this.coffeeRadio
           ? {
               interactable: {

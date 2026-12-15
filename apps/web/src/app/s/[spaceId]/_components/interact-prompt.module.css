@@ -43,9 +43,23 @@
   background: var(--xom-color-surface-sunken);
 }
 
+.row:disabled {
+  cursor: default;
+}
+
 .row:focus-visible {
   outline: 2px solid var(--xom-color-accent);
   outline-offset: 1px;
+}
+
+.label {
+  display: grid;
+  gap: 1px;
+}
+
+.hint {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
 }
 
 .key {
