@@ -83,7 +83,7 @@ export function RecorderNotices({
             <>
               <Button onClick={() => onAnswer(prompt, false)}>Từ chối</Button>
               <Button variant="accent" onClick={() => onAnswer(prompt, true)}>
-                Đồng ý ghi hình
+                Đồng ý
               </Button>
             </>
           }
