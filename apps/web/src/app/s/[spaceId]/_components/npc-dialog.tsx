@@ -196,7 +196,11 @@ export function NpcDialog({
         {
           id: crypto.randomUUID(),
           mine: false,
-          text: reply.text ?? "Chào cậu! Tớ là Mây. Cậu muốn trò chuyện hay làm một ván bóng bàn với tớ?",
+          text:
+            reply.text ??
+            (model.hasTableTennis
+              ? "Chào cậu! Tớ là Mây. Cậu muốn trò chuyện hay làm một ván bóng bàn với tớ?"
+              : "Chào cậu! Tớ là Mây. Hôm nay cậu thế nào?"),
         },
       ]);
     } catch (e) {
@@ -367,10 +371,12 @@ export function NpcDialog({
             )}
           </div>
           <div className={styles.actions}>
-            <Button size="sm" disabled={pending} onClick={() => void send({ action: "invite" })}>
-              <Icon icon={Gamepad2} size={16} />
-              Rủ chơi bóng bàn
-            </Button>
+            {model.hasTableTennis && (
+              <Button size="sm" disabled={pending} onClick={() => void send({ action: "invite" })}>
+                <Icon icon={Gamepad2} size={16} />
+                Rủ chơi bóng bàn
+              </Button>
+            )}
             {remaining !== undefined && (
               <Tooltip content="AI nhận tên hiển thị, vai trò, trò chuyện hôm nay và kết quả bóng bàn với Mây.">
                 <small>Còn {remaining} lượt AI</small>

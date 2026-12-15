@@ -262,7 +262,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       pendingJoins: 0,
       radioId: coffeeRadio?.spaceItemId,
     };
-    if (d.npcSpaces?.has(spaceId) && sim.map.mapKey === "team_office") {
+    if (d.npcSpaces?.has("*") || d.npcSpaces?.has(spaceId)) {
       const userId = newId();
       try {
         rt.npc = await createResident(

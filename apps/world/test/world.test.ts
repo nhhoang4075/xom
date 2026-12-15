@@ -371,7 +371,7 @@ test("World shares the NPC avatar but keeps replies, directions and history priv
       port: 0,
       webOrigin: ORIGIN,
       instance: "world-npc",
-      npcSpaces: new Set([spaceId]),
+      npcSpaces: new Set(["*"]),
     },
     db: deps.db,
     clock,
@@ -423,6 +423,16 @@ test("World shares the NPC avatar but keeps replies, directions and history priv
     expect(separate.remaining).toBe(20);
     expect(b.of("npc:replied")).toHaveLength(1);
     expect(a.of("npc:replied")).toHaveLength(4);
+    const club = await createSpace(deps, owner, {
+      name: "NPC club",
+      templateKey: "club_house",
+      visibility: "private",
+      description: "",
+    });
+    const visitor = await enterOn(target, club, owner);
+    clients.push(visitor);
+    expect((await visitor.waitFor("npc:state")).userId).not.toBe(npc.userId);
+    expect((await ask(visitor, { action: "talk" })).history).toEqual([]);
   } finally {
     for (const client of clients) {
       liveClients.delete(client);

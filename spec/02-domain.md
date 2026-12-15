@@ -645,7 +645,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 
 ## NPC interactions (#459)
 
-World controls one NPC in each enabled team office. It walks through accessible areas, avoids reserved rooms, stops to talk to one nearby member and releases an idle conversation after 90 seconds. Guests cannot interact. Members can invite the NPC without AI or quota. It walks to the north side and plays after its partner joins the south side. Movement and beginner paddle logic run independently of AI. No rewards, room occupancy, recording consent or presence writes accrue to the NPC.
+World controls one NPC in each enabled space across all templates. The World setting `NPC_SPACE_IDS=*` enables every space. An empty value disables the feature. A comma-separated list restricts it to those space IDs. It walks through accessible areas, avoids reserved rooms, stops to talk to one nearby member and releases an idle conversation after 90 seconds. Guests cannot interact. On maps with a table, members can invite the NPC without AI or quota. It walks to the north side and plays after its partner joins the south side. Movement and beginner paddle logic run independently of AI. No rewards, room occupancy, recording consent or presence writes accrue to the NPC.
 
 ## Change history
 

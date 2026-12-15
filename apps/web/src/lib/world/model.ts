@@ -267,6 +267,10 @@ export class WorldModel {
     return this.autoWalk.walkTo(point);
   }
 
+  get hasTableTennis(): boolean {
+    return !!this.map?.interactables.some((item) => item.function === "table_tennis");
+  }
+
   walkToTableTennisSouth(): boolean {
     const table = this.map?.interactables.find((item) => item.function === "table_tennis");
     const south = table?.shapes.map(shapeBounds).sort((a, b) => b.bottom - a.bottom)[0];
