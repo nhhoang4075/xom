@@ -1485,3 +1485,11 @@ The project owner asked for one master volume that scales every sound, because t
 - **Original:** `spec/04-realtime.md` §2 kept the avatar, zone, focus session and pending request for 30 seconds after an unintentional disconnection, while `spec/02-domain.md` §4.1 waited 2 minutes for a focus session. The two files disagreed about the same case.
 - **Decided** (project owner nhhoang4075, 15/12/2026, "2 phút đi"): a focus session waits **2 minutes** for a reconnect, so a page reload or a short network drop does not end it. The avatar, zone and pending request to enter keep the 30 second grace. The code already did this (`FOCUS_DISCONNECT_GRACE_MS` in `packages/core/src/rules/focus.ts`, `GRACE_MS` in `packages/core/src/sim/space/sim-types.ts`).
 - **Reason:** a focus session earns Xu, and losing it after a slow reload would punish the user.
+
+## 15/12/2026 — Focus screen: shorter rhythm labels, no xóm settings menu item, no tree in the summary
+
+The project owner reviewed the focus screen on a local stack (#470) and decided three things (nhhoang4075, 15/12/2026: "Tôi đồng ý, nhưng không cần phải tạo PR riêng đâu, làm gộp vào"; "chưa có cây nên bỏ qua cây đi, làm Xu thôi").
+
+- **Original:** the room chip read "Phòng đang theo nhịp 50/10, còn 23 phút" (`01-product.md` F-FOC-03, `02-domain.md` §4.2, `10-ui.md`, `11-screens.md` focus screen and L7); the xóm card menu had "Cài đặt trong xóm này" (`11-screens.md` S18, F-ACC-08); the end of a focus session showed "1 giờ 15 phút · +15 Xu · một cây mới trong vườn" (L7 step 6).
+- **Decision:** (1) the room chip reads "Nhịp 50/10 · còn 23 phút" (and "Nghỉ · còn 5 phút" during a break), "Nhịp chung" with 25/5 and 50/10 buttons while no rhythm runs, icon buttons to leave and stop; the dock clock shows `MM:SS` and the word "Nghỉ" only during a break, and the stop button is a square icon with the tooltip "Dừng". (2) The xóm card menu has no "Cài đặt trong xóm này" item: those switches stay in `/settings` tab "Xóm". (3) The end summary shows duration and Xu only ("Phiên tập trung: 1 giờ 15 phút · +15 Xu"); the new tree is added when the garden exists.
+- **Reason:** shorter labels fit the HUD, the settings page already offers the same switches, and trees do not exist yet.
