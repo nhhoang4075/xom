@@ -155,6 +155,15 @@ export class SpaceSim {
     return this.state.spaceItems.find((item) => item.spaceItemId === spaceItemId);
   }
 
+  placeItem(spaceItem: Msg<"item:placed">["spaceItem"], now: number): SimResult {
+    if (spaceItem.stored || this.itemOf(spaceItem.spaceItemId)) return emptyResult();
+    this.state.spaceItems.push(spaceItem);
+    return {
+      out: [{ to: { kind: "space" }, message: { type: "item:placed", spaceItem, t: now } }],
+      facts: [],
+    };
+  }
+
   hasAvatar(userId: string): boolean {
     return this.state.avatars.has(userId);
   }

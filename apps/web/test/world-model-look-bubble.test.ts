@@ -168,3 +168,34 @@ test("NPCs stay on the map without becoming media participants and reset on a ne
   expect(model.npc).toBeNull();
   expect(media.displayOf(YOU)?.displayName).toBeDefined();
 });
+
+test("placed purchases reach the WorldView from realtime and reconnect state", () => {
+  const model = new WorldModel();
+  const view = worldViewSource(model);
+  const initial = snapshot();
+  if (initial.type !== "space:snapshot") throw new Error("Expected a space snapshot.");
+  const radio = {
+    spaceItemId: "0198a000-0000-7000-8000-0000000000aa",
+    itemKey: "radio",
+    function: "radio" as const,
+    tx: 4,
+    ty: 6,
+    dir: "down" as const,
+    zoneId: null,
+    stored: false,
+    level: 1,
+    builtin: false,
+    placedBy: ME,
+    state: null,
+  };
+  model.apply(initial, 1);
+  model.apply({ type: "item:placed", spaceItem: radio, t: 2 }, 2);
+  model.apply({ type: "item:placed", spaceItem: radio, t: 2 }, 2);
+  expect(view.spaceItems()).toEqual([
+    { id: radio.spaceItemId, itemKey: "radio", tx: 4, ty: 6, active: false },
+  ]);
+  model.apply({ ...initial, spaceItems: [radio] }, 3);
+  expect(view.spaceItems()).toHaveLength(1);
+  model.apply(initial, 4);
+  expect(view.spaceItems()).toHaveLength(0);
+});

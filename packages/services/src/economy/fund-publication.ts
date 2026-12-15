@@ -5,10 +5,34 @@ import { eq, isNotNull, sql } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { sha256Hex } from "#src/shared/hash.ts";
 
-const { ledgerEntries, walletChanges, wallets } = schema;
+const { itemPurchasePublications, ledgerEntries, spaceItems, walletChanges, wallets } = schema;
 
 const PUBLISH_INTERVAL_MS = 1000;
 type PublicationDeps = Pick<Deps, "db" | "eventBus"> & { logger: Logger };
+
+function walletChangedEvent(
+  entry: typeof ledgerEntries.$inferSelect,
+  wallet: typeof wallets.$inferSelect,
+  ownerId: string,
+  spaceId: string | null,
+): Extract<BusEvent, { type: "wallet.changed" }> {
+  return {
+    busEventId: entry.id,
+    type: "wallet.changed",
+    v: 1,
+    t: entry.createdAt.getTime(),
+    spaceId,
+    data: {
+      owner: wallet.ownerKind,
+      ownerId,
+      currency: wallet.currency,
+      balance: entry.balanceAfter,
+      delta: entry.delta,
+      reason: entry.reason,
+      ledgerEntryId: entry.id,
+    },
+  };
+}
 
 export async function publishWalletChanges({ db, eventBus, logger }: PublicationDeps): Promise<void> {
   const rows = await db
@@ -23,27 +47,59 @@ export async function publishWalletChanges({ db, eventBus, logger }: Publication
     rows.map(async ({ entry, wallet }) => {
       const ownerId = wallet.ownerKind === "user" ? wallet.userId : wallet.spaceId;
       if (!ownerId) return;
-      const event: BusEvent = {
-        busEventId: entry.id,
-        type: "wallet.changed",
-        v: 1,
-        t: entry.createdAt.getTime(),
-        spaceId: entry.refId,
-        data: {
-          owner: wallet.ownerKind,
-          ownerId,
-          currency: wallet.currency,
-          balance: entry.balanceAfter,
-          delta: entry.delta,
-          reason: entry.reason,
-          ledgerEntryId: entry.id,
-        },
-      };
       try {
-        await eventBus.publish(event, { deduplicate: true });
+        await eventBus.publish(walletChangedEvent(entry, wallet, ownerId, entry.refId), {
+          deduplicate: true,
+        });
         await db.delete(walletChanges).where(eq(walletChanges.ledgerEntryId, entry.id));
       } catch (error) {
         logger.error("Wallet change publication failed", { ledgerEntryId: entry.id, error });
+      }
+    }),
+  );
+}
+
+export async function publishSpacePurchases({ db, eventBus, logger }: PublicationDeps): Promise<void> {
+  const rows = await db
+    .select({
+      entry: ledgerEntries,
+      wallet: wallets,
+      item: { id: spaceItems.id, itemKey: spaceItems.itemKey, spaceId: spaceItems.spaceId },
+      buyerId: itemPurchasePublications.buyerId,
+    })
+    .from(itemPurchasePublications)
+    .innerJoin(ledgerEntries, eq(itemPurchasePublications.ledgerEntryId, ledgerEntries.id))
+    .innerJoin(wallets, eq(wallets.id, ledgerEntries.walletId))
+    .innerJoin(spaceItems, eq(spaceItems.ledgerEntryId, ledgerEntries.id))
+    .orderBy(itemPurchasePublications.ledgerEntryId)
+    .limit(100);
+
+  await Promise.all(
+    rows.map(async ({ entry, wallet, item, buyerId }) => {
+      const walletEvent = walletChangedEvent(entry, wallet, item.spaceId, item.spaceId);
+      const itemEvent: BusEvent = {
+        busEventId: item.id,
+        type: "item.purchased",
+        v: 1,
+        t: walletEvent.t,
+        spaceId: item.spaceId,
+        data: {
+          purchaseId: entry.id,
+          itemKey: item.itemKey,
+          kind: "furniture",
+          buyerId,
+          walletOwner: "space",
+          price: -entry.delta,
+          spaceItemId: item.id,
+          userItemId: null,
+        },
+      };
+      try {
+        await eventBus.publish(itemEvent, { deduplicate: true });
+        await eventBus.publish(walletEvent, { deduplicate: true });
+        await db.delete(itemPurchasePublications).where(eq(itemPurchasePublications.ledgerEntryId, entry.id));
+      } catch (error) {
+        logger.error("SpaceItem purchase publication failed", { ledgerEntryId: entry.id, error });
       }
     }),
   );
@@ -94,11 +150,20 @@ async function clearPublishedLevel(db: DbOrTx, walletId: string, ledgerEntryId: 
 }
 
 export function startFundPublication(deps: PublicationDeps, type: "wallet.changed" | "space.level_changed") {
-  const publish = type === "wallet.changed" ? publishWalletChanges : publishSpaceLevelChanges;
+  const publish = async () => {
+    if (type === "wallet.changed") {
+      const results = await Promise.allSettled([publishWalletChanges(deps), publishSpacePurchases(deps)]);
+      for (const result of results) {
+        if (result.status === "rejected") throw result.reason;
+      }
+    } else {
+      await publishSpaceLevelChanges(deps);
+    }
+  };
   let running: Promise<void> | undefined;
   const poll = () => {
     if (running) return;
-    running = publish(deps)
+    running = publish()
       .catch((error) => deps.logger.error("Fund publication poll failed", { type, error }))
       .finally(() => {
         running = undefined;

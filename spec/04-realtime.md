@@ -342,7 +342,7 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 
 | Flow | Message |
 |---|---|
-| Buying an item | REST `POST /v1/spaces/:spaceId/purchases` (Idempotency-Key) → api writes the ledger + `space_items`, emits `item.purchased` (+ `wallet.changed`) → world sends `item:placed` and `wallet:changed` (fund) to the whole space |
+| Buying an item | REST `POST /v1/spaces/:spaceId/purchases` (Idempotency-Key) → api writes the ledger + `space_items`, emits `item.purchased` (+ `wallet.changed`) → World sends `wallet:changed` (fund) to the whole space and sends `item:placed` when the item is placed. A stored item occupies no slot and does not appear on the map. |
 | Moving/storing an item | REST → `item.moved` / `item.removed` → `item:moved` / `item:removed`. World updates the collisions of `SpaceSim` |
 | Radio, projector | `item:set_state {spaceItemId, state}` → `item:state_changed`. Radio: `startedAt` so every client plays in sync; projector: `fileId`, `page`. The state is stored in `space_items.state`, written by world (`03-architecture.md`) |
 | Built-in coffee radio | Owner, Admin and Member can toggle the built-in radio in the coffee zone while on the ground and within two tiles. World assigns the station, source volume and `startedAt`; starting an already playing radio preserves its start time. The client uses master and radio device volume and fades linearly to zero at eight tiles. The radio is silent outside its zone. Stations and licensed tracks are listed in 02 §"Radio stations"; the first station is `coffee_lofi`. |

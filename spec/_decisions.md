@@ -48,6 +48,12 @@ The owner requested a month view alongside the weekly list so people can browse 
 - **Original approach:** Worker and World waited for the schema objects introduced by the Phase B fund migration.
 - **Decision and reason:** Both services wait for the latest migration shipped in their own image to commit. This covers future migrations automatically when Railway starts the services independently. The API pre-deploy step continues to own migration execution. [Owner review](https://github.com/nhhoang4075/xom/pull/444#issuecomment-7695713283)
 
+## Phase C direct purchases (Nguyễn Huy Hoàng approved 14/12/2026, issue #108)
+
+- Dũng owns the purchase implementation. Biên's read-only PR #277 is a separate prerequisite.
+- Until voting ships, the API returns 409 `vote_required` for an item priced above 500 Xu. It writes no ledger entry, changes no balance, and creates no item or vote.
+- The server validates placement supplied at purchase time and World announces the placed item to the whole xóm. A purchase without placement creates a stored item. The map editor and taking items out of storage are deferred. [Owner decision](https://github.com/nhhoang4075/xom/issues/108#issuecomment-7701496628)
+
 ## Product scope
 
 - **Casual table tennis (#319–#321, requested 12/12/2026):** the existing `team_office` pantry table gains a press interaction at each end. The requester identified the existing table by screenshot and asked to implement all three issues. The original item had only drawing and collision. The arcade rules and short reconnect grace give members a quick way to play together using the existing World connection. See 12 §4.3a and 04 §10a.

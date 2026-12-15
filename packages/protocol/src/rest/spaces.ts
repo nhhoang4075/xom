@@ -348,17 +348,9 @@ export const Vote = named(
 );
 /** Kiểu của {@link Vote}. */
 export type Vote = z.output<typeof Vote>;
-/**
- * Kết quả mua bằng quỹ xóm, phân biệt theo `outcome`: `completed` (mua xong) hoặc `vote_required` (phải bình chọn).
- * Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202).
- */
 export const PurchaseResult = named(
   "PurchaseResult",
-  z.discriminatedUnion("outcome", [
-    z.object({ outcome: z.literal("completed"), purchase: Purchase, spaceItem: SpaceItem.nullable() }),
-    z.object({ outcome: z.literal("vote_required"), vote: Vote }),
-  ]),
-  "Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202).",
+  z.object({ outcome: z.literal("completed"), purchase: Purchase, spaceItem: SpaceItem.nullable() }),
 );
 /** Kiểu của {@link PurchaseResult}. */
 export type PurchaseResult = z.output<typeof PurchaseResult>;
@@ -956,14 +948,14 @@ export const spacesEndpoints = [
     tag: tagI,
     summary: "Mua món cho space bằng quỹ xóm",
     auth: "user",
-    permission: "owner/admin; member đề xuất qua bình chọn (theo 02-domain)",
+    permission: "Owner/Admin",
     params: SpaceParams,
     body: SpacePurchaseRequest,
     response: PurchaseResult,
     status: 201,
     idempotent: true,
     notes:
-      "202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required.",
+      "409 vote_required for prices above 500 Xu until voting ships. 409 insufficient_funds, slot_limit_reached or level_required.",
   }),
   defineEndpoint({
     operationId: "listSpacePurchases",
