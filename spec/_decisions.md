@@ -1479,3 +1479,9 @@ The project owner asked (nhhoang4075, "Tôi muốn làm cả 3") for three chang
 ## 15/12/2026 — Master volume
 
 The project owner asked for one master volume that scales every sound, because the disc shop preview had no volume control, and then asked for the call volume to stay its own slider. New `DeviceSettings.masterVolume` (0–100, default 100, localStorage only); `volume` is renamed `meetingVolume` (the owner: it is no longer the general volume); a saved `volume` is read as `meetingVolume`. Effective level = kind × `masterVolume` / 100 for calls, the radio, disc previews and effect sounds. The radio no longer depends on the call volume. The disc shop gets a master slider, and the volume sliders share one look.
+
+## 15/12/2026 — Grace period of a focus session after a disconnection
+
+- **Original:** `spec/04-realtime.md` §2 kept the avatar, zone, focus session and pending request for 30 seconds after an unintentional disconnection, while `spec/02-domain.md` §4.1 waited 2 minutes for a focus session. The two files disagreed about the same case.
+- **Decided** (project owner nhhoang4075, 15/12/2026, "2 phút đi"): a focus session waits **2 minutes** for a reconnect, so a page reload or a short network drop does not end it. The avatar, zone and pending request to enter keep the 30 second grace. The code already did this (`FOCUS_DISCONNECT_GRACE_MS` in `packages/core/src/rules/focus.ts`, `GRACE_MS` in `packages/core/src/sim/space/sim-types.ts`).
+- **Reason:** a focus session earns Xu, and losing it after a slow reload would punish the user.
