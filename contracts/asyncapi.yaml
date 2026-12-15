@@ -6801,6 +6801,7 @@ components:
                     enum:
                       - user
                       - assistant
+                      - event
                   content:
                     type: string
                   omitFromModel:
