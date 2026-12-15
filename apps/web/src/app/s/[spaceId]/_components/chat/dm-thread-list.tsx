@@ -62,15 +62,17 @@ export function DmThreadList({
                   {formatChatTime(Date.parse(thread.lastMessage.createdAt))}
                 </time>
               </span>
-              <span className={styles.preview} data-unread={unreadCount > 0 || undefined}>
-                {dmPreviewText(thread)}
+              <span className={styles.bottom}>
+                <span className={styles.preview} data-unread={unreadCount > 0 || undefined}>
+                  {dmPreviewText(thread)}
+                </span>
+                {unreadCount > 0 ? (
+                  <span className={styles.unread} role="img" aria-label={`${unreadCount} tin chưa đọc`}>
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                ) : null}
               </span>
             </span>
-            {unreadCount > 0 ? (
-              <span className={styles.unread} role="img" aria-label={`${unreadCount} tin chưa đọc`}>
-                {unreadCount > 99 ? "99+" : unreadCount}
-              </span>
-            ) : null}
           </button>
         );
       })}

@@ -62,7 +62,16 @@
   font-size: var(--xom-text-xs);
 }
 
+.bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--xom-space-2);
+  min-height: 20px;
+}
+
 .preview {
+  min-width: 0;
   overflow: hidden;
   color: var(--xom-color-text-muted);
   font-size: var(--xom-text-sm);
