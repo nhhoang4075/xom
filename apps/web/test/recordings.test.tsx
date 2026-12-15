@@ -165,7 +165,7 @@ test("stop control is limited to the starter and Owner/Admin during a live recor
     await draw("member", recording.byUserId);
     const stop = document.querySelector<HTMLButtonElement>('[aria-label="Dừng ghi hình"]');
     expect(stop?.textContent).toBe("");
-    expect(stop?.getAttribute("data-size")).toBe("md");
+    expect(stop?.getAttribute("data-size")).toBe("sm");
     await dom.click('[aria-label="Dừng ghi hình"]');
     expect(stops).toEqual([item.spaceItemId]);
     await draw("owner", userId);
