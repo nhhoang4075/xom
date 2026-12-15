@@ -5,9 +5,10 @@ import type { WearableItem } from "@xom/core/catalog/wearables";
 import type { Purchase, UserItem } from "@xom/protocol";
 import { useMemo } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
 
 export const wearableShopQueryKeys = {
-  wallets: ["me", "wallets"] as const,
+  wallets: walletQueryKeys.mine,
   items: ["me", "items"] as const,
 };
 

@@ -18,6 +18,7 @@ import type {
   EmailLoginResult,
   FileDto,
   FileQuota,
+  Fund,
   Invite,
   InvitePreview,
   MarkNotificationsReadRequest,
@@ -136,6 +137,7 @@ export const api = {
     ),
   joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
+  fund: (spaceId: string) => request<Fund>("GET", `/spaces/${seg(spaceId)}/fund`),
   updateSpace: (spaceId: string, patch: UpdateSpaceRequest) =>
     request<Space>("PATCH", `/spaces/${seg(spaceId)}`, patch),
   zones: (spaceId: string) => request<{ items: Zone[] }>("GET", `/spaces/${seg(spaceId)}/zones`),

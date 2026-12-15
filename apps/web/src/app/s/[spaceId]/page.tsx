@@ -22,6 +22,7 @@ import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
+import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
 import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
@@ -728,6 +729,7 @@ export default function SpacePage() {
           );
         }
         if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
+        if (msg.type === "wallet:changed") cacheWalletChanged(queryClient, spaceId, msg);
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
           const notification = notificationViewFromCreated(msg.notification);

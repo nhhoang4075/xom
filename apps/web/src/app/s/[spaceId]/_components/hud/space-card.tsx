@@ -6,9 +6,8 @@ import { Icon, Menu, type MenuItem } from "@xom/ui";
 import { Bug, ChevronDown, House, Link2, Shield } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Soon } from "#src/components/soon.tsx";
-import { XuCoin } from "#src/components/xu-coin.tsx";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
+import { FundChip } from "./fund-chip.tsx";
 import surface from "./hud-surface.module.css";
 import { InviteDialog } from "./invite-dialog.tsx";
 import styles from "./space-card.module.css";
@@ -99,12 +98,7 @@ export function SpaceCard({ spaceId, space }: { spaceId: string; space: Space | 
         </span>
       </div>
       <div className={styles.bottom}>
-        <Soon>
-          <button type="button" className={styles.fund} disabled>
-            <XuCoin size={12} />
-            Quỹ xóm <span className={styles.amount}>—</span>
-          </button>
-        </Soon>
+        <FundChip spaceId={spaceId} />
         {space ? <span className={surface.muted}>Cấp {space.spaceLevel}</span> : null}
       </div>
       <InviteDialog spaceId={spaceId} open={inviteOpen} onOpenChange={setInviteOpen} />
