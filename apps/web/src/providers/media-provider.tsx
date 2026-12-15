@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { mediaKeyAction } from "#src/lib/media/media-keys.ts";
 import { IDLE_MEDIA_SNAPSHOT, type MediaSession } from "#src/lib/media/session.ts";
+import { bindIdleActivity } from "#src/lib/world/page-lifecycle.ts";
 import { MediaContext, type MediaContextValue } from "#src/providers/media-context.ts";
 
 const TICK_MS = 250;
@@ -32,9 +33,16 @@ export function MediaProvider({
       else void session.toggleCamera();
     };
     window.addEventListener("keydown", onKey);
+    const unbindActivity = bindIdleActivity(window, () => session.recordActivity());
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") session.recordActivity();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       clearInterval(timer);
       window.removeEventListener("keydown", onKey);
+      unbindActivity();
+      document.removeEventListener("visibilitychange", onVisibility);
       session.stop();
     };
   }, [session]);

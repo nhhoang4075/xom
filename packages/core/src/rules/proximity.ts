@@ -72,3 +72,31 @@ export function shouldRenewMediaToken(expiresAtMs: number, nowMs: number): boole
 export function canSendMediaRenew(lastSentAtMs: number | null, nowMs: number): boolean {
   return lastSentAtMs === null || nowMs - lastSentAtMs >= MEDIA_RENEW_MIN_INTERVAL_MS;
 }
+
+export const MEDIA_LINGER_MS = 30_000;
+export const MEDIA_IDLE_MS = 10 * 60_000;
+export const MEDIA_HIDDEN_IDLE_MS = 2 * 60_000;
+
+export function someoneNear(distancesTiles: readonly number[], wasNear: boolean): boolean {
+  return distancesTiles.some((d) => nextInRange(wasNear, d));
+}
+
+export function zoneHasCompany(othersInZone: number, recording: boolean): boolean {
+  return othersInZone > 0 || recording;
+}
+
+export interface MediaIdleInput {
+  sinceActivityMs: number;
+  pageVisible: boolean;
+  exempt: boolean;
+}
+
+export function isMediaIdle({ sinceActivityMs, pageVisible, exempt }: MediaIdleInput): boolean {
+  if (exempt) return false;
+  return sinceActivityMs >= (pageVisible ? MEDIA_IDLE_MS : MEDIA_HIDDEN_IDLE_MS);
+}
+
+export function keepMediaRoom(company: boolean, lastCompanyAtMs: number | null, nowMs: number): boolean {
+  if (company) return true;
+  return lastCompanyAtMs !== null && nowMs - lastCompanyAtMs < MEDIA_LINGER_MS;
+}

@@ -46,6 +46,12 @@ async function flush(): Promise<void> {
 
 function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: FakeMediaClientOptions } = {}) {
   const positions = new Map<string, Point>();
+  const others = new Map<string, Point & { zoneId: string | null }>([
+    ["lobby-mate", { x: TILE_PX, y: 0, zoneId: null }],
+    ["zone-mate", { x: 100 * TILE_PX, y: 0, zoneId: "z1" }],
+  ]);
+  const recording = new Set<string>();
+  let visible = true;
   let self: Point | null = { x: 0, y: 0 };
   let selfZoneId: string | null = null;
   let now = 1_000_000;
@@ -59,6 +65,8 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
       selfPosition: () => self,
       positionOf: (id) => positions.get(id) ?? null,
       displayOf: (id) => ({ displayName: `Name ${id}`, handle: id }),
+      otherAvatars: () => [...others.values()],
+      zoneRecording: (zoneId) => recording.has(zoneId),
     },
     settings: { get: () => settings, subscribe: () => () => {} },
     loadFactory: async () => factory,
@@ -66,7 +74,7 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
       sent.push(room);
       return true;
     },
-    isPageVisible: () => true,
+    isPageVisible: () => visible,
     now: () => now,
   });
   session.start();
@@ -92,11 +100,16 @@ function setup(options: { settings?: Partial<DeviceSettings>; clientOptions?: Fa
     },
     now: () => now,
     setClientOptions: (patch: Partial<FakeMediaClientOptions>) => Object.assign(clientOptions, patch),
+    others,
+    recording,
+    setVisible: (v: boolean) => {
+      visible = v;
+    },
   };
 }
 
 describe("rooms", () => {
-  test("connects to the space room right after media:granted with zoneId null", async () => {
+  test("connects to the space room after media:granted with zoneId null when someone is near", async () => {
     const t = setup();
     t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
     await flush();
@@ -457,9 +470,11 @@ describe("microphone and camera", () => {
     const session = new MediaSession({
       world: {
         selfZoneId: () => null,
-        selfPosition: () => null,
+        selfPosition: () => ({ x: 0, y: 0 }),
         positionOf: () => null,
         displayOf: () => null,
+        otherAvatars: () => [{ zoneId: null, x: TILE_PX, y: 0 }],
+        zoneRecording: () => false,
       },
       settings: { get: () => DEFAULT_DEVICE_SETTINGS, subscribe: () => () => {} },
       loadFactory: async () => factory,
@@ -487,15 +502,19 @@ describe("token renewal", () => {
     t.session.handleMessage(grant(SPACE, null, expiresAt));
     await flush();
     t.setNow(expiresAt - 5 * MIN - 1);
+    t.session.recordActivity();
     t.session.tick();
     expect(t.sent).toEqual([]);
     t.setNow(expiresAt - 5 * MIN);
+    t.session.recordActivity();
     t.session.tick();
     expect(t.sent).toEqual([SPACE]);
     t.setNow(expiresAt - 5 * MIN + 9_999);
+    t.session.recordActivity();
     t.session.tick();
     expect(t.sent.length).toBe(1);
     t.setNow(expiresAt - 5 * MIN + 10_000);
+    t.session.recordActivity();
     t.session.tick();
     expect(t.sent.length).toBe(2);
   });
@@ -535,12 +554,14 @@ describe("token renewal", () => {
     t.session.handleMessage(grant(SPACE, null, expiresAt, true, "old"));
     await flush();
     t.setNow(expiresAt);
+    t.session.recordActivity();
     t.clients[0]?.simulateDisconnect();
     expect(t.sent).toEqual([]);
     expect(t.clients.length).toBe(1);
     await new Promise((resolve) => setTimeout(resolve, 2_500));
     expect(t.sent).toEqual([SPACE]);
     t.setNow(expiresAt + 10_000);
+    t.session.recordActivity();
     t.session.tick();
     expect(t.sent).toEqual([SPACE, SPACE]);
     t.session.handleMessage(grant(SPACE, null, expiresAt + 10 * MIN, true, "new"));
@@ -599,6 +620,8 @@ describe("call quality settings (F-MED-06)", () => {
         selfPosition: () => ({ x: 0, y: 0 }),
         positionOf: () => ({ x: 0, y: 0 }),
         displayOf: () => null,
+        otherAvatars: () => [{ zoneId: null, x: TILE_PX, y: 0 }],
+        zoneRecording: () => false,
       },
       settings: {
         get: () => settings,
@@ -707,5 +730,225 @@ describe("screen sharing in a zone (F-MED-05)", () => {
       expect(snapshot.localScreenShare).toBe(false);
       expect(snapshot.errors.filter((e) => e.kind === "screen").map((e) => e.code)).toEqual([...codes]);
     }
+  });
+});
+
+describe("connect only when someone is there", () => {
+  test("alone in the lobby the space room waits; it connects when someone comes within 3 tiles", async () => {
+    const t = setup();
+    t.others.clear();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    expect(t.clients.length).toBe(0);
+    expect(t.session.getSnapshot()).toMatchObject({
+      activeRoom: "space",
+      standby: true,
+      rooms: { space: "idle", zone: "idle" },
+      canPublish: true,
+    });
+    t.others.set("u2", { x: 3 * TILE_PX, y: 0, zoneId: null });
+    t.session.tick();
+    await flush();
+    expect(t.clients.length).toBe(0);
+    t.others.set("u2", { x: 2.9 * TILE_PX, y: 0, zoneId: null });
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected?.token).toBe(`tok-${SPACE}`);
+    expect(t.session.getSnapshot()).toMatchObject({ standby: false, rooms: { space: "connected" } });
+  });
+
+  test("someone inside a zone does not wake the lobby room", async () => {
+    const t = setup();
+    t.others.clear();
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: "z9" });
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    expect(t.clients.length).toBe(0);
+  });
+
+  test("the space room stays 30 seconds after the last person moves away beyond 3.6 tiles", async () => {
+    const t = setup();
+    t.others.clear();
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    const start = t.now();
+    t.session.handleMessage(grant(SPACE, null, start + 10 * MIN));
+    await flush();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.others.set("u2", { x: 3.5 * TILE_PX, y: 0, zoneId: null });
+    t.setNow(start + 60_000);
+    t.session.tick();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.others.set("u2", { x: 3.7 * TILE_PX, y: 0, zoneId: null });
+    t.setNow(start + 61_000);
+    t.session.tick();
+    t.setNow(start + 60_000 + 29_999);
+    t.session.tick();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.setNow(start + 60_000 + 30_000);
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected).toBeNull();
+    expect(t.session.getSnapshot()).toMatchObject({ standby: true, rooms: { space: "idle" } });
+  });
+
+  test("the mic wish survives standby and is applied when someone comes", async () => {
+    const t = setup();
+    t.others.clear();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    await t.session.toggleMic();
+    expect(t.session.getSnapshot()).toMatchObject({ standby: true, localMic: true, canPublish: true });
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.micOn).toBe(true);
+    expect(t.session.getSnapshot()).toMatchObject({ standby: false, localMic: true });
+  });
+
+  test("waking with an expired grant renews it before connecting", async () => {
+    const t = setup();
+    t.others.clear();
+    const expiresAt = t.now() + 10 * MIN;
+    t.session.handleMessage(grant(SPACE, null, expiresAt));
+    await flush();
+    t.setNow(expiresAt + 1);
+    t.session.recordActivity();
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.session.tick();
+    await flush();
+    expect(t.sent).toEqual([SPACE]);
+    expect(t.clients.length).toBe(0);
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN, true, "fresh"));
+    await flush();
+    expect(t.clients[0]?.connected?.token).toBe("fresh");
+  });
+
+  test("alone in a zone the zone room waits; a second person connects it", async () => {
+    const t = setup();
+    t.others.clear();
+    t.others.set("u2", { x: TILE_PX, y: 0, zoneId: null });
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    await flush();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.setZone("z1");
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    expect(t.clients[0]?.connected).toBeNull();
+    expect(t.clients.length).toBe(1);
+    expect(t.session.getSnapshot()).toMatchObject({
+      activeRoom: "zone",
+      standby: true,
+      canShareScreen: false,
+    });
+    t.others.set("u3", { x: 50 * TILE_PX, y: 0, zoneId: "z1" });
+    t.session.tick();
+    await flush();
+    expect(t.clients[1]?.connected?.token).toBe(`tok-${ZONE}`);
+    expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "zone", standby: false });
+  });
+
+  test("a recording keeps the zone room connected for one person", async () => {
+    const t = setup();
+    t.others.clear();
+    t.setZone("z1");
+    t.recording.add("z1");
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "zone", rooms: { zone: "connected" } });
+    t.recording.delete("z1");
+    t.setNow(t.now() + 30_000);
+    t.session.tick();
+    await flush();
+    expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "zone", standby: true });
+  });
+
+  test("leaving the zone while nobody is near returns to a waiting space room", async () => {
+    const t = setup();
+    t.others.clear();
+    t.others.set("u3", { x: 0, y: 0, zoneId: "z1" });
+    t.setZone("z1");
+    t.session.handleMessage(grant(SPACE, null, t.now() + 10 * MIN));
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 10 * MIN));
+    await flush();
+    expect(t.session.getSnapshot().rooms.zone).toBe("connected");
+    t.setZone(null);
+    t.session.handleMessage(revoked(ZONE));
+    await flush();
+    expect(t.session.getSnapshot()).toMatchObject({
+      activeRoom: "space",
+      standby: true,
+      rooms: { space: "idle", zone: "idle" },
+    });
+  });
+});
+
+describe("idle and hidden tab", () => {
+  test("10 minutes without activity on a visible page leaves the room; activity reconnects", async () => {
+    const t = setup();
+    const start = t.now();
+    t.session.handleMessage(grant(SPACE, null, start + 60 * MIN));
+    await flush();
+    t.setNow(start + 10 * MIN - 1);
+    t.session.tick();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.setNow(start + 10 * MIN);
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected).toBeNull();
+    expect(t.session.getSnapshot().standby).toBe(true);
+    t.session.recordActivity();
+    await flush();
+    expect(t.clients[1]?.connected).not.toBeNull();
+  });
+
+  test("a hidden page leaves after 2 minutes without activity", async () => {
+    const t = setup();
+    const start = t.now();
+    t.session.handleMessage(grant(SPACE, null, start + 60 * MIN));
+    await flush();
+    t.setVisible(false);
+    t.setNow(start + 2 * MIN - 1);
+    t.session.tick();
+    expect(t.clients[0]?.connected).not.toBeNull();
+    t.setNow(start + 2 * MIN);
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected).toBeNull();
+    t.setVisible(true);
+    t.session.recordActivity();
+    await flush();
+    expect(t.clients[1]?.connected).not.toBeNull();
+  });
+
+  test("someone speaking in range counts as activity", async () => {
+    const t = setup();
+    const start = t.now();
+    t.session.handleMessage(grant(SPACE, null, start + 60 * MIN));
+    await flush();
+    t.join(t.clients[0] as FakeMediaClient, "u2", 1, { speaking: true });
+    t.setVisible(false);
+    t.setNow(start + 5 * MIN);
+    t.session.tick();
+    t.setNow(start + 6 * MIN);
+    t.session.tick();
+    await flush();
+    expect(t.clients[0]?.connected).not.toBeNull();
+  });
+
+  test("sharing the screen is never treated as idle", async () => {
+    const t = setup();
+    const start = t.now();
+    t.setZone("z1");
+    t.session.handleMessage(grant(SPACE, null, start + 60 * MIN));
+    t.session.handleMessage(grant(ZONE, "z1", start + 60 * MIN));
+    await flush();
+    await t.session.startScreenShare("text");
+    expect(t.session.getSnapshot().localScreenShare).toBe(true);
+    t.setVisible(false);
+    t.setNow(start + 30 * MIN);
+    t.session.tick();
+    await flush();
+    expect(t.session.getSnapshot()).toMatchObject({ standby: false, localScreenShare: true });
   });
 });

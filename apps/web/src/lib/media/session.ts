@@ -12,9 +12,13 @@ import type {
 } from "@xom/core/ports/media-client";
 import {
   canSendMediaRenew,
+  isMediaIdle,
+  keepMediaRoom,
   planProximity,
   shouldRenewMediaToken,
+  someoneNear,
   tileDistance,
+  zoneHasCompany,
 } from "@xom/core/rules/proximity";
 import type { ServerMessage } from "@xom/protocol";
 import type {
@@ -63,6 +67,7 @@ function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
 export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   rooms: { space: "idle", zone: "idle" },
   activeRoom: null,
+  standby: false,
   canPublish: false,
   canShareScreen: false,
   localMic: false,
@@ -78,6 +83,10 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
 export class MediaSession {
   private readonly slots: Record<MediaRoomKind, Slot> = { space: emptySlot(), zone: emptySlot() };
   private active: MediaRoomKind | null = null;
+  private standby = false;
+  private near = false;
+  private lastCompanyAt: number | null = null;
+  private lastActivityAt: number;
   private desiredMic = false;
   private desiredCamera = false;
   private actualMic = false;
@@ -104,9 +113,12 @@ export class MediaSession {
   private snapshot: MediaSnapshot = IDLE_MEDIA_SNAPSHOT;
   private signature = "";
 
-  constructor(private readonly deps: MediaSessionDeps) {}
+  constructor(private readonly deps: MediaSessionDeps) {
+    this.lastActivityAt = deps.now();
+  }
 
   start(): void {
+    this.lastActivityAt = this.deps.now();
     this.unsubscribeSettings?.();
     this.unsubscribeSettings = this.deps.settings.subscribe(() => void this.onSettingsChanged());
   }
@@ -117,6 +129,9 @@ export class MediaSession {
     for (const kind of KINDS) this.teardown(kind);
     for (const kind of KINDS) this.slots[kind].grant = null;
     this.active = null;
+    this.standby = false;
+    this.near = false;
+    this.lastCompanyAt = null;
     this.awaitingToken = null;
     this.desiredMic = false;
     this.desiredCamera = false;
@@ -132,6 +147,11 @@ export class MediaSession {
   };
 
   getSnapshot = (): MediaSnapshot => this.snapshot;
+
+  recordActivity(): void {
+    this.lastActivityAt = this.deps.now();
+    if (this.standby) this.evaluateRoom(this.lastActivityAt);
+  }
 
   handleMessage(msg: ServerMessage): void {
     if (msg.type === "media:granted") void this.onGranted(msg);
@@ -207,7 +227,7 @@ export class MediaSession {
   async retry(): Promise<void> {
     this.clearError("room");
     const kind = this.active;
-    if (!kind) return;
+    if (!kind || this.standby) return;
     const grant = this.slots[kind].grant;
     if (!grant) return;
     this.cancelAutomaticReconnect();
@@ -227,6 +247,8 @@ export class MediaSession {
     if (kind && slot?.grant && (due || this.awaitingToken === kind)) {
       this.requestRenew(slot.grant.mediaRoom, now);
     }
+    if (this.hearsSpeech()) this.lastActivityAt = now;
+    this.evaluateRoom(now);
     this.updateSubscriptions();
     this.refresh();
   }
@@ -235,11 +257,82 @@ export class MediaSession {
     const kind = this.active;
     if (!kind) return false;
     const slot = this.slots[kind];
+    if (this.standby) return slot.grant?.canPublish ?? false;
     return slot.status === "connected" && (slot.grant?.canPublish ?? false);
   }
 
   private canShareScreen(): boolean {
-    return this.active === "zone" && this.canPublish();
+    return this.active === "zone" && !this.standby && this.canPublish();
+  }
+
+  private hearsSpeech(): boolean {
+    if (this.localSpeaking()) return true;
+    const kind = this.active;
+    if (!kind) return false;
+    const slot = this.slots[kind];
+    if (!slot.client || slot.status !== "connected") return false;
+    return slot.remotes.some((r) => r.speaking && (kind === "zone" || this.inRange.get(r.userId)));
+  }
+
+  private hasCompany(kind: MediaRoomKind): boolean {
+    const others = this.deps.world.otherAvatars();
+    if (kind === "zone") {
+      const zoneId = this.slots.zone.grant?.zoneId ?? null;
+      if (zoneId === null) return false;
+      const mates = others.filter((a) => a.zoneId === zoneId).length;
+      return zoneHasCompany(mates, this.deps.world.zoneRecording(zoneId));
+    }
+    const self = this.deps.world.selfPosition();
+    if (!self) {
+      this.near = false;
+      return false;
+    }
+    const distances = others.filter((a) => a.zoneId === null).map((a) => tileDistance(self, a));
+    this.near = someoneNear(distances, this.near);
+    return this.near;
+  }
+
+  private isIdle(kind: MediaRoomKind, now: number): boolean {
+    const zoneId = kind === "zone" ? (this.slots.zone.grant?.zoneId ?? null) : null;
+    const recording = zoneId !== null && this.deps.world.zoneRecording(zoneId);
+    return isMediaIdle({
+      sinceActivityMs: now - this.lastActivityAt,
+      pageVisible: this.isPageVisible(),
+      exempt: this.actualScreenShare || recording,
+    });
+  }
+
+  private evaluateRoom(now: number): void {
+    const kind = this.active;
+    if (!kind || !this.slots[kind].grant) return;
+    const company = this.hasCompany(kind);
+    if (company) this.lastCompanyAt = now;
+    const idle = this.isIdle(kind, now);
+    if (this.standby) {
+      if (company && !idle) this.wake(kind, now);
+      return;
+    }
+    if (idle || !keepMediaRoom(company, this.lastCompanyAt, now)) this.sleep(kind);
+  }
+
+  private sleep(kind: MediaRoomKind): void {
+    this.teardown(kind);
+    this.standby = true;
+    if (this.awaitingToken === kind) this.awaitingToken = null;
+    if (this.errors.get("room")?.room === kind) this.errors.delete("room");
+    this.refresh();
+  }
+
+  private wake(kind: MediaRoomKind, now: number): void {
+    const grant = this.slots[kind].grant;
+    if (!grant) return;
+    this.standby = false;
+    if (grant.expiresAt <= now) {
+      this.renewBeforeReconnect(kind, grant.mediaRoom);
+      this.refresh();
+      return;
+    }
+    void this.connect(kind, false);
   }
 
   private requestRenew(mediaRoom: string, now: number): void {
@@ -264,6 +357,10 @@ export class MediaSession {
     const previous = slot.grant;
     slot.grant = grant;
     if (kind === "space" && this.active === "zone") return;
+    if (this.active === kind && this.standby) {
+      this.refresh();
+      return;
+    }
     const sameRoom = previous?.mediaRoom === grant.mediaRoom;
     if (sameRoom && slot.client && slot.status === "connected" && this.active === kind) {
       if (previous.canPublish !== grant.canPublish) await this.connect(kind, true);
@@ -281,7 +378,10 @@ export class MediaSession {
       this.teardown("space");
       this.slots.space.grant = null;
       this.awaitingToken = null;
-      if (this.active === "space") this.active = null;
+      if (this.active === "space") {
+        this.active = null;
+        this.standby = false;
+      }
       this.refresh();
     }
   }
@@ -289,16 +389,10 @@ export class MediaSession {
   private leaveZone(): void {
     this.teardown("zone");
     this.slots.zone.grant = null;
-    const space = this.slots.space.grant;
-    if (!space) {
+    if (!this.slots.space.grant) {
       this.active = null;
+      this.standby = false;
       this.awaitingToken = null;
-      this.refresh();
-      return;
-    }
-    if (space.expiresAt <= this.deps.now()) {
-      this.active = "space";
-      this.renewBeforeReconnect("space", space.mediaRoom);
       this.refresh();
       return;
     }
@@ -340,8 +434,28 @@ export class MediaSession {
   private async activate(kind: MediaRoomKind): Promise<void> {
     const other: MediaRoomKind = kind === "space" ? "zone" : "space";
     this.teardown(other);
+    if (this.active !== kind) {
+      this.near = false;
+      this.lastCompanyAt = null;
+    }
     this.active = kind;
     this.awaitingToken = null;
+    const now = this.deps.now();
+    const company = this.hasCompany(kind);
+    if (company) this.lastCompanyAt = now;
+    if (!company || this.isIdle(kind, now)) {
+      if (this.slots[kind].client) this.teardown(kind);
+      this.standby = true;
+      this.refresh();
+      return;
+    }
+    this.standby = false;
+    const grant = this.slots[kind].grant;
+    if (grant && grant.expiresAt <= now) {
+      this.renewBeforeReconnect(kind, grant.mediaRoom);
+      this.refresh();
+      return;
+    }
     await this.connect(kind, false);
   }
 
@@ -705,6 +819,7 @@ export class MediaSession {
 
   private reported(desired: boolean, actual: boolean): boolean {
     const grant = this.active ? this.slots[this.active].grant : null;
+    if (this.standby) return desired && (grant?.canPublish ?? false);
     if (!this.switching || !grant) return actual;
     return desired && grant.canPublish;
   }
@@ -715,6 +830,7 @@ export class MediaSession {
     const next: MediaSnapshot = {
       rooms: { space: this.slots.space.status, zone: this.slots.zone.status },
       activeRoom: kind,
+      standby: this.standby,
       canPublish: this.canPublish(),
       canShareScreen: this.canShareScreen(),
       localMic: this.reported(this.desiredMic, this.actualMic),

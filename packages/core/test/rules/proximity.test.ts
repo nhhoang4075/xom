@@ -1,12 +1,19 @@
 import { describe, expect, test } from "bun:test";
 import {
   canSendMediaRenew,
+  isMediaIdle,
+  keepMediaRoom,
+  MEDIA_HIDDEN_IDLE_MS,
+  MEDIA_IDLE_MS,
+  MEDIA_LINGER_MS,
   MEDIA_RENEW_BEFORE_MS,
   nextInRange,
   planProximity,
   proximityVolume,
   shouldRenewMediaToken,
+  someoneNear,
   tileDistance,
+  zoneHasCompany,
 } from "#src/rules/proximity.ts";
 
 describe("proximity hysteresis (F-MED-01)", () => {
@@ -84,5 +91,36 @@ describe("token renewal", () => {
     expect(canSendMediaRenew(null, 5)).toBe(true);
     expect(canSendMediaRenew(1000, 10_999)).toBe(false);
     expect(canSendMediaRenew(1000, 11_000)).toBe(true);
+  });
+});
+
+describe("connect only when someone is there", () => {
+  test("someone near uses the proximity thresholds: below 3 tiles to start, up to 3.6 to stay", () => {
+    expect(someoneNear([], false)).toBe(false);
+    expect(someoneNear([2.99], false)).toBe(true);
+    expect(someoneNear([3, 8], false)).toBe(false);
+    expect(someoneNear([3.6], true)).toBe(true);
+    expect(someoneNear([3.61], true)).toBe(false);
+  });
+  test("a zone needs at least one other person, or a recording", () => {
+    expect(zoneHasCompany(0, false)).toBe(false);
+    expect(zoneHasCompany(1, false)).toBe(true);
+    expect(zoneHasCompany(0, true)).toBe(true);
+  });
+  test("the room stays 30 seconds after the last moment someone was there", () => {
+    expect(MEDIA_LINGER_MS).toBe(30_000);
+    expect(keepMediaRoom(true, null, 0)).toBe(true);
+    expect(keepMediaRoom(false, null, 0)).toBe(false);
+    expect(keepMediaRoom(false, 1000, 30_999)).toBe(true);
+    expect(keepMediaRoom(false, 1000, 31_000)).toBe(false);
+  });
+  test("idle after 10 minutes on a visible page and 2 minutes on a hidden one", () => {
+    expect(MEDIA_IDLE_MS).toBe(600_000);
+    expect(MEDIA_HIDDEN_IDLE_MS).toBe(120_000);
+    expect(isMediaIdle({ sinceActivityMs: 599_999, pageVisible: true, exempt: false })).toBe(false);
+    expect(isMediaIdle({ sinceActivityMs: 600_000, pageVisible: true, exempt: false })).toBe(true);
+    expect(isMediaIdle({ sinceActivityMs: 119_999, pageVisible: false, exempt: false })).toBe(false);
+    expect(isMediaIdle({ sinceActivityMs: 120_000, pageVisible: false, exempt: false })).toBe(true);
+    expect(isMediaIdle({ sinceActivityMs: 3_600_000, pageVisible: false, exempt: true })).toBe(false);
   });
 });

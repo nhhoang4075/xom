@@ -75,6 +75,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
   return {
     rooms: { space: "connected", zone: "idle" },
     activeRoom: "space",
+    standby: false,
     canPublish: true,
     canShareScreen: false,
     localMic: false,
