@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { dmPreviewText } from "#src/app/s/[spaceId]/_components/chat/dm-thread-list.tsx";
 import { countUnreadChatMessage } from "#src/app/s/[spaceId]/_components/hud/side-panel-state.ts";
 import {
   type DmThreadEntry,
@@ -104,5 +105,47 @@ describe("DM thread logic", () => {
     expect(count).toBe(1);
     expect(afterOwnMessage).toBe(1);
     expect(whileOpen).toBe(1);
+  });
+});
+
+describe("DM unread and previews", () => {
+  const dm = (id: string, senderId: string, toUserId: string) =>
+    ({
+      type: "chat:message",
+      chatMessage: {
+        channel: "dm",
+        chatMessageId: id,
+        senderId,
+        toUserId,
+        text: "hi",
+        chatImageIds: [],
+        t: 1,
+      },
+    }) as unknown as Extract<import("@xom/protocol").ServerMessage, { type: "chat:message" }>;
+
+  test("counts a message from someone else until that conversation is opened", () => {
+    const store = new DmThreadStore();
+    store.setSelfUserId("me");
+    expect(store.receive(dm("m1", "bao", "me").chatMessage as never)).toBe("bao");
+    expect(store.receive(dm("m2", "bao", "me").chatMessage as never)).toBe("bao");
+    expect(store.receive(dm("m3", "me", "bao").chatMessage as never)).toBeNull();
+    expect(store.getUnread().get("bao")).toBe(2);
+    store.setViewing("bao");
+    expect(store.getUnread().has("bao")).toBe(false);
+    expect(store.receive(dm("m4", "bao", "me").chatMessage as never)).toBeNull();
+    store.setViewing(null);
+    expect(store.getUnread().size).toBe(0);
+  });
+
+  test("an image-only last message shows how many photos were sent", () => {
+    const thread = (senderId: string, text: string, images: number) =>
+      ({
+        withUser: { userId: "bao" },
+        lastMessage: { sender: { userId: senderId }, text, chatImageIds: Array(images).fill("i") },
+        unreadCount: 0,
+      }) as never;
+    expect(dmPreviewText(thread("bao", "", 2))).toBe("Đã gửi 2 ảnh");
+    expect(dmPreviewText(thread("me", "", 1))).toBe("Bạn đã gửi 1 ảnh");
+    expect(dmPreviewText(thread("bao", "xin chào", 1))).toBe("xin chào");
   });
 });

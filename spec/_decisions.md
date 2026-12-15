@@ -1459,3 +1459,7 @@ The project owner approved taking the local Mây prototype into World so members
 The project owner approved showing a marker in the NPC chat when an action ends, starting with a finished table tennis match, and approved the resident reacting to it with one line. The marker and the reaction live in a new table `npc_events` and in the day's history only; they expire at the next local midnight like turns, do not count as turns and add no long-term memory beyond the existing typed `table_tennis` memory. The reaction is a canned line chosen by who won and by how much, so it needs no AI turn. The history sent to the model carries the marker as a system note so a reply written before the match is not read as a mistake. Other action kinds come later.
 
 The NPC dialog button reads “Chơi bóng bàn” instead of “Rủ chơi bóng bàn”; the project owner asked for the shorter copy on 15/12/2026 (spec/11-screens.md, NPC).
+
+## 15/12/2026 — Direct message alerts
+
+The project owner asked for direct messages to be noticed: a toast when someone writes while that conversation is not open, an unread count per conversation, and a count on the Chat dock button, plus the label “Đã gửi N ảnh” for an image-only last message. Server-side DM read state stays unavailable (`DmThread.unreadCount` is still 0). The unread counts live in the web client for the current page session only, and clear when the conversation is opened. Persistent read state is a later design.
