@@ -60,10 +60,6 @@
   right: var(--edge);
 }
 
-.notices:has([data-recorder]) {
-  z-index: calc(var(--xom-z-dock) - 3);
-}
-
 .notices {
   position: absolute;
   top: calc(var(--top) + 100px + var(--xom-size-hud-gap));
@@ -171,10 +167,6 @@
 
   .trailing {
     display: none;
-  }
-
-  .notices:has([data-recorder]) {
-    top: calc(var(--top) + 128px + var(--xom-size-hud-gap));
   }
 
   .notices {

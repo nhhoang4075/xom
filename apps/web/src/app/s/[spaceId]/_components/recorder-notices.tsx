@@ -41,6 +41,7 @@ export function RecorderNotices({
             key={spaceItemId}
             className={`${surface.surface} ${styles.notice}`}
             role="status"
+            aria-label={live ? `Đang ghi hình ${zoneName(zoneId)}` : undefined}
             data-recorder=""
             data-live={live || undefined}
           >
@@ -50,8 +51,8 @@ export function RecorderNotices({
                 <strong>REC</strong>
               </>
             ) : null}
-            <span className={surface.ellipsis}>{zoneName(zoneId)}</span>
-            <span>{live ? "Đang ghi hình" : "Chờ đồng ý ghi hình"}</span>
+            {live ? null : <span className={surface.ellipsis}>{zoneName(zoneId)}</span>}
+            {live ? null : <span>Chờ đồng ý ghi hình</span>}
             {live && canStopRecording(model.role, model.selfUserId, recording.byUserId) ? (
               <Button
                 aria-label="Dừng ghi hình"
@@ -59,7 +60,6 @@ export function RecorderNotices({
                 onClick={() => onStop(spaceItemId)}
               >
                 <Icon icon={Square} size={16} />
-                Dừng
               </Button>
             ) : null}
           </div>

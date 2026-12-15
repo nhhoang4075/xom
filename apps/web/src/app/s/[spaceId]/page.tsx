@@ -916,6 +916,26 @@ export default function SpacePage() {
                 }}
                 onUnlock={() => clientRef.current?.unlockZone()}
               />
+              <RecorderNotices
+                model={model}
+                now={model.estimatedServerNow(performance.now(), Date.now())}
+                connected={status === "open"}
+                pendingStopSpaceItemIds={pendingRecorderStopIds}
+                onStop={(spaceItemId) => sendRecorderAction("stop", spaceItemId)}
+                onAnswer={(prompt, accept) => {
+                  if (
+                    model.recordingPrompt !== prompt ||
+                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
+                  )
+                    return;
+                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
+                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
+                    return;
+                  }
+                  model.recordingPrompt = null;
+                  rerender();
+                }}
+              />
             </>
           }
           boardOpen={boardId !== null}
@@ -972,26 +992,6 @@ export default function SpacePage() {
           }
           notices={
             <>
-              <RecorderNotices
-                model={model}
-                now={model.estimatedServerNow(performance.now(), Date.now())}
-                connected={status === "open"}
-                pendingStopSpaceItemIds={pendingRecorderStopIds}
-                onStop={(spaceItemId) => sendRecorderAction("stop", spaceItemId)}
-                onAnswer={(prompt, accept) => {
-                  if (
-                    model.recordingPrompt !== prompt ||
-                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
-                  )
-                    return;
-                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
-                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
-                    return;
-                  }
-                  model.recordingPrompt = null;
-                  rerender();
-                }}
-              />
               <MediaErrorNotice />
               <NetworkHint />
               {knocksForMe.length > 0 && zone ? (

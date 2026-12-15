@@ -8,6 +8,7 @@
 }
 
 .notice[data-live] {
+  justify-content: space-between;
   border-color: var(--xom-color-rec);
   background: var(--xom-color-danger-soft);
   color: var(--xom-color-danger-text);
