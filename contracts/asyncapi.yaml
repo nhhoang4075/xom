@@ -2405,7 +2405,13 @@ components:
           enum:
             - text
             - video
-        volume:
+        meetingVolume:
+          default: 80
+          type: integer
+          minimum: 0
+          maximum: 100
+        masterVolume:
+          default: 100
           type: integer
           minimum: 0
           maximum: 100
@@ -2448,7 +2454,6 @@ components:
         - videoSend
         - videoReceive
         - screenShareMode
-        - volume
         - lastZoomLevel
         - panels
       description: "Device settings (localStorage only, never sent to the server)."

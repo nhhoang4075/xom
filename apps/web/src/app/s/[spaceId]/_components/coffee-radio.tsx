@@ -252,7 +252,7 @@ export function CoffeeRadio({
     if (!player || !item || startedAt === null) return;
     const avatar = model.self;
     const inZone = avatar !== undefined && avatar.zoneId === item.zoneId;
-    const volume = radioGain(inZone, sourceVolume, settings.volume, settings.radioVolume);
+    const volume = radioGain(inZone, sourceVolume, settings.masterVolume, settings.radioVolume);
     setAudible(volume > 0);
     player.muted = volume === 0;
     player.volume = volume;
@@ -267,7 +267,12 @@ export function CoffeeRadio({
     const update = () => {
       const currentAvatar = model.self;
       const currentlyInZone = currentAvatar !== undefined && currentAvatar.zoneId === item.zoneId;
-      const currentVolume = radioGain(currentlyInZone, sourceVolume, settings.volume, settings.radioVolume);
+      const currentVolume = radioGain(
+        currentlyInZone,
+        sourceVolume,
+        settings.masterVolume,
+        settings.radioVolume,
+      );
       setAudible(currentVolume > 0);
       player.muted = currentVolume === 0;
       player.volume = currentVolume;
@@ -369,7 +374,7 @@ export function CoffeeRadio({
     item,
     model,
     settings.radioVolume,
-    settings.volume,
+    settings.masterVolume,
     sourceVolume,
     startedAt,
     spaceId,
