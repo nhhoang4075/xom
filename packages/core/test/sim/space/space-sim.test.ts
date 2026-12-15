@@ -1369,3 +1369,39 @@ describe("permissions changed mid-session", () => {
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
 });
+
+describe("focus check-in", () => {
+  test("confirmation publishes the refreshed session to the same user", () => {
+    const h = new Harness();
+    h.join(AN);
+    const started = h.sim.startFocus(AN, { clientMsgId: uid(999), rhythm: "free" }, h.now);
+    const session = ofType(started.out, "focus:started")[0]?.message.focusSession;
+    if (!session) throw new Error("focus did not start");
+
+    h.advance(60 * 60_000);
+    const check = ofType(h.tick().out, "focus:check")[0]?.message;
+    if (!check) throw new Error("focus did not send a check");
+
+    const answer = h.sim.confirmFocus(AN, check, h.now);
+    const refresh = ofType(answer.out, "focus:started")[0];
+    if (!refresh) throw new Error("focus did not refresh");
+    expect(users(refresh)).toEqual([AN]);
+    expect(refresh.message.focusSession.focusSessionId).toBe(session.focusSessionId);
+    expect(refresh.message.focusSession.nextCheckAt).toBe(h.now + 60 * 60_000);
+    expect(refresh.message.focusSession.nextCheckAt).toBeGreaterThan(check.deadline);
+  });
+
+  test("a missed answer ends at the last confirmed time", () => {
+    const h = new Harness();
+    h.join(AN);
+    const startedAt = h.now;
+    h.sim.startFocus(AN, { clientMsgId: uid(999), rhythm: "free" }, h.now);
+    h.advance(60 * 60_000);
+    const check = ofType(h.tick().out, "focus:check")[0]?.message;
+    if (!check) throw new Error("focus did not send a check");
+
+    h.advance(check.deadline - h.now);
+    const end = ofType(h.tick().out, "focus:ended")[0]?.message;
+    expect(end).toMatchObject({ reason: "check_missed", endedAt: startedAt, focusedMinutes: 0 });
+  });
+});

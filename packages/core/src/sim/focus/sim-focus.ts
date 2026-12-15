@@ -265,8 +265,7 @@ export function confirmFocusCheck(
     finalizeFocus(state, tracker, answered, now, r);
     return r;
   }
-  const av = state.avatars.get(userId);
-  if (av) av.focusSession = briefOf(state, tracker);
+  publishFocusStarted(state, tracker, now, r);
   r.facts.push({
     kind: "focus_confirmed",
     focusSessionId: tracker.focusSessionId,
