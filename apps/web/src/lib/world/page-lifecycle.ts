@@ -4,9 +4,10 @@ export const IDLE_ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "w
 
 export function bindBfcacheLifecycle(
   target: EventTarget,
-  client: { start(): void; stop(): void },
+  client: { start(): void; stop(options?: { leave?: boolean }): void },
+  keepSessionOnHide: () => boolean = () => false,
 ): () => void {
-  const leave = () => client.stop();
+  const leave = () => client.stop({ leave: !keepSessionOnHide() });
   const resume = (event: Event) => {
     if ((event as PageTransitionEvent).persisted) client.start();
   };
