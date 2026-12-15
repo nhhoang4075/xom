@@ -13,6 +13,7 @@ import {
   getFileDownload,
   getFileQuota,
   listSpaceFiles,
+  purgeFile,
   restoreFile,
   type ServiceConfig,
 } from "@xom/services";
@@ -96,6 +97,13 @@ export class FilesController {
   async remove(@Req() req: Request, @AuthUserId() actor: string) {
     const { fileId } = contract("deleteFile").params(req.params);
     await deleteFile(this.deps, actor, fileId);
+  }
+
+  @Delete("files/:fileId/permanent")
+  @HttpCode(204)
+  async purge(@Req() req: Request, @AuthUserId() actor: string) {
+    const { fileId } = contract("purgeFile").params(req.params);
+    await purgeFile(this.deps, actor, fileId);
   }
 
   @Post("files/:fileId/restore")

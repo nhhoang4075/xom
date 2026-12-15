@@ -27,11 +27,16 @@
   padding: 0 var(--xom-space-2);
 }
 
-.fileIcon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: var(--xom-size-icon-md);
+.note {
+  margin: 0;
+  padding: 0 var(--xom-space-4);
   color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  white-space: normal;
+}
+
+.rowActions {
+  display: inline-flex;
+  gap: var(--xom-space-1);
 }

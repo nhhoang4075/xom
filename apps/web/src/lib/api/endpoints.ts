@@ -167,6 +167,7 @@ export const api = {
   chatImageUrl: (fileId: string) => request<DownloadUrl>("GET", `/files/${seg(fileId)}/chat-image`),
   fileDownloadUrl: (fileId: string) => request<DownloadUrl>("GET", `/files/${seg(fileId)}/download`),
   deleteFile: (fileId: string) => request<void>("DELETE", `/files/${seg(fileId)}`),
+  purgeFile: (fileId: string) => request<void>("DELETE", `/files/${seg(fileId)}/permanent`),
   restoreFile: (fileId: string) => request<FileDto>("POST", `/files/${seg(fileId)}/restore`),
   whiteboardLibrary: (spaceId: string) =>
     request<WhiteboardLibrary>("GET", `/spaces/${seg(spaceId)}/whiteboard-library`),
