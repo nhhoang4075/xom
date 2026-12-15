@@ -413,7 +413,13 @@ Titles are 1–80 characters. A file is at most 15 MB. Accept only MP3 (`audio/m
 
 Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` together with `absolute`, `deprecated` without `replacedBy`, duplicate method + URL; a protocol test checks that `replacedBy` exists; `apps/api/test/routes.test.ts` requires every Nest route to match an endpoint in the contract by method and versioned URL.
 
+## NPC interactions (#459)
+
+NPC interactions use the authenticated World connection (04-realtime), with no additional public HTTP endpoint. Only World calls the AI gateway. It supplies the member display name, role, current-day conversation and latest score and totals against this NPC. Replace private schedule and map results with a placeholder in later model requests. Accept at most one tool call. `play_table_tennis` requests an invitation, `find_place` resolves a named destination using server access and pathfinding, and `get_today_schedule` lists up to six authorized, non-cancelled events in the effective space day. No tool accepts a member ID or arbitrary coordinates.
+
 ## Change history
+
+- 15/12/2026 — Added NPC interactions (#459).
 
 | Date | Content |
 |---|---|

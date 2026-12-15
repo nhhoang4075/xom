@@ -635,7 +635,8 @@ test("the people panel shows the server status on the photo and beside the name 
     photoKey: null,
   };
   const member: Member = { user, role: "member", joinedAt: "2026-10-18T03:00:00.000Z", lastSeenAt: null };
-  const panel = () => renderToStaticMarkup(<MemberPanel model={model} members={[member]} onMessage={noop} />);
+  const panel = () =>
+    renderToStaticMarkup(<MemberPanel model={model} members={[member]} onMessage={noop} onFindNpc={noop} />);
   expect(panel()).toContain('data-presence="offline"');
   model.apply(
     {
@@ -674,4 +675,45 @@ test("the people panel shows the server status on the photo and beside the name 
     2,
   );
   expect(panel()).toContain('data-presence="focusing"');
+});
+
+test("the people panel lists an NPC with a pixel portrait and a find button outside member counts", () => {
+  const model = new WorldModel();
+  const userId = "0198a000-0000-7000-8000-0000000000a2";
+  model.apply(
+    {
+      type: "avatar:joined",
+      t: 1,
+      avatar: {
+        userId,
+        displayName: "Mây",
+        handle: "npc",
+        shortId: 2,
+        look: {
+          body: { itemKey: "body_02" },
+          outfit: { itemKey: "outfit_11", variant: "04" },
+          hair: { itemKey: "hair_11", variant: "02" },
+        },
+        x: 100,
+        y: 100,
+        elevation: 0,
+        dir: "down",
+        moving: false,
+        zoneId: null,
+        presence: { state: "online", activity: null },
+      },
+    },
+    0,
+  );
+  model.apply({ type: "npc:state", userId, status: "idle" }, 1);
+  const html = renderToStaticMarkup(
+    <MemberPanel model={model} members={[]} onMessage={noop} onFindNpc={noop} />,
+  );
+  expect(html).toContain("NPC");
+  expect(html).toContain('aria-label="Tìm Mây"');
+  expect(html).toContain("<canvas");
+  expect(html).toContain('data-presence="online"');
+  expect(html).not.toContain("Nhắn tin");
+  expect(html).not.toContain("Sảnh ·");
+  expect(html).not.toContain("Không có ai khớp.");
 });

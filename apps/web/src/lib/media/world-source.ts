@@ -9,10 +9,12 @@ export function mediaWorldSource(
     selfZoneId: () => model.selfZoneId,
     selfPosition: () => (model.self ? model.positionOf(model.self, now()) : null),
     positionOf: (userId) => {
+      if (model.npc?.userId === userId) return null;
       const avatar = model.byUser(userId);
       return avatar ? model.positionOf(avatar, now()) : null;
     },
     displayOf: (userId) => {
+      if (model.npc?.userId === userId) return null;
       const avatar = model.byUser(userId);
       return avatar ? { displayName: avatar.displayName, handle: avatar.handle } : null;
     },

@@ -300,7 +300,13 @@ When the enums above go into `packages/protocol/src/enums.ts`, change the column
 - PRD v1 had password sign-in (argon2); `03` §4 only has Google + magic link, so there is no password column.
 - **Left for later (noted 18/10/2026):** there is no table yet for **blocking users** (F-SOC-10, P1; rules in `02-domain.md` §5). When doing it: add table `user_blocks (blocker_id, blocked_id, created_at)` (written by api, PK per pair, no blocking yourself), then add two-way block conditions to `canReadPost`, DM, follow and suggestions.
 
+## NPC interactions (#459)
+
+The chat service owns `npc_turns` and `npc_memories`. Successful AI exchanges expire at the next local midnight in the effective space timezone (UTC fallback). Enforce 20 turns per member and 200 per space for the resident, with atomic reservations for at most two minutes. Ignore expired rows immediately and sweep every minute while enabled. A memory uses (space, member, NPC key, kind), an integer version and validated JSONB data. The first kind, table_tennis v1, stores the latest completed match ID for deduplication, both scores and cumulative player wins and losses across days. Only scores and totals enter model context. Membership deletion cascades to memories.
+
 ## Change history
+
+- 15/12/2026 — Added NPC interactions (#459).
 
 - v0.1 (17/10/2026): first version, 39 tables, migrations `0000_extensions`, `0001_init`, `0002_guards`.
 - v0.2 (17/10/2026): added `reports`, `space_bans`, `push_subscriptions` (`0003_moderation`); `space_items` gets the xóm storage: `stored_at`, `tx`/`ty` nullable (`0004_item_storage`). 42 tables in total.

@@ -1,3 +1,4 @@
+import type { NpcAssistant } from "@xom/core/ports/npc";
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
 import type { Outgoing, RecordingFact, SimFact, SimResult } from "@xom/core/sim";
@@ -6,12 +7,14 @@ import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import type { TableTennisMatch } from "@xom/protocol/realtime";
 import {
+  createNpcHistory,
   loadSpaceMap,
   loadZoneHistory,
   type QueuedFact,
   readSpaceLevel,
   refreshCoffeeRadioPlaylist,
 } from "@xom/services";
+import { createResident, residentProfile } from "#src/npc/resident.ts";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
@@ -23,6 +26,7 @@ export const SPACE_DISPOSE_GRACE_MS = 60_000;
 type PersistedSimFact = Exclude<SimFact, RecordingFact>;
 
 export interface SpaceRuntime {
+  npc?: Awaited<ReturnType<typeof createResident>>;
   spaceId: string;
   sim: SpaceSim;
   spectators: TableTennisSpectators;
@@ -38,6 +42,8 @@ export interface SpaceRuntime {
 }
 
 export interface SpaceRuntimesDeps {
+  npcSpaces?: ReadonlySet<string>;
+  assistant?: NpcAssistant;
   db: Db;
   log: Logger;
   newId: () => string;
@@ -169,6 +175,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   const emit = (rt: SpaceRuntime, res: SimResult, at: number, replyTo?: Conn) => {
     let lastMatch: TableTennisMatch | undefined;
     for (const o of res.out) {
+      rt.npc?.receive(o);
       route(rt, o, at, replyTo);
       const m = o.message;
       if (m.type === "table_tennis:state" && m.match && m.match !== lastMatch) {
@@ -255,6 +262,39 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       pendingJoins: 0,
       radioId: coffeeRadio?.spaceItemId,
     };
+    if (d.npcSpaces?.has("*") || d.npcSpaces?.has(spaceId)) {
+      const userId = newId();
+      try {
+        rt.npc = await createResident(
+          sim,
+          userId,
+          db,
+          log,
+          now,
+          (result, time) => emit(rt, result, time),
+          d.assistant,
+        );
+        emit(
+          rt,
+          sim.join(
+            {
+              userId,
+              handle: `npc_${residentProfile.key}`,
+              displayName: residentProfile.displayName,
+              look: residentProfile.look,
+              role: "member",
+              npc: true,
+            },
+            t,
+          ),
+          t,
+        );
+      } catch {
+        log.warn("NPC unavailable");
+        rt.npc = undefined;
+        if (sim.hasAvatar(userId)) sim.leave(userId, t);
+      }
+    }
     ready.set(spaceId, rt);
     return rt;
   };
@@ -315,10 +355,17 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       );
     });
 
+  let expireAt = 0;
+  const history = createNpcHistory(db, residentProfile.key, now);
   const tick = (at: number) => {
+    if (d.npcSpaces?.size && at >= expireAt) {
+      expireAt = at + 60000;
+      void history.expire().catch(() => log.warn("NPC history expiry failed"));
+    }
     for (const rt of ready.values()) {
       try {
         emit(rt, rt.sim.tick(at), at);
+        if (rt.conns.size) rt.npc?.step();
         const state = rt.radioId ? rt.sim.itemOf(rt.radioId)?.state : null;
         if (
           state?.function === "radio" &&
@@ -341,7 +388,12 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
 
   const disposeIdle = (at: number) => {
     for (const [spaceId, rt] of ready) {
-      if (rt.sim.avatarCount > 0 || rt.sim.hasAnyActiveFocus() || rt.conns.size > 0 || rt.pendingJoins > 0) {
+      if (
+        rt.sim.avatarCount > (rt.npc ? 1 : 0) ||
+        rt.sim.hasAnyActiveFocus() ||
+        rt.conns.size > 0 ||
+        rt.pendingJoins > 0
+      ) {
         rt.emptySince = null;
       } else if (rt.emptySince === null) {
         rt.emptySince = at;
@@ -359,7 +411,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const topicIdle = async () => {
-    await Promise.all([...pendingTopics]);
+    await Promise.all([...pendingTopics, ...[...ready.values()].map((rt) => rt.npc?.flush())]);
   };
 
   return {

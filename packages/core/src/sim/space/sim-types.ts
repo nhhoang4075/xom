@@ -94,6 +94,7 @@ export interface JoinParams {
   role: Role;
   showFocusing?: boolean;
   isVisitor?: boolean;
+  npc?: boolean;
   zoneAccess?: readonly string[];
   savedPosition?: { x: number; y: number; elevation?: number } | null;
   focusSession?: Msg<"space:snapshot">["self"]["focusSession"];
@@ -134,6 +135,7 @@ export interface Avatar {
   role: Role;
   showFocusing: boolean;
   isVisitor: boolean;
+  npc?: boolean;
   x: number;
   y: number;
   elevation: number;
