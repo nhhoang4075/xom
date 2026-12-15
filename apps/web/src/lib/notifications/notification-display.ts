@@ -69,6 +69,14 @@ const NOTIFICATION_META: Record<NotificationKind, NotificationMeta> = {
   knock: { icon: DoorOpen, text: (item) => `${actorText(item)} xin vào phòng` },
   mention: { icon: AtSign, text: (item) => `Bạn được nhắc tên trong chat ${channelName(item)}` },
   weekly_digest: { icon: PartyPopper, text: () => "Bản tóm tắt tuần đã sẵn sàng" },
+  "join.requested": { icon: UserPlus, text: (item) => `${actorText(item)} xin vào xóm` },
+  "join.resolved": {
+    icon: House,
+    text: (item) =>
+      item.data.state === "approved"
+        ? "Yêu cầu vào xóm của bạn đã được chấp nhận"
+        : "Yêu cầu vào xóm của bạn không được chấp nhận",
+  },
 };
 
 function dataId(notification: { data: Record<string, unknown> }, key: string): string | null {

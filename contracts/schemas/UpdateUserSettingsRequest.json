@@ -31,6 +31,8 @@
       "propertyNames": {
         "type": "string",
         "enum": [
+          "join.requested",
+          "join.resolved",
           "followed",
           "post_commented",
           "post_reacted",

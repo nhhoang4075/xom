@@ -294,7 +294,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/members` | Bearer | member (per 02-domain) | query | `ListMembersResponse` | Members |
-| POST | `/spaces/:spaceId/members` | Bearer | public space | — | `Member` | Joins by yourself a `public`/`unlisted` space with `joinPolicy = open` (becomes member). 201. `approval` xóm: 403, the requester uses `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; the remaining `JoinRequest` operations are added to this table by the contract PR of #124) |
+| POST | `/spaces/:spaceId/members` | Bearer | not a member; `public`/`unlisted` xóm with `joinPolicy = open` | — | `Member` | Joins by yourself a `public`/`unlisted` space with `joinPolicy = open` (becomes member). 201. `approval` xóm: 403, the requester uses `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; the other `JoinRequest` operations are in the table right below) |
 | PATCH | `/spaces/:spaceId/members/:userId` | Bearer | owner; admin can change member/guest (per 02-domain) | `UpdateMemberRequest` | `Member` | Changes a role |
 | DELETE | `/spaces/:spaceId/members/:userId` | Bearer | oneself; owner/admin against people with a lower role | — | — | Leaves the space (userId = me) or removes someone. 204; the Owner cannot leave by themselves, must transfer ownership first. |
 | POST | `/spaces/:spaceId/owner-transfers` | Bearer | owner (per 02-domain) | `TransferOwnershipRequest` | — | Transfers xóm ownership. 204 |
@@ -305,6 +305,24 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | DELETE | `/spaces/:spaceId/invites/:inviteId` | Bearer | owner/admin (per 02-domain) | — | — | Revokes an invite. 204 |
 | GET | `/invites/:code` | public | has the code | — | `InvitePreview` | Previews an invite. 30/minute/IP |
 | POST | `/invites/:code/accept` | Bearer | has a valid code | — | `Member` | Accepts an invite, becomes a member. 201 |
+
+#### Requests to join a xóm (`JoinRequest`, F-ADM-03)
+
+The design was approved by the project owner in #124 and `02-domain.md` §2.3; the HTTP details are set in the contract PR, merged before the producer. `joinSpace` always returns Member/201; an `approval` xóm returns 403, and the requester uses the endpoint below.
+
+| Method | Path | Operation | Permission | Response | Notes |
+|---|---|---|---|---|---|
+| POST | `/spaces/:spaceId/join-requests` | `createJoinRequest` | Bearer; not yet a member, not banned; public/unlisted with approval | `JoinRequest`, 201 | A repeat while pending returns the same request/201; already a member or policy open: 409 conflict; private or deleted: 404; banned: 403 |
+| GET | `/spaces/:spaceId/join-requests` | `listJoinRequests` | Bearer; current Owner/Admin | page of `JoinRequest` | query state defaults to pending, cursor/limit per §4; newest first by createdAt/id |
+| GET | `/spaces/:spaceId/join-requests/me` | `getMyJoinRequest` | Bearer; the requester | latest `JoinRequest` | None yet: 404; private and not a member, or the xóm is deleted: 404 |
+| PATCH | `/join-requests/:joinRequestId` | `resolveJoinRequest` | Bearer; Owner/Admin of the xóm | `JoinRequest` | body `ResolveJoinRequestRequest` has only decision approved/rejected; repeating the same decision returns the earlier result, a request already ended with another decision: 409 conflict |
+| DELETE | `/join-requests/:joinRequestId` | `cancelJoinRequest` | Bearer; the requester | 204 | pending→cancelled with `resolvedBy` = the requester; repeating on cancelled still 204; approved/rejected: 409 conflict; someone else's request: 404 |
+
+`createJoinRequest` declares `rateLimit: [{ limit: 5, window: "minute", scope: "user" }]` (§1). After a rejection the user waits **24 hours** from resolvedAt; this wait is a service rule, not a `rateLimit`, and a new request before then returns 429 `rate_limited` with `retryAfterMs`. Requests do not expire and no rejection reason is stored; the UI shows the waiting time and Cancel.
+
+Approving locks the xóm and the request, checks the role, ban, visibility and policy again, then adds the member and ends the request in one transaction. A xóm has at most **50 members of every role**, for joining by yourself, invites and approval; when full it returns 409 `quota_exceeded` and the request stays pending. Joining through an invite, or by yourself after the policy changes to open, moves the pending request to cancelled in the same transaction; a ban, changing to private or deleting the xóm also cancels it. Changing to open does not approve requests in bulk.
+
+api emits `join.requested`/`join.resolved` after commit. Worker creates the notification kinds of the same name: for the Owner/Admins on a new request, for the requester when approved/rejected, none for cancelled. Deduplicated by joinRequestId + state + recipient. Current permission is always checked when the notification is opened; the payload holds only IDs and the result.
 
 #### moderation
 
@@ -453,3 +471,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |
 | 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
 | 15/12/2026 | Add owned discs to Radio and stream them by track ID. |
+| 15/12/2026 | §8 the five `JoinRequest` operations from the approved #124 design; `joinSpace` keeps Member/201, limits and states per 02 §2.3 |

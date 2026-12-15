@@ -281,6 +281,13 @@
       "when": 1797317201379,
       "tag": "0039_npc_turns",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797321463421,
+      "tag": "0040_space_join_requests",
+      "breakpoints": true
     }
   ]
 }

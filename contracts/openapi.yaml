@@ -5273,7 +5273,7 @@ paths:
       tags:
         - members
       summary: Join a public or unlisted space (become a member)
-      description: "Minimum permission: public or unlisted space with joinPolicy open (approval: 403, use createJoinRequest); a free slot unless already a member."
+      description: "Minimum permission: public or unlisted space with joinPolicy open (approval: 403, use createJoinRequest); a free slot unless already a member.\n\nKeeps Member/201; an approval xóm returns 403 and the requester uses createJoinRequest. Private or deleted: 404; 50 members already: 409 quota_exceeded; a current member calling again keeps their role even when the xóm is full."
       x-xom-auth: user
       security:
         - bearer: []
@@ -5292,6 +5292,227 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/join-requests":
+    post:
+      operationId: createJoinRequest
+      tags:
+        - members
+      summary: Ask to join a xóm that needs approval
+      description: "Minimum permission: a user who is not a member and not banned; a public or unlisted xóm with joinPolicy approval.\n\nRate limit: 5/minute/user.\n\nA repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. The 24-hour wait after a rejection, counted from resolvedAt, is a service rule: a new request before then returns 429 rate_limited with retryAfterMs. Requests do not expire and take no role or reason. Publishes join.requested after commit."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequest"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+    get:
+      operationId: listJoinRequests
+      tags:
+        - members
+      summary: List requests to join the xóm
+      description: "Minimum permission: owner/admin of the xóm.\n\nNewest first by createdAt/id; HMAC cursor per spec/05 §4. Current permission is always checked, also when opened from an old notification."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: state
+          in: query
+          required: false
+          schema:
+            default: pending
+            type: string
+            enum:
+              - pending
+              - approved
+              - rejected
+              - cancelled
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListJoinRequestsResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/spaces/{spaceId}/join-requests/me":
+    get:
+      operationId: getMyJoinRequest
+      tags:
+        - members
+      summary: My latest request to join the xóm
+      description: "Minimum permission: the requester; a public or unlisted xóm, or already a member.\n\nNo request yet: 404. A deleted xóm, or a private one the requester is not a member of: 404. Returns the latest by createdAt/id and takes no userId from the client."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequest"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/join-requests/{joinRequestId}":
+    patch:
+      operationId: resolveJoinRequest
+      tags:
+        - members
+      summary: Approve or reject a request to join
+      description: "Minimum permission: owner/admin of the xóm of the request.\n\nLocks the xóm and the request and checks permission, ban and policy again. Approving adds the member and ends the request atomically; 50 members of every role at most, when full: 409 quota_exceeded and the request stays pending. Repeating the same decision returns the earlier result; already ended with another decision: 409 conflict. Publishes join.resolved after commit."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: joinRequestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveJoinRequestRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinRequest"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+    delete:
+      operationId: cancelJoinRequest
+      tags:
+        - members
+      summary: Cancel my request to join
+      description: "Minimum permission: the requester; someone else's request returns 404.\n\npending becomes cancelled with resolvedBy set to the requester; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: joinRequestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "204":
+          description: No Content
         "400":
           $ref: "#/components/responses/E400"
         "401":
@@ -7498,6 +7719,8 @@ components:
         - $ref: "#/components/schemas/MemberJoinedBusEvent"
         - $ref: "#/components/schemas/MemberUpdatedBusEvent"
         - $ref: "#/components/schemas/MemberLeftBusEvent"
+        - $ref: "#/components/schemas/JoinRequestedBusEvent"
+        - $ref: "#/components/schemas/JoinResolvedBusEvent"
         - $ref: "#/components/schemas/SpaceDeletedBusEvent"
         - $ref: "#/components/schemas/LookChangedBusEvent"
         - $ref: "#/components/schemas/ChatRemovedBusEvent"
@@ -11026,6 +11249,156 @@ components:
       enum:
         - open
         - approval
+    JoinRequest:
+      type: object
+      properties:
+        joinRequestId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        state:
+          $ref: "#/components/schemas/JoinRequestState"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        resolvedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            - type: "null"
+        resolvedBy:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+      required:
+        - joinRequestId
+        - spaceId
+        - user
+        - state
+        - createdAt
+        - resolvedAt
+        - resolvedBy
+    JoinRequestState:
+      type: string
+      enum:
+        - pending
+        - approved
+        - rejected
+        - cancelled
+    JoinRequestedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: join.requested
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            joinRequestId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - joinRequestId
+            - userId
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A new request to join a xóm.
+    JoinResolvedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: join.resolved
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            joinRequestId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            state:
+              type: string
+              enum:
+                - approved
+                - rejected
+                - cancelled
+            resolvedBy:
+              anyOf:
+                - type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                - type: "null"
+          required:
+            - joinRequestId
+            - userId
+            - state
+            - resolvedBy
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A request to join a xóm has ended.
     Jwks:
       type: object
       properties:
@@ -11394,6 +11767,22 @@ components:
             $ref: "#/components/schemas/Item"
       required:
         - items
+    ListJoinRequestsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JoinRequest"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListMeetupsResponse:
       type: object
       properties:
@@ -13008,6 +13397,8 @@ components:
         kind:
           type: string
           enum:
+            - join.requested
+            - join.resolved
             - followed
             - post_commented
             - post_reacted
@@ -13101,6 +13492,8 @@ components:
             kind:
               type: string
               enum:
+                - join.requested
+                - join.resolved
                 - followed
                 - post_commented
                 - post_reacted
@@ -13158,6 +13551,8 @@ components:
             kind:
               type: string
               enum:
+                - join.requested
+                - join.resolved
                 - followed
                 - post_commented
                 - post_reacted
@@ -13241,6 +13636,8 @@ components:
             kind:
               type: string
               enum:
+                - join.requested
+                - join.resolved
                 - followed
                 - post_commented
                 - post_reacted
@@ -14972,6 +15369,17 @@ components:
         - state
         - createdAt
         - resolvedAt
+    ResolveJoinRequestRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - approved
+            - rejected
+      required:
+        - decision
+      additionalProperties: false
     ResolveReportRequest:
       type: object
       properties:
@@ -16823,6 +17231,8 @@ components:
           propertyNames:
             type: string
             enum:
+              - join.requested
+              - join.resolved
               - followed
               - post_commented
               - post_reacted
@@ -17001,6 +17411,8 @@ components:
           propertyNames:
             type: string
             enum:
+              - join.requested
+              - join.resolved
               - followed
               - post_commented
               - post_reacted
@@ -17038,6 +17450,8 @@ components:
               - push
               - email
           required:
+            - join.requested
+            - join.resolved
             - followed
             - post_commented
             - post_reacted
@@ -17568,6 +17982,8 @@ components:
         kind:
           type: string
           enum:
+            - join.requested
+            - join.resolved
             - followed
             - post_commented
             - post_reacted

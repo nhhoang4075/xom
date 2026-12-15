@@ -114,6 +114,66 @@ afterAll(async () => {
   await admin.close();
 });
 
+describe("join request constraints (spec/02 §2.3, #124)", () => {
+  test("one pending per pair under concurrent inserts, with terminal history retained", async () => {
+    const owner = await makeUser("joinowner");
+    const userId = await makeUser("applicant");
+    const { spaceId } = await makeSpace(owner);
+    const attempts = await Promise.allSettled(
+      Array.from({ length: 3 }, () => db.insert(s.joinRequests).values({ spaceId, userId }).returning()),
+    );
+    expect(attempts.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const [pending] = await db.select().from(s.joinRequests).where(eq(s.joinRequests.spaceId, spaceId));
+    expect(pending).toMatchObject({ state: "pending", resolvedAt: null, resolvedBy: null });
+    await db
+      .update(s.joinRequests)
+      .set({ state: "rejected", resolvedAt: new Date(), resolvedBy: owner })
+      .where(eq(s.joinRequests.id, pending!.id));
+    await db.insert(s.joinRequests).values({ spaceId, userId });
+    expect(await db.select().from(s.joinRequests).where(eq(s.joinRequests.spaceId, spaceId))).toHaveLength(2);
+  });
+
+  test("pending has no resolution; final states need resolvedAt; foreign keys and enum are enforced", async () => {
+    const owner = await makeUser("joinowner");
+    const userId = await makeUser("applicant");
+    const { spaceId } = await makeSpace(owner);
+    expect(await pgCode(db.insert(s.joinRequests).values({ spaceId, userId, resolvedAt: new Date() }))).toBe(
+      "23514",
+    );
+    expect(await pgCode(db.insert(s.joinRequests).values({ spaceId, userId, resolvedBy: owner }))).toBe(
+      "23514",
+    );
+    for (const state of ["approved", "rejected", "cancelled"] as const) {
+      expect(await pgCode(db.insert(s.joinRequests).values({ spaceId, userId, state }))).toBe("23514");
+      await db.insert(s.joinRequests).values({ spaceId, userId, state, resolvedAt: new Date() });
+    }
+    expect(await pgCode(db.insert(s.joinRequests).values({ spaceId, userId: uid() }))).toBe("23503");
+    expect(await pgCode(db.insert(s.joinRequests).values({ spaceId: uid(), userId }))).toBe("23503");
+    expect(
+      await pgCode(
+        raw`INSERT INTO join_requests (space_id, user_id, state) VALUES (${spaceId}, ${userId}, 'expired')`,
+      ),
+    ).toBe("22P02");
+  });
+
+  test("deleting resolver preserves history with null actor; deleting applicant cascades", async () => {
+    const owner = await makeUser("joinowner");
+    const userId = await makeUser("applicant");
+    const resolver = await makeUser("resolver");
+    const { spaceId } = await makeSpace(owner);
+    const [request] = await db
+      .insert(s.joinRequests)
+      .values({ spaceId, userId, state: "approved", resolvedAt: new Date(), resolvedBy: resolver })
+      .returning();
+    await db.delete(s.users).where(eq(s.users.id, resolver));
+    const [history] = await db.select().from(s.joinRequests).where(eq(s.joinRequests.id, request!.id));
+    expect(history?.resolvedBy).toBeNull();
+    expect(history?.state).toBe("approved");
+    await db.delete(s.users).where(eq(s.users.id, userId));
+    expect(await db.select().from(s.joinRequests).where(eq(s.joinRequests.id, request!.id))).toHaveLength(0);
+  });
+});
+
 describe("migrations", () => {
   test("space settings contract preserves legacy inserts and stores policy/timezone independently", async () => {
     const owner = await makeUser("settingsowner");
@@ -168,6 +228,7 @@ describe("migrations", () => {
       "notifications",
       "spaces",
       "space_members",
+      "join_requests",
       "space_invites",
       "space_areas",
       "zones",

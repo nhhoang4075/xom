@@ -244,6 +244,10 @@ channels:
         $ref: "#/components/messages/MemberUpdatedBusEvent"
       MemberLeftBusEvent:
         $ref: "#/components/messages/MemberLeftBusEvent"
+      JoinRequestedBusEvent:
+        $ref: "#/components/messages/JoinRequestedBusEvent"
+      JoinResolvedBusEvent:
+        $ref: "#/components/messages/JoinResolvedBusEvent"
       SpaceDeletedBusEvent:
         $ref: "#/components/messages/SpaceDeletedBusEvent"
       LookChangedBusEvent:
@@ -430,6 +434,8 @@ operations:
       - $ref: "#/channels/busActivity/messages/MemberJoinedBusEvent"
       - $ref: "#/channels/busActivity/messages/MemberUpdatedBusEvent"
       - $ref: "#/channels/busActivity/messages/MemberLeftBusEvent"
+      - $ref: "#/channels/busActivity/messages/JoinRequestedBusEvent"
+      - $ref: "#/channels/busActivity/messages/JoinResolvedBusEvent"
       - $ref: "#/channels/busActivity/messages/SpaceDeletedBusEvent"
       - $ref: "#/channels/busActivity/messages/LookChangedBusEvent"
       - $ref: "#/channels/busActivity/messages/ChatRemovedBusEvent"
@@ -960,6 +966,8 @@ components:
         - $ref: "#/components/schemas/MemberJoinedBusEvent"
         - $ref: "#/components/schemas/MemberUpdatedBusEvent"
         - $ref: "#/components/schemas/MemberLeftBusEvent"
+        - $ref: "#/components/schemas/JoinRequestedBusEvent"
+        - $ref: "#/components/schemas/JoinResolvedBusEvent"
         - $ref: "#/components/schemas/SpaceDeletedBusEvent"
         - $ref: "#/components/schemas/LookChangedBusEvent"
         - $ref: "#/components/schemas/ChatRemovedBusEvent"
@@ -4490,6 +4498,156 @@ components:
       enum:
         - open
         - approval
+    JoinRequest:
+      type: object
+      properties:
+        joinRequestId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        state:
+          $ref: "#/components/schemas/JoinRequestState"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        resolvedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            - type: "null"
+        resolvedBy:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+      required:
+        - joinRequestId
+        - spaceId
+        - user
+        - state
+        - createdAt
+        - resolvedAt
+        - resolvedBy
+    JoinRequestState:
+      type: string
+      enum:
+        - pending
+        - approved
+        - rejected
+        - cancelled
+    JoinRequestedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: join.requested
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            joinRequestId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - joinRequestId
+            - userId
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A new request to join a xóm.
+    JoinResolvedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: join.resolved
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            joinRequestId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            state:
+              type: string
+              enum:
+                - approved
+                - rejected
+                - cancelled
+            resolvedBy:
+              anyOf:
+                - type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                - type: "null"
+          required:
+            - joinRequestId
+            - userId
+            - state
+            - resolvedBy
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A request to join a xóm has ended.
     Jwks:
       type: object
       properties:
@@ -4858,6 +5016,22 @@ components:
             $ref: "#/components/schemas/Item"
       required:
         - items
+    ListJoinRequestsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/JoinRequest"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListMeetupsResponse:
       type: object
       properties:
@@ -6472,6 +6646,8 @@ components:
         kind:
           type: string
           enum:
+            - join.requested
+            - join.resolved
             - followed
             - post_commented
             - post_reacted
@@ -6565,6 +6741,8 @@ components:
             kind:
               type: string
               enum:
+                - join.requested
+                - join.resolved
                 - followed
                 - post_commented
                 - post_reacted
@@ -6622,6 +6800,8 @@ components:
             kind:
               type: string
               enum:
+                - join.requested
+                - join.resolved
                 - followed
                 - post_commented
                 - post_reacted
@@ -6705,6 +6885,8 @@ components:
             kind:
               type: string
               enum:
+                - join.requested
+                - join.resolved
                 - followed
                 - post_commented
                 - post_reacted
@@ -8436,6 +8618,17 @@ components:
         - state
         - createdAt
         - resolvedAt
+    ResolveJoinRequestRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+            - approved
+            - rejected
+      required:
+        - decision
+      additionalProperties: false
     ResolveReportRequest:
       type: object
       properties:
@@ -10293,6 +10486,8 @@ components:
           propertyNames:
             type: string
             enum:
+              - join.requested
+              - join.resolved
               - followed
               - post_commented
               - post_reacted
@@ -10471,6 +10666,8 @@ components:
           propertyNames:
             type: string
             enum:
+              - join.requested
+              - join.resolved
               - followed
               - post_commented
               - post_reacted
@@ -10508,6 +10705,8 @@ components:
               - push
               - email
           required:
+            - join.requested
+            - join.resolved
             - followed
             - post_commented
             - post_reacted
@@ -11038,6 +11237,8 @@ components:
         kind:
           type: string
           enum:
+            - join.requested
+            - join.resolved
             - followed
             - post_commented
             - post_reacted
@@ -13928,6 +14129,44 @@ components:
             data:
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
               reason: removed
+      x-xom-producer: api
+    JoinRequestedBusEvent:
+      name: join.requested
+      title: join.requested
+      summary: A new request to join a xóm.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/JoinRequestedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: join.requested
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              joinRequestId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a12
+              userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
+      x-xom-producer: api
+    JoinResolvedBusEvent:
+      name: join.resolved
+      title: join.resolved
+      summary: A request to join a xóm has ended.
+      contentType: application/json
+      payload:
+        $ref: "#/components/schemas/JoinResolvedBusEvent"
+      examples:
+        - payload:
+            busEventId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a10
+            type: join.resolved
+            v: 1
+            t: 1792224000000
+            spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
+            data:
+              joinRequestId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a12
+              userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a03
+              state: approved
+              resolvedBy: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
       x-xom-producer: api
     SpaceDeletedBusEvent:
       name: space.deleted
