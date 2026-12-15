@@ -65,6 +65,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     displayName: p.displayName,
     look: p.look,
     role: p.role,
+    npc: p.npc,
     showFocusing: p.showFocusing ?? true,
     isVisitor: p.isVisitor ?? false,
     x: pos.x,

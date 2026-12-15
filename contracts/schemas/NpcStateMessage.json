@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "NpcStateMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "npc:state"
+    },
+    "userId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "idle",
+        "talking",
+        "walking",
+        "waiting",
+        "playing",
+        "busy"
+      ]
+    }
+  },
+  "required": [
+    "type",
+    "userId",
+    "status"
+  ],
+  "description": "Identify the NPC and its availability."
+}

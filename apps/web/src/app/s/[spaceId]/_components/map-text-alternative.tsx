@@ -11,11 +11,14 @@ export function MapTextAlternative({ model }: { model: WorldModel }) {
           </li>
         ))}
       </ul>
+      {model.npc && <p>Nhân vật trong xóm · Mây</p>}
       <h3>Người đang có mặt</h3>
       <ul>
-        {[...model.avatars.values()].map((a) => (
-          <li key={a.userId}>{a.displayName}</li>
-        ))}
+        {[...model.avatars.values()]
+          .filter((a) => a.userId !== model.npc?.userId)
+          .map((a) => (
+            <li key={a.userId}>{a.displayName}</li>
+          ))}
       </ul>
     </section>
   );

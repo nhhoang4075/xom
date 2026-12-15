@@ -21,6 +21,7 @@ import {
   type PongReading,
   pathContext,
   type SimMap,
+  shapeBounds,
   syncDoors,
   zoneAtFoot,
 } from "@xom/core/sim";
@@ -235,6 +236,7 @@ export class WorldModel {
   myKnock: MyKnock | null = null;
   lastRejected: RejectedView | null = null;
   readonly clock = new ClockSync();
+  npc: Extract<ServerMessage, { type: "npc:state" }> | null = null;
   coffeeRadio: SpaceItem | null = null;
   private radioAction: NearbyInteractable | null = null;
   readonly lead = new LeadController();
@@ -263,6 +265,16 @@ export class WorldModel {
 
   walkTo(point: PathPoint): boolean {
     return this.autoWalk.walkTo(point);
+  }
+
+  get hasTableTennis(): boolean {
+    return !!this.map?.interactables.some((item) => item.function === "table_tennis");
+  }
+
+  walkToTableTennisSouth(): boolean {
+    const table = this.map?.interactables.find((item) => item.function === "table_tennis");
+    const south = table?.shapes.map(shapeBounds).sort((a, b) => b.bottom - a.bottom)[0];
+    return !!south && this.walkTo({ x: (south.left + south.right) / 2, y: (south.top + south.bottom) / 2 });
   }
 
   unstuck(): void {
@@ -480,7 +492,11 @@ export class WorldModel {
 
   apply(msg: ServerMessage, now: number): Change {
     switch (msg.type) {
+      case "npc:state":
+        this.npc = msg;
+        return "state";
       case "space:snapshot": {
+        this.npc = null;
         this.autoWalk.cancel();
         this.clearMapPings();
         this.selfUserId = msg.self.userId;
@@ -556,6 +572,7 @@ export class WorldModel {
           this.bubbles.delete(gone.userId);
           this.emotes.delete(gone.userId);
         }
+        if (this.npc?.userId === msg.userId) this.npc = null;
         this.avatars.delete(msg.shortId);
         return "state";
       }

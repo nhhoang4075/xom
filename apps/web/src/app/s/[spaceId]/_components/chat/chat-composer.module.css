@@ -75,17 +75,17 @@
   color: var(--xom-color-text-subtle);
 }
 
-.send[data-ready] {
+.send[data-variant="icon"][data-ready] {
   background: var(--xom-color-accent);
   color: var(--xom-color-on-accent);
 }
 
-.send[data-ready]:hover:not(:disabled) {
+.send[data-variant="icon"][data-ready]:hover:not(:disabled) {
   background: var(--xom-color-accent-hover);
   color: var(--xom-color-on-accent);
 }
 
-.send[data-ready]:active:not(:disabled) {
+.send[data-variant="icon"][data-ready]:active:not(:disabled) {
   background: var(--xom-color-accent-pressed);
 }
 
