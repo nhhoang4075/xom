@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Dialog } from "@xom/ui";
+import { Button, Dialog, Icon } from "@xom/ui";
+import { Square } from "lucide-react";
 import { remainingSeconds } from "#src/lib/world/map-controls.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { canStopRecording } from "#src/lib/world/recorder-controls.ts";
@@ -57,7 +58,8 @@ export function RecorderNotices({
                 disabled={pendingStopSpaceItemIds.has(spaceItemId)}
                 onClick={() => onStop(spaceItemId)}
               >
-                Dừng ghi hình
+                <Icon icon={Square} size={16} />
+                Dừng
               </Button>
             ) : null}
           </div>
