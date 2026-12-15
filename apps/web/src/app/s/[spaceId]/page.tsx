@@ -119,16 +119,6 @@ function focusCommandError(action: FocusCommand["action"], code: string): string
     : "Không thể dừng phiên tập trung. Hãy thử lại.";
 }
 
-type FocusCommand = { clientMsgId: string; action: "start" | "stop" };
-
-function focusCommandError(action: FocusCommand["action"], code: string): string {
-  if (code === "focus_active") return "Bạn đang có phiên tập trung rồi.";
-  if (code === "focus_not_active") return "Không có phiên tập trung đang chạy.";
-  return action === "start"
-    ? "Không thể bắt đầu phiên tập trung. Hãy thử lại."
-    : "Không thể dừng phiên tập trung. Hãy thử lại.";
-}
-
 export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const searchParams = useSearchParams();
@@ -711,10 +701,6 @@ export default function SpacePage() {
           model.clearMapPings();
           cancelPing();
           setFocusCheck(null);
-        }
-        if (s === "closed" && focusCommandRef.current !== null) {
-          focusCommandRef.current = null;
-          setFocusWaiting(false);
         }
         if (s === "closed" && focusCommandRef.current !== null) {
           focusCommandRef.current = null;
