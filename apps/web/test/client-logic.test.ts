@@ -125,6 +125,36 @@ describe("world model", () => {
     expect(m.ready).toBe(true);
   });
 
+  test("snapshot binds the recorder interactable to its built-in space item", () => {
+    const message = snapshot();
+    if (message.type !== "space:snapshot") throw new Error("Expected a snapshot");
+    const spaceItemId = "0198a000-0000-7000-8000-0000000000c1";
+    const model = new WorldModel();
+    model.apply(
+      {
+        ...message,
+        spaceItems: [
+          {
+            spaceItemId,
+            itemKey: "recorder",
+            function: "recorder",
+            tx: 1,
+            ty: 1,
+            dir: "down",
+            zoneId: ZONE,
+            stored: false,
+            level: 1,
+            builtin: true,
+            placedBy: null,
+            state: null,
+          },
+        ],
+      },
+      0,
+    );
+    expect(model.recorderSpaceItemId).toBe(spaceItemId);
+  });
+
   test("presence changes refresh only the named avatar, including its activity", () => {
     const model = new WorldModel();
     model.apply(snapshot(), 0);

@@ -89,6 +89,8 @@ test("consent is explicit, timed and scoped to the recording, including a late r
           model={model}
           connected={connected}
           now={now}
+          pendingStopSpaceItemIds={new Set()}
+          onStop={() => {}}
           onAnswer={(req, accept) => {
             answers.push([req.recordingId, accept]);
             model.recordingPrompt = null;
@@ -126,6 +128,52 @@ test("consent is explicit, timed and scoped to the recording, including a late r
     model.apply({ ...state, recording: null, reason: "stopped" }, 4);
     await draw();
     expect(document.body.textContent).not.toContain("REC");
+  } finally {
+    await dom.close();
+  }
+});
+
+test("stop control is limited to the starter and Owner/Admin during a live recording", async () => {
+  const dom = await mount();
+  try {
+    const { RecorderNotices } = await import("#src/app/s/[spaceId]/_components/recorder-notices.tsx");
+    const stops: string[] = [];
+    const draw = (role: string, viewerId: string, status: "pending" | "recording" = "recording") => {
+      const model = new WorldModel();
+      model.selfUserId = viewerId;
+      model.role = role;
+      model.apply(
+        {
+          ...state,
+          recording: { ...recording, status, byUserId: recording.byUserId },
+        },
+        0,
+      );
+      return dom.render(
+        <RecorderNotices
+          model={model}
+          now={1000}
+          connected={false}
+          pendingStopSpaceItemIds={new Set()}
+          onStop={(spaceItemId) => stops.push(spaceItemId)}
+          onAnswer={() => {}}
+        />,
+      );
+    };
+    await draw("member", userId);
+    expect(document.querySelector('[aria-label="Dừng ghi hình"]')).toBeNull();
+    await draw("member", recording.byUserId);
+    const stop = document.querySelector<HTMLButtonElement>('[aria-label="Dừng ghi hình"]');
+    expect(stop?.textContent).toBe("Dừng ghi hình");
+    expect(stop?.getAttribute("data-size")).toBe("md");
+    await dom.click('[aria-label="Dừng ghi hình"]');
+    expect(stops).toEqual([item.spaceItemId]);
+    await draw("owner", userId);
+    expect(document.querySelector('[aria-label="Dừng ghi hình"]')).not.toBeNull();
+    await draw("admin", userId);
+    expect(document.querySelector('[aria-label="Dừng ghi hình"]')).not.toBeNull();
+    await draw("owner", userId, "pending");
+    expect(document.querySelector('[aria-label="Dừng ghi hình"]')).toBeNull();
   } finally {
     await dom.close();
   }

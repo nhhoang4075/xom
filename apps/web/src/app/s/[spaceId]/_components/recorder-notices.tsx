@@ -3,6 +3,7 @@
 import { Button, Dialog } from "@xom/ui";
 import { remainingSeconds } from "#src/lib/world/map-controls.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { canStopRecording } from "#src/lib/world/recorder-controls.ts";
 import surface from "./hud/hud-surface.module.css";
 import styles from "./recordings.module.css";
 
@@ -12,11 +13,15 @@ export function RecorderNotices({
   model,
   now,
   connected,
+  pendingStopSpaceItemIds,
+  onStop,
   onAnswer,
 }: {
   model: WorldModel;
   now: number;
   connected: boolean;
+  pendingStopSpaceItemIds: ReadonlySet<string>;
+  onStop: (spaceItemId: string) => void;
   onAnswer: (prompt: Prompt, accept: boolean) => void;
 }) {
   const prompt = model.recordingPrompt;
@@ -46,6 +51,15 @@ export function RecorderNotices({
             ) : null}
             <span className={surface.ellipsis}>{zoneName(zoneId)}</span>
             <span>{live ? "Đang ghi hình" : "Chờ đồng ý ghi hình"}</span>
+            {live && canStopRecording(model.role, model.selfUserId, recording.byUserId) ? (
+              <Button
+                aria-label="Dừng ghi hình"
+                disabled={pendingStopSpaceItemIds.has(spaceItemId)}
+                onClick={() => onStop(spaceItemId)}
+              >
+                Dừng ghi hình
+              </Button>
+            ) : null}
           </div>
         );
       })}

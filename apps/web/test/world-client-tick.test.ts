@@ -441,6 +441,19 @@ describe("F-MED-11 recorder messages over the world socket", () => {
   };
   const live = { type: "recorder:state" as const, ...item, recording, reason: null, t: 1000 };
   const receive = (ws: FakeSocket, msg: ServerMessage) => ws.onmessage?.({ data: serverFrame(msg) });
+  test("request and stop send their exact ackable frames with UUID client message IDs", async () => {
+    const ws = await joinWithSnapshot();
+    const requestId = client?.requestRecording(item.spaceItemId);
+    const stopId = client?.stopRecording(item.spaceItemId);
+    if (!requestId || !stopId) throw new Error("Recorder actions did not return client message IDs");
+    expect(requestId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(stopId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+    expect(sentMessages(ws).slice(-2)).toEqual([
+      { type: "recorder:request", clientMsgId: requestId, spaceItemId: item.spaceItemId },
+      { type: "recorder:stop", clientMsgId: stopId, spaceItemId: item.spaceItemId },
+    ]);
+    expect(client?.pendingAckCount).toBe(2);
+  });
   test("a refusal is acknowledged and clearing the pending recorder removes its prompt", async () => {
     const model = new WorldModel();
     const ws = await joinWithSnapshot({ onMessage: (msg) => model.apply(msg, 1) });
