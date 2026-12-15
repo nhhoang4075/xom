@@ -18,6 +18,7 @@ import {
   getFileQuota,
   listSpaceFiles,
   purgeExpiredFiles,
+  purgeFile,
   restoreFile,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
@@ -368,6 +369,32 @@ describe("deleteFile and restoreFile", () => {
   });
 });
 
+describe("purgeFile", () => {
+  test("owner/admin delete a trashed file for good and free its quota; 409 when it is not in the trash", async () => {
+    const { spaceId, memberId, adminId, ownerId } = await seed();
+    const fileId = await uploaded(spaceId, memberId);
+    expect(await codeOf(purgeFile(deps, adminId, fileId))).toBe("conflict");
+    await deleteFile(capture().d, memberId, fileId);
+    expect(await codeOf(purgeFile(deps, memberId, fileId))).toBe("forbidden");
+    const before = (await getFileQuota(deps, ownerId, spaceId, {})).usedBytes;
+    expect(before).toBe(PDF.length);
+    await purgeFile(deps, adminId, fileId);
+    expect(await rowOf(fileId)).toBeNull();
+    expect(fs.existsSync(path.join(objectStore.baseDir, `spaces/${spaceId}/files/${fileId}`))).toBe(false);
+    expect((await getFileQuota(deps, ownerId, spaceId, {})).usedBytes).toBe(0);
+    expect(await codeOf(purgeFile(deps, adminId, fileId))).toBe("not_found");
+  });
+
+  test("a file of another xóm cannot be purged", async () => {
+    const home = await seed();
+    const away = await seed();
+    const fileId = await uploaded(away.spaceId, away.memberId);
+    await deleteFile(capture().d, away.memberId, fileId);
+    expect(await codeOf(purgeFile(deps, home.ownerId, fileId))).toBe("not_found");
+    expect(await rowOf(fileId)).not.toBeNull();
+  });
+});
+
 describe("space isolation", () => {
   test("a file of another xóm is 404 for an owner, admin or member of this xóm, and is never listed", async () => {
     const home = await seed();
@@ -479,4 +506,25 @@ test("chat uploads must be verified before attachment and previews do not count 
   await deleteFile(d, memberId, fileId);
   expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(false);
   expect(await codeOf(getChatImage(d, otherId, fileId))).toBe("not_found");
+});
+
+test("owner/admin can read a trashed chat image for 30 days; members cannot", async () => {
+  const { spaceId, memberId, otherId, adminId } = await seed();
+  const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
+  const { d } = capture();
+  const { fileId } = await createFile(d, memberId, spaceId, {
+    name: "clip.png",
+    contentType: "image/png",
+    sizeBytes: png.length,
+    zoneId: null,
+    folder: "Ignored",
+    source: "chat",
+  });
+  putObject(`spaces/${spaceId}/files/${fileId}`, png);
+  await completeFile(d, memberId, fileId);
+  await deleteFile(d, memberId, fileId);
+  expect((await getChatImage(d, adminId, fileId)).url).toContain(fileId);
+  expect(await codeOf(getChatImage(d, otherId, fileId))).toBe("not_found");
+  clock.advance(30 * DAY);
+  expect(await codeOf(getChatImage(d, adminId, fileId))).toBe("not_found");
 });

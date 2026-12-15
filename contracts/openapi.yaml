@@ -1349,6 +1349,41 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/files/{fileId}/permanent":
+    delete:
+      operationId: purgeFile
+      tags:
+        - files
+      summary: Permanently delete a file that is in the trash
+      description: "Minimum permission: owner/admin.\n\n409 conflict when the file is not in the trash. Removes the object and the row, so the quota is freed at once."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "204":
+          description: No Content
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/chat-messages":
     get:
       operationId: listSpaceChat

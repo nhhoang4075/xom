@@ -158,11 +158,12 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
 | GET | `/files/:fileId` | Bearer | member/guest of the file's space | — | `File` | File information |
 | GET | `/files/:fileId/download` | Bearer | member/guest of the file's space | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
-| GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. |
+| GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. A chat image in the trash (within 30 days) can be read by owner/admin (`file.restore`) so the trash can show a thumbnail. |
 | POST | `/chat-images` | Bearer | authenticated Room member or eligible DM sender | `CreateChatImageRequest` | `CreateChatImageResponse` | Reserve a private upload for the intended zone or peer. Same image MIME and 25 MB file limit; never writes the cabinet. |
 | POST | `/chat-images/:chatImageId/complete` | Bearer | the uploader | — | `ChatImage` | Check size and media signature; only verified bytes become readable after message binding. |
 | GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | optional `chatImageId` query | `DownloadUrl` | 5-minute inline URL for one verified image, no cabinet access or `file.opened` event. Omitting `chatImageId` returns the first image for compatibility. Deleted or expired messages cannot mint a URL. |
 | DELETE | `/files/:fileId` | Bearer | the uploader or owner/admin (per 02-domain) | — | — | Deletes a file (soft delete 30 days). 204 |
+| DELETE | `/files/:fileId/permanent` | Bearer | owner/admin (`file.purge`) | — | — | Permanently deletes a file that is already in the trash: removes the object and the row, which frees its quota. 204; 409 conflict when the file is not in the trash; 404 when it does not exist. |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
 #### chat
@@ -453,3 +454,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |
 | 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
 | 15/12/2026 | Add owned discs to Radio and stream them by track ID. |
+| 15/12/2026 | §8 files: `DELETE /files/:fileId/permanent` (owner/admin) deletes a trashed file for good; `GET /files/:fileId/chat-image` also serves a trashed chat image to owner/admin (project owner approved, see `_decisions.md`) |
