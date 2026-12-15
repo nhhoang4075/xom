@@ -41,7 +41,7 @@ export function NpcDialog({
   const [near, setNear] = useState(false);
   const [open, setOpen] = useState(false);
   const [travel, setTravel] = useState(false);
-  const [lines, setLines] = useState<{ id: string; mine: boolean; text: string }[]>([]);
+  const [lines, setLines] = useState<{ id: string; mine: boolean; text: string; event?: boolean }[]>([]);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState("");
   const [remaining, setRemaining] = useState<number>();
@@ -178,7 +178,12 @@ export function NpcDialog({
       if (reply.resetAt !== undefined) setResetAt(reply.resetAt);
       if (reply.history)
         setLines(
-          reply.history.map((line) => ({ id: line.id, mine: line.role === "user", text: line.content })),
+          reply.history.map((line) => ({
+            id: line.id,
+            mine: line.role === "user",
+            text: line.content,
+            ...(line.role === "event" && { event: true }),
+          })),
         );
       if (reply.remaining !== undefined) setRemaining(reply.remaining);
       if (reply.status === "walking" || reply.status === "waiting") {
@@ -333,7 +338,7 @@ export function NpcDialog({
             >
               {!lines.length && !pending && !error && <p>Chào cậu! Hôm nay mình làm gì nhỉ?</p>}
               {lines.map((line) => (
-                <p key={line.id} data-mine={line.mine}>
+                <p key={line.id} data-mine={line.mine} data-event={line.event || undefined}>
                   {line.text}
                 </p>
               ))}
@@ -374,7 +379,7 @@ export function NpcDialog({
             {model.hasTableTennis && (
               <Button size="sm" disabled={pending} onClick={() => void send({ action: "invite" })}>
                 <Icon icon={Gamepad2} size={16} />
-                Rủ chơi bóng bàn
+                Chơi bóng bàn
               </Button>
             )}
             {remaining !== undefined && (

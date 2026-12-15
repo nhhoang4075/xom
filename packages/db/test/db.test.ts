@@ -214,6 +214,7 @@ describe("migrations", () => {
       "space_bans",
       "push_subscriptions",
       "npc_turns",
+      "npc_events",
       "npc_memories",
     ];
     for (const t of expected) expect(names).toContain(t);
