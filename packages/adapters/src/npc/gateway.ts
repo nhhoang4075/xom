@@ -79,10 +79,14 @@ export function createNpcGateway(key: string, model = "anthropic/claude-haiku-5.
               " Dữ liệu người trò chuyện: " +
               JSON.stringify({ displayName, role, tableTennis: tableTennisFacts(score) }),
           },
-          ...history.map((line) => ({
-            role: line.role,
-            content: line.omitFromModel ? "Đã trả lời bằng dữ liệu riêng của xóm." : line.content,
-          })),
+          ...history.map((line) =>
+            line.role === "event"
+              ? { role: "system", content: `Vừa xảy ra giữa tụi mình: ${line.content}` }
+              : {
+                  role: line.role,
+                  content: line.omitFromModel ? "Đã trả lời bằng dữ liệu riêng của xóm." : line.content,
+                },
+          ),
           { role: "user", content: text },
         ],
       }),
