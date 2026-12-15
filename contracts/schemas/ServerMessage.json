@@ -39,6 +39,12 @@
       "$ref": "MapPingShownMessage.json"
     },
     {
+      "$ref": "NpcStateMessage.json"
+    },
+    {
+      "$ref": "NpcRepliedMessage.json"
+    },
+    {
       "$ref": "ZoneEnteredMessage.json"
     },
     {

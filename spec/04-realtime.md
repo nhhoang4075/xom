@@ -428,7 +428,13 @@ Minh (outside)          world                    An (in the zone)
 | Breaking change to a BusEvent | Bump the envelope's `v` for that type |
 | Every change | Edit zod → `bun run contracts` → commit `contracts/`. Test `contracts.test.ts` turns red if forgotten |
 
+## NPC interactions (#459)
+
+After the snapshot and on availability changes World sends `npc:state` with the runtime avatar ID and status. A joined member sends `npc:request` with a UUID requestId and talk, chat (1–400 trimmed characters), invite or cancel, at most four requests per second. Only the originating socket receives `npc:replied` with the same requestId, reply and optional error. No protocol bump under §14. World enforces proximity, elevation, exclusive interaction and table access. Use the regular table tennis protocol for gameplay.
+
 ## Change history
+
+- 15/12/2026 — Added NPC interactions (#459).
 
 | Version | Date | Content |
 |---|---|---|

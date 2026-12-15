@@ -99,6 +99,7 @@ export function createMessageHandler({
       conn.runtime = rt;
       conn.state = "joined";
       runtimes.emit(rt, rt.sim.join(profile, t), t);
+      if (rt.npc) sendTo(conn, rt.npc.state());
       await presenceWriter.connected(conn, t);
     } catch (err) {
       log.error("join failed", err);
@@ -110,6 +111,11 @@ export function createMessageHandler({
   };
 
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
+    if (msg.type === "npc:request") {
+      if (!rt.npc || conn.role === "guest") return reject(conn, msg.type, "forbidden");
+      rt.npc.request(conn, msg, sendTo);
+      return;
+    }
     if (msg.type === "map_ping:send") return mapPing.handle(conn, rt, msg, now());
     if (msg.type === "table_tennis:unwatch") return rt.spectators.stop(conn, msg.tableKey);
     if (msg.type === "table_tennis:watch") {

@@ -1,6 +1,7 @@
 import {
   createEventBus,
   createMedia,
+  createNpcGateway,
   createPresenceStore,
   createRecorder,
   createUserTopic,
@@ -25,6 +26,9 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
   console.warn("[world] EVENT_BUS=memory: BusEvents are isolated to this process");
 const world = await startWorld({
   config,
+  npcAssistant: process.env.AI_GATEWAY_API_KEY
+    ? createNpcGateway(process.env.AI_GATEWAY_API_KEY, process.env.NPC_MODEL || undefined)
+    : undefined,
   db,
   clock: wallClock,
   media,

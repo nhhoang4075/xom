@@ -1449,3 +1449,7 @@ The project owner requested clicking a specific track to play it. Previously lis
   6. The host exception applies only to a current, uncancelled, nonrecurring event in that zone. Recurring events await #378.
   7. On startup cancel pending requests and stop active recordings with `emptied`. Only a single World instance can assume all live rows belong to a previous run. Revisit this before scaling so one instance cannot stop another's recordings.
   8. After three failed `Recorder.stop` attempts, still move the recording to `processing`. An MP4 may be incomplete and the egress may still be running. Log the recording ID, egress ID and attempt count for cleanup. Omit raw provider errors and credentials.
+
+## 15/12/2026 — NPC interactions (#459)
+
+The project owner approved taking the local Mây prototype into World so members can share one roaming resident, talk privately, find accessible places, check today's calendar and play table tennis. Do not implement focus sessions or sitting. Replace the prototype account and local JSON with a runtime avatar and isolated durable data. The owner chose daily chat rollover and separate typed, versioned memory across days for match statistics, allowing more kinds without retaining old conversations. The people panel replaces the floating locator. The owner requested availability for all spaces so members on maps without a table can still chat, use directions and check the calendar.

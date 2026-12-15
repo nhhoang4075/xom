@@ -1,6 +1,7 @@
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus, EventBusHandle } from "@xom/core/ports/event-bus";
 import type { MediaProvider } from "@xom/core/ports/media";
+import type { NpcAssistant } from "@xom/core/ports/npc";
 import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { Recorder } from "@xom/core/ports/recorder";
 import type { UserTopic } from "@xom/core/ports/user-topic";
@@ -68,6 +69,7 @@ const CLOSE_CODES: Record<CloseReason, number> = {
 };
 
 export interface WorldOptions {
+  npcAssistant?: NpcAssistant;
   config: WorldConfig;
   db: Db;
   clock: Clock;
@@ -186,6 +188,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
   const mediaRemovals = createMediaRemovals({ media, log, clock, random, sleep, retrySleep });
   const mediaGrants = createMediaGrants({ clock, media, log, sendTo, removals: mediaRemovals });
   const runtimes = createSpaceRuntimes({
+    npcSpaces: config.npcSpaces,
+    assistant: opts.npcAssistant,
     db,
     log,
     newId,
@@ -349,6 +353,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     void topicConnections.detach(conn).catch((err) => log.error("user topic unsubscribe failed", err));
     const rt = conn.runtime;
     if (!rt || rt.conns.get(conn.userId) !== conn) return;
+    rt.npc?.disconnect(conn);
     rt.conns.delete(conn.userId);
     void presenceWriter.remove(conn);
     if (conn.leftExplicitly || shuttingDown) return;
