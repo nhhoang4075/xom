@@ -40,7 +40,9 @@ test("the fund chip shows the fund balance", () => {
     </QueryClientProvider>,
   );
 
-  expect(html).toContain("3.420 Xu");
+  expect(html).toContain("3.420</span>");
+  expect(html).toContain('aria-label="Quỹ xóm: 3.420 Xu"');
+  expect(html).not.toContain("Quỹ xóm <");
 });
 
 test("both chips show a dash before the balance has loaded", () => {
