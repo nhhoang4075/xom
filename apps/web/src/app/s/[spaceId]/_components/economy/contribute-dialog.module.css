@@ -18,8 +18,12 @@
 
 .wheels {
   display: flex;
-  justify-content: center;
-  gap: var(--xom-space-1);
+  align-self: center;
+  gap: 3px;
+  padding: 5px;
+  border: 3px solid var(--xom-color-text);
+  background: var(--xom-color-border);
+  box-shadow: 3px 3px 0 var(--xom-color-text);
 }
 
 .presets {

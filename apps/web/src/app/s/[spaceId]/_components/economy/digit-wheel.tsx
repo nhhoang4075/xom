@@ -4,6 +4,7 @@ import { type KeyboardEvent, type PointerEvent, useRef, useState, type WheelEven
 import styles from "./digit-wheel.module.css";
 
 const CELL = 36;
+const SLIVER = 10;
 
 export function DigitWheel({
   digit,
@@ -69,8 +70,14 @@ export function DigitWheel({
       onPointerMove={move}
       onPointerUp={end}
       onPointerCancel={end}
+      onLostPointerCapture={end}
     >
-      <div className={styles.strip} style={{ transform: `translateY(${offset}px)` }} aria-hidden="true">
+      <div
+        className={styles.strip}
+        style={{ transform: `translateY(${offset - (CELL - SLIVER)}px)` }}
+        data-dragging={offset !== 0 || undefined}
+        aria-hidden="true"
+      >
         {cells.map((value, index) => (
           <span
             key={`${index === 1 ? "now" : index === 0 ? "above" : "below"}`}
