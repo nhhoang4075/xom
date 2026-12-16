@@ -15,7 +15,7 @@ const REASON_LABELS: Record<LedgerEntry["reason"], string> = {
   streak: "Chuỗi ngày",
   quest: "Nhiệm vụ",
   fund_share: "Phần chia vào quỹ xóm",
-  fund_contribution: "Góp vào quỹ xóm",
+  fund_contribution: "Đóng góp tự nguyện",
   purchase: "Mua đồ",
   refund: "Hoàn tiền",
   adjustment: "Điều chỉnh",

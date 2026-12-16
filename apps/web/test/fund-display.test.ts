@@ -46,7 +46,7 @@ test("a contribution is a whole number of at least 1 Xu and not more than the wa
 });
 
 test("ledger lines use the glossary names and a signed Xu amount", () => {
-  expect(ledgerReasonLabel("fund_contribution")).toBe("Góp vào quỹ xóm");
+  expect(ledgerReasonLabel("fund_contribution")).toBe("Đóng góp tự nguyện");
   expect(ledgerDeltaText(50)).toBe("+50 Xu");
   expect(ledgerDeltaText(-1200)).toBe("−1.200 Xu");
 });

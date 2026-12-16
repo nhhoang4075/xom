@@ -62,7 +62,7 @@ test("the fund panel shows the balance, the level progress and who contributed",
   expect(html).toContain("+50 Xu");
   expect(html).toContain("Tải thêm");
   expect(html).toContain("<button");
-  expect(html.match(/Góp vào quỹ xóm/g)?.length).toBeGreaterThanOrEqual(2);
+  expect(html).toContain("Đóng góp tự nguyện");
 });
 
 test("a guest sees the fund but not the fund ledger", () => {

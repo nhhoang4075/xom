@@ -56,12 +56,12 @@
 }
 
 .preset {
-  min-width: 44px;
-  padding: 6px 12px;
-  border: 2px solid var(--xom-color-text);
+  min-width: 48px;
+  padding: 6px 14px;
+  border: 2px solid var(--xom-color-border-strong);
   border-radius: 0;
-  background: var(--xom-color-surface);
-  box-shadow: 3px 3px 0 var(--xom-color-text);
+  background: var(--xom-color-surface-sunken);
+  box-shadow: 3px 3px 0 var(--xom-color-border-strong);
   color: var(--xom-color-text);
   font-family: var(--xom-font-mono);
   font-size: var(--xom-text-sm);
@@ -70,17 +70,19 @@
 }
 
 .preset:hover:not(:disabled) {
-  background: var(--xom-color-bg-subtle);
+  background: var(--xom-color-surface-hover);
 }
 
 .preset:active:not(:disabled) {
-  box-shadow: 0 0 0 var(--xom-color-text);
+  box-shadow: 0 0 0 var(--xom-color-border-strong);
   transform: translate(3px, 3px);
 }
 
 .preset[aria-pressed="true"] {
-  background: var(--xom-color-text);
-  color: var(--xom-color-surface);
+  border-color: var(--xom-color-accent);
+  background: var(--xom-color-accent-soft);
+  box-shadow: 3px 3px 0 var(--xom-color-accent);
+  color: var(--xom-color-accent-soft-text);
 }
 
 .preset:focus-visible {
@@ -95,14 +97,14 @@
 
 .submit > button {
   min-width: 120px;
-  border: 2px solid var(--xom-color-text);
+  border: 2px solid var(--xom-color-border-strong);
   border-radius: 0;
-  box-shadow: 3px 3px 0 var(--xom-color-text);
+  box-shadow: 3px 3px 0 var(--xom-color-border-strong);
   font-family: var(--xom-font-mono);
   font-weight: var(--xom-font-weight-semibold);
 }
 
 .submit > button:active:not(:disabled) {
-  box-shadow: 0 0 0 var(--xom-color-text);
+  box-shadow: 0 0 0 var(--xom-color-border-strong);
   transform: translate(3px, 3px);
 }
