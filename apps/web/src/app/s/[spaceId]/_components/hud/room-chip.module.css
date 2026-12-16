@@ -49,7 +49,8 @@
   display: inline-flex;
   align-items: center;
   gap: var(--xom-space-1);
-  white-space: nowrap;
+  min-width: 0;
+  white-space: normal;
 }
 
 .rhythm[data-phase="work"] .rhythmText {
