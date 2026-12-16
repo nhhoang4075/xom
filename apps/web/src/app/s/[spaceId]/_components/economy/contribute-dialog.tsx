@@ -108,11 +108,10 @@ export function ContributeDialog({
         {empty ? null : (
           <div className={styles.presets}>
             {contributionPresets(max).map((preset) => (
-              <Button
+              <button
                 key={preset}
                 type="button"
-                variant="secondary"
-                size="sm"
+                className={styles.preset}
                 aria-pressed={preset === amount}
                 disabled={busy}
                 onClick={() => {
@@ -121,7 +120,7 @@ export function ContributeDialog({
                 }}
               >
                 {preset === max ? "Tất cả" : preset}
-              </Button>
+              </button>
             ))}
           </div>
         )}
