@@ -57,7 +57,7 @@ test("the fund panel shows the balance, the level progress and who contributed",
   expect(html).toContain("1.200 Xu");
   expect(html).toContain("Cấp xóm 2");
   expect(html).toContain("Còn 1.750 Xu để lên cấp 3");
-  expect(html).toContain("Góp vào quỹ xóm");
+  expect(html).toContain("Đóng góp</span></button>");
   expect(html).toContain("An");
   expect(html).toContain("+50 Xu");
   expect(html).toContain("Tải thêm");
@@ -74,7 +74,7 @@ test("a guest sees the fund but not the fund ledger", () => {
   expect(html).toContain("1.200 Xu");
   expect(html).toContain("Chỉ thành viên của xóm mới xem được sổ quỹ.");
   expect(html).not.toContain("Tải thêm");
-  expect(html).not.toContain("Góp vào quỹ xóm");
+  expect(html).not.toContain("Đóng góp</span></button>");
 });
 
 test("the wallet panel shows the balance, the level and the latest lines without a contribute button", () => {
@@ -91,7 +91,7 @@ test("the wallet panel shows the balance, the level and the latest lines without
   expect(html).toContain("Cấp 1");
   expect(html).toContain("Còn 75 điểm kinh nghiệm để lên cấp 2");
   expect(html).toContain("−50 Xu");
-  expect(html).not.toContain("Góp vào quỹ xóm");
+  expect(html).not.toContain("Đóng góp</span></button>");
 });
 
 test("the fund chip opens the panel only when it has a handler", () => {

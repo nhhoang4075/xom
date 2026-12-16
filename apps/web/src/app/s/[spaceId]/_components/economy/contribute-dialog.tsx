@@ -80,7 +80,7 @@ export function ContributeDialog({
 
   return (
     <Dialog
-      title="Góp vào quỹ xóm"
+      title="Đóng góp"
       open={open}
       onOpenChange={(next) => {
         if (!busy) onOpenChange(next);
@@ -108,10 +108,11 @@ export function ContributeDialog({
         {empty ? null : (
           <div className={styles.presets}>
             {contributionPresets(max).map((preset) => (
-              <button
+              <Button
                 key={preset}
                 type="button"
-                className={styles.preset}
+                variant="secondary"
+                size="sm"
                 aria-pressed={preset === amount}
                 disabled={busy}
                 onClick={() => {
@@ -120,7 +121,7 @@ export function ContributeDialog({
                 }}
               >
                 {preset === max ? "Tất cả" : preset}
-              </button>
+              </Button>
             ))}
           </div>
         )}

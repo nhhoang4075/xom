@@ -1,10 +1,11 @@
 "use client";
 
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { type KeyboardEvent, type PointerEvent, useRef, useState, type WheelEvent } from "react";
 import styles from "./digit-wheel.module.css";
 
 const CELL = 36;
-const SLIVER = 14;
+const SLIVER = 18;
 
 export function DigitWheel({
   digit,
@@ -54,12 +55,13 @@ export function DigitWheel({
       <button
         type="button"
         className={styles.arrow}
-        data-up
         tabIndex={-1}
         aria-label={`Tăng ${label.toLowerCase()}`}
         disabled={disabled}
         onClick={() => onStep(1)}
-      />
+      >
+        <ChevronUp size={20} aria-hidden="true" />
+      </button>
       {/* biome-ignore lint/a11y/useSemanticElements: a vertical drag wheel has no native equivalent */}
       <div
         className={styles.wheel}
@@ -106,7 +108,9 @@ export function DigitWheel({
         aria-label={`Giảm ${label.toLowerCase()}`}
         disabled={disabled}
         onClick={() => onStep(-1)}
-      />
+      >
+        <ChevronDown size={20} aria-hidden="true" />
+      </button>
     </div>
   );
 }
