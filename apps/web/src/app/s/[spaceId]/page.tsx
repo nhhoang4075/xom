@@ -70,6 +70,8 @@ import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
 import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { CoffeeRadio } from "./_components/coffee-radio.tsx";
+import { FundPanel } from "./_components/economy/fund-panel.tsx";
+import { WalletPanel } from "./_components/economy/wallet-panel.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
@@ -1135,7 +1137,12 @@ export default function SpacePage() {
           band={bandText !== ""}
           start={
             <>
-              <SpaceCard spaceId={spaceId} space={space ?? undefined} />
+              <SpaceCard
+                spaceId={spaceId}
+                space={space ?? undefined}
+                fundOpen={panel === "fund"}
+                onOpenFund={(button) => togglePanel("fund", button)}
+              />
               <RoomChip
                 zone={zone}
                 now={serverNow}
@@ -1217,6 +1224,8 @@ export default function SpacePage() {
           trailing={
             <AccountCluster
               me={me}
+              walletOpen={panel === "wallet"}
+              onOpenWallet={(button) => togglePanel("wallet", button)}
               presence={status === "open" ? model.self?.presence : undefined}
               onSetPresence={(state) => {
                 const tracker = idlePresenceRef.current;
@@ -1410,6 +1419,8 @@ export default function SpacePage() {
                   rsvpUpdates={meetupRsvpUpdates}
                 />
               }
+              fund={<FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />}
+              wallet={<WalletPanel visible={panel === "wallet"} />}
               recordings={
                 status === "open" && model.ready ? (
                   <RecordingsPanel spaceId={spaceId} userId={model.selfUserId} myRole={model.role} />

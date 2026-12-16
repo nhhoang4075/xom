@@ -19,8 +19,10 @@ import type {
   FileDto,
   FileQuota,
   Fund,
+  FundContributionRequest,
   Invite,
   InvitePreview,
+  LedgerEntry,
   MarkNotificationsReadRequest,
   Me,
   Meetup,
@@ -138,6 +140,20 @@ export const api = {
   joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
   fund: (spaceId: string) => request<Fund>("GET", `/spaces/${seg(spaceId)}/fund`),
+  fundLedger: (spaceId: string, cursor?: string) =>
+    request<{ items: LedgerEntry[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/ledger?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    ),
+  myLedger: (limit: number) =>
+    request<{ items: LedgerEntry[]; nextCursor: string | null }>(
+      "GET",
+      `/me/ledger?currency=coin&limit=${limit}`,
+    ),
+  contributeToFund: (spaceId: string, body: FundContributionRequest, idempotencyKey: string) =>
+    request<Fund>("POST", `/spaces/${seg(spaceId)}/fund/contributions`, body, {
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
   updateSpace: (spaceId: string, patch: UpdateSpaceRequest) =>
     request<Space>("PATCH", `/spaces/${seg(spaceId)}`, patch),
   zones: (spaceId: string) => request<{ items: Zone[] }>("GET", `/spaces/${seg(spaceId)}/zones`),

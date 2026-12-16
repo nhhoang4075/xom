@@ -45,7 +45,17 @@ function SpaceStar() {
   );
 }
 
-export function SpaceCard({ spaceId, space }: { spaceId: string; space: Space | undefined }) {
+export function SpaceCard({
+  spaceId,
+  space,
+  fundOpen = false,
+  onOpenFund,
+}: {
+  spaceId: string;
+  space: Space | undefined;
+  fundOpen?: boolean;
+  onOpenFund?: (button: HTMLElement) => void;
+}) {
   const router = useRouter();
   const collisionDebug = useCollisionDebug();
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -98,7 +108,7 @@ export function SpaceCard({ spaceId, space }: { spaceId: string; space: Space | 
         </span>
       </div>
       <div className={styles.bottom}>
-        <FundChip spaceId={spaceId} />
+        <FundChip spaceId={spaceId} pressed={fundOpen} onOpen={onOpenFund} />
         {space ? <span className={surface.muted}>Cấp {space.spaceLevel}</span> : null}
       </div>
       <InviteDialog spaceId={spaceId} open={inviteOpen} onOpenChange={setInviteOpen} />

@@ -95,9 +95,8 @@ export function notificationTarget(notification: NotificationView): string | nul
 
 export function formatNotificationTime(timestamp: number, now = Date.now()): string {
   const elapsedSeconds = Math.round((timestamp - now) / 1000);
-  if (Math.abs(elapsedSeconds) < 30) return "vừa xong";
+  if (Math.abs(elapsedSeconds) < 60) return "Dưới 1 phút trước";
   const formatter = new Intl.RelativeTimeFormat("vi", { numeric: "auto" });
-  if (Math.abs(elapsedSeconds) < 60) return formatter.format(elapsedSeconds, "second");
   const elapsedMinutes = Math.round(elapsedSeconds / 60);
   if (Math.abs(elapsedMinutes) < 60) return formatter.format(elapsedMinutes, "minute");
   const elapsedHours = Math.round(elapsedMinutes / 60);
