@@ -53,4 +53,9 @@
   .stars {
     display: none;
   }
+
+  .bottom {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
 }
