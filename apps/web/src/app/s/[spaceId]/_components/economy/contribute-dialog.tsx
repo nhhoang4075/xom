@@ -85,22 +85,6 @@ export function ContributeDialog({
       onOpenChange={(next) => {
         if (!busy) onOpenChange(next);
       }}
-      actions={
-        <>
-          <Button variant="secondary" aria-disabled={busy} onClick={() => !busy && onOpenChange(false)}>
-            Huỷ
-          </Button>
-          <Button
-            type="submit"
-            form="contribute-form"
-            loading={showLoading}
-            aria-disabled={busy || empty}
-            disabled={empty}
-          >
-            Góp Xu
-          </Button>
-        </>
-      }
     >
       <form id="contribute-form" className={styles.picker} onSubmit={(event) => void submit(event)}>
         <output className={styles.readout} aria-live="polite">
@@ -121,7 +105,6 @@ export function ContributeDialog({
             />
           ))}
         </div>
-        <p className={styles.note}>Kéo từng cột lên xuống như bộ đếm số.</p>
         {empty ? null : (
           <div className={styles.presets}>
             {contributionPresets(max).map((preset) => (
@@ -154,6 +137,11 @@ export function ContributeDialog({
             {error}
           </p>
         ) : null}
+        <div className={styles.submit}>
+          <Button type="submit" loading={showLoading} aria-disabled={busy || empty} disabled={empty}>
+            Góp Xu
+          </Button>
+        </div>
       </form>
     </Dialog>
   );

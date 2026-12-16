@@ -48,3 +48,9 @@
   line-height: var(--xom-text-sm-lh);
   text-align: center;
 }
+
+.submit {
+  display: flex;
+  justify-content: center;
+  padding-top: var(--xom-space-2);
+}
