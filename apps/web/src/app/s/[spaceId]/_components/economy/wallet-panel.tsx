@@ -16,15 +16,15 @@ import { LevelMeter } from "./level-meter.tsx";
 
 export function WalletPanel({
   spaceId,
-  role,
+  myRole,
   visible,
 }: {
   spaceId: string;
-  role: Space["myRole"];
+  myRole: Space["myRole"];
   visible: boolean;
 }) {
   const [contributing, setContributing] = useState(false);
-  const canContribute = role === "owner" || role === "admin" || role === "member";
+  const canContribute = myRole === "owner" || myRole === "admin" || myRole === "member";
   const wallets = useQuery({ queryKey: walletQueryKeys.mine, queryFn: api.myWallets, enabled: visible });
   const ledger = useQuery({
     queryKey: walletQueryKeys.myLedger,

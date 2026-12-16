@@ -1419,9 +1419,9 @@ export default function SpacePage() {
                   rsvpUpdates={meetupRsvpUpdates}
                 />
               }
-              fund={<FundPanel spaceId={spaceId} role={space?.myRole ?? null} visible={panel === "fund"} />}
+              fund={<FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />}
               wallet={
-                <WalletPanel spaceId={spaceId} role={space?.myRole ?? null} visible={panel === "wallet"} />
+                <WalletPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "wallet"} />
               }
               recordings={
                 status === "open" && model.ready ? (

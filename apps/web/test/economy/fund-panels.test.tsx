@@ -52,7 +52,7 @@ test("the fund panel shows the balance, the level progress and who contributed",
     pageParams: [undefined],
   });
 
-  const html = wrap(queryClient, <FundPanel spaceId={spaceId} role="member" visible />);
+  const html = wrap(queryClient, <FundPanel spaceId={spaceId} myRole="member" visible />);
 
   expect(html).toContain("1.200 Xu");
   expect(html).toContain("Cấp xóm 2");
@@ -67,7 +67,7 @@ test("a guest sees the fund but not the fund ledger", () => {
   const queryClient = client();
   queryClient.setQueryData(walletQueryKeys.fund(spaceId), fund);
 
-  const html = wrap(queryClient, <FundPanel spaceId={spaceId} role="guest" visible />);
+  const html = wrap(queryClient, <FundPanel spaceId={spaceId} myRole="guest" visible />);
 
   expect(html).toContain("1.200 Xu");
   expect(html).toContain("Chỉ thành viên của xóm mới xem được sổ quỹ.");
@@ -82,8 +82,8 @@ test("the wallet panel offers the contribution to members and hides it from gues
     nextCursor: null,
   });
 
-  const member = wrap(queryClient, <WalletPanel spaceId={spaceId} role="member" visible />);
-  const guest = wrap(queryClient, <WalletPanel spaceId={spaceId} role="guest" visible />);
+  const member = wrap(queryClient, <WalletPanel spaceId={spaceId} myRole="member" visible />);
+  const guest = wrap(queryClient, <WalletPanel spaceId={spaceId} myRole="guest" visible />);
 
   expect(member).toContain("450 Xu");
   expect(member).toContain("Cấp 1");

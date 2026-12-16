@@ -19,14 +19,14 @@ function isMember(role: Space["myRole"]): boolean {
 
 export function FundPanel({
   spaceId,
-  role,
+  myRole,
   visible,
 }: {
   spaceId: string;
-  role: Space["myRole"];
+  myRole: Space["myRole"];
   visible: boolean;
 }) {
-  const member = isMember(role);
+  const member = isMember(myRole);
   const fund = useQuery({
     queryKey: walletQueryKeys.fund(spaceId),
     queryFn: () => api.fund(spaceId),
