@@ -2,7 +2,7 @@
 
 import { isLockableZone } from "@xom/core/rules/zone";
 import { Button, Icon } from "@xom/ui";
-import { Lock, LockOpen, LogOut, Square, Timer } from "lucide-react";
+import { Lock, LockOpen, LogIn, LogOut, Square, Timer } from "lucide-react";
 import { RHYTHM_LABELS, zoneRhythmNotice } from "#src/lib/world/focus-session-display.ts";
 import type { ZoneView } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
@@ -85,8 +85,17 @@ export function RoomChip({
                 <Icon icon={LogOut} size={16} />
               </Button>
             ) : (
-              <Button variant="accent" size="sm" shape="pill" disabled={rhythmWaiting} onClick={onJoinRhythm}>
-                Nhập nhịp
+              <Button
+                variant="icon"
+                size="sm"
+                shape="pill"
+                className={`${styles.rhythmIcon} ${styles.join}`}
+                aria-label="Nhập nhịp"
+                tooltip="Nhập nhịp"
+                disabled={rhythmWaiting}
+                onClick={onJoinRhythm}
+              >
+                <Icon icon={LogIn} size={16} />
               </Button>
             )}
             <Button
