@@ -1,30 +1,17 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { Space } from "@xom/protocol";
-import { Button, Skeleton } from "@xom/ui";
-import { useState } from "react";
+import { Skeleton } from "@xom/ui";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { userLevelProgress, WALLET_LEDGER_LINES } from "#src/lib/economy/fund-display.ts";
 import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
 import { formatCoins } from "#src/lib/look/coins.ts";
-import { ContributeDialog } from "./contribute-dialog.tsx";
 import styles from "./economy-panel.module.css";
 import { LedgerList } from "./ledger-list.tsx";
 import { LevelMeter } from "./level-meter.tsx";
 
-export function WalletPanel({
-  spaceId,
-  myRole,
-  visible,
-}: {
-  spaceId: string;
-  myRole: Space["myRole"];
-  visible: boolean;
-}) {
-  const [contributing, setContributing] = useState(false);
-  const canContribute = myRole === "owner" || myRole === "admin" || myRole === "member";
+export function WalletPanel({ visible }: { visible: boolean }) {
   const wallets = useQuery({ queryKey: walletQueryKeys.mine, queryFn: api.myWallets, enabled: visible });
   const ledger = useQuery({
     queryKey: walletQueryKeys.myLedger,
@@ -56,11 +43,6 @@ export function WalletPanel({
             <LevelMeter label="Tiến độ lên cấp" fill={progress.fill} valueText={nextLevelText} />
             <span className={styles.levelNote}>{nextLevelText}</span>
           </div>
-          {canContribute ? (
-            <Button variant="accent" onClick={() => setContributing(true)}>
-              Góp vào quỹ xóm
-            </Button>
-          ) : null}
         </section>
       ) : wallets.isError ? (
         <p className={styles.error} role="alert">
@@ -81,14 +63,6 @@ export function WalletPanel({
           <LedgerList entries={ledger.data.items} showActor={false} emptyMessage="Ví chưa có dòng sổ nào" />
         )}
       </section>
-      {canContribute ? (
-        <ContributeDialog
-          spaceId={spaceId}
-          balance={wallets.data?.coins ?? null}
-          open={contributing}
-          onOpenChange={setContributing}
-        />
-      ) : null}
     </div>
   );
 }

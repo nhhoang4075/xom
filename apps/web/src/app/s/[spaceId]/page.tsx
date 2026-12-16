@@ -1420,9 +1420,7 @@ export default function SpacePage() {
                 />
               }
               fund={<FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />}
-              wallet={
-                <WalletPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "wallet"} />
-              }
+              wallet={<WalletPanel visible={panel === "wallet"} />}
               recordings={
                 status === "open" && model.ready ? (
                   <RecordingsPanel spaceId={spaceId} userId={model.selfUserId} myRole={model.role} />

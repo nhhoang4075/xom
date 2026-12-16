@@ -77,7 +77,7 @@ export function FundPanel({
             </span>
           </div>
           {member ? (
-            <Button variant="accent" onClick={() => setContributing(true)}>
+            <Button variant="primary" onClick={() => setContributing(true)}>
               Góp vào quỹ xóm
             </Button>
           ) : null}

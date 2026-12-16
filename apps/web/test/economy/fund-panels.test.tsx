@@ -77,7 +77,7 @@ test("a guest sees the fund but not the fund ledger", () => {
   expect(html).not.toContain("Góp vào quỹ xóm");
 });
 
-test("the wallet panel offers the contribution to members and hides it from guests", () => {
+test("the wallet panel shows the balance, the level and the latest lines without a contribute button", () => {
   const queryClient = client();
   queryClient.setQueryData(walletQueryKeys.mine, wallets);
   queryClient.setQueryData(walletQueryKeys.myLedger, {
@@ -85,15 +85,13 @@ test("the wallet panel offers the contribution to members and hides it from gues
     nextCursor: null,
   });
 
-  const member = wrap(queryClient, <WalletPanel spaceId={spaceId} myRole="member" visible />);
-  const guest = wrap(queryClient, <WalletPanel spaceId={spaceId} myRole="guest" visible />);
+  const html = wrap(queryClient, <WalletPanel visible />);
 
-  expect(member).toContain("450 Xu");
-  expect(member).toContain("Cấp 1");
-  expect(member).toContain("Còn 75 điểm kinh nghiệm để lên cấp 2");
-  expect(member).toContain("−50 Xu");
-  expect(member).toContain("Góp vào quỹ xóm");
-  expect(guest).not.toContain("Góp vào quỹ xóm");
+  expect(html).toContain("450 Xu");
+  expect(html).toContain("Cấp 1");
+  expect(html).toContain("Còn 75 điểm kinh nghiệm để lên cấp 2");
+  expect(html).toContain("−50 Xu");
+  expect(html).not.toContain("Góp vào quỹ xóm");
 });
 
 test("the fund chip opens the panel only when it has a handler", () => {
