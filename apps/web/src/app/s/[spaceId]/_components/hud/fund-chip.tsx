@@ -15,17 +15,18 @@ export function FundChip({
   onOpen?: (button: HTMLElement) => void;
 }) {
   const balance = useFundBalance(spaceId);
+  const amount = balance === null ? "—" : formatCoins(balance);
   return (
     <button
       type="button"
       className={styles.fund}
-      aria-label="Quỹ xóm"
+      aria-label={balance === null ? "Quỹ xóm" : `Quỹ xóm: ${amount} Xu`}
       aria-pressed={pressed}
       disabled={!onOpen}
       onClick={(event) => onOpen?.(event.currentTarget)}
     >
-      <XuCoin size={12} />
-      Quỹ xóm <span className={styles.amount}>{balance === null ? "—" : `${formatCoins(balance)} Xu`}</span>
+      <XuCoin size={16} />
+      <span className={styles.amount}>{amount}</span>
     </button>
   );
 }
