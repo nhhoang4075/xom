@@ -4,11 +4,13 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type { Space } from "@xom/protocol";
 import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
 import { Lock } from "lucide-react";
+import { useState } from "react";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { fundLevelProgress } from "#src/lib/economy/fund-display.ts";
 import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
 import { formatCoins } from "#src/lib/look/coins.ts";
+import { ContributeDialog } from "./contribute-dialog.tsx";
 import styles from "./economy-panel.module.css";
 import { LedgerList } from "./ledger-list.tsx";
 import { LevelMeter } from "./level-meter.tsx";
@@ -27,6 +29,12 @@ export function FundPanel({
   visible: boolean;
 }) {
   const member = isMember(myRole);
+  const [contributing, setContributing] = useState(false);
+  const wallets = useQuery({
+    queryKey: walletQueryKeys.mine,
+    queryFn: api.myWallets,
+    enabled: visible && member,
+  });
   const fund = useQuery({
     queryKey: walletQueryKeys.fund(spaceId),
     queryFn: () => api.fund(spaceId),
@@ -68,6 +76,11 @@ export function FundPanel({
                 : `Còn ${formatCoins(progress.remaining)} Xu để lên cấp ${fund.data.spaceLevel + 1}`}
             </span>
           </div>
+          {member ? (
+            <Button variant="accent" onClick={() => setContributing(true)}>
+              Góp vào quỹ xóm
+            </Button>
+          ) : null}
         </section>
       ) : fund.isError ? (
         <p className={styles.error} role="alert">
@@ -108,6 +121,14 @@ export function FundPanel({
           </>
         )}
       </section>
+      {member ? (
+        <ContributeDialog
+          spaceId={spaceId}
+          balance={wallets.data?.coins ?? null}
+          open={contributing}
+          onOpenChange={setContributing}
+        />
+      ) : null}
     </div>
   );
 }

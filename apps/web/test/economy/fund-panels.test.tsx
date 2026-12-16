@@ -61,6 +61,8 @@ test("the fund panel shows the balance, the level progress and who contributed",
   expect(html).toContain("An");
   expect(html).toContain("+50 Xu");
   expect(html).toContain("Tải thêm");
+  expect(html).toContain("<button");
+  expect(html.match(/Góp vào quỹ xóm/g)?.length).toBeGreaterThanOrEqual(2);
 });
 
 test("a guest sees the fund but not the fund ledger", () => {
@@ -72,6 +74,7 @@ test("a guest sees the fund but not the fund ledger", () => {
   expect(html).toContain("1.200 Xu");
   expect(html).toContain("Chỉ thành viên của xóm mới xem được sổ quỹ.");
   expect(html).not.toContain("Tải thêm");
+  expect(html).not.toContain("Góp vào quỹ xóm");
 });
 
 test("the wallet panel offers the contribution to members and hides it from guests", () => {
