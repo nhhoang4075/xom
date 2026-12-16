@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import {
+  contributionGauge,
+  contributionPresets,
   fundLevelProgress,
   ledgerDeltaText,
   ledgerReasonLabel,
@@ -45,4 +47,18 @@ test("ledger lines use the glossary names and a signed Xu amount", () => {
   expect(ledgerReasonLabel("fund_contribution")).toBe("Góp vào quỹ xóm");
   expect(ledgerDeltaText(50)).toBe("+50 Xu");
   expect(ledgerDeltaText(-1200)).toBe("−1.200 Xu");
+});
+
+test("the coin gauge fills in proportion to the amount and never shows less than one coin", () => {
+  expect(contributionGauge(1, 450)).toBe(1);
+  expect(contributionGauge(225, 450)).toBe(5);
+  expect(contributionGauge(450, 450)).toBe(10);
+  expect(contributionGauge(5, 0)).toBe(0);
+});
+
+test("the quick amounts stay below the wallet and end with all of it", () => {
+  expect(contributionPresets(450)).toEqual([10, 50, 100, 450]);
+  expect(contributionPresets(30)).toEqual([10, 30]);
+  expect(contributionPresets(10)).toEqual([10]);
+  expect(contributionPresets(0)).toEqual([]);
 });

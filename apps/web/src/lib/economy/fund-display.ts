@@ -62,3 +62,15 @@ export function parseContribution(text: string, balance: number | null): Contrib
   }
   return { ok: true, amount };
 }
+
+export const GAUGE_SLOTS = 10;
+
+export function contributionGauge(amount: number, max: number, slots = GAUGE_SLOTS): number {
+  if (max <= 0 || amount <= 0) return 0;
+  return Math.min(slots, Math.max(1, Math.round((amount / max) * slots)));
+}
+
+export function contributionPresets(max: number): number[] {
+  const fixed = [10, 50, 100].filter((value) => value < max);
+  return max >= 1 ? [...fixed, max] : [];
+}
