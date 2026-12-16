@@ -16,6 +16,8 @@ export function SidePanel({
   calendar,
   recordings,
   shop,
+  fund,
+  wallet,
 }: {
   open: PanelId | null;
   onClose: () => void;
@@ -27,6 +29,8 @@ export function SidePanel({
   calendar?: ReactNode;
   recordings?: ReactNode;
   shop?: ReactNode;
+  fund?: ReactNode;
+  wallet?: ReactNode;
 }) {
   return (
     <aside
@@ -68,6 +72,12 @@ export function SidePanel({
       {open === "recordings" ? <div className={styles.body}>{recordings}</div> : null}
       <div className={styles.body} hidden={open !== "shop"}>
         {shop}
+      </div>
+      <div className={styles.body} hidden={open !== "fund"}>
+        {fund ?? null}
+      </div>
+      <div className={styles.body} hidden={open !== "wallet"}>
+        {wallet ?? null}
       </div>
     </aside>
   );

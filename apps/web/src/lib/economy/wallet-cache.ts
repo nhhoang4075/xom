@@ -6,6 +6,8 @@ export type WalletChangedMessage = Extract<ServerMessage, { type: "wallet:change
 export const walletQueryKeys = {
   mine: ["me", "wallets"] as const,
   fund: (spaceId: string) => ["spaces", spaceId, "fund"] as const,
+  fundLedger: (spaceId: string) => ["spaces", spaceId, "fund-ledger"] as const,
+  myLedger: ["me", "ledger"] as const,
 };
 
 export function cacheWalletChanged(
@@ -22,6 +24,7 @@ export function cacheWalletChanged(
       current ? { ...current, coins: message.balance } : current,
     );
     void queryClient.invalidateQueries({ queryKey: walletQueryKeys.mine });
+    void queryClient.invalidateQueries({ queryKey: walletQueryKeys.myLedger });
     return;
   }
   if (message.ownerId !== spaceId) return;
@@ -30,4 +33,5 @@ export function cacheWalletChanged(
     current ? { ...current, balance: message.balance } : current,
   );
   void queryClient.invalidateQueries({ queryKey: key });
+  void queryClient.invalidateQueries({ queryKey: walletQueryKeys.fundLedger(spaceId) });
 }

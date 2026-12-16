@@ -16,10 +16,14 @@ export function AccountCluster({
   me,
   presence,
   onSetPresence,
+  walletOpen = false,
+  onOpenWallet,
 }: {
   me: Me | null;
   presence: Presence | undefined;
   onSetPresence: (state: "online" | "busy") => void;
+  walletOpen?: boolean;
+  onOpenWallet?: (button: HTMLElement) => void;
 }) {
   const router = useRouter();
   const { logout } = useAuth();
@@ -52,7 +56,7 @@ export function AccountCluster({
 
   return (
     <div className={`${surface.surface} ${surface.pill} ${styles.cluster}`}>
-      <WalletChip />
+      <WalletChip pressed={walletOpen} onOpen={onOpenWallet} />
       <ThemeMenu className={styles.bell} />
       <NotificationBell className={styles.bell} />
       <Menu

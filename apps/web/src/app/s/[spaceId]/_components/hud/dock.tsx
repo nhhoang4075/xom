@@ -30,6 +30,7 @@ import {
   Users,
   Video,
   VideoOff,
+  Wallet,
 } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { soonMenuItem } from "#src/components/soon-menu-item.ts";
@@ -318,6 +319,14 @@ export function Dock({
             icon: ShoppingBag,
             onSelect: () => {
               if (moreButtonRef.current) onToggle("shop", moreButtonRef.current);
+            },
+          },
+          {
+            key: "wallet",
+            label: PANEL_TITLES.wallet,
+            icon: Wallet,
+            onSelect: () => {
+              if (moreButtonRef.current) onToggle("wallet", moreButtonRef.current);
             },
           },
         ]

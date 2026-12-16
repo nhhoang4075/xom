@@ -9,16 +9,17 @@
   font: inherit;
 }
 
-.fund:disabled {
-  cursor: not-allowed;
-}
-
-.amount {
-  font-family: var(--xom-font-mono);
-  font-weight: var(--xom-font-weight-medium);
+.fund:not(:disabled) {
+  cursor: pointer;
 }
 
 .fund:focus-visible {
   outline: 2px solid var(--xom-color-focus-ring);
   outline-offset: 2px;
+  border-radius: var(--xom-radius-sm);
+}
+
+.amount {
+  font-family: var(--xom-font-mono);
+  font-weight: var(--xom-font-weight-medium);
 }
