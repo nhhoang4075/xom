@@ -2,23 +2,24 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { Button, Dialog } from "@xom/ui";
-import { type CSSProperties, type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import {
-  contributionGauge,
   contributionPresets,
-  GAUGE_SLOTS,
+  digitAt,
+  digitCount,
   parseContribution,
+  stepDigit,
 } from "#src/lib/economy/fund-display.ts";
 import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
 import { formatCoins } from "#src/lib/look/coins.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./contribute-dialog.module.css";
+import { DigitWheel } from "./digit-wheel.tsx";
 
 const DEFAULT_AMOUNT = 10;
-const SLOT_KEYS = Array.from({ length: GAUGE_SLOTS }, (_, index) => `slot-${index + 1}`);
 
 export function ContributeDialog({
   spaceId,
@@ -40,7 +41,7 @@ export function ContributeDialog({
   const attempt = useRef<{ amount: number; key: string } | null>(null);
   const max = balance ?? 0;
   const amount = Math.min(Math.max(wanted, 1), Math.max(max, 1));
-  const filled = contributionGauge(amount, max);
+  const places = Array.from({ length: digitCount(max) }, (_, index) => digitCount(max) - 1 - index);
   const empty = max < 1;
 
   useEffect(() => {
@@ -106,33 +107,21 @@ export function ContributeDialog({
           <XuCoin size={32} />
           {empty ? 0 : formatCoins(amount)} Xu
         </output>
-        <div className={styles.gauge} aria-hidden="true">
-          {SLOT_KEYS.map((key, index) => (
-            <span
-              key={key}
-              className={styles.slot}
-              data-empty={index >= filled || undefined}
-              data-latest={index === filled - 1 || undefined}
-            >
-              <XuCoin size={24} />
-            </span>
+        <div className={styles.wheels}>
+          {places.map((place) => (
+            <DigitWheel
+              key={`place-${place}`}
+              digit={digitAt(amount, place)}
+              label={`Chữ số hàng ${10 ** place}`}
+              disabled={empty || busy}
+              onStep={(step) => {
+                setWanted(stepDigit(amount, place, step, max));
+                setError(null);
+              }}
+            />
           ))}
         </div>
-        <input
-          type="range"
-          className={styles.slider}
-          aria-label="Số Xu muốn góp"
-          min={1}
-          max={Math.max(max, 1)}
-          step={1}
-          value={amount}
-          disabled={empty || busy}
-          style={{ "--at": `${max > 1 ? ((amount - 1) / (max - 1)) * 100 : 100}%` } as CSSProperties}
-          onChange={(event) => {
-            setWanted(Number(event.currentTarget.value));
-            setError(null);
-          }}
-        />
+        <p className={styles.note}>Kéo từng cột lên xuống như bộ đếm số.</p>
         {empty ? null : (
           <div className={styles.presets}>
             {contributionPresets(max).map((preset) => (

@@ -63,11 +63,19 @@ export function parseContribution(text: string, balance: number | null): Contrib
   return { ok: true, amount };
 }
 
-export const GAUGE_SLOTS = 10;
+export function digitCount(max: number): number {
+  return String(Math.max(Math.floor(max), 1)).length;
+}
 
-export function contributionGauge(amount: number, max: number, slots = GAUGE_SLOTS): number {
-  if (max <= 0 || amount <= 0) return 0;
-  return Math.min(slots, Math.max(1, Math.round((amount / max) * slots)));
+export function digitAt(value: number, place: number): number {
+  return Math.floor(value / 10 ** place) % 10;
+}
+
+export function stepDigit(value: number, place: number, step: number, max: number): number {
+  const unit = 10 ** place;
+  const next = (((digitAt(value, place) + step) % 10) + 10) % 10;
+  const replaced = value - digitAt(value, place) * unit + next * unit;
+  return Math.min(Math.max(replaced, 1), Math.max(max, 1));
 }
 
 export function contributionPresets(max: number): number[] {

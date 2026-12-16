@@ -1,0 +1,63 @@
+.wheel {
+  position: relative;
+  width: 40px;
+  height: calc(36px * 3);
+  overflow: hidden;
+  border: 3px solid var(--xom-color-text);
+  background: var(--xom-color-text);
+  box-shadow: 3px 3px 0 var(--xom-color-border);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.wheel::before,
+.wheel::after {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: 36px;
+  pointer-events: none;
+  content: "";
+}
+
+.wheel::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--xom-color-text), transparent);
+}
+
+.wheel::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--xom-color-text), transparent);
+}
+
+.wheel:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 3px;
+}
+
+.wheel[aria-disabled] {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  color: var(--xom-color-surface);
+  font-family: var(--xom-font-mono);
+  font-size: var(--xom-text-xl);
+  font-weight: var(--xom-font-weight-semibold);
+  opacity: 0.35;
+}
+
+.cell[data-now] {
+  opacity: 1;
+}

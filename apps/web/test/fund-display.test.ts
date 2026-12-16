@@ -1,11 +1,13 @@
 import { expect, test } from "bun:test";
 import {
-  contributionGauge,
   contributionPresets,
+  digitAt,
+  digitCount,
   fundLevelProgress,
   ledgerDeltaText,
   ledgerReasonLabel,
   parseContribution,
+  stepDigit,
   userLevelProgress,
 } from "#src/lib/economy/fund-display.ts";
 
@@ -49,11 +51,15 @@ test("ledger lines use the glossary names and a signed Xu amount", () => {
   expect(ledgerDeltaText(-1200)).toBe("−1.200 Xu");
 });
 
-test("the coin gauge fills in proportion to the amount and never shows less than one coin", () => {
-  expect(contributionGauge(1, 450)).toBe(1);
-  expect(contributionGauge(225, 450)).toBe(5);
-  expect(contributionGauge(450, 450)).toBe(10);
-  expect(contributionGauge(5, 0)).toBe(0);
+test("the odometer wheels read, wrap and clamp a digit", () => {
+  expect(digitCount(450)).toBe(3);
+  expect(digitCount(0)).toBe(1);
+  expect(digitAt(450, 1)).toBe(5);
+  expect(stepDigit(10, 1, 1, 450)).toBe(20);
+  expect(stepDigit(10, 0, 1, 450)).toBe(11);
+  expect(stepDigit(19, 0, 1, 450)).toBe(10);
+  expect(stepDigit(440, 2, 1, 450)).toBe(450);
+  expect(stepDigit(5, 0, -5, 450)).toBe(1);
 });
 
 test("the quick amounts stay below the wallet and end with all of it", () => {
