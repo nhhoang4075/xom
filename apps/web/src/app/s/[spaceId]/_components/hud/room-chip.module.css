@@ -80,6 +80,12 @@
   font-size: var(--xom-text-xs);
 }
 
+.rhythmActions button.join[data-size] {
+  border-color: currentColor;
+  background: var(--xom-color-success-soft);
+  color: var(--xom-color-success-text);
+}
+
 .rhythmActions button.leave[data-size] {
   border-color: currentColor;
   background: var(--xom-color-accent-soft);
