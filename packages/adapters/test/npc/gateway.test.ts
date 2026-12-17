@@ -1,5 +1,10 @@
-import { expect, test } from "bun:test";
-import { parseNpcAnswer, tableTennisFacts } from "#src/npc/gateway.ts";
+import { afterEach, expect, test } from "bun:test";
+import { createNpcGateway, parseNpcAnswer, tableTennisFacts } from "#src/npc/gateway.ts";
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
 
 function call(name: string, args: unknown = {}) {
   return { function: { name, arguments: JSON.stringify(args) } };
@@ -36,4 +41,23 @@ test("NPC text drops markdown emphasis marks", () => {
     type: "text",
     text: "Cậu đang dẫn 7–6 nhé",
   });
+});
+
+test("the NPC gateway leaves room for a long Vietnamese reply", async () => {
+  let body: { max_tokens?: number } = {};
+  globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+    body = JSON.parse(String(init?.body));
+    return Response.json({ choices: [{ message: { content: "Ván sau tớ không nhường đâu nhé." } }] });
+  }) as unknown as typeof fetch;
+
+  const answer = await createNpcGateway("key")({
+    displayName: "An",
+    role: "member",
+    history: [],
+    text: "Chơi nữa không?",
+    score: null,
+  });
+
+  expect(answer).toEqual({ type: "text", text: "Ván sau tớ không nhường đâu nhé." });
+  expect(body.max_tokens).toBe(2048);
 });
