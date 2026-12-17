@@ -69,7 +69,7 @@ export function createNpcGateway(key: string, model = "anthropic/claude-haiku-5.
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model,
-        max_tokens: 200,
+        max_tokens: 2048,
         tools,
         messages: [
           {
