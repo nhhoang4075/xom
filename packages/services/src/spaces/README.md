@@ -17,6 +17,9 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 | `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
 | `member-left.ts` | `publishMemberLeft` (internal) | Publishes the `member.left` BusEvent after a removal or leave. |
 | `invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite` | Invite links and codes. |
+| `bans.ts` | `banMember`, `unbanMember` | Bans (F-ADM-05). |
+| `reports.ts` | `listSpaceReports` | The report queue of a space. |
+| `member-left.ts` | `publishMemberLeft` (internal) | Publishes the `member.left` BusEvent after a removal, leave or ban. |
 
 ## Membership guard
 
@@ -92,12 +95,23 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `listInvites` shows only live invites (not revoked, not expired, uses left) and needs `space.update`.
 - `revokeInvite` sets `revokedAt`. It needs `space.update`; an invite of another space gives `not_found`.
 - `previewInvite` shows the space name, member count and role for a code, with a `valid` flag. No membership needed. Unknown code or space: `not_found`.
-- `acceptInvite` makes the user a member and increments `useCount`, in one transaction that locks the invite row (`FOR UPDATE`), so parallel accepts never exceed `maxUses`. An existing member gets their row back without using a slot. Errors: unknown code or space `not_found`; banned (`space_bans`) `forbidden`; revoked, expired or used up `gone`.
+- `acceptInvite` makes the user a member and increments `useCount`, in one transaction that locks the invite row (`FOR UPDATE`), so parallel accepts never exceed `maxUses`. It also locks the `spaces` row, the same lock as `banMember` and `joinSpace`, so no accept can slip in between a ban check and the membership write. The ban is checked before the existing membership: a banned user is refused even if a stale `space_members` row is still there. An existing member gets their row back without using a slot. Errors: unknown code or space `not_found`; banned (`space_bans`) `forbidden`; revoked, expired or used up `gone`.
+
+## Bans
+
+- `banMember` and `unbanMember` lock the `spaces` row first, then the current role rows, so a ban never uses a role that changed at the same time. Only `owner` and `admin` manage bans; an outsider of a private space gets `not_found`, of another space `forbidden`.
+- `banMember` locks the actor's and the target's member rows in user id order. The target must have a lower role (`member.ban` in spec/02 §2); nobody bans the owner or themself. In one transaction it inserts the `space_bans` row, deletes the membership and the target's `zone_access` rows in that space. A user who is neither a member nor banned gives `not_found`. Banning again keeps the first `bannedBy` and reason.
+- After the commit `banMember` publishes `member.left` with reason `banned`. `publishMemberLeft` never fails the request: when the bus throws it logs the error and the ban still answers 204. The world's periodic membership re-check (`MEMBERSHIP_RECHECK_MS`) is the safety net.
+- `unbanMember` locks only the actor's member row. It is idempotent and does not add the user back as a member (spec/05 §8).
+
+## Reports
+
+- `listSpaceReports` is for `owner` and `admin` of the space only (`forbidden` otherwise), newest first, with an optional `state` filter and a signed cursor of kind `reports` on `(created_at, id)`. The timestamp travels as Postgres text so microseconds survive (spec/05 §4, §8).
 
 ## Testing
 
 - `test/spaces/spaces.test.ts`: settings, revision conflicts, role changes, kick and leave, invites (guest and admin limits), and the pin limit under concurrency (of two pins from four, exactly one succeeds). Pinned spaces come first in the list.
 - `test/spaces/zones.test.ts`: rename permissions, hidden zones, taken names including concurrent renames, and the published event.
-- `test/spaces/member-left.test.ts`: `member.left` from `removeMember`.
+- `test/spaces/bans.test.ts`, `test/spaces/reports.test.ts`, `test/spaces/member-left.test.ts`: bans, the report queue, `member.left` from `removeMember`.
 - `test/spaces/members-cursor.test.ts`: cursor paging. Two members joined at the same instant are ordered by user id; a feed cursor is refused by `listMembers`.
 - `test/spaces/discovery.test.ts` and `test/spaces/templates.test.ts`: discovery, join and the member limit, open zones, the template list.

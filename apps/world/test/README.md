@@ -19,7 +19,7 @@ Purpose: check the realtime server end to end and the tick timer on its own.
 | `recorder.test.ts` | Real world server with a `FakeRecorder` and an event bus: the join snapshot includes the built-in meeting room B recorder; ask, agree, the egress starting (`recorder:state` recording, `recording.started`), stop (`processing`, `recording.stopped`) and `recording.egress_ended` making the file `ready`; one refusal cancelling; a member who does not host a live event being refused and then allowed; a newcomer blocked with reason `recording` until they agree; the zone emptying (`emptied`) and two hours passing (`time_limit`); `limit_reached` keeping the file as `ready` and sending `recorder:state {recording: null, reason: limit_reached}`. | yes |
 | `recording-bus.test.ts` | `recordingBusEventId` is a stable UUIDv7, different per type and recording and never the recording id; the published `recording.started` and `recording.stopped` match the contract; a retry after a lost response delivers once under the same `busEventId`. | none |
 | `serial-queue.test.ts` | Tasks of one key run in order, different keys run together, a failing task does not block the next. | none |
-| `member-left.test.ts` | A `member.left` BusEvent closes that user's connection in that space within 2 s, for each bus available (memory, and Redis when `TEST_REDIS_URL` is set). | yes |
+| `member-left.test.ts` | A `member.left` BusEvent closes that user's connection in that space within 2 s, for each bus available (memory, and Redis when `TEST_REDIS_URL` is set). The ban, kick and leave cases go through the real services (`banMember`, `removeMember`). | yes |
 
 ## Setup
 
