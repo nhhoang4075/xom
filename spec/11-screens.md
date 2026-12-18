@@ -247,6 +247,8 @@ A recap generated automatically after a gathering, an event, a long focus sessio
 
 A list grouped by Hôm nay / Tuần này / Cũ hơn (Today / This week / Older); filters: Tất cả · Nhắc đến · Sự kiện · Xóm (All · Mentions · Events · Xóm). Each row: photo, sentence, time, unread dot, quick actions (Chấp nhận lời mời (Accept invite), Đi tới (Go to)). "Đánh dấu đã đọc hết" (Mark all as read). The bell in the top bar opens a short version with 8 entries.
 
+The “Nhắc đến” filter includes only `mention` (including @all) and `comment_replied`. “Sự kiện” and “Xóm” retain their existing groups. Follows, post comments, post reactions, thanks and DMs appear only under “Tất cả”.
+
 ### S18 · Settings
 
 Settings are split into **three tiers** (per `_decisions.md`). Each page states its scope with a label right under the title:
@@ -429,3 +431,4 @@ In “Người”, select the pin by Mây to walk towards the NPC. Press E nearb
 | 15/12/2026 | 2.4 | Add and remove owned discs in Radio. |
 | 15/12/2026 | 2.5 | L6: the purchase vote no longer uses the recorder (600 Xu) as its example, since the recorder of `team_office` is now built in and not for sale (project owner decided on #340, see `_decisions.md`) |
 | 15/12/2026 | 2.6 | S18 F-ACC-08: the xóm card menu no longer has "Cài đặt trong xóm này"; the settings stay in `/settings` tab "Xóm". L7: shorter rhythm chip text, and the end summary has duration and Xu only until trees exist (project owner decided, see `_decisions.md`) |
+| 18/12/2026 | 2.7 | S17 defines the Mentions filter as approved on 12/12/2026 (see `_decisions.md`). |

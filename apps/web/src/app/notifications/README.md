@@ -1,14 +1,16 @@
 # notifications
 
-Notifications `/notifications` (S17, spec/11). Sign-in is required. There is no notification endpoint yet, so the actions and filters are disabled and the list is an empty state.
+The signed-in notifications page (S17, F-NTF-01) filters loaded REST pages and incoming realtime notifications before grouping them by the user's local date. The default view includes every kind. Mentions include direct mentions, @all and replies to comments. Events and space activity have their own views.
+
+Changing filters preserves the loaded pages. Users can load older notifications even if the current filter has no matches yet. Marking all notifications as read applies to the whole account.
 
 ## Files
 
 | File | Responsibility |
 | --- | --- |
-| `page.tsx` | `NotificationsPage`. |
+| `page.tsx` | Loads pages of 20, applies the selected filter, and handles read actions and retries. |
 | `page.module.css` | Its styles. |
 
 ## Testing
 
-No dedicated test file.
+Run `bun test apps/web/test/notifications` from the repository root.
