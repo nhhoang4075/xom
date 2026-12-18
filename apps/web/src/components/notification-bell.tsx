@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Badge, Icon, Popover } from "@xom/ui";
+import { Badge, Button, Icon, Popover } from "@xom/ui";
 import { Bell } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -72,7 +72,19 @@ export function NotificationBell({ className }: { className?: string }) {
         </button>
       </div>
       {notifications.isPending ? <p className={styles.status}>Đang tải thông báo…</p> : null}
-      {notifications.isError ? <p className={styles.status}>Không tải được thông báo.</p> : null}
+      {notifications.isError ? (
+        <div className={styles.status}>
+          <p role="alert">Không tải được thông báo.</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={notifications.isFetching}
+            onClick={() => void notifications.refetch()}
+          >
+            Thử lại
+          </Button>
+        </div>
+      ) : null}
       {!notifications.isPending && !notifications.isError && items.length === 0 ? (
         <p className={styles.empty}>Bạn chưa có thông báo nào</p>
       ) : null}
