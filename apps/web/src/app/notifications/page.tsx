@@ -68,7 +68,19 @@ export default function NotificationsPage() {
           </Button>
         </div>
         {notifications.isPending ? <p className={styles.status}>Đang tải thông báo…</p> : null}
-        {notifications.isError ? <p className={styles.error}>Không tải được thông báo.</p> : null}
+        {notifications.isError && !notifications.isFetchNextPageError ? (
+          <div className={styles.error}>
+            <p role="alert">Không tải được thông báo.</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={notifications.isFetching}
+              onClick={() => void notifications.refetch()}
+            >
+              Thử lại
+            </Button>
+          </div>
+        ) : null}
         {!notifications.isPending && !notifications.isError && items.length === 0 ? (
           <CardTray>
             <Card>
@@ -95,14 +107,19 @@ export default function NotificationsPage() {
             </Card>
           </section>
         ))}
+        {notifications.isFetchNextPageError ? (
+          <p className={styles.error} role="alert">
+            Không tải thêm được thông báo.
+          </p>
+        ) : null}
         {notifications.hasNextPage ? (
           <Button
             variant="secondary"
             loading={notifications.isFetchingNextPage}
-            disabled={notifications.isFetchingNextPage}
+            disabled={notifications.isFetching}
             onClick={() => void notifications.fetchNextPage()}
           >
-            Xem thêm
+            {notifications.isFetchNextPageError ? "Thử lại" : "Xem thêm"}
           </Button>
         ) : null}
       </main>
