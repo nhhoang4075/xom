@@ -1509,3 +1509,9 @@ The project owner reviewed the focus screen on a local stack (#470) and decided 
 - **Original:** the room chip read "Phòng đang theo nhịp 50/10, còn 23 phút" (`01-product.md` F-FOC-03, `02-domain.md` §4.2, `10-ui.md`, `11-screens.md` focus screen and L7); the xóm card menu had "Cài đặt trong xóm này" (`11-screens.md` S18, F-ACC-08); the end of a focus session showed "1 giờ 15 phút · +15 Xu · một cây mới trong vườn" (L7 step 6).
 - **Decision:** (1) the room chip reads "Nhịp 50/10 · còn 23 phút" (and "Nghỉ · còn 5 phút" during a break), "Nhịp chung" with 25/5 and 50/10 buttons while no rhythm runs, icon buttons to leave and stop; the dock clock shows `MM:SS` and the word "Nghỉ" only during a break, and the stop button is a square icon with the tooltip "Dừng". (2) The xóm card menu has no "Cài đặt trong xóm này" item: those switches stay in `/settings` tab "Xóm". (3) The end summary shows duration and Xu only ("Phiên tập trung: 1 giờ 15 phút · +15 Xu"); the new tree is added when the garden exists.
 - **Reason:** shorter labels fit the HUD, the settings page already offers the same switches, and trees do not exist yet.
+
+## Mentions filter on the notifications page (12/12/2026)
+
+The project owner decided the scope of the Mentions filter on [PR #265](https://github.com/nhhoang4075/xom/pull/265#issuecomment-7648630898). S17 originally named the filters without defining which kinds they included. The proposed Mentions group also included follows, post comments, reactions, thanks and DMs.
+
+Mentions should highlight notifications that address the recipient directly. Include only `mention` (including @all) and `comment_replied`. Keep the existing Events and Xóm groups. The five other kinds remain available under All.

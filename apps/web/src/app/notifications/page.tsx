@@ -1,7 +1,7 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Button, Card, CardTray, EmptyState, Icon } from "@xom/ui";
+import { Button, Card, CardTray, EmptyState, Icon, SegmentedControl } from "@xom/ui";
 import { Bell, Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { NotificationRow } from "#src/components/notification-row.tsx";
@@ -10,6 +10,11 @@ import page from "#src/components/page.module.css";
 import { useNotificationRead } from "#src/hooks/use-notification-read.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { notificationQueryKeys } from "#src/lib/notifications/notification-cache.ts";
+import {
+  filterNotifications,
+  NOTIFICATION_FILTERS,
+  type NotificationFilter,
+} from "#src/lib/notifications/notification-filters.ts";
 import { groupNotificationsByDate } from "#src/lib/notifications/notification-groups.ts";
 import { notificationViewFromRest } from "#src/lib/notifications/notification-view.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
@@ -20,6 +25,7 @@ const DEFAULT_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 export default function NotificationsPage() {
   const me = useRequireMe();
+  const [filter, setFilter] = useState<NotificationFilter>("all");
   const [now, setNow] = useState(() => Date.now());
   const { markOne, markAll, isPending } = useNotificationRead();
   const notifications = useInfiniteQuery({
@@ -43,7 +49,14 @@ export default function NotificationsPage() {
     enabled: Boolean(me),
   });
   const items = notifications.data?.pages.flatMap((result) => result.items) ?? [];
-  const groups = groupNotificationsByDate(items, settings.data?.timeZone ?? DEFAULT_TIME_ZONE, now);
+  const visible = filterNotifications(items, filter);
+  const groups = groupNotificationsByDate(visible, settings.data?.timeZone ?? DEFAULT_TIME_ZONE, now);
+  const emptyMessage =
+    items.length === 0
+      ? "Bạn chưa có thông báo nào"
+      : notifications.hasNextPage
+        ? "Chưa có thông báo phù hợp trong các mục đã tải"
+        : "Không có thông báo phù hợp";
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
@@ -67,6 +80,13 @@ export default function NotificationsPage() {
             Đánh dấu đã đọc hết
           </Button>
         </div>
+        <SegmentedControl<NotificationFilter>
+          className={styles.filters}
+          label="Lọc thông báo"
+          options={NOTIFICATION_FILTERS}
+          value={filter}
+          onValueChange={setFilter}
+        />
         {notifications.isPending ? <p className={styles.status}>Đang tải thông báo…</p> : null}
         {notifications.isError && !notifications.isFetchNextPageError ? (
           <div className={styles.error}>
@@ -81,10 +101,10 @@ export default function NotificationsPage() {
             </Button>
           </div>
         ) : null}
-        {!notifications.isPending && !notifications.isError && items.length === 0 ? (
+        {notifications.isSuccess && !notifications.isFetchingNextPage && visible.length === 0 ? (
           <CardTray>
             <Card>
-              <EmptyState illustration={<Icon icon={Bell} size={24} />} message="Bạn chưa có thông báo nào" />
+              <EmptyState illustration={<Icon icon={Bell} size={24} />} message={emptyMessage} />
             </Card>
           </CardTray>
         ) : null}

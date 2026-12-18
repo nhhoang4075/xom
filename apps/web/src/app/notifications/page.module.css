@@ -3,6 +3,22 @@
   gap: var(--xom-space-4);
 }
 
+.filters {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .filters {
+    align-self: stretch;
+  }
+
+  .filters > label {
+    flex: 1 1 auto;
+    padding-inline: var(--xom-space-1);
+  }
+}
+
 .group {
   display: grid;
   gap: var(--xom-space-2);
