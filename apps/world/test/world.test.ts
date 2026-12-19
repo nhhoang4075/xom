@@ -42,6 +42,7 @@ import {
   issueConnectionToken,
   loadSpaceMap,
   publishSpaceLevelChanges,
+  purchaseSpaceItem,
   type QueuedFact,
   startFundPublication,
   touchOpenZoneVisits,
@@ -1186,6 +1187,112 @@ describe("reward BusEvents", () => {
       onWorldPublish = undefined;
       await reader.stop();
       client.ws.close();
+    }
+  });
+
+  test("broadcasts only placed purchases to the xóm and loads committed purchases on reconnect", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    const owner = await enter(env, env.owner);
+    const member = await enter(env, env.a);
+    const otherMember = await enter(other, other.a);
+    const itemKey = "fame_board";
+    const price = 250;
+    const itemCount = 3;
+    await deps.db
+      .insert(schema.items)
+      .values({ itemKey, kind: "furniture", function: "fame_board", price, name: "Bảng danh vọng" })
+      .onConflictDoNothing();
+    await adjustWallet(deps, {
+      owner: { spaceId: env.spaceId },
+      currency: "coin",
+      delta: price * itemCount,
+      idempotencyKey: `purchase-fund-${env.spaceId}`,
+    });
+
+    const purchase = (placement?: { tx: number; ty: number }) =>
+      purchaseSpaceItem(deps, {
+        spaceId: env.spaceId,
+        buyerId: env.owner,
+        idempotencyKey: Bun.randomUUIDv7(),
+        itemKey,
+        placement,
+      });
+    type ItemPurchased = Extract<BusEvent, { type: "item.purchased" }>;
+    const itemPurchased = (result: Awaited<ReturnType<typeof purchase>>): ItemPurchased => ({
+      type: "item.purchased",
+      busEventId: Bun.randomUUIDv7(),
+      v: 1,
+      t: clock.now().getTime(),
+      spaceId: env.spaceId,
+      data: {
+        purchaseId: result.ledgerEntryId,
+        itemKey,
+        kind: "furniture",
+        buyerId: env.owner,
+        walletOwner: "space",
+        price,
+        spaceItemId: result.spaceItemId,
+        userItemId: null,
+      },
+    });
+    const clients = [owner, member, otherMember];
+    try {
+      const placed = await purchase({ tx: 4, ty: 5 });
+      const stored = await purchase();
+      const placedEvent = itemPurchased(placed);
+      await eventBus.publish({ ...placedEvent, spaceId: other.spaceId });
+      await eventBus.publish(itemPurchased(stored));
+      await eventBus.publish(placedEvent);
+      for (const client of [owner, member]) {
+        expect((await client.waitFor("item:placed")).spaceItem).toMatchObject({
+          spaceItemId: placed.spaceItemId,
+          function: "fame_board",
+          tx: 4,
+          ty: 5,
+          stored: false,
+        });
+      }
+
+      await eventBus.publish({ ...placedEvent, busEventId: Bun.randomUUIDv7() });
+      const missedDelivery = await purchase({ tx: 7, ty: 5 });
+      member.ws.close();
+      await member.waitClosed();
+      const rejoined = await enter(env, env.a);
+      clients.push(rejoined);
+      expect((await rejoined.waitFor("space:snapshot")).spaceItems.map((item) => item.spaceItemId)).toEqual([
+        placed.spaceItemId,
+        missedDelivery.spaceItemId,
+      ]);
+      expect(rejoined.of("item:placed")).toHaveLength(0);
+
+      await eventBus.publish({
+        type: "wallet.changed",
+        busEventId: Bun.randomUUIDv7(),
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: env.spaceId,
+        data: {
+          owner: "space",
+          ownerId: env.spaceId,
+          currency: "coin",
+          balance: 0,
+          delta: -price,
+          reason: "purchase",
+          ledgerEntryId: missedDelivery.ledgerEntryId,
+        },
+      });
+      await owner.waitFor("wallet:changed");
+      expect(owner.of("item:placed").map(({ spaceItem }) => spaceItem.spaceItemId)).toEqual([
+        placed.spaceItemId,
+        missedDelivery.spaceItemId,
+      ]);
+      expect(otherMember.of("item:placed")).toHaveLength(0);
+    } finally {
+      for (const client of clients) {
+        client.ws.close();
+        liveClients.delete(client);
+      }
     }
   });
 

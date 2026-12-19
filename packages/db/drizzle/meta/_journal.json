@@ -288,6 +288,13 @@
       "when": 1797321685243,
       "tag": "0040_npc_events",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797348228971,
+      "tag": "0041_space_purchase_publications",
+      "breakpoints": true
     }
   ]
 }
