@@ -1,0 +1,1 @@
+ALTER TYPE "public"."recording_end_reason" ADD VALUE 'requester_left';

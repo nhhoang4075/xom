@@ -75,6 +75,7 @@ export async function listSpaceRecordings(
       throw new Error("Incomplete ready recording.");
     return {
       recordingId: row.id,
+      status: "ready" as const,
       spaceId,
       zoneId: row.zoneId,
       zoneName,

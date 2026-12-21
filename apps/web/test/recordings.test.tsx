@@ -180,6 +180,7 @@ test("stop control is limited to the starter and Owner/Admin during a live recor
 });
 
 const dto: RecordingDto = {
+  status: "ready",
   spaceId,
   zoneId,
   recordingId: recording.recordingId,

@@ -114,7 +114,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-MED-08 | P1 | Focus measurement by camera (opt-in), only stores a number of seconds | Off by default; only stores `focus_seconds`, no images; does not affect Xu | F-FOC-01 | C6 |
 | F-MED-09 | P1 | AR face filters (glasses, hats) | ≥ 24 FPS on a mid-range laptop, turns itself off if lower | F-MED-04 | C7 |
 | F-MED-10 | P2 | The character blinks and moves its lips following the real face when the cam is off | Runs on the machine, sends no frames | F-MED-08 | C8 |
-| F-MED-11 | P2 | Recorder: records a meeting/workshop, kept 30 days | Records only when **everyone** in the zone agrees; a REC light above everyone's head; charges the fund 50 Xu/hour; stops by itself when the fund runs out | F-ECO-04 | (new, PRD v1 excluded it) |
+| F-MED-11 | P2 | Recorder: records a meeting/workshop, kept 30 days | Records when someone in the zone asks; anyone who refuses is moved out of the zone and no answer within 60 seconds counts as consent; a REC light above everyone's head; the video holds the cameras, microphones, screen shares and the zone's whiteboard; members watch it in the app or download it; charges the fund 50 Xu/hour; stops by itself when the fund runs out | F-ECO-04 | (new, PRD v1 excluded it) |
 | F-MED-12 | P0 | Muting other people (Owner/Admin, event host) | The muted person sees a notice; can unmute themselves | F-ADM-05 | E3 |
 
 ### 4.4 Collaboration (COL)
@@ -381,3 +381,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.16 | 14/12/2026 | F-ECO-05: a vote also passes at the deadline with more yes than no and at least 3 yes (decided by the project owner, see `_decisions.md`) |
 | 0.17 | 14/12/2026 | §4.15: F-ECO-07 (buying wearables with personal Xu) scheduled as phase D after phase C (decided by the project owner on 13/12/2026, see `_decisions.md`) |
 | 0.18 | 15/12/2026 | F-FOC-03: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |
+| 0.19 | 21/12/2026 | F-MED-11: one person can record for the zone, anyone who refuses leaves the zone, no answer counts as consent, the video includes the zone's whiteboard and members watch it in the app (project owner decided on #482, see `_decisions.md`) |

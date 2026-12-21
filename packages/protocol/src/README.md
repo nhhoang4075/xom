@@ -41,7 +41,7 @@ Purpose: the package entry point and the parts shared by all contracts: the Mess
 
 - Each list is the single source for a zod enum and a Postgres enum; the names follow spec/00-glossary.md. Adding or renaming a value means changing the glossary in the same PR first.
 - `ERROR_CODES` is shared by REST (`error.code`) and realtime (`message:rejected.code`). Its comment block says a new code must also be added to the glossary.
-- `RECORDING_STATUSES`, `RECORDING_LIVE_STATUSES` (`pending`, `recording`: the ones world shows in `recorder:state`), `RECORDING_END_REASONS` and `EGRESS_OUTCOMES` belong to the recorder (spec/04 §11a); `ZONE_BLOCK_REASONS` gains `recording`.
+- `RECORDING_STATUSES`, `RECORDING_LIVE_STATUSES` (`pending`, `recording`: the ones world shows in `recorder:state`), `RECORDING_END_REASONS` (`requester_left` since 21/12/2026; `declined` and `expired` only on older rows), `RECORDING_LIST_STATUSES` (`processing`, `ready`: what the recordings list shows) and `EGRESS_OUTCOMES` belong to the recorder (spec/04 §11a); `ZONE_BLOCK_REASONS` gains `recording`.
 - `CLOSE_REASONS` lists why world closes a connection (spec/04 §2). `FOCUS_END_REASONS` is the reason set for `focus:ended`.
 
 ## patch.ts
