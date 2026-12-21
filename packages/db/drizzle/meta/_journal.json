@@ -288,6 +288,13 @@
       "when": 1797321685243,
       "tag": "0040_npc_events",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797814625051,
+      "tag": "0041_recording_requester_left",
+      "breakpoints": true
     }
   ]
 }

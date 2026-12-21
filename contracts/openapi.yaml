@@ -3030,7 +3030,7 @@ paths:
       tags:
         - recordings
       summary: "Finished recordings of the space, newest first"
-      description: "Minimum permission: member.\n\nOnly ready recordings that ended within the last 30 days and are not deleted. Guests get 403."
+      description: "Minimum permission: member.\n\nReady and processing recordings that ended within the last 30 days and are not deleted, newest first. Failed and cancelled recordings are not listed. Guests get 403."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3103,6 +3103,84 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DownloadUrl"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/recordings/{recordingId}/playback":
+    get:
+      operationId: getRecordingPlayback
+      tags:
+        - recordings
+      summary: Short-lived signed URL to play a recording in the app
+      description: "Minimum permission: member of the recording's space.\n\nSame access and lifetime as getRecordingDownload, with Content-Disposition: inline and Content-Type: video/mp4 so a video element can play and seek it. A recording that is not ready, deleted or older than 30 days is 404."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: recordingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrl"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/recordings/{recordingId}/layout":
+    get:
+      operationId: getRecordingLayout
+      tags:
+        - recordings
+      summary: The whiteboard the recording layout page shows next to the cameras
+      description: "Minimum permission: the recording layout token of this recording.\n\nRead by the page that LiveKit Egress records. The token is the one World signed when it started this recording. 401 for another recording's token or an expired one; 404 once the recording is no longer `recording`."
+      x-xom-auth: recording-layout
+      security:
+        - recordingLayoutToken: []
+      parameters:
+        - name: recordingId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecordingLayout"
         "400":
           $ref: "#/components/responses/E400"
         "401":
@@ -6990,6 +7068,10 @@ components:
       type: apiKey
       in: cookie
       name: xom_rt
+    recordingLayoutToken:
+      type: http
+      scheme: bearer
+      bearerFormat: "JWT (EdDSA, audience recording-layout)"
   responses:
     E400:
       description: bad_request / validation_failed / idempotency_key_missing
@@ -14754,7 +14836,7 @@ components:
         - clientMsgId
         - recordingId
         - accept
-      description: Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.
+      description: Agree or refuse to be recorded. Someone who refuses is moved just outside the zone and the recording goes ahead; a newcomer who refuses stays outside the zone.
     RecorderConsentRequestedMessage:
       type: object
       properties:
@@ -14793,7 +14875,7 @@ components:
         - byUserId
         - expiresAt
         - t
-      description: Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.
+      description: Someone wants to record the zone. Everyone in the zone answers within 60 seconds; no answer counts as consent. A newcomer during a recording gets it at the zone boundary.
     RecorderRecording:
       type: object
       properties:
@@ -14888,6 +14970,7 @@ components:
                 - time_limit
                 - failed
                 - limit_reached
+                - requester_left
             - type: "null"
         t:
           type: integer
@@ -14927,6 +15010,11 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        status:
+          type: string
+          enum:
+            - processing
+            - ready
         spaceId:
           type: string
           format: uuid
@@ -14956,15 +15044,18 @@ components:
           minimum: 0
           maximum: 9007199254740991
         sizeBytes:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
         expiresAt:
           type: string
           format: date-time
           pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
       required:
         - recordingId
+        - status
         - spaceId
         - zoneId
         - zoneName
@@ -14974,7 +15065,7 @@ components:
         - durationMs
         - sizeBytes
         - expiresAt
-      description: "A finished recording of a zone meeting, kept 30 days after it ended."
+      description: "A stopped recording of a zone meeting, kept 30 days after it ended. While `processing` the MP4 is still being finished: `sizeBytes` is null and `durationMs` is the time between start and stop."
     RecordingEgressEndedBusEvent:
       type: object
       properties:
@@ -15040,6 +15131,36 @@ components:
         - spaceId
         - data
       description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
+    RecordingLayout:
+      type: object
+      properties:
+        recordingId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        zoneName:
+          type: string
+          minLength: 1
+          maxLength: 40
+        board:
+          anyOf:
+            - $ref: "#/components/schemas/BoardPage"
+            - type: "null"
+      required:
+        - recordingId
+        - spaceId
+        - zoneId
+        - zoneName
+        - board
+      description: "What the recording layout page draws next to the cameras: the page currently shown on the first whiteboard of the recorded zone, or null when the zone has no whiteboard or it shows no page."
     RecordingStartedBusEvent:
       type: object
       properties:
@@ -15139,6 +15260,7 @@ components:
                 - time_limit
                 - failed
                 - limit_reached
+                - requester_left
             byUserId:
               anyOf:
                 - type: string

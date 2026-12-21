@@ -172,7 +172,8 @@ function MemberRecordings({
               <time dateTime={item.startedAt}>{date.format(new Date(item.startedAt))}</time>
               <span>Người ghi · {item.startedBy?.displayName ?? "Thành viên cũ"}</span>
               <span>
-                MP4 · {duration(item.durationMs)} · {formatFileSize(item.sizeBytes)}
+                MP4 · {duration(item.durationMs)}
+                {item.sizeBytes === null ? null : ` · ${formatFileSize(item.sizeBytes)}`}
               </span>
               <span>Hết hạn {date.format(new Date(item.expiresAt))}</span>
             </div>

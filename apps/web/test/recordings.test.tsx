@@ -180,6 +180,7 @@ test("stop control is limited to the starter and Owner/Admin during a live recor
 });
 
 const dto: RecordingDto = {
+  status: "ready",
   spaceId,
   zoneId,
   recordingId: recording.recordingId,
@@ -346,6 +347,7 @@ test("only owner and admin see the delete button and the delete waits for the co
   const listPath = `/v1/spaces/${spaceId}/recordings`;
   const row = {
     recordingId: Bun.randomUUIDv7(),
+    status: "ready",
     spaceId,
     zoneId,
     zoneName: "Meeting D",

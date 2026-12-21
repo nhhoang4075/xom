@@ -10,7 +10,7 @@ export type RateLimitRule = { limit: number; window: RateLimitWindow; scope: Rat
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
-export type AuthKind = "public" | "optional" | "user" | "refresh" | "signature";
+export type AuthKind = "public" | "optional" | "user" | "refresh" | "signature" | "recording-layout";
 
 export type Endpoint = {
   operationId: string;

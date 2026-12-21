@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "RecordingLayout.json",
+  "type": "object",
+  "properties": {
+    "recordingId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "spaceId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "zoneId": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+    },
+    "zoneName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "board": {
+      "anyOf": [
+        {
+          "$ref": "BoardPage.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "recordingId",
+    "spaceId",
+    "zoneId",
+    "zoneName",
+    "board"
+  ],
+  "description": "What the recording layout page draws next to the cameras: the page currently shown on the first whiteboard of the recorded zone, or null when the zone has no whiteboard or it shows no page."
+}

@@ -44,7 +44,7 @@ export const RecorderConsent = defineMessage(
   {
     direction: "c2s",
     summary:
-      "Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.",
+      "Agree or refuse to be recorded. Someone who refuses is moved just outside the zone and the recording goes ahead; a newcomer who refuses stays outside the zone.",
     ack: true,
     rate: { max: 5, perMs: 1000 },
   },
@@ -67,7 +67,7 @@ export const RecorderConsentRequested = defineMessage(
   {
     direction: "s2c",
     summary:
-      "Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.",
+      "Someone wants to record the zone. Everyone in the zone answers within 60 seconds; no answer counts as consent. A newcomer during a recording gets it at the zone boundary.",
     audience: "everyone in the zone, or one newcomer blocked with reason recording",
   },
 );

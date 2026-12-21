@@ -5,6 +5,7 @@ import {
   FOCUS_END_REASONS,
   MEETUP_KINDS,
   MEETUP_VISIBILITIES,
+  RECORDING_LIST_STATUSES,
   RSVP_ANSWERS,
   TREE_STATES,
 } from "#src/enums.ts";
@@ -113,6 +114,7 @@ export const RecordingDto = named(
   "Recording",
   z.object({
     recordingId: Id,
+    status: z.enum(RECORDING_LIST_STATUSES),
     spaceId: Id,
     zoneId: Id,
     zoneName: z.string().min(1).max(40),
@@ -120,10 +122,10 @@ export const RecordingDto = named(
     startedAt: IsoDateTime,
     endedAt: IsoDateTime,
     durationMs: z.int().nonnegative(),
-    sizeBytes: z.int().nonnegative(),
+    sizeBytes: z.int().nonnegative().nullable(),
     expiresAt: IsoDateTime,
   }),
-  "A finished recording of a zone meeting, kept 30 days after it ended.",
+  "A stopped recording of a zone meeting, kept 30 days after it ended. While `processing` the MP4 is still being finished: `sizeBytes` is null and `durationMs` is the time between start and stop.",
 );
 export type RecordingDto = z.output<typeof RecordingDto>;
 
@@ -231,6 +233,19 @@ export const OpenBoardResponse = named(
   "`page` is the page the Board shows. It is null when the Board has none and no page could be created: the xóm is at its 30 pages, or the caller is a guest.",
 );
 export type OpenBoardResponse = z.output<typeof OpenBoardResponse>;
+
+export const RecordingLayout = named(
+  "RecordingLayout",
+  z.object({
+    recordingId: Id,
+    spaceId: Id,
+    zoneId: Id,
+    zoneName: z.string().min(1).max(40),
+    board: BoardPage.nullable(),
+  }),
+  "What the recording layout page draws next to the cameras: the page currently shown on the first whiteboard of the recorded zone, or null when the zone has no whiteboard or it shows no page.",
+);
+export type RecordingLayout = z.output<typeof RecordingLayout>;
 
 export const WHITEBOARD_LIBRARY_MAX_ITEMS = 200;
 export const WHITEBOARD_LIBRARY_MAX_BODY_BYTES = 1024 * 1024;
@@ -1067,7 +1082,8 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: CursorQuery,
     response: page(RecordingDto),
-    notes: "Only ready recordings that ended within the last 30 days and are not deleted. Guests get 403.",
+    notes:
+      "Ready and processing recordings that ended within the last 30 days and are not deleted, newest first. Failed and cancelled recordings are not listed. Guests get 403.",
   }),
   defineEndpoint({
     operationId: "getRecordingDownload",
@@ -1081,6 +1097,32 @@ export const activityEndpoints = [
     response: DownloadUrl,
     notes:
       "Content-Disposition: attachment. A recording that is not ready, deleted or older than 30 days is 404.",
+  }),
+  defineEndpoint({
+    operationId: "getRecordingPlayback",
+    method: "GET",
+    path: "/recordings/:recordingId/playback",
+    tag: tagR,
+    summary: "Short-lived signed URL to play a recording in the app",
+    auth: "user",
+    permission: "member of the recording's space",
+    params: RecordingParams,
+    response: DownloadUrl,
+    notes:
+      "Same access and lifetime as getRecordingDownload, with Content-Disposition: inline and Content-Type: video/mp4 so a video element can play and seek it. A recording that is not ready, deleted or older than 30 days is 404.",
+  }),
+  defineEndpoint({
+    operationId: "getRecordingLayout",
+    method: "GET",
+    path: "/recordings/:recordingId/layout",
+    tag: tagR,
+    summary: "The whiteboard the recording layout page shows next to the cameras",
+    auth: "recording-layout",
+    permission: "the recording layout token of this recording",
+    params: RecordingParams,
+    response: RecordingLayout,
+    notes:
+      "Read by the page that LiveKit Egress records. The token is the one World signed when it started this recording. 401 for another recording's token or an expired one; 404 once the recording is no longer `recording`.",
   }),
   defineEndpoint({
     operationId: "deleteRecording",

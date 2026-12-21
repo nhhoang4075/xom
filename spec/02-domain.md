@@ -49,7 +49,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Propose a purchase (vote), start a construction project | `vote.create` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days |
 | Cast a vote | `vote.cast` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days, on the list fixed when the vote opened |
 | Place, move, store, upgrade items | `item.place` `item.move` `item.store` `item.upgrade` | ✅ | ✅ | ❌ | ❌ | Document cabinet, calendar board: can be moved, not stored/deleted |
-| Turn on the recorder | `recorder.start` | ◐ | ◐ | ◐ | ❌ | Everyone in the zone agrees; a member must be the event host |
+| Turn on the recorder | `recorder.start` | ◐ | ◐ | ◐ | ❌ | Anyone in the zone who refuses is moved out of it; a member must be the event host |
 | View a file | `file.view` | ✅ | ✅ | ✅ | ✅ | |
 | Upload a file | `file.upload` | ✅ | ✅ | ✅ | ❌ | |
 | Delete a file | `file.delete` | ✅ | ✅ | ◐ | ❌ | Own files |
@@ -458,7 +458,7 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 | Block a user | Two-way: no DM, cannot see each other's posts, cannot follow; avatars are still visible if in the same xóm (position cannot be hidden in a shared space) |
 | Visibility privacy | Who sees that I am online/which xóm I am in: everyone · friends · nobody; default friends (proposed). Enforced on the server |
 | Camera focus measurement | Opt-in, stores only a number of seconds, no images |
-| Recorder | Records only when everyone in the zone agrees; a newcomer during recording must agree or cannot enter (proposed); kept 30 days |
+| Recorder | Records when someone in the zone asks: anyone who refuses is moved just outside the zone, and no answer within 60 seconds counts as consent; a newcomer during recording must agree or cannot enter; the video holds the zone room and its whiteboard; kept 30 days |
 | Account deletion | Request → 14 days of waiting (signing in again cancels, proposed) → hard delete of profile, posts, comments, DMs, uploaded files, streaks, trees. Ledger entries are kept but `user_id` is anonymised (keeps the fund ledger correct). If Owner: must transfer ownership first, or if the xóm has no other member the xóm is deleted |
 | Download my data | JSON files + uploaded files, generated within ≤ 24 hours, link valid 7 days (proposed) |
 | Guest (`guest`) | No wallet, no rewards, not counted in gatherings; a temporary guest account expires after 24 hours without activity (proposed) |
@@ -681,3 +681,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.11 | 15/12/2026 | §3 and §7 align the recorder catalog with the free built-in device in `team_office` (owner decision on #340). |
 | 1.12 | 15/12/2026 | §2.1 and §4.9: `file.purge` permanently deletes a file in the trash (Owner/Admin); trashed chat images keep a thumbnail for Owner/Admin (project owner approved, see `_decisions.md`) |
 | 1.13 | 15/12/2026 | §4.2: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |
+| 1.14 | 21/12/2026 | §2.1 and §5: the recorder goes ahead when someone asks; anyone who refuses is moved out of the zone and no answer counts as consent; the video includes the zone's whiteboard (project owner decided on #482, see `_decisions.md`) |
