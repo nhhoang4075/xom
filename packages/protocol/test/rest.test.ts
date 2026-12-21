@@ -14,7 +14,6 @@ import {
   Profile,
   PurchaseResult,
   RecordingDto,
-  RecordingLayout,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   UpdateMemberSettingsRequest,
@@ -126,7 +125,7 @@ describe("DTO", () => {
     };
     expect(RecordingDto.parse(recording)).toEqual(recording);
   });
-  test("RecordingDto: a processing recording has no size yet; a ready one needs it", () => {
+  test("RecordingDto: processing and failed recordings have no size; cancelled ones are not listed", () => {
     const processing = {
       recordingId: "0194d6c0-0000-7000-8000-000000000002",
       status: "processing" as const,
@@ -141,18 +140,9 @@ describe("DTO", () => {
       expiresAt: "2027-01-11T00:30:00.000Z",
     };
     expect(RecordingDto.parse(processing)).toEqual(processing);
-    expect(RecordingDto.safeParse({ ...processing, status: "failed" }).success).toBe(false);
-  });
-  test("RecordingLayout: the zone's board page, or null when the zone shows none", () => {
-    const layout = {
-      recordingId: "0194d6c0-0000-7000-8000-000000000002",
-      spaceId: "0194d6c0-0000-7000-8000-000000000003",
-      zoneId: "0194d6c0-0000-7000-8000-000000000004",
-      zoneName: "Meeting B",
-      board: null,
-    };
-    expect(RecordingLayout.parse(layout)).toEqual(layout);
-    expect(endpoints.find((e) => e.operationId === "getRecordingLayout")?.auth).toBe("recording-layout");
+    const failed = { ...processing, status: "failed" as const };
+    expect(RecordingDto.parse(failed)).toEqual(failed);
+    expect(RecordingDto.safeParse({ ...processing, status: "cancelled" }).success).toBe(false);
   });
   test("DeviceSettings defaults are valid, broken data falls back to the defaults", () => {
     expect(DeviceSettings.parse(DEFAULT_DEVICE_SETTINGS)).toEqual(DEFAULT_DEVICE_SETTINGS);

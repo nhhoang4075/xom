@@ -149,7 +149,6 @@ function openApiOperation(e: Endpoint): Json {
   if (e.auth === "user") op.security = [{ bearer: [] }];
   else if (e.auth === "optional") op.security = [{ bearer: [] }, {}];
   else if (e.auth === "refresh") op.security = [{ refreshCookie: [] }];
-  else if (e.auth === "recording-layout") op.security = [{ recordingLayoutToken: [] }];
   else op.security = [];
   if (parameters.length) op.parameters = parameters;
   if (e.body)
@@ -187,11 +186,6 @@ function buildOpenApi(schemas: Record<string, Json>): Json {
       securitySchemes: {
         bearer: { type: "http", scheme: "bearer", bearerFormat: "JWT (EdDSA, 15 minutes)" },
         refreshCookie: { type: "apiKey", in: "cookie", name: "xom_rt" },
-        recordingLayoutToken: {
-          type: "http",
-          scheme: "bearer",
-          bearerFormat: "JWT (EdDSA, audience recording-layout)",
-        },
       },
       responses: Object.fromEntries(Object.entries(ERROR_RESPONSES).map(([c, d]) => [`E${c}`, errResp(d)])),
       schemas: Object.fromEntries(Object.entries(schemas).map(([id, s]) => [id, stripSchemaHeader(s)])),

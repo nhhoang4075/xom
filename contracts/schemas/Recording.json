@@ -12,7 +12,8 @@
       "type": "string",
       "enum": [
         "processing",
-        "ready"
+        "ready",
+        "failed"
       ]
     },
     "spaceId": {
@@ -86,5 +87,5 @@
     "sizeBytes",
     "expiresAt"
   ],
-  "description": "A stopped recording of a zone meeting, kept 30 days after it ended. While `processing` the MP4 is still being finished: `sizeBytes` is null and `durationMs` is the time between start and stop."
+  "description": "A recording of a zone meeting that started and then stopped, kept 30 days after it ended. `sizeBytes` is set only when `ready`; while `processing` the MP4 is still being finished, and `failed` has no playable file. `durationMs` is the stored duration when `ready`, otherwise the time between start and stop."
 }

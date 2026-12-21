@@ -3030,7 +3030,7 @@ paths:
       tags:
         - recordings
       summary: "Finished recordings of the space, newest first"
-      description: "Minimum permission: member.\n\nReady and processing recordings that ended within the last 30 days and are not deleted, newest first. Failed and cancelled recordings are not listed. Guests get 403."
+      description: "Minimum permission: member.\n\nProcessing, ready and failed recordings that started, ended within the last 30 days and are not deleted, newest first. Cancelled recordings and failures before the start are not listed. Guests get 403."
       x-xom-auth: user
       security:
         - bearer: []
@@ -3142,45 +3142,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DownloadUrl"
-        "400":
-          $ref: "#/components/responses/E400"
-        "401":
-          $ref: "#/components/responses/E401"
-        "403":
-          $ref: "#/components/responses/E403"
-        "404":
-          $ref: "#/components/responses/E404"
-        "409":
-          $ref: "#/components/responses/E409"
-        "429":
-          $ref: "#/components/responses/E429"
-        "500":
-          $ref: "#/components/responses/E500"
-  "/v1/recordings/{recordingId}/layout":
-    get:
-      operationId: getRecordingLayout
-      tags:
-        - recordings
-      summary: The whiteboard the recording layout page shows next to the cameras
-      description: "Minimum permission: the recording layout token of this recording.\n\nRead by the page that LiveKit Egress records. The token is the one World signed when it started this recording. 401 for another recording's token or an expired one; 404 once the recording is no longer `recording`."
-      x-xom-auth: recording-layout
-      security:
-        - recordingLayoutToken: []
-      parameters:
-        - name: recordingId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/RecordingLayout"
         "400":
           $ref: "#/components/responses/E400"
         "401":
@@ -7068,10 +7029,6 @@ components:
       type: apiKey
       in: cookie
       name: xom_rt
-    recordingLayoutToken:
-      type: http
-      scheme: bearer
-      bearerFormat: "JWT (EdDSA, audience recording-layout)"
   responses:
     E400:
       description: bad_request / validation_failed / idempotency_key_missing
@@ -7256,6 +7213,8 @@ components:
             - type: "null"
         publishing:
           type: boolean
+        human:
+          type: boolean
       required:
         - userId
         - shortId
@@ -7269,7 +7228,7 @@ components:
         - moving
         - presence
         - zoneId
-      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false."
+      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false. `human` is true for a real person; missing or false means not a real person (an NPC), who never counts for the recorder's REC light or consent."
     AvatarJoinedMessage:
       type: object
       properties:
@@ -15015,6 +14974,7 @@ components:
           enum:
             - processing
             - ready
+            - failed
         spaceId:
           type: string
           format: uuid
@@ -15065,7 +15025,7 @@ components:
         - durationMs
         - sizeBytes
         - expiresAt
-      description: "A stopped recording of a zone meeting, kept 30 days after it ended. While `processing` the MP4 is still being finished: `sizeBytes` is null and `durationMs` is the time between start and stop."
+      description: "A recording of a zone meeting that started and then stopped, kept 30 days after it ended. `sizeBytes` is set only when `ready`; while `processing` the MP4 is still being finished, and `failed` has no playable file. `durationMs` is the stored duration when `ready`, otherwise the time between start and stop."
     RecordingEgressEndedBusEvent:
       type: object
       properties:
@@ -15131,36 +15091,6 @@ components:
         - spaceId
         - data
       description: "LiveKit reported that the recording's egress finished or failed (webhook egress_ended). limit_reached is a playable MP4 after LIMIT_REACHED; complete and limit_reached carry the size and duration."
-    RecordingLayout:
-      type: object
-      properties:
-        recordingId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        spaceId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        zoneId:
-          type: string
-          format: uuid
-          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-        zoneName:
-          type: string
-          minLength: 1
-          maxLength: 40
-        board:
-          anyOf:
-            - $ref: "#/components/schemas/BoardPage"
-            - type: "null"
-      required:
-        - recordingId
-        - spaceId
-        - zoneId
-        - zoneName
-        - board
-      description: "What the recording layout page draws next to the cameras: the page currently shown on the first whiteboard of the recorded zone, or null when the zone has no whiteboard or it shows no page."
     RecordingStartedBusEvent:
       type: object
       properties:

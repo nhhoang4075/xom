@@ -300,3 +300,26 @@ test("recorder:state distinguishes a provider limit from the two-hour stop (F-ME
   }
   expect(ServerMessage.safeParse({ ...idle, reason: "LIMIT_REACHED" }).success).toBe(false);
 });
+
+test("recorder:state carries requester_left when the requester leaves before REC (F-MED-11)", () => {
+  const message = ServerMessage.parse({
+    ...serverExamples["recorder:state"],
+    recording: null,
+    reason: "requester_left",
+  });
+  const result = decodeServerMessage(encodeServerMessage(message));
+  expect(result.ok && result.message).toEqual(message);
+});
+
+test("avatar:joined marks a real person with human; the flag may be missing", () => {
+  const joined = serverExamples["avatar:joined"] as { avatar: Record<string, unknown> };
+  for (const human of [true, false, undefined]) {
+    const avatar = human === undefined ? joined.avatar : { ...joined.avatar, human };
+    const message = ServerMessage.parse({ ...joined, avatar });
+    const result = decodeServerMessage(encodeServerMessage(message));
+    expect(result.ok && result.message).toEqual(message);
+  }
+  expect(ServerMessage.safeParse({ ...joined, avatar: { ...joined.avatar, human: "yes" } }).success).toBe(
+    false,
+  );
+});

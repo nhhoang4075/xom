@@ -44,8 +44,9 @@ export const Avatar = named(
     presence: Presence,
     zoneId: Id.nullable(),
     publishing: z.boolean().optional(),
+    human: z.boolean().optional(),
   }),
-  "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false.",
+  "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false. `human` is true for a real person; missing or false means not a real person (an NPC), who never counts for the recorder's REC light or consent.",
 );
 export type Avatar = z.infer<typeof Avatar>;
 

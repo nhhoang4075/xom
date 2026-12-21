@@ -6,6 +6,7 @@ import { ClientMsgId, defineMessage } from "./define.ts";
 
 export const RECORDING_CONSENT_MS = 60_000;
 export const RECORDING_MAX_MS = 2 * 60 * 60 * 1000;
+export const RECORDING_LAYOUT_PATH = "/recording-layout";
 
 export const RecorderRecording = named(
   "RecorderRecording",

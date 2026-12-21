@@ -30,7 +30,7 @@
 | WebSocket | `POST /connection-tokens {spaceId}` → a single-use `connectionToken`, 30 seconds (see `04-realtime.md` §2) |
 | Collab | Hocuspocus receives the AccessToken in the provider's `token`; verified with JWKS, then the member's role in the space is read once on connection (a guest is view only); `member.left` closes that person's connections |
 | Anti-CSRF | Endpoints receiving the `xom_rt` cookie (`/auth/refresh`, `/auth/logout`) require the `Origin` header to be in the allowed list (the web of the right environment), otherwise 403 `forbidden`. Needed even with `SameSite=Lax` because `staging.xom.app` and `xom.app` are the same site. Bearer endpoints need no check because the browser never sends Bearer by itself |
-| Authentication levels in the tables | **public**: none needed; **optional**: personalised if there is a token; **Bearer**: AccessToken required; **cookie**: RefreshToken cookie required; **signature**: LiveKit webhook; **layout token**: the recording layout token World signs for one recording (audience `recording-layout`, `04-realtime.md` §11a) |
+| Authentication levels in the tables | **public**: none needed; **optional**: personalised if there is a token; **Bearer**: AccessToken required; **cookie**: RefreshToken cookie required; **signature**: LiveKit webhook |
 
 ## 3. Errors
 
@@ -232,10 +232,9 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/recordings` | Bearer | member (guests 403) | query `cursor, limit` | `ListSpaceRecordingsResponse` | Ready and processing recordings that ended within the last 30 days and are not deleted, newest first (F-MED-11). `status` is `processing` or `ready`; a processing one has `sizeBytes` null and `durationMs` from start to stop. Failed and cancelled recordings are not listed. `startedBy` is null when the starter's account row is gone; the UI shows a neutral label. |
+| GET | `/spaces/:spaceId/recordings` | Bearer | member (guests 403) | query `cursor, limit` | `ListSpaceRecordingsResponse` | Processing, ready and failed recordings that started, ended within the last 30 days and are not deleted, newest first (F-MED-11). `status` says which; `sizeBytes` is set only when `ready`, and `durationMs` is the time from start to stop until then. Cancelled recordings and failures before the start are not listed. `startedBy` is null when the starter's account row is gone; the UI shows a neutral label. |
 | GET | `/recordings/:recordingId/download` | Bearer | member of the recording's space | — | `DownloadUrl` | Short-lived signed URL, `Content-Disposition: attachment`. Not ready, deleted or older than 30 days: 404 |
 | GET | `/recordings/:recordingId/playback` | Bearer | member of the recording's space | — | `DownloadUrl` | Same access and lifetime as the download, with `Content-Disposition: inline` and `Content-Type: video/mp4`, so the "Bản ghi" panel can play and seek it. Not ready, deleted or older than 30 days: 404 |
-| GET | `/recordings/:recordingId/layout` | layout token | the recording layout token of this recording | — | `RecordingLayout` | Read by the recording layout page that LiveKit Egress records: the zone, and the page shown on the zone's first whiteboard (`board` null when there is none). Another recording's token or an expired one: 401; the recording no longer `recording`: 404 |
 | DELETE | `/recordings/:recordingId` | Bearer | owner/admin | — | — | Deletes a recording before its 30 days (sets `deleted_at`; the cleanup job removes the object and the row). 204 |
 
 #### ops
@@ -462,4 +461,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
 | 15/12/2026 | Add owned discs to Radio and stream them by track ID. |
 | 15/12/2026 | §8 files: `DELETE /files/:fileId/permanent` (owner/admin) deletes a trashed file for good; `GET /files/:fileId/chat-image` also serves a trashed chat image to owner/admin (project owner approved, see `_decisions.md`) |
-| 21/12/2026 | Recordings: the list also shows processing recordings (`Recording.status`, `sizeBytes` null while processing), `GET /recordings/:recordingId/playback` plays a recording in the app, and `GET /recordings/:recordingId/layout` with the new layout token feeds the recording layout page (project owner decided on #482, see `_decisions.md`) |
+| 21/12/2026 | Recordings: the list also shows processing and failed recordings (`Recording.status`, `sizeBytes` only when ready), and `GET /recordings/:recordingId/playback` plays a recording in the app (project owner decided on #482, see `_decisions.md`) |
