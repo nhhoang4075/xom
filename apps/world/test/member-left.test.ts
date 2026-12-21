@@ -27,7 +27,14 @@ import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage } from "@xom/protocol/codec";
 import { type ClientMessage, PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol/realtime";
-import { createSpace, DEFAULT_CONFIG, type Deps, issueConnectionToken } from "@xom/services";
+import {
+  banMember,
+  createSpace,
+  DEFAULT_CONFIG,
+  type Deps,
+  issueConnectionToken,
+  removeMember,
+} from "@xom/services";
 import { SQL } from "bun";
 import type { WorldConfig } from "#src/config/config.ts";
 import type { Conn } from "#src/connection.ts";
@@ -255,27 +262,40 @@ for (const rig of rigs) {
       const A = await enter(w, spaceId, a);
       const B = await enter(w, spaceId, b);
       const t0 = performance.now();
-      await bus.publish(memberLeft(spaceId, a, "banned"));
+      await banMember({ ...deps, eventBus: bus }, owner, spaceId, { userId: a });
       await A.until(() => A.closed ?? undefined, 2000);
       const elapsed = (A.closed?.at ?? Number.POSITIVE_INFINITY) - t0;
-      console.log(`[${rig.name}] publish -> socket closed: ${elapsed.toFixed(1)} ms`);
+      console.log(`[${rig.name}] ban service -> socket closed: ${elapsed.toFixed(1)} ms`);
       expect(elapsed).toBeLessThan(2000);
       expect(A.closing()).toMatchObject({ type: "connection:closing", reason: "banned", retryable: false });
       expect(await staysOpen(B)).toBe(true);
       B.ws.close();
     });
 
-    test("(b) removed -> reason removed; left -> reason normal; both non-retryable", async () => {
-      const [owner, a, b] = [await mkUser("owner"), await mkUser("an"), await mkUser("minh")];
-      const spaceId = await mkSpace(owner, [a, b]);
+    test("(b) removeMember: a kick closes with reason removed and a leave with reason normal, both in < 2000 ms and non-retryable", async () => {
+      const [owner, a, b, c] = [
+        await mkUser("owner"),
+        await mkUser("an"),
+        await mkUser("minh"),
+        await mkUser("lan"),
+      ];
+      const spaceId = await mkSpace(owner, [a, b, c]);
       const A = await enter(w, spaceId, a);
       const B = await enter(w, spaceId, b);
-      await bus.publish(memberLeft(spaceId, a, "removed"));
-      await bus.publish(memberLeft(spaceId, b, "left"));
+      const C = await enter(w, spaceId, c);
+      const t0 = performance.now();
+      await removeMember({ ...deps, eventBus: bus }, owner, spaceId, a);
+      await removeMember({ ...deps, eventBus: bus }, b, spaceId, b);
       await A.until(() => A.closed ?? undefined, 2000);
       await B.until(() => B.closed ?? undefined, 2000);
+      const elapsed =
+        Math.max(A.closed?.at ?? Number.POSITIVE_INFINITY, B.closed?.at ?? Number.POSITIVE_INFINITY) - t0;
+      console.log(`[${rig.name}] removeMember -> sockets closed: ${elapsed.toFixed(1)} ms`);
+      expect(elapsed).toBeLessThan(2000);
       expect(A.closing()).toMatchObject({ reason: "removed", retryable: false });
       expect(B.closing()).toMatchObject({ reason: "normal", retryable: false });
+      expect(await staysOpen(C)).toBe(true);
+      C.ws.close();
     });
 
     test("(c) an event for one space only closes that space's connection; null spaceId closes nobody", async () => {

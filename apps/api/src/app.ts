@@ -55,6 +55,8 @@ import { requestIdMiddleware } from "#src/shared/request-id.middleware.ts";
 import { ResponseContractInterceptor } from "#src/shared/response-contract.interceptor.ts";
 import { CommentsController } from "#src/social/comments.controller.ts";
 import { SocialModule } from "#src/social/social.module.ts";
+import { BansController } from "#src/spaces/bans.controller.ts";
+import { ReportsController } from "#src/spaces/reports.controller.ts";
 import { SpacesController } from "#src/spaces/spaces.controller.ts";
 import { SpacesModule } from "#src/spaces/spaces.module.ts";
 import { DevObjectsController } from "#src/users/dev-objects.controller.ts";
@@ -83,6 +85,8 @@ export const API_CONTROLLERS = [
   RadioDiscsController,
   RadioTracksController,
   SpacesController,
+  BansController,
+  ReportsController,
   UsersController,
   DevObjectsController,
 ];

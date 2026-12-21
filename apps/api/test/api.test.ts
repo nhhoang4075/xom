@@ -344,6 +344,54 @@ describe("api over HTTP", () => {
     ).toBe(404);
   });
 
+  test("F-ADM-05: ban/unban use authenticated contracts and prevent invite re-entry", async () => {
+    const owner = await login("ban-owner@ex.vn");
+    const member = await login("ban-member@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "ban-space-113" },
+      json: { name: "Xóm chặn", templateKey: "team_office" },
+    });
+    expect(created.status).toBe(201);
+    const spaceId = created.body.spaceId as string;
+    const invite = await owner.http(`/spaces/${spaceId}/invites`, { method: "POST", json: {} });
+    const joined = await member.http(`/invites/${invite.body.code}/accept`, { method: "POST" });
+    expect(joined.status).toBe(201);
+    const userId = joined.body.user.userId as string;
+    const reportId = deps.ids.uuid();
+    await deps.db.insert(schema.reports).values({
+      id: reportId,
+      reporterId: userId,
+      targetKind: "space",
+      targetId: spaceId,
+      spaceId,
+      reason: "spam",
+    });
+    const reportsPath = `/spaces/${spaceId}/reports`;
+    expect((await client()(reportsPath)).status).toBe(401);
+    expect((await member.http(reportsPath)).status).toBe(403);
+    const listed = await owner.http(`${reportsPath}?state=open&limit=1`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.items[0].reportId).toBe(reportId);
+    expect((await owner.http(`${reportsPath}?state=invalid`)).status).toBe(400);
+    expect((await owner.http(`${reportsPath}?cursor=invalid`)).status).toBe(400);
+    const bansPath = `/spaces/${spaceId}/bans`;
+    expect((await client()(bansPath, { method: "POST", json: { userId } })).status).toBe(401);
+    expect((await member.http(bansPath, { method: "POST", json: { userId } })).status).toBe(403);
+    expect((await member.http(`${bansPath}/${userId}`, { method: "DELETE" })).status).toBe(403);
+    expect(
+      (await owner.http(bansPath, { method: "POST", json: { userId, reason: "x".repeat(501) } })).status,
+    ).toBe(400);
+    const banned = await owner.http(bansPath, { method: "POST", json: { userId, reason: "Spam" } });
+    expect(banned.status).toBe(204);
+    expect(banned.body).toBeNull();
+    expect((await member.http(`/spaces/${spaceId}`)).status).toBe(404);
+    expect((await member.http(`/invites/${invite.body.code}/accept`, { method: "POST" })).status).toBe(403);
+    expect((await owner.http(`${bansPath}/${userId}`, { method: "DELETE" })).status).toBe(204);
+    expect((await member.http(`/spaces/${spaceId}`)).status).toBe(404);
+    expect((await member.http(`/invites/${invite.body.code}/accept`, { method: "POST" })).status).toBe(201);
+  });
+
   test("login, me, space, invite, members, connection token, logout", async () => {
     const owner = await login("owner@ex.vn");
     expect(owner.auth.user.email).toBe("owner@ex.vn");

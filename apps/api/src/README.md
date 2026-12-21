@@ -6,7 +6,7 @@ Purpose: the REST API (NestJS on Bun). It checks each request against the contra
 
 | File | Responsibility |
 | --- | --- |
-| `main.ts` | Process entry point: builds config and deps from the environment, listens on `API_PORT`, and closes adapters and DB on SIGINT/SIGTERM. |
+| `main.ts` | Process entry point: builds config and deps from the environment, listens on `API_PORT`, and closes adapters and DB on SIGINT/SIGTERM. Outside production it warns when `EVENT_BUS` is `memory` (or unset): `member.left` then never reaches the world, which runs in another process. |
 | `app.ts` | `createApp` and `appModule`: Nest versioning, CORS for one origin, the global guards, interceptors and filters, and the list `API_CONTROLLERS`. `buildFromEnv` wires the real adapters. |
 
 ## Feature folders

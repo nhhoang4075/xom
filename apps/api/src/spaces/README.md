@@ -7,9 +7,9 @@ Purpose: create and read spaces, manage members and their settings, and invites.
 | File | Responsibility |
 | --- | --- |
 | `spaces.controller.ts` | All space, member and invite routes. |
-| `spaces.module.ts` | Lists `SpacesController`. |
-
-Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-PR list names. They are not documented here.
+| `bans.controller.ts` | `POST /spaces/:spaceId/bans` and `DELETE /spaces/:spaceId/bans/:userId`. |
+| `reports.controller.ts` | `GET /spaces/:spaceId/reports`. |
+| `spaces.module.ts` | Lists the three controllers. |
 
 ## Endpoints (all under `/v1`)
 
@@ -28,7 +28,10 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 | `GET /spaces/:spaceId/members/me/settings` | user | The caller's member settings. |
 | `PATCH /spaces/:spaceId/members/me/settings` | user | Partial edit (mute notifications, pin). |
 | `PATCH /spaces/:spaceId/members/:userId` | user | Changes a member's role (`admin`, `member`, `guest`). `userId = me` means the caller. |
-| `DELETE /spaces/:spaceId/members/:userId` | user | Removes a member, or leaves when `userId = me`. Answers 204. |
+| `DELETE /spaces/:spaceId/members/:userId` | user | Removes a member, or leaves when `userId = me`. Answers 204. Publishes `member.left` (`removed` or `left`). |
+| `POST /spaces/:spaceId/bans` | user | Bans a member with a lower role and removes them in one transaction; answers 204. Publishes `member.left` (`banned`) after the commit; a bus failure is logged and the answer is still 204. |
+| `DELETE /spaces/:spaceId/bans/:userId` | user | Lifts a ban; idempotent, does not add the member back. Answers 204. |
+| `GET /spaces/:spaceId/reports` | user | The space's reports for `owner` and `admin`, filtered by `state`, paged with a cursor. |
 | `GET /spaces/:spaceId/invites` | user | Invites of the space; needs management rights. |
 | `POST /spaces/:spaceId/invites` | user | Creates an invite link or code. |
 | `DELETE /spaces/:spaceId/invites/:inviteId` | user | Revokes an invite. Answers 204. |
