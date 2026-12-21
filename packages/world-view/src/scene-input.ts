@@ -23,6 +23,7 @@ export interface AvatarSnapshot {
   walking: boolean;
   presence: string;
   zoneId: string | null;
+  recording: boolean;
   bubble: AvatarBubble | null;
   emote: AvatarEmote | null;
 }

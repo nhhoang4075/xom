@@ -4,6 +4,7 @@ import {
   bubbleText,
   bubbleVisible,
   nameVisible,
+  recBadgeVisible,
 } from "#src/avatar/label-rules.ts";
 import type { ZoomLevel } from "#src/camera/zoom.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
@@ -25,6 +26,7 @@ export interface LabelInput {
   isSelf: boolean;
   sameZone: boolean;
   hovered: boolean;
+  recording: boolean;
   bubble: BubbleSource | null;
   now: number;
 }
@@ -32,6 +34,7 @@ export interface LabelInput {
 export class AvatarLabel {
   private readonly name: NameTag;
   private bubble: NameTag | undefined;
+  private rec: NameTag | undefined;
 
   constructor(private readonly tags: NameTags) {
     this.name = tags.create();
@@ -39,6 +42,7 @@ export class AvatarLabel {
 
   update(input: LabelInput): void {
     this.updateName(input);
+    this.updateRec(input);
     this.updateBubble(input);
   }
 
@@ -51,6 +55,18 @@ export class AvatarLabel {
     const color = input.isSelf ? SELF_NAME_TEXT : NAME_TEXT;
     this.name.set(input.displayName, color, x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale);
     this.name.setSelf(input.isSelf, SELF_NAME_FILL);
+  }
+
+  private updateRec(input: LabelInput): void {
+    if (!recBadgeVisible(input.level, input.recording)) {
+      this.rec?.remove();
+      this.rec = undefined;
+      return;
+    }
+    this.rec ??= this.tags.createRec();
+    this.rec.setStack(indicatorDepth("name", input.isSelf));
+    const { x, y, scale } = input;
+    this.rec.set("REC", "#ffffff", x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale);
   }
 
   private updateBubble(input: LabelInput): void {
@@ -74,5 +90,6 @@ export class AvatarLabel {
   destroy(): void {
     this.name.remove();
     this.bubble?.remove();
+    this.rec?.remove();
   }
 }

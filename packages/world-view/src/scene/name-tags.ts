@@ -7,6 +7,8 @@ const NAME_MAX_WIDTH_PX = 180;
 const BUBBLE_MAX_WIDTH_PX = 200;
 const BUBBLE_TAIL_PX = 6;
 const NAME_LIFT_PX = 4;
+const REC_LIFT_PX = 28;
+const REC_FILL = "#d92d3f";
 const BUBBLE_LIFT_PX = 24;
 const BUBBLE_SHADOW =
   "drop-shadow(0 0 1px rgba(20, 20, 23, 0.35)) drop-shadow(0 1px 2px rgba(20, 20, 23, 0.18))";
@@ -21,6 +23,7 @@ export class NameTag {
     private readonly onRemove: (tag: NameTag) => void,
     private readonly label: HTMLDivElement = element,
     private readonly liftPx = 0,
+    private readonly shownDisplay = "block",
   ) {}
 
   set(text: string, color: string, worldX: number, worldY: number): void {
@@ -57,7 +60,7 @@ export class NameTag {
     const view = camera.worldView;
     const x = Math.round((this.worldX - view.x) * camera.zoom);
     const y = Math.round((this.worldY - view.y) * camera.zoom) - this.liftPx;
-    this.element.style.display = "block";
+    this.element.style.display = this.shownDisplay;
     this.element.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
   }
 
@@ -104,6 +107,31 @@ export class NameTags {
       font: `500 ${FONT_SIZE_PX}px/1.2 ${FONT_FAMILY}`,
     });
     return this.track(new NameTag(element, this.forget, element, NAME_LIFT_PX));
+  }
+
+  createRec(): NameTag {
+    const element = this.anchored({
+      display: "none",
+      alignItems: "center",
+      gap: "4px",
+      padding: "1px 7px 1px 5px",
+      borderRadius: "999px",
+      background: REC_FILL,
+      color: "#ffffff",
+      font: `700 11px/1.3 ${FONT_FAMILY}`,
+      letterSpacing: "0.04em",
+    });
+    const light = document.createElement("span");
+    Object.assign(light.style, {
+      width: "6px",
+      height: "6px",
+      borderRadius: "50%",
+      background: "#ffffff",
+    });
+    const label = document.createElement("div");
+    label.textContent = "REC";
+    element.append(light, label);
+    return this.track(new NameTag(element, this.forget, label, REC_LIFT_PX, "flex"));
   }
 
   createBubble(): NameTag {

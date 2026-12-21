@@ -178,6 +178,7 @@ export const api = {
     ),
   recordingDownloadUrl: (recordingId: string) =>
     request<DownloadUrl>("GET", `/recordings/${seg(recordingId)}/download`),
+  deleteRecording: (recordingId: string) => request<void>("DELETE", `/recordings/${seg(recordingId)}`),
   fileQuota: (spaceId: string) => request<FileQuota>("GET", `/spaces/${seg(spaceId)}/file-quota`),
   createFile: (spaceId: string, body: CreateFileRequest) =>
     request<CreateFileResponse>("POST", `/spaces/${seg(spaceId)}/files`, body),
