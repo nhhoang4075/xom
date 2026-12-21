@@ -20,7 +20,11 @@ Purpose: read and check the environment variables of `apps/world` once, at start
 
 ## Recorder variables
 
-`main.ts` builds the `Recorder` with `createRecorder(process.env)` from `@xom/adapters`, outside `loadConfig`. With `LIVEKIT_*` set it needs `OBJECT_STORE=r2` and `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the private bucket that api serves recordings from); without `LIVEKIT_*` (only with `APP_ENV` `dev` or `test`) it needs `OBJECT_STORE=disk` with `OBJECT_STORE_SECRET` and `OBJECT_STORE_DIR`. A missing value throws at boot.
+`main.ts` builds the `Recorder` with `createRecorder(process.env)` from `@xom/adapters`, outside `loadConfig`. With `LIVEKIT_*` set it needs `OBJECT_STORE=r2` and `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (the private bucket that api serves recordings from). LiveKit Egress must be able to reach the HTTPS `WEB_ORIGIN` recording layout. Without `LIVEKIT_*` (only with `APP_ENV` `dev` or `test`) it needs `OBJECT_STORE=disk` with `OBJECT_STORE_SECRET` and `OBJECT_STORE_DIR`. A missing value throws at boot.
+
+### Recording layout staging check
+
+Use a staging space and test participants who consent, with synthetic camera, microphone, and screen content. Start a zone recording and verify LiveKit opens the `/recording-layout` route, starts capture, and writes one MP4 to private R2. Confirm the MP4 contains the microphone audio, shows the shared screen first, goes back to the active speaker after sharing stops, fits the camera strip and its overflow counter, and is playable after stopping. The local Twirp fixture verifies the request but cannot verify browser playback or an uploaded MP4. Do not log the recording layout query or copy an Egress URL with its token into reports.
 
 ## Rules
 
