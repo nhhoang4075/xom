@@ -8,6 +8,7 @@ import {
   HIDDEN_LABEL_TTL_MS,
   labelExpired,
   nameVisible,
+  recBadgeVisible,
 } from "#src/avatar/label-rules.ts";
 
 const bubble = { text: "Chào mọi người", at: 10_000 };
@@ -62,4 +63,11 @@ describe("level of detail (spec/12 §6)", () => {
     expect(labelExpired(1000, 1000 + HIDDEN_LABEL_TTL_MS - 1)).toBe(false);
     expect(labelExpired(1000, 1000 + HIDDEN_LABEL_TTL_MS)).toBe(true);
   });
+});
+
+test("the REC badge shows above everyone in a recorded zone except when zoomed far out", () => {
+  expect(recBadgeVisible("near", true)).toBe(true);
+  expect(recBadgeVisible("mid", true)).toBe(true);
+  expect(recBadgeVisible("far", true)).toBe(false);
+  expect(recBadgeVisible("near", false)).toBe(false);
 });

@@ -1,12 +1,14 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Button, EmptyState, Icon } from "@xom/ui";
-import { Download, Film, Lock } from "lucide-react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { RecordingDto } from "@xom/protocol";
+import { Button, ConfirmDialog, EmptyState, Icon } from "@xom/ui";
+import { Download, Film, Lock, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { API_URL, ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { formatFileSize } from "#src/lib/files/format-file-size.ts";
+import { useToast } from "#src/providers/toast.tsx";
 import styles from "./recordings.module.css";
 
 function duration(ms: number) {
@@ -39,10 +41,27 @@ export function RecordingsPanel({
   myRole: string;
 }) {
   if (!userId || !["owner", "admin", "member"].includes(myRole)) return <NoAccess />;
-  return <MemberRecordings key={`${spaceId}:${userId}`} spaceId={spaceId} userId={userId} />;
+  return (
+    <MemberRecordings
+      key={`${spaceId}:${userId}`}
+      spaceId={spaceId}
+      userId={userId}
+      canDelete={myRole === "owner" || myRole === "admin"}
+    />
+  );
 }
 
-function MemberRecordings({ spaceId, userId }: { spaceId: string; userId: string }) {
+function MemberRecordings({
+  spaceId,
+  userId,
+  canDelete,
+}: {
+  spaceId: string;
+  userId: string;
+  canDelete: boolean;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const settings = useQuery({ queryKey: ["me", "settings"], queryFn: api.settings, enabled: false });
   const timeZone = settings.data?.timeZone ?? "Asia/Ho_Chi_Minh";
   const date = useMemo(
@@ -58,6 +77,8 @@ function MemberRecordings({ spaceId, userId }: { spaceId: string; userId: string
     retry: false,
   });
   const [downloading, setDownloading] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<RecordingDto | null>(null);
+  const [removeBusy, setRemoveBusy] = useState(false);
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null);
   const [lostAccess, setLostAccess] = useState(false);
   const active = useRef(false);
@@ -107,6 +128,22 @@ function MemberRecordings({ spaceId, userId }: { spaceId: string; userId: string
     }
   };
 
+  const confirmRemove = async () => {
+    if (!removing || removeBusy) return;
+    setRemoveBusy(true);
+    try {
+      await api.deleteRecording(removing.recordingId);
+      toast.success("Đã xoá bản ghi.");
+      await queryClient.invalidateQueries({ queryKey: ["recordings", spaceId, userId] });
+      setRemoving(null);
+    } catch (error) {
+      if (denied(error)) setLostAccess(true);
+      else toast.error("Chưa xoá được bản ghi. Hãy thử lại.");
+    } finally {
+      setRemoveBusy(false);
+    }
+  };
+
   if (lostAccess || denied(list.error) || (list.error instanceof ApiError && list.error.status === 404))
     return <NoAccess />;
   if (list.isPending)
@@ -139,16 +176,28 @@ function MemberRecordings({ spaceId, userId }: { spaceId: string; userId: string
               </span>
               <span>Hết hạn {date.format(new Date(item.expiresAt))}</span>
             </div>
-            <Button
-              variant="icon"
-              shape="pill"
-              aria-label={`Tải bản ghi ${item.zoneName}, ${date.format(new Date(item.startedAt))}`}
-              loading={downloading === item.recordingId}
-              disabled={downloading !== null}
-              onClick={() => void download(item.recordingId)}
-            >
-              <Icon icon={Download} />
-            </Button>
+            <div className={styles.actions}>
+              <Button
+                variant="icon"
+                shape="pill"
+                aria-label={`Tải bản ghi ${item.zoneName}, ${date.format(new Date(item.startedAt))}`}
+                loading={downloading === item.recordingId}
+                disabled={downloading !== null}
+                onClick={() => void download(item.recordingId)}
+              >
+                <Icon icon={Download} />
+              </Button>
+              {canDelete ? (
+                <Button
+                  variant="icon"
+                  shape="pill"
+                  aria-label={`Xoá bản ghi ${item.zoneName}, ${date.format(new Date(item.startedAt))}`}
+                  onClick={() => setRemoving(item)}
+                >
+                  <Icon icon={Trash2} />
+                </Button>
+              ) : null}
+            </div>
             {failure?.id === item.recordingId ? <p role="alert">{failure.message}</p> : null}
           </li>
         ))}
@@ -165,6 +214,19 @@ function MemberRecordings({ spaceId, userId }: { spaceId: string; userId: string
           Xem thêm
         </Button>
       ) : null}
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => {
+          if (!open && !removeBusy) setRemoving(null);
+        }}
+        title="Xoá bản ghi?"
+        description={`Bản ghi ${removing?.zoneName ?? ""} sẽ biến mất khỏi danh sách và mọi người trong xóm không xem hay tải được nữa.`}
+        confirmLabel="Xoá bản ghi"
+        cancelLabel="Huỷ"
+        tone="danger"
+        loading={removeBusy}
+        onConfirm={() => void confirmRemove()}
+      />
     </div>
   );
 }

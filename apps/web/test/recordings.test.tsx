@@ -240,10 +240,13 @@ test("recordings panel uses authenticated HTTP, hides guest data and opens only 
       throw new Error(`Unexpected request ${path}`);
     }) as typeof fetch;
     const { RecordingsPanel } = await import("#src/app/s/[spaceId]/_components/recordings-panel.tsx");
+    const { ToastProvider } = await import("#src/providers/toast.tsx");
     const draw = (role: string) =>
       dom.render(
         <QueryClientProvider client={query}>
-          <RecordingsPanel myRole={role} spaceId={spaceId} userId={userId} />
+          <ToastProvider>
+            <RecordingsPanel myRole={role} spaceId={spaceId} userId={userId} />
+          </ToastProvider>
         </QueryClientProvider>,
       );
     await draw("guest");
@@ -309,9 +312,12 @@ test("list reports an error, retries to an empty page and hides metadata when ac
         status,
       })) as typeof fetch;
     const { RecordingsPanel } = await import("#src/app/s/[spaceId]/_components/recordings-panel.tsx");
+    const { ToastProvider } = await import("#src/providers/toast.tsx");
     await dom.render(
       <QueryClientProvider client={query}>
-        <RecordingsPanel userId={userId} spaceId={spaceId} myRole="admin" />
+        <ToastProvider>
+          <RecordingsPanel userId={userId} spaceId={spaceId} myRole="admin" />
+        </ToastProvider>
       </QueryClientProvider>,
     );
     await settle();
@@ -327,6 +333,64 @@ test("list reports an error, retries to an empty page and hides metadata when ac
     expect(document.querySelector("button")).toBeNull();
   } finally {
     globalThis.fetch = original;
+    await dom.close();
+    query.clear();
+  }
+});
+
+test("only owner and admin see the delete button and the delete waits for the confirmation", async () => {
+  const dom = await mount();
+  const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const original = globalThis.fetch;
+  const calls: string[] = [];
+  const listPath = `/v1/spaces/${spaceId}/recordings`;
+  const row = {
+    recordingId: Bun.randomUUIDv7(),
+    spaceId,
+    zoneId,
+    zoneName: "Meeting D",
+    startedBy: null,
+    startedAt: "2026-12-01T09:00:00.000Z",
+    endedAt: "2026-12-01T11:00:00.000Z",
+    durationMs: 7200000,
+    sizeBytes: 1000,
+    expiresAt: "2026-12-31T11:00:00.000Z",
+  } satisfies RecordingDto;
+  try {
+    accessTokens.set({
+      accessToken: "synthetic",
+      accessTokenExpiresAt: new Date(Date.now() + 3600000).toISOString(),
+    });
+    globalThis.fetch = (async (input, init) => {
+      const url = new URL(String(input));
+      calls.push(`${init?.method ?? "GET"} ${url.pathname}`);
+      if (url.pathname === listPath) return Response.json({ items: [row], nextCursor: null });
+      return new Response(null, { status: 204 });
+    }) as typeof fetch;
+    const { RecordingsPanel } = await import("#src/app/s/[spaceId]/_components/recordings-panel.tsx");
+    const { ToastProvider } = await import("#src/providers/toast.tsx");
+    const draw = (role: string) =>
+      dom.render(
+        <QueryClientProvider client={query}>
+          <ToastProvider>
+            <RecordingsPanel myRole={role} spaceId={spaceId} userId={userId} />
+          </ToastProvider>
+        </QueryClientProvider>,
+      );
+    await draw("member");
+    await settle();
+    expect(document.querySelector('button[aria-label^="Xoá bản ghi"]')).toBeNull();
+    await draw("admin");
+    await settle();
+    await dom.click('button[aria-label^="Xoá bản ghi"]');
+    await settle();
+    expect(calls.some((call) => call.startsWith("DELETE"))).toBe(false);
+    await dom.click(".xom-dialog-actions button:last-child");
+    await settle();
+    expect(calls).toContain(`DELETE /v1/recordings/${row.recordingId}`);
+  } finally {
+    globalThis.fetch = original;
+    accessTokens.clear();
     await dom.close();
     query.clear();
   }

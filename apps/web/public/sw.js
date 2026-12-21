@@ -38,7 +38,7 @@ self.addEventListener("push", (event) => {
       body: typeof payload.body === "string" ? payload.body : "",
       tag: pushDeliveryId,
       data,
-      ...(checkIn ? { actions: [{ action: "confirm-focus", title: "Vẫn đang" }] } : {}),
+      ...(checkIn ? { actions: [{ action: "confirm-focus", title: "Có" }] } : {}),
     }),
   );
 });

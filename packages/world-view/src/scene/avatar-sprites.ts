@@ -139,6 +139,7 @@ export class AvatarSprites {
         isSelf: a.isSelf,
         sameZone: a.zoneId !== null && a.zoneId === selfZone,
         hovered: a.shortId === hovered,
+        recording: a.recording,
         bubble: a.bubble,
         now,
       });

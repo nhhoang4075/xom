@@ -25,6 +25,10 @@ export function nameVisible(level: ZoomLevel, relation: NameRelation): boolean {
   return relation.hovered;
 }
 
+export function recBadgeVisible(level: ZoomLevel, recording: boolean): boolean {
+  return recording && level !== "far";
+}
+
 export function bubbleAlive(bubble: BubbleSource | null, now: number): bubble is BubbleSource {
   return (
     bubble !== null && bubble.text.length > 0 && now >= bubble.at && now - bubble.at < BUBBLE_LIFETIME_MS
