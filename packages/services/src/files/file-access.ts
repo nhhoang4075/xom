@@ -2,6 +2,7 @@ import type { Role } from "@xom/core/rules";
 import { maxSpaceBytes } from "@xom/core/rules/files";
 import { type DbOrTx, schema } from "@xom/db";
 import { eq, sql } from "drizzle-orm";
+import { readSpaceLevel } from "#src/economy/space-level.ts";
 import type { FileRow } from "#src/files/file-dto.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, notFound } from "#src/shared/errors.ts";
@@ -45,7 +46,6 @@ export async function usedSpaceBytes(deps: { db: DbOrTx }, spaceId: string, exce
   return Number(row?.used ?? 0);
 }
 
-export function spaceMaxBytes(): number {
-  // TODO(spec/02 §3.6, #335): pass the stored space level once the economy slice keeps it
-  return maxSpaceBytes(1);
+export async function spaceMaxBytes(deps: { db: DbOrTx }, spaceId: string): Promise<number> {
+  return maxSpaceBytes(await readSpaceLevel(deps, spaceId));
 }

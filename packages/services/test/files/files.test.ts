@@ -91,6 +91,22 @@ async function rowOf(fileId: string) {
   return row ?? null;
 }
 
+async function setFundTotal(spaceId: string, lifetimeEarned: number) {
+  const updated = await deps.db
+    .update(schema.wallets)
+    .set({ lifetimeEarned })
+    .where(and(eq(schema.wallets.spaceId, spaceId), eq(schema.wallets.currency, "coin")))
+    .returning({ id: schema.wallets.id });
+  if (updated.length === 0)
+    await deps.db
+      .insert(schema.wallets)
+      .values({ spaceId, ownerKind: "space", currency: "coin", lifetimeEarned });
+}
+
+async function setFileSize(fileId: string, sizeBytes: number) {
+  await deps.db.update(schema.files).set({ sizeBytes }).where(eq(schema.files.id, fileId));
+}
+
 describe("createFile", () => {
   test("a member gets a PUT URL for 5 minutes and a pending row in the cabinet", async () => {
     const { spaceId, memberId } = await seed();
@@ -135,6 +151,28 @@ describe("createFile", () => {
     await createFile(deps, memberId, spaceId, pdfRequest("pending.pdf", 10));
     expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("a.pdf", 10)))).toBe("no error");
     expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("b.pdf", 1)))).toBe("quota_exceeded");
+  });
+
+  test("level 2 keeps 1 GB; from xóm level 3 the quota is 3 GB", async () => {
+    const { spaceId, memberId, otherId } = await seed();
+    const filler = await createFile(deps, otherId, spaceId, pdfRequest("filler.pdf", 10));
+    await setFileSize(filler.fileId, GB - 5);
+    await setFundTotal(spaceId, 1_500);
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("a.pdf", 10)))).toBe("quota_exceeded");
+    await setFundTotal(spaceId, 5_000);
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("a.pdf", 10)))).toBe("no error");
+    await setFileSize(filler.fileId, 3 * GB - 20);
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("b.pdf", 10)))).toBe("no error");
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("c.pdf", 1)))).toBe("quota_exceeded");
+  });
+
+  test("another xóm's fund does not raise the quota", async () => {
+    const { spaceId, memberId, otherId, ownerId } = await seed();
+    const richSpaceId = await makeSpace(deps.db, ownerId);
+    await setFundTotal(richSpaceId, 12_000);
+    const filler = await createFile(deps, otherId, spaceId, pdfRequest("filler.pdf", 10));
+    await setFileSize(filler.fileId, GB);
+    expect(await codeOf(createFile(deps, memberId, spaceId, pdfRequest("a.pdf", 1)))).toBe("quota_exceeded");
   });
 
   test("a guest cannot upload, shelves and non-image chat files are refused, a stranger of a private xóm gets 404", async () => {
@@ -201,6 +239,21 @@ describe("completeFile", () => {
     putObject(`spaces/${spaceId}/files/${fileId}`, PDF);
     expect(await codeOf(completeFile(deps, memberId, fileId))).toBe("quota_exceeded");
     expect(await rowOf(fileId)).toBeNull();
+  });
+
+  test("at xóm level 3 the real size is checked against 3 GB", async () => {
+    const { spaceId, memberId, otherId } = await seed();
+    await setFundTotal(spaceId, 5_000);
+    const first = await createFile(deps, memberId, spaceId, pdfRequest("first.pdf"));
+    const second = await createFile(deps, memberId, spaceId, pdfRequest("second.pdf"));
+    const filler = await createFile(deps, otherId, spaceId, pdfRequest("filler.pdf", 10));
+    await setFileSize(filler.fileId, GB);
+    putObject(`spaces/${spaceId}/files/${first.fileId}`, PDF);
+    expect(await codeOf(completeFile(deps, memberId, first.fileId))).toBe("no error");
+    await setFileSize(filler.fileId, 3 * GB - 2 * PDF.length + 1);
+    putObject(`spaces/${spaceId}/files/${second.fileId}`, PDF);
+    expect(await codeOf(completeFile(deps, memberId, second.fileId))).toBe("quota_exceeded");
+    expect(await rowOf(second.fileId)).toBeNull();
   });
 
   test("someone else gets 404 for a pending file", async () => {
@@ -298,6 +351,22 @@ describe("getFileQuota", () => {
       shelfCapacity: null,
     });
     expect(await codeOf(getFileQuota(deps, guestId, spaceId, {}))).toBe("forbidden");
+  });
+
+  test("the limit follows the xóm level: 1 GB at levels 1 and 2, 3 GB at levels 3 and 4", async () => {
+    const { spaceId, memberId } = await seed();
+    const maxBytes = async () => (await getFileQuota(deps, memberId, spaceId, {})).maxBytes;
+    expect(await maxBytes()).toBe(GB);
+    for (const [total, max] of [
+      [1_499, GB],
+      [1_500, GB],
+      [4_999, GB],
+      [5_000, 3 * GB],
+      [12_000, 3 * GB],
+    ] as const) {
+      await setFundTotal(spaceId, total);
+      expect(await maxBytes()).toBe(max);
+    }
   });
 });
 

@@ -100,9 +100,13 @@ export async function getFileQuota(
   const { role } = await requireMember(deps, spaceId, actorId);
   rejectShelf(query.zoneId);
   if (!can(role, "file.upload")) throw forbidden("Chỉ thành viên xem được dung lượng tủ tài liệu.");
+  const [usedBytes, maxBytes] = await Promise.all([
+    usedSpaceBytes(deps, spaceId),
+    spaceMaxBytes(deps, spaceId),
+  ]);
   return {
-    usedBytes: await usedSpaceBytes(deps, spaceId),
-    maxBytes: spaceMaxBytes(),
+    usedBytes,
+    maxBytes,
     shelfFileCount: null,
     shelfCapacity: null,
   };
