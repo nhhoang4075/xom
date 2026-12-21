@@ -46,9 +46,9 @@ Every error returns `ErrorBody`:
 |---|---|
 | 400 | `bad_request`, `validation_failed` (`details.issues` per field), `idempotency_key_missing`, `human_check_failed` |
 | 401 | `unauthenticated`, `token_expired` (the client calls `/auth/refresh` then retries once) |
-| 403 | `forbidden`, `level_required` |
+| 403 | `forbidden`, `level_required` (except when buying an item from the fund) |
 | 404 | `not_found` (also used when there is no permission to see a private resource, so its existence is not revealed) |
-| 409 | `conflict` (including a `revision` mismatch when PATCHing settings), `idempotency_conflict`, `handle_taken`, `insufficient_funds`, `slot_limit_reached`, `quota_exceeded`, `cap_reached` |
+| 409 | `conflict` (including a `revision` mismatch when PATCHing settings), `idempotency_conflict`, `handle_taken`, `insufficient_funds`, `slot_limit_reached`, `quota_exceeded`, `cap_reached`, `vote_required`, `level_required` (when buying an item from the fund) |
 | 410 | `gone` (expired invite, rotated link) |
 | 413 / 415 | `file_too_large` / `file_type_not_allowed`, `payload_too_large` |
 | 429 | `rate_limited` + header `Retry-After` (seconds) and `retryAfterMs` |
@@ -341,7 +341,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | PATCH | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | `MoveSpaceItemRequest` | `SpaceItem` | Moves an item (or takes it out of storage and places it). Emits item.moved → item:moved. |
 | DELETE | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | — | — | Puts an item into storage (builtin items such as the cabinet, calendar cannot be stored). 204 |
 | POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item with the xóm fund (no item has upgrades since the document shelf was removed on 13/12/2026). **Idempotency-Key**; 201 |
-| POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin; members propose through a vote (per 02-domain) | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201; 202 + vote_required if price > 500 Xu (proposed). 409 insufficient_funds, slot_limit_reached, level_required. |
+| POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201. Until voting ships, 409 `vote_required` if the price is above 500 Xu, with no debit, item or vote. 409 `insufficient_funds`, `slot_limit_reached` or `level_required`. |
 | GET | `/spaces/:spaceId/purchases` | Bearer | member (per 02-domain) | query | `ListSpacePurchasesResponse` | Purchase history of the space |
 | POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201. 404 not_found for an unknown or non-wearable item; 409 conflict for a free or retired style or one already owned (nothing is charged); 409 insufficient_funds with `balance` and `price` |
 | GET | `/spaces/:spaceId/votes` | Bearer | member (per 02-domain) | query | `ListVotesResponse` | Purchase votes |
@@ -392,7 +392,7 @@ Titles are 1–80 characters. A file is at most 15 MB. Accept only MP3 (`audio/m
 | Email sign-in | `POST /auth/email/start` (Turnstile) → the user clicks the link `https://xom.app/auth/verify?token=…` (the page must be clicked before the token is sent, see `11-screens.md`) → the web calls `POST /auth/email/verify` → receives `AuthResult` + cookie. The AccessToken is kept in memory, not localStorage |
 | Token expiry | The API returns 401 `token_expired` → the web calls `POST /auth/refresh` (cookie) → retries the request once |
 | Entering a space | `GET /spaces/:spaceId` → `GET /spaces/:spaceId/world` (load the map) → `POST /connection-tokens` → open the WebSocket (`04-realtime.md`) |
-| Buying with the fund | `POST /spaces/:spaceId/purchases` + `Idempotency-Key` → 201 `{outcome: completed, purchase, spaceItem}` or 202 `{outcome: vote_required, vote}`; members vote `PUT /votes/:voteId/ballot`; with enough ballots the worker/api buys and emits `item.purchased` |
+| Buying with the fund | `POST /spaces/:spaceId/purchases` + `Idempotency-Key` → 201 `{outcome: completed, purchase, spaceItem}` or 409 `vote_required` for a price above 500 Xu until voting ships. The API emits `item.purchased` after committing a purchase |
 | Uploading a file | `POST /spaces/:spaceId/files` → `PUT uploadUrl` straight to R2 (with `uploadHeaders`, within 5 minutes) → `POST /files/:fileId/complete` → `files:changed` over WebSocket |
 | Downloading a file | `GET /files/:fileId/download` → short-lived signed URL at `files.xom.app` (`Content-Disposition: attachment` except PDF and images); writes `file_opens` |
 | Calendar | `POST /spaces/:spaceId/meetups` → `PUT /meetups/:meetupId/rsvp` → personal `.ics` link from `GET /me/calendar-feed` |
@@ -455,3 +455,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
 | 15/12/2026 | Add owned discs to Radio and stream them by track ID. |
 | 15/12/2026 | §8 files: `DELETE /files/:fileId/permanent` (owner/admin) deletes a trashed file for good; `GET /files/:fileId/chat-image` also serves a trashed chat image to owner/admin (project owner approved, see `_decisions.md`) |
+| 15/12/2026 | §8 `createSpacePurchase` returns 409 `vote_required` for items above 500 Xu until voting ships (project owner decided on #108). |

@@ -84,24 +84,27 @@ export async function listSpaceItems(
     )
     .orderBy(asc(spaceItems.createdAt), asc(spaceItems.id));
 
+  return { items: rows.map(({ spaceItem, fn }) => toSpaceItemDto(spaceItem, fn)) };
+}
+
+export function toSpaceItemDto(
+  spaceItem: typeof spaceItems.$inferSelect,
+  fn: ItemRow["function"],
+): SpaceItem {
+  const parsedState = ItemState.safeParse(spaceItem.state);
   return {
-    items: rows.map(({ spaceItem, fn }) => {
-      const parsedState = ItemState.safeParse(spaceItem.state);
-      return {
-        spaceItemId: spaceItem.id,
-        itemKey: spaceItem.itemKey,
-        function: fn,
-        tx: spaceItem.tx,
-        ty: spaceItem.ty,
-        dir: spaceItem.dir,
-        zoneId: spaceItem.zoneId,
-        stored: spaceItem.storedAt !== null,
-        level: spaceItem.level,
-        builtin: spaceItem.builtin,
-        placedBy: spaceItem.placedBy,
-        state: parsedState.success ? parsedState.data : null,
-      };
-    }),
+    spaceItemId: spaceItem.id,
+    itemKey: spaceItem.itemKey,
+    function: fn,
+    tx: spaceItem.tx,
+    ty: spaceItem.ty,
+    dir: spaceItem.dir,
+    zoneId: spaceItem.zoneId,
+    stored: spaceItem.storedAt !== null,
+    level: spaceItem.level,
+    builtin: spaceItem.builtin,
+    placedBy: spaceItem.placedBy,
+    state: parsedState.success ? parsedState.data : null,
   };
 }
 

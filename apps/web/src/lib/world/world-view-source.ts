@@ -8,17 +8,20 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
   return {
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
     spaceItems: () => {
-      const radio = model.coffeeRadio;
-      if (!radio || radio.tx === null || radio.ty === null) return [];
-      return [
-        {
-          id: radio.spaceItemId,
-          itemKey: radio.itemKey,
-          tx: radio.tx,
-          ty: radio.ty,
-          active: radio.state?.function === "radio" && radio.state.playing,
-        },
-      ];
+      const items = Array.from(model.placedPurchases.values());
+      if (model.coffeeRadio) items.push(model.coffeeRadio);
+      return items.flatMap((item) => {
+        if (item.tx === null || item.ty === null) return [];
+        return [
+          {
+            id: item.spaceItemId,
+            itemKey: item.itemKey,
+            tx: item.tx,
+            ty: item.ty,
+            active: item.state?.function === "radio" && item.state.playing,
+          },
+        ];
+      });
     },
     path: () => model.autoWalk.route(),
     avatars: (now) => {
