@@ -175,6 +175,6 @@ test("NPCs stay on the map without becoming media participants and reset on a ne
   expect(media.positionOf(YOU)).toBeNull();
   expect(media.displayOf(ME)).toBeDefined();
   model.apply(snapshot(), 2);
-  expect(model.npc).toBeNull();
+  expect(model.npcs.size).toBe(0);
   expect(media.displayOf(YOU)?.displayName).toBeDefined();
 });

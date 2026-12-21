@@ -647,10 +647,13 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 
 ## NPC interactions (#459)
 
-World controls one NPC in each enabled space across all templates. The World setting `NPC_SPACE_IDS=*` enables every space. An empty value disables the feature. A comma-separated list restricts it to those space IDs. It walks through accessible areas, avoids reserved rooms, stops to talk to one nearby member and releases an idle conversation after 90 seconds. Guests cannot interact. On maps with a table, members can invite the NPC without AI or quota. It walks to the north side and plays after its partner joins the south side. Movement and beginner paddle logic run independently of AI. No rewards, room occupancy, recording consent or presence writes accrue to the NPC.
+World controls three residents in enabled team offices. An stays behind the reception counter. Mực walks near the shelves in the quiet reading area. Mây handles games and Radio and must never route into either meeting room, including when renamed. Identify rooms by server ID and map key. Following ends on request, departure, after five minutes, after one idle minute or after waiting 30 seconds outside a restricted room. A requested trip ends after 30 seconds at the destination. Resume wandering when done. Each private quiz uses one generated set of five questions with four choices each. World alone scores one answer per question. A quiz expires after five idle minutes and grants no currency.
+
+Mây retains the original table tennis behavior. The World setting `NPC_SPACE_IDS=*` enables every space. An empty value disables the feature. A comma-separated list restricts it to those space IDs. It walks through accessible areas, avoids reserved rooms, stops to talk to one nearby member and releases an idle conversation after 90 seconds. Guests cannot interact. On maps with a table, members can invite the NPC without AI or quota. It walks to the north side and plays after its partner joins the south side. Movement and beginner paddle logic run independently of AI. No rewards, room occupancy, recording consent or presence writes accrue to the NPC.
 
 ## Change history
 
+- 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
 - 15/12/2026 — Added NPC interactions (#459).
 
 | Version | Date | Change |

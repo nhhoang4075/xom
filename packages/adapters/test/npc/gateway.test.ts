@@ -11,14 +11,11 @@ function call(name: string, args: unknown = {}) {
 }
 
 test("NPC accepts a single known action and validates its arguments", () => {
-  for (const name of ["play_table_tennis", "get_today_schedule"] as const) {
+  for (const name of ["play_table_tennis"] as const) {
     expect(parseNpcAnswer({ tool_calls: [call(name)] })).toEqual({ type: name });
     expect(() => parseNpcAnswer({ tool_calls: [call(name, { userId: "other" })] })).toThrow();
   }
-  expect(parseNpcAnswer({ tool_calls: [call("find_place", { place: "table_tennis" })] })).toEqual({
-    type: "find_place",
-    place: "table_tennis",
-  });
+  expect(() => parseNpcAnswer({ tool_calls: [call("get_today_schedule")] })).toThrow();
   expect(() => parseNpcAnswer({ tool_calls: [call("find_place", { place: "unknown" })] })).toThrow();
   expect(() => parseNpcAnswer({ tool_calls: [call("start_focus")] })).toThrow();
   expect(() =>

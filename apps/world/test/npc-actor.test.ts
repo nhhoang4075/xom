@@ -20,7 +20,7 @@ const member = "0198b000-0000-7000-8000-000000000031";
 const peer = "0198b000-0000-7000-8000-000000000032";
 const tableKey = "pantry-table-tennis";
 
-function setup(busyZones = new Set<string>()) {
+function setup(busyZones = new Set<string>(), startAtRadio = false) {
   const pantry = TEAM_OFFICE_MAP_DATA.zones.find((z) => z.mapKey === "pantry");
   if (!pantry) throw new Error("Missing pantry");
   const radio = {
@@ -85,8 +85,16 @@ function setup(busyZones = new Set<string>()) {
     expect(latest?.north?.userId).toBe(npc);
     expect(latest?.south?.userId).toBe(member);
   }
-  join(npc, 280, 1076);
-  join(member, 208, 1076);
+  if (startAtRadio) {
+    join(peer, 208, 1076);
+    const point = findNpcPlace(sim, peer, "radio", now);
+    if (!point) throw new Error("Missing Radio destination");
+    join(npc, point.x, point.y);
+    join(member, point.x, point.y + 48);
+  } else {
+    join(npc, 280, 1076);
+    join(member, 208, 1076);
+  }
   return { sim, actor, join, emit, tick, start, radio, match: () => latest, now: () => now };
 }
 
@@ -182,13 +190,18 @@ test("a new meeting during a walk cancels the invitation and blocks directions",
     expect(findNpcPlace(sim, member, key, now(), busy)).toBeUndefined();
 });
 
-test("only the caller's accessible rooms and usable item positions are suggested", () => {
-  const { sim, join, emit, radio, now } = setup();
+test("May can route to usable items but cannot enter either meeting room", () => {
+  const { sim, actor, radio, now } = setup();
   expect(findNpcPlace(sim, peer, "lobby", now())).toBeUndefined();
   expect(findNpcPlace(sim, member, "garden", now())).toBeUndefined();
-  const room = sim.map.zones.find((zone) => zone.mapKey === "meeting-a");
-  if (!room) throw new Error("Missing room");
-  for (const key of ["whiteboard", "cabinet", "table_tennis"] as const) {
+  const meetingA = sim.map.zones.find((zone) => zone.mapKey === "meeting-a");
+  const meetingB = sim.map.zones.find((zone) => zone.mapKey === "meeting-b");
+  if (!meetingA || !meetingB) throw new Error("Missing meeting zones");
+  expect(findNpcPlace(sim, member, "meeting-a", now())).toBeUndefined();
+  expect(findNpcPlace(sim, member, "meeting-b", now())).toBeUndefined();
+  expect(actor.move(member, "go_to_place", meetingA.zoneId)).toBe("unavailable");
+  expect(actor.move(member, "go_to_place", meetingB.zoneId)).toBe("unavailable");
+  for (const key of ["table_tennis"] as const) {
     const target = findNpcPlace(sim, member, key, now());
     if (!target) throw new Error(`Missing ${key}`);
     expect(
@@ -206,23 +219,11 @@ test("only the caller's accessible rooms and usable item positions are suggested
       coffeeRadioDrawnReach(),
     ),
   ).toBe(true);
-  const place = findNpcPlace(sim, member, "meeting-a", now());
-  if (!place) throw new Error("Missing meeting room");
-  join(peer, place.x, place.y);
-  emit(sim.lockZone(peer, crypto.randomUUID(), now()));
-  expect(sim.zoneState(room.zoneId)?.locked).toBe(true);
-  expect(findNpcPlace(sim, member, "meeting-a", now())).toBeUndefined();
-  expect(findNpcPlace(sim, member, "cabinet", now())).toBeUndefined();
-  const board = findNpcPlace(sim, member, "whiteboard", now());
-  if (!board) throw new Error("Missing second whiteboard");
-  expect(zoneAtFoot(sim.map, board.x, board.y)).toBe(
-    sim.map.zones.find((zone) => zone.mapKey === "meeting-b")?.zoneId ?? null,
-  );
-  emit(sim.unlockZone(peer, crypto.randomUUID(), now()));
-  emit(sim.configureZone(room.zoneId, { name: room.name, privacy: "private", mode: room.mode }, now()));
-  expect(findNpcPlace(sim, member, "meeting-a", now())).toBeUndefined();
-  emit(sim.setZoneAccess(member, [room.zoneId], now()));
-  expect(findNpcPlace(sim, member, "meeting-a", now())?.name).toBe(room.name);
+});
+
+test("May can route to the lobby spawn area", () => {
+  const { actor } = setup();
+  expect(actor.move(member, "go_to_place", "lobby")).toBe("walking");
 });
 
 test("idle movement does not enter a room with an active meeting", () => {
@@ -240,4 +241,73 @@ test("idle movement does not enter a room with an active meeting", () => {
     expect(avatar?.zoneId).not.toBe(radio.zoneId);
   }
   expect(moved).toBe(true);
+});
+
+test("Mây walks to Radio, holds position until playback settles and resumes following after chat closes", async () => {
+  const { sim, actor, radio, tick } = setup();
+  expect(actor.move(member, "follow_player")).toBe("following");
+  let calls = 0;
+  const playback = Promise.withResolvers<void>();
+  const result = actor.visitRadio(member, radio.spaceItemId, () => {
+    calls++;
+    return playback.promise;
+  });
+  expect(actor.act(member, "cancel")).toBe(true);
+  expect(actor.act(member, "invite")).toBe(false);
+  expect(actor.move(member, "follow_player")).toBe("unavailable");
+  expect(await actor.visitRadio(member, radio.spaceItemId, async () => {})).toBe(false);
+  for (let i = 0; i < 45000 / TICK_MS && !calls; i++) tick();
+  expect(calls).toBe(1);
+  const arrival = sim.avatarOf(npc);
+  if (!arrival) throw new Error("Missing Mây");
+  expect(coffeeRadioReaches(radio, arrival, coffeeRadioDrawnReach())).toBe(true);
+  for (let i = 0; i < 10; i++) tick();
+  expect(sim.avatarOf(npc)).toMatchObject({ x: arrival.x, y: arrival.y });
+  expect(calls).toBe(1);
+  playback.resolve();
+  expect(await result).toBe(true);
+  expect(actor.move(member, "stop_following")).toBe("stopped");
+});
+
+test("Radio travel aborts on disconnect or at 45 seconds without applying", async () => {
+  for (const reason of ["disconnect", "timeout"]) {
+    const { actor, radio, tick } = setup();
+    let calls = 0;
+    const result = actor.visitRadio(member, radio.spaceItemId, async () => {
+      calls++;
+    });
+    expect(actor.navigating()).toBe(true);
+    if (reason === "disconnect") actor.disconnect(member);
+    else tick(45000);
+    expect(await result).toBe(false);
+    expect(calls).toBe(0);
+    expect(actor.status()).toBe("idle");
+  }
+});
+
+test("Radio failure releases Mây to wander again", async () => {
+  const { actor, radio, tick } = setup();
+  let calls = 0;
+  const result = actor.visitRadio(member, radio.spaceItemId, async () => {
+    calls++;
+    throw new Error("Playback failed");
+  });
+  for (let i = 0; i < 45000 / TICK_MS && !calls; i++) tick();
+  expect(await result).toBe(false);
+  expect(calls).toBe(1);
+  expect(actor.navigating()).toBe(false);
+  expect(actor.status()).toBe("idle");
+});
+
+test("Mây already beside the Radio can apply without another walk and rejects unknown items", async () => {
+  const { actor, radio, tick } = setup(new Set(), true);
+  let calls = 0;
+  const apply = async () => {
+    calls++;
+  };
+  expect(await actor.visitRadio(member, crypto.randomUUID(), apply)).toBe(false);
+  const result = actor.visitRadio(member, radio.spaceItemId, apply);
+  tick();
+  expect(calls).toBe(1);
+  expect(await result).toBe(true);
 });

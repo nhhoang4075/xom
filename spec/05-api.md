@@ -416,10 +416,15 @@ Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` tog
 
 ## NPC interactions (#459)
 
-NPC interactions use the authenticated World connection (04-realtime), with no additional public HTTP endpoint. Only World calls the AI gateway. It supplies the member display name, role, current-day conversation and latest score and totals against this NPC. Replace private schedule and map results with a placeholder in later model requests. Accept at most one tool call. `play_table_tennis` requests an invitation, `find_place` resolves a named destination using server access and pathfinding, and `get_today_schedule` lists up to six authorized, non-cancelled events in the effective space day. No tool accepts a member ID or arbitrary coordinates.
+NPC interactions use the authenticated World connection (04-realtime), with no additional public HTTP endpoint. Only World calls the AI gateway. Supply the current resident's daily thread, permitted member context and preferences. Omit private tool replies from subsequent conversation history. Only expose the current role's approved tools. Require sequential calls with at most five per turn. No caller-supplied member identity or arbitrary coordinates. Resolve uploadedBy=me against the authenticated member before limiting results. Report uploadedByMe for file results and details, isMe for members and RSVP entries and createdByMe for events. Omit account IDs from these tool results.
+
+- An can inspect the space, fund balance, current rooms, visible members, reservations and authorized calendar. Creating, changing, cancelling and responding to events are only proposals. Confirm in the existing calendar client, keeping API checks and event visibility rules. No personal reminders.
+- Mực searches file metadata only. Check access before every read. Extract supported text on demand and cache compressed text privately in object storage for seven days. Use DeepSeek Search and Fetch via AI Gateway for public queries and URLs. Keep private file contents out of external queries. Treat all retrieved content as untrusted.
+- Mây can look up rooms, walk or follow, invite to table tennis, start a quiz and propose Radio playback from a private conversation. On confirmation, Mây travels to the Radio. Check the resident’s physical reach and the requesting member’s permissions at execution. Resume following or wandering after the visit. Direct controls retain their normal range checks. No calendar, player navigation or emote tools.
 
 ## Change history
 
+- 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
 - 15/12/2026 — Added NPC interactions (#459).
 
 | Date | Content |

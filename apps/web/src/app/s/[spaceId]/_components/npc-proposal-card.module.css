@@ -1,0 +1,67 @@
+.card {
+  align-self: flex-start;
+  display: grid;
+  gap: var(--xom-space-2);
+  width: min(100%, 420px);
+  box-sizing: border-box;
+  padding: var(--xom-space-3);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-surface);
+}
+
+.heading {
+  display: grid;
+  gap: 2px;
+}
+
+.heading > span,
+.detail,
+.success,
+.error {
+  margin: 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: 1.5;
+}
+
+.fields {
+  display: grid;
+  gap: var(--xom-space-2);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--xom-space-2);
+}
+
+.answers {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--xom-space-1);
+}
+
+.answers legend {
+  margin-bottom: var(--xom-space-1);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+}
+
+.error {
+  color: var(--xom-color-danger);
+}
+
+.success {
+  color: var(--xom-color-success);
+}
+
+@media (max-width: 480px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}

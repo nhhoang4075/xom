@@ -108,7 +108,7 @@ export async function getFileQuota(
   };
 }
 
-async function viewableFile(deps: Pick<Deps, "db">, actorId: string, fileId: string) {
+export async function viewableFile(deps: Pick<Deps, "db">, actorId: string, fileId: string) {
   const { file, role } = await fileWithRole(deps, actorId, fileId);
   if (!file.completedAt || file.deletedAt || file.zoneId !== null || !file.uploadedBy)
     throw notFound(FILE_NOT_FOUND);

@@ -1,6 +1,9 @@
 import {
   AutoWalk,
   builtInDoorGates,
+  coffeeRadioDrawnReach,
+  coffeeRadioReaches,
+  findPath,
   type PathPoint,
   PROXIMITY_ON_TILES,
   pathContext,
@@ -9,13 +12,52 @@ import {
   type SpaceSim,
   shapeBounds,
   TILE_PX,
+  zoneAtFoot,
 } from "@xom/core/sim";
-import type { ClientMessage, NpcReply, ServerMessage, TableTennisMatch } from "@xom/protocol";
+import type { ClientMessage, NpcKey, NpcReply, ServerMessage, TableTennisMatch } from "@xom/protocol";
 import { createNpcAccess } from "./access.ts";
 import { createNpcPaddle } from "./paddle.ts";
+import { findNpcPlace } from "./place.ts";
 import { createNpcWander, restDelayMs } from "./wander.ts";
 
 type Player = NonNullable<ReturnType<SpaceSim["avatarOf"]>>;
+type Snapshot = Extract<ServerMessage, { type: "space:snapshot" }>;
+type ResidentMove = "follow_player" | "stop_following" | "go_to_place";
+
+interface FollowNavigation {
+  kind: "follow";
+  memberId: string;
+  startedAt: number;
+  targetMovedAt: number;
+  targetPosition: PathPoint;
+  blockedAt?: number;
+  plannedTarget: PathPoint;
+}
+
+interface PlaceNavigation {
+  kind: "place";
+  memberId: string;
+  zoneId: string;
+  destination: PathPoint;
+  startedAt: number;
+  arrivedAt?: number;
+}
+
+interface RadioNavigation {
+  kind: "radio";
+  memberId: string;
+  spaceItemId: string;
+  destination: PathPoint;
+  expiresAt: number;
+  resume: FollowNavigation | null;
+  applying: boolean;
+  apply: () => Promise<void>;
+  resolve: (success: boolean) => void;
+}
+
+type Navigation = FollowNavigation | PlaceNavigation | RadioNavigation;
+
+const radioReach = coffeeRadioDrawnReach();
 
 export function createNpcActor(
   sim: SpaceSim,
@@ -23,9 +65,11 @@ export function createNpcActor(
   emit: (result: SimResult, now: number) => void,
   clock = Date.now,
   busyZones: ReadonlySet<string> = new Set(),
+  npcKey: NpcKey = "may",
 ) {
   const { map } = sim;
-  const access = createNpcAccess(sim, clock, busyZones);
+  let routeProfile: Snapshot | undefined;
+  const access = createNpcAccess(sim, clock, busyZones, () => routeProfile, npcKey);
   let previousBusy = new Set(busyZones);
   const gates = builtInDoorGates(map, (_, id) => access.entry(id));
   const table = map.interactables.find((item) => item.function === "table_tennis");
@@ -33,6 +77,7 @@ export function createNpcActor(
   const target = north && { x: (north.left + north.right) / 2, y: (north.top + north.bottom) / 2 };
   const paddle = createNpcPaddle("north");
   const wander = createNpcWander(map, access.canVisit);
+  const isStatic = npcKey === "an";
   const ids = new Set<string>();
   const walk = new AutoWalk({
     position: () => sim.avatarOf(userId) ?? null,
@@ -48,6 +93,7 @@ export function createNpcActor(
   let nextStroll = clock() + 2000;
   let strollUntil = 0;
   let replan = false;
+  let navigation: Navigation | null = null;
 
   function* others() {
     for (const id of ids) {
@@ -71,9 +117,17 @@ export function createNpcActor(
     nextStroll = clock() + restDelayMs();
   }
 
+  function useMemberAccess(memberId?: string) {
+    routeProfile = memberId && sim.avatarOf(memberId) ? sim.snapshot(memberId, clock()) : undefined;
+    if (routeProfile) access.update(routeProfile);
+  }
+
   function reset(busy = false) {
+    if (navigation?.kind === "radio") navigation.resolve(false);
     match = null;
     owner = null;
+    navigation = null;
+    useMemberAccess();
     status = busy ? "busy" : "idle";
     deadline = busy ? clock() + 4000 : 0;
     walk.cancel();
@@ -87,6 +141,169 @@ export function createNpcActor(
     if (end && Math.hypot(end.x - point.x, end.y - point.y) < TILE_PX / 2) return true;
     walk.cancel();
     return false;
+  }
+
+  function findZonePoint(memberId: string, zoneId: string): PathPoint | undefined {
+    const zone = map.zone(zoneId);
+    const subject = sim.avatarOf(userId);
+    if (!zone || !subject || !sim.zoneState(zoneId)) return;
+    useMemberAccess(memberId);
+    const center = {
+      x: ((zone.rect.tx * 2 + zone.rect.tw) * TILE_PX) / 2,
+      y: ((zone.rect.ty * 2 + zone.rect.th) * TILE_PX) / 2,
+    };
+    const candidates: PathPoint[] = [];
+    for (
+      let y = zone.rect.ty * TILE_PX + TILE_PX / 2;
+      y < (zone.rect.ty + zone.rect.th) * TILE_PX;
+      y += TILE_PX
+    ) {
+      for (
+        let x = zone.rect.tx * TILE_PX + TILE_PX / 2;
+        x < (zone.rect.tx + zone.rect.tw) * TILE_PX;
+        x += TILE_PX
+      ) {
+        if (zoneAtFoot(map, x, y) === zoneId) candidates.push({ x, y });
+      }
+    }
+    candidates.sort(
+      (a, b) => Math.hypot(a.x - center.x, a.y - center.y) - Math.hypot(b.x - center.x, b.y - center.y),
+    );
+    const context = pathContext({ map, gates, subject, entry: access.entry, now: clock() });
+    for (const point of candidates) {
+      if (!access.canVisit(point)) continue;
+      const end = findPath(context, subject, point)?.at(-1);
+      if (end && zoneAtFoot(map, end.x, end.y) === zoneId) return end;
+    }
+  }
+
+  function findLobbyPoint(memberId: string): PathPoint | undefined {
+    const subject = sim.avatarOf(userId);
+    if (!subject) return;
+    useMemberAccess(memberId);
+    const context = pathContext({ map, gates, subject, entry: access.entry, now: clock() });
+    for (const spawn of map.spawns) {
+      const point = { x: (spawn.tx + 0.5) * TILE_PX, y: (spawn.ty + 0.5) * TILE_PX };
+      if (zoneAtFoot(map, point.x, point.y) !== null || !access.canVisit(point)) continue;
+      const end = findPath(context, subject, point)?.at(-1);
+      if (end && zoneAtFoot(map, end.x, end.y) === null) return end;
+    }
+  }
+
+  async function visitRadio(
+    memberId: string,
+    spaceItemId: string,
+    apply: () => Promise<void>,
+  ): Promise<boolean> {
+    if (
+      npcKey !== "may" ||
+      match ||
+      (owner && owner !== memberId) ||
+      (navigation && (navigation.kind !== "follow" || navigation.memberId !== memberId)) ||
+      (!navigation && status !== "idle" && status !== "talking") ||
+      !canInteract(memberId) ||
+      routeProfile?.self.role === "guest"
+    )
+      return false;
+    const self = sim.avatarOf(userId);
+    const radio = sim.itemOf(spaceItemId);
+    if (!self || !radio) return false;
+    const inReach = coffeeRadioReaches(radio, self, radioReach);
+    const destination = inReach ? self : findNpcPlace(sim, userId, "radio", clock(), busyZones, spaceItemId);
+    if (!destination || !access.canVisit(destination) || (!inReach && !walkTo(destination))) return false;
+    if (inReach) walk.cancel();
+    const resume = navigation;
+    owner = memberId;
+    status = "walking";
+    deadline = 0;
+    return new Promise<boolean>((resolve) => {
+      navigation = {
+        kind: "radio",
+        memberId,
+        spaceItemId,
+        destination,
+        expiresAt: clock() + 45_000,
+        resume,
+        applying: false,
+        apply,
+        resolve,
+      };
+    });
+  }
+
+  function finishRadio(trip: RadioNavigation, success: boolean) {
+    if (navigation !== trip) return;
+    navigation = trip.resume;
+    if (navigation) {
+      walk.cancel();
+      move(0, 0);
+      status = "walking";
+    } else reset();
+    trip.resolve(success);
+  }
+
+  async function applyRadio(trip: RadioNavigation) {
+    trip.applying = true;
+    walk.cancel();
+    move(0, 0);
+    status = "busy";
+    try {
+      await trip.apply();
+    } catch {
+      return finishRadio(trip, false);
+    }
+    finishRadio(trip, true);
+  }
+
+  function moveFor(
+    memberId: string,
+    action: ResidentMove,
+    roomId?: string,
+  ): "unavailable" | "stopped" | "following" | "walking" {
+    if (navigation?.kind === "radio") return "unavailable";
+    const member = sim.avatarOf(memberId);
+    const self = sim.avatarOf(userId);
+    if (!member || !self || memberId === userId || isStatic || (owner && owner !== memberId))
+      return "unavailable";
+    if (npcKey === "muc" && action !== "stop_following" && map.zone(member.zoneId ?? "")?.mapKey !== "focus")
+      return "unavailable";
+    if (action === "stop_following") {
+      if (navigation?.kind !== "follow" || navigation.memberId !== memberId) return "unavailable";
+      navigation = null;
+      walk.cancel();
+      useMemberAccess();
+      status = owner === memberId ? "talking" : "idle";
+      deadline = owner === memberId ? clock() + 90_000 : 0;
+      rest();
+      return "stopped";
+    }
+    if (navigation && navigation.memberId !== memberId) return "unavailable";
+    useMemberAccess(memberId);
+    if (action === "follow_player") {
+      const at = clock();
+      navigation = {
+        kind: "follow",
+        memberId,
+        startedAt: at,
+        targetMovedAt: at,
+        targetPosition: { x: member.x, y: member.y },
+        plannedTarget: { x: member.x, y: member.y },
+      };
+      owner = memberId;
+      status = "walking";
+      deadline = at + 5 * 60_000;
+      walk.cancel();
+      return "following";
+    }
+    if (!roomId || (npcKey === "muc" && map.zone(roomId)?.mapKey !== "focus")) return "unavailable";
+    const point = roomId === "lobby" ? findLobbyPoint(memberId) : findZonePoint(memberId, roomId);
+    if (!point || !walkTo(point)) return "unavailable";
+    const at = clock();
+    navigation = { kind: "place", memberId, zoneId: roomId, destination: point, startedAt: at };
+    owner = memberId;
+    status = "walking";
+    deadline = at + 90_000;
+    return "walking";
   }
 
   function seatIndex(player: Player) {
@@ -112,12 +329,13 @@ export function createNpcActor(
         break;
       case "avatar:left":
         ids.delete(message.userId);
-        if (message.userId === owner) reset();
+        if (message.userId === owner || message.userId === navigation?.memberId) reset();
         break;
       case "message:rejected":
         if (message.refType === "table_tennis:join") reset(true);
         break;
       case "table_tennis:state":
+        if (navigation?.kind === "radio") return;
         match = message.match;
         if (!match || match.phase === "ended") reset();
         else if (match.north?.userId === userId && match.south?.userId === owner) {
@@ -128,42 +346,85 @@ export function createNpcActor(
     }
   }
 
+  function canInteract(id: string) {
+    const self = sim.avatarOf(userId);
+    const actor = sim.avatarOf(id);
+    if (navigation?.kind === "radio" || !self || !actor || id === userId) return false;
+    useMemberAccess(id);
+    const selfZoneKey = map.zone(self.zoneId ?? "")?.mapKey;
+    const actorZoneKey = map.zone(actor.zoneId ?? "")?.mapKey;
+    return (
+      self.zoneId === actor.zoneId &&
+      (npcKey !== "muc" || (selfZoneKey === "focus" && actorZoneKey === "focus")) &&
+      !(npcKey === "may" && (actorZoneKey === "meeting-a" || actorZoneKey === "meeting-b")) &&
+      actor.elevation === self.elevation &&
+      Math.hypot(self.x - actor.x, self.y - actor.y) <= PROXIMITY_ON_TILES * TILE_PX
+    );
+  }
+
   function act(id: string, action: "talk" | "invite" | "cancel") {
     if (action === "cancel") {
       if (owner !== id) return false;
       if (match) send({ type: "table_tennis:leave", matchId: match.matchId });
+      if (navigation) {
+        owner = null;
+        status = walk.walking ? "walking" : "busy";
+        return true;
+      }
       reset();
       return true;
     }
-    const self = sim.avatarOf(userId);
-    const actor = sim.avatarOf(id);
+    if (owner === id && action === "talk") return canInteract(id);
+    if (navigation && navigation.memberId !== id) return false;
+    if (action === "invite" && npcKey !== "may") return false;
     if (
-      id === userId ||
-      !self ||
-      !actor ||
-      actor.elevation !== self.elevation ||
-      Math.hypot(self.x - actor.x, self.y - actor.y) > PROXIMITY_ON_TILES * TILE_PX ||
+      !canInteract(id) ||
       (owner && owner !== id) ||
-      (status !== "idle" && status !== "talking")
+      (status !== "idle" && status !== "talking" && status !== "walking" && status !== "busy")
     )
       return false;
     if (action === "invite") {
       if (!target || occupied(id) || sim.hasTableTennisSeat(id) || !walkTo(target)) return false;
+      navigation = null;
       status = "walking";
     } else {
-      walk.cancel();
-      status = "talking";
+      if (!navigation) {
+        walk.cancel();
+        status = "talking";
+      }
     }
     move(0, 0);
     owner = id;
-    deadline = clock() + 90000;
+    if (!navigation) deadline = clock() + 90000;
     return true;
+  }
+
+  function disconnect(id: string) {
+    if (owner !== id && navigation?.memberId !== id) return;
+    if (match) send({ type: "table_tennis:leave", matchId: match.matchId });
+    reset();
   }
 
   function step() {
     const self = sim.avatarOf(userId);
-    if (!self) return;
+    if (!self) {
+      if (navigation?.kind === "radio") reset();
+      return;
+    }
     const now = clock();
+    if (navigation?.kind === "radio") {
+      if (!sim.avatarOf(navigation.memberId)) return reset();
+      if (navigation.applying) return;
+      const radio = sim.itemOf(navigation.spaceItemId);
+      if (!radio || now >= navigation.expiresAt || !access.canVisit(navigation.destination))
+        return finishRadio(navigation, false);
+      if (coffeeRadioReaches(radio, self, radioReach)) return void applyRadio(navigation);
+      if (!walk.walking || (replan && !walkTo(navigation.destination))) return finishRadio(navigation, false);
+      replan = false;
+      const { dx, dy } = walk.next();
+      move(dx, dy);
+      return;
+    }
     const inviter = owner && sim.avatarOf(owner);
     if ((deadline && now >= deadline) || (owner && !inviter)) return reset();
     if (match) {
@@ -176,6 +437,65 @@ export function createNpcActor(
       else for (const message of paddle(match, now)) send(message);
       return;
     }
+    if (navigation?.kind === "follow") {
+      const followed = sim.avatarOf(navigation.memberId);
+      if (!followed || now - navigation.startedAt >= 5 * 60_000) return reset();
+      const moved =
+        Math.hypot(followed.x - navigation.targetPosition.x, followed.y - navigation.targetPosition.y) >= 8;
+      if (moved) {
+        navigation.targetMovedAt = now;
+        navigation.targetPosition = { x: followed.x, y: followed.y };
+      }
+      if (now - navigation.targetMovedAt >= 60_000) return reset();
+      const followedPoint = { x: followed.x, y: followed.y };
+      if (!access.canVisit(followedPoint)) {
+        navigation.blockedAt ??= now;
+        walk.cancel();
+        move(0, 0);
+        status = "busy";
+        if (now - navigation.blockedAt >= 30_000) return reset();
+        return;
+      }
+      navigation.blockedAt = undefined;
+      if (Math.hypot(self.x - followed.x, self.y - followed.y) <= TILE_PX) {
+        if (walk.walking) walk.cancel();
+        move(0, 0);
+        return;
+      }
+      if (
+        !walk.walking ||
+        Math.hypot(followed.x - navigation.plannedTarget.x, followed.y - navigation.plannedTarget.y) >=
+          TILE_PX
+      ) {
+        navigation.plannedTarget = followedPoint;
+        if (!walkTo(followedPoint)) {
+          navigation.blockedAt ??= now;
+          walk.cancel();
+          move(0, 0);
+          status = "busy";
+          if (now - navigation.blockedAt >= 30_000) return reset();
+          return;
+        }
+      }
+      status = "walking";
+      const { dx, dy } = walk.next();
+      move(dx, dy);
+      return;
+    }
+    if (navigation?.kind === "place") {
+      if (!access.canVisit(navigation.destination)) return reset();
+      if (walk.walking) {
+        const { dx, dy } = walk.next();
+        move(dx, dy);
+        return;
+      }
+      navigation.arrivedAt ??= now;
+      status = "busy";
+      move(0, 0);
+      if (now - navigation.arrivedAt >= 30_000) reset();
+      return;
+    }
+    if (isStatic) return;
     if (status === "talking" || status === "busy") return;
     if (busyZones.size !== previousBusy.size || [...busyZones].some((id) => !previousBusy.has(id))) {
       previousBusy = new Set(busyZones);
@@ -218,5 +538,16 @@ export function createNpcActor(
     }
   }
 
-  return { step, receive, act, status: () => status, owns: (id: string) => owner === id };
+  return {
+    step,
+    receive,
+    act,
+    move: moveFor,
+    visitRadio,
+    disconnect,
+    navigating: () => navigation !== null,
+    canInteract,
+    status: () => status,
+    owns: (id: string) => owner === id,
+  };
 }

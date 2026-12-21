@@ -334,7 +334,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     if (verdict.kind === "abuse") return closeConn(conn, "rate_limited", true, 10_000);
     if (verdict.kind === "limited") {
       return reject(conn, msg.type, "rate_limited", {
-        clientMsgId: "clientMsgId" in msg ? msg.clientMsgId : undefined,
+        clientMsgId:
+          msg.type === "npc:request" ? msg.requestId : "clientMsgId" in msg ? msg.clientMsgId : undefined,
         retryAfterMs: verdict.retryAfterMs,
       });
     }
@@ -353,7 +354,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     void topicConnections.detach(conn).catch((err) => log.error("user topic unsubscribe failed", err));
     const rt = conn.runtime;
     if (!rt || rt.conns.get(conn.userId) !== conn) return;
-    rt.npc?.disconnect(conn);
+    for (const resident of rt.residents.values()) resident.disconnect(conn);
     rt.conns.delete(conn.userId);
     void presenceWriter.remove(conn);
     if (conn.leftExplicitly || shuttingDown) return;

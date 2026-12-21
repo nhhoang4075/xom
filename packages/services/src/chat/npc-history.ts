@@ -80,7 +80,7 @@ export function createNpcHistory(db: Db, npcKey: string, clock = Date.now) {
           member: sql<number>`count(*) filter (where ${npcTurns.userId} = ${userId})`.mapWith(Number),
         })
         .from(npcTurns)
-        .where(and(eq(npcTurns.spaceId, spaceId), eq(npcTurns.npcKey, npcKey), gt(npcTurns.expiresAt, at)));
+        .where(and(eq(npcTurns.spaceId, spaceId), gt(npcTurns.expiresAt, at)));
       if (!usage) throw new Error("Missing NPC usage");
       return Math.max(0, Math.min(MEMBER_LIMIT - usage.member, SPACE_LIMIT - usage.space));
     }
@@ -141,9 +141,7 @@ export function createNpcHistory(db: Db, npcKey: string, clock = Date.now) {
 
     async function reserve() {
       return db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select pg_advisory_xact_lock(hashtextextended(${`npc:${npcKey}:${spaceId}`}, 0))`,
-        );
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`npc:${spaceId}`}, 0))`);
         if (reservation || !current()) return false;
         await requireNpcMember(tx, spaceId, userId);
         const at = new Date(clock());
@@ -168,9 +166,7 @@ export function createNpcHistory(db: Db, npcKey: string, clock = Date.now) {
       const id = reservation;
       if (!id || !current()) return;
       const saved = await db.transaction(async (tx) => {
-        await tx.execute(
-          sql`select pg_advisory_xact_lock(hashtextextended(${`npc:${npcKey}:${spaceId}`}, 0))`,
-        );
+        await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`npc:${spaceId}`}, 0))`);
         await requireNpcMember(tx, spaceId, userId);
         const [row] = await tx
           .update(npcTurns)

@@ -1,4 +1,4 @@
-import type { NpcLine, TableTennisMemory } from "@xom/protocol";
+import type { NpcKey, NpcLine, TableTennisMemory } from "@xom/protocol";
 
 export const NPC_PLACES = [
   "meeting-a",
@@ -14,12 +14,11 @@ export const NPC_PLACES = [
   "radio",
 ] as const;
 export type NpcPlace = (typeof NPC_PLACES)[number];
-export type NpcAnswer =
-  | { type: "text"; text: string }
-  | { type: "play_table_tennis" }
-  | { type: "get_today_schedule" }
-  | { type: "find_place"; place: NpcPlace };
+export type NpcAnswer = { type: "text"; text: string } | { type: "play_table_tennis" };
 export type NpcAssistant = (input: {
+  npcKey?: NpcKey;
+  context?: string;
+  execute?: (name: string, args: Record<string, unknown>) => Promise<{ content: string; done?: boolean }>;
   score: Omit<TableTennisMemory, "lastMatchId"> | null;
   displayName: string;
   role: string;

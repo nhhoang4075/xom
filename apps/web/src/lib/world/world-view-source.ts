@@ -23,8 +23,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
     path: () => model.autoWalk.route(),
     avatars: (now) => {
       model.advance(now);
-      // TODO(spec/01 F-MED-11): replace the NPC check with the "real person" flag once the contract names it (issue #482).
-      const npcUserId = model.npc?.userId;
+      const npcUserIds = new Set([...model.npcs.values()].map((npc) => npc.userId));
       const recordingZoneIds = new Set(
         [...model.recorders.values()]
           .filter(({ recording }) => recording.status === "recording")
@@ -46,7 +45,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           walking: moving,
           presence: a.presence.state,
           zoneId: a.zoneId,
-          recording: a.zoneId !== null && a.userId !== npcUserId && recordingZoneIds.has(a.zoneId),
+          recording: a.zoneId !== null && !npcUserIds.has(a.userId) && recordingZoneIds.has(a.zoneId),
           bubble: bubbleOf(model.bubbles.get(a.userId)),
           emote: model.emotes.get(a.userId) ?? null,
         };

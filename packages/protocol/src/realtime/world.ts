@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AREA_STATES, ZOOM_LEVELS } from "#src/enums.ts";
-import { NpcReply, NpcRequest } from "#src/npc.ts";
+import { NpcKey, NpcReply, NpcRequest } from "#src/npc.ts";
 import {
   Dir,
   DisplayName,
@@ -291,12 +291,17 @@ export const MapPingShown = defineMessage(
 
 export const NpcAction = defineMessage(
   "npc:request",
-  { requestId: z.uuid(), request: NpcRequest },
+  { requestId: z.uuid(), npcKey: NpcKey.optional(), request: NpcRequest },
   { direction: "c2s", summary: "Interact with the nearby NPC.", rate: perSecond(4) },
 );
 export const NpcState = defineMessage(
   "npc:state",
-  { userId: Id, status: NpcReply.shape.status },
+  {
+    userId: Id,
+    npcKey: NpcKey.optional(),
+    navigating: z.boolean().optional(),
+    status: NpcReply.shape.status,
+  },
   { direction: "s2c", summary: "Identify the NPC and its availability.", audience: "joined space" },
 );
 export const NpcResult = defineMessage(

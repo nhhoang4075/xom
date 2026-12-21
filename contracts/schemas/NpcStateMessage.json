@@ -12,6 +12,17 @@
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
     },
+    "npcKey": {
+      "type": "string",
+      "enum": [
+        "may",
+        "an",
+        "muc"
+      ]
+    },
+    "navigating": {
+      "type": "boolean"
+    },
     "status": {
       "type": "string",
       "enum": [

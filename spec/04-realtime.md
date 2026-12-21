@@ -446,10 +446,11 @@ Minh (outside)          world                    An (in the zone)
 
 ## NPC interactions (#459)
 
-After the snapshot and on availability changes World sends `npc:state` with the runtime avatar ID and status. A joined member sends `npc:request` with a UUID requestId and talk, chat (1–400 trimmed characters), invite or cancel, at most four requests per second. Only the originating socket receives `npc:replied` with the same requestId, reply and optional error. No protocol bump under §14. World enforces proximity, elevation, exclusive interaction and table access. Use the regular table tennis protocol for gameplay.
+After the snapshot and on availability changes World sends one `npc:state` per resident with its stable npcKey, runtime avatar ID, status and optional navigating flag. A successful chat invitation to play table tennis sets tableTennis on the private reply. Target npc:request by npcKey (default may on legacy requests). radio_confirm carries only a single-use proposalId from the private radio card. World binds it to the requester and resident, then returns the actual result after broadcasting item:state_changed or a private failure. stop_following ends the requesting member’s follow action without consuming an AI turn. quiz_answer carries quizId, index and choice, quiz_end carries quizId. Private replies may include a calendar proposal, Radio confirmation, sources or the current quiz question. Never send the answer key. A joined member sends `npc:request` with a UUID requestId and talk, chat (1–400 trimmed characters), invite or cancel, at most four requests per second. Only the originating socket receives `npc:replied` with the same requestId, reply and optional error. No protocol bump under §14. World enforces proximity, elevation, exclusive interaction and table access. Use the regular table tennis protocol for gameplay.
 
 ## Change history
 
+- 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
 - 15/12/2026 — Added NPC interactions (#459).
 
 | Version | Date | Content |

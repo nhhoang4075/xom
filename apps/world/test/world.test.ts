@@ -353,7 +353,7 @@ async function drive(c: Client, dx: number, dy: number, done: () => boolean, max
 
 const cid = () => crypto.randomUUID();
 
-test("World shares the NPC avatar but keeps replies, directions and history private", async () => {
+async function startResidentWorld() {
   const owner = await mkUser("npc_owner");
   const peer = await mkUser("npc_peer");
   const space = await createSpace(deps, owner, {
@@ -382,11 +382,68 @@ test("World shares the NPC avatar but keeps replies, directions and history priv
     timers: false,
     logger: quiet,
     random: () => 0.5,
-    npcAssistant: async ({ text }) =>
-      text === "directions"
-        ? { type: "find_place", place: "pantry" }
-        : { type: "text", text: "private reply" },
+    npcAssistant: async ({ text, execute }) => {
+      if (text === "music" && execute) {
+        const playlist = JSON.parse((await execute("get_radio_playlist", {})).content);
+        const proposal = await execute("play_radio_track", { trackId: playlist.tracks[0].trackId });
+        return { type: "text", text: proposal.content };
+      }
+      if (text !== "directions" || !execute) return { type: "text", text: "private reply" };
+      const rooms = (await execute("get_rooms", {})).content;
+      const pantry = (JSON.parse(rooms) as { roomId: string; mapKey: string }[]).find(
+        (room) => room.mapKey === "pantry",
+      );
+      if (!pantry) return { type: "text", text: "private reply" };
+      const movement = await execute("go_to_place", { roomId: pantry.roomId });
+      return { type: "text", text: movement.content };
+    },
   });
+  return { owner, peer, space, spaceId, target };
+}
+
+test("World applies a private Radio proposal only once after the resident arrives", async () => {
+  const { owner, peer, space, target } = await startResidentWorld();
+  const clients: Client[] = [];
+  try {
+    const a = await enterOn(target, space, owner);
+    clients.push(a);
+    const b = await enterOn(target, space, peer);
+    clients.push(b);
+    a.send({ type: "npc:request", requestId: cid(), request: { action: "chat", text: "music" } });
+    const { reply } = await a.waitFor("npc:replied");
+    if (!reply.radio) throw new Error("Missing Radio proposal");
+    const request = { action: "radio_confirm", proposalId: reply.radio.proposalId } as const;
+    b.send({ type: "npc:request", requestId: cid(), request });
+    expect((await b.waitFor("npc:replied")).error).toBeTruthy();
+    const requestId = cid();
+    a.send({ type: "npc:request", requestId, request });
+    await settle();
+    expect(b.of("item:state_changed")).toHaveLength(0);
+    for (let i = 0; i < Math.floor(40000 / TICK_MS); i++) {
+      clock.advance(Math.round(TICK_MS));
+      target.tickOnce();
+    }
+    const result = await a.waitFor("npc:replied", (m) => m.requestId === requestId);
+    expect(result.reply.text).toBe(`Đang phát ${reply.radio.title}.`);
+    expect(await b.waitFor("item:state_changed")).toMatchObject({
+      byUserId: owner,
+      state: { playing: true },
+    });
+    const replay = cid();
+    a.send({ type: "npc:request", requestId: replay, request });
+    expect((await a.waitFor("npc:replied", (m) => m.requestId === replay)).error).toBeTruthy();
+    expect(b.of("item:state_changed")).toHaveLength(1);
+  } finally {
+    for (const client of clients) {
+      liveClients.delete(client);
+      client.ws.close();
+    }
+    await target.shutdown();
+  }
+});
+
+test("World shares the NPC avatar but keeps replies, directions and history private", async () => {
+  const { owner, peer, space, spaceId, target } = await startResidentWorld();
   const clients: Client[] = [];
   const ask = async (client: Client, request: Extract<ClientMessage, { type: "npc:request" }>["request"]) => {
     const requestId = cid();
@@ -401,28 +458,52 @@ test("World shares the NPC avatar but keeps replies, directions and history priv
     const b = await enterOn(target, space, peer);
     clients.push(b);
     const npc = await a.waitFor("npc:state");
+    expect(npc.npcKey).toBe("may");
     expect(npc.status).toBe("idle");
     expect((await b.waitFor("npc:state")).userId).toBe(npc.userId);
+    const residentStates = a.of("npc:state");
+    expect(new Set(residentStates.map((state) => state.npcKey))).toEqual(new Set(["may", "an", "muc"]));
+    const anState = residentStates.find((state) => state.npcKey === "an");
+    const mucState = residentStates.find((state) => state.npcKey === "muc");
+    expect(anState).toBeDefined();
+    expect(mucState).toBeDefined();
+    const snapshots: Extract<ServerMessage, { type: "space:snapshot" }>[] = [];
     for (const client of clients) {
       const snapshot = await client.waitFor("space:snapshot");
       expect(snapshot.avatars.find((av) => av.userId === npc.userId)?.displayName).toBe("Mây");
+      expect(
+        snapshot.avatars.filter((av) => [npc.userId, anState?.userId, mucState?.userId].includes(av.userId)),
+      ).toHaveLength(3);
+      snapshots.push(snapshot);
     }
+    const snapshot = snapshots[0];
+    const an = snapshot?.avatars.find((av) => av.userId === anState?.userId);
+    const muc = snapshot?.avatars.find((av) => av.userId === mucState?.userId);
+    const focus = snapshot?.zones.find((zone) => zone.mapKey === "focus");
+    expect(an).toMatchObject({ x: 1008, y: 86 });
+    expect(muc?.zoneId).toBe(focus?.zoneId);
+    expect(await deps.db.select().from(spaceMembers).where(eq(spaceMembers.spaceId, spaceId))).toHaveLength(
+      2,
+    );
     expect((await ask(a, { action: "talk" })).history).toEqual([]);
     const answer = await ask(a, { action: "chat", text: "private question" });
+    expect(answer.text).toBe("private reply");
     expect(answer.history?.map((line) => line.content)).toEqual(["private question", "private reply"]);
-    const directions = await ask(a, { action: "chat", text: "directions" });
-    expect(directions.place).toMatchObject({
-      name: "Góc cà phê",
-      x: expect.any(Number),
-      y: expect.any(Number),
-    });
-    expect(directions.remaining).toBe(18);
     await ask(a, { action: "cancel" });
     const separate = await ask(b, { action: "talk" });
     expect(separate.history).toEqual([]);
     expect(separate.remaining).toBe(20);
-    expect(b.of("npc:replied")).toHaveLength(1);
+    await ask(b, { action: "cancel" });
+    const directions = await ask(a, { action: "chat", text: "directions" });
+    expect(directions.text).toBe("Tớ sẽ đi đến phòng đó.");
+    expect(directions.remaining).toBe(18);
+    expect(b.of("npc:replied")).toHaveLength(2);
     expect(a.of("npc:replied")).toHaveLength(4);
+    await target.flush();
+    const npcVisits = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.spaceId, spaceId));
+    expect(
+      npcVisits.some((visit) => [npc.userId, anState?.userId, mucState?.userId].includes(visit.userId)),
+    ).toBe(false);
     const club = await createSpace(deps, owner, {
       name: "NPC club",
       templateKey: "club_house",
