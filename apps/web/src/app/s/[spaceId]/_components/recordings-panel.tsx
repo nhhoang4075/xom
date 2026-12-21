@@ -1,15 +1,23 @@
 "use client";
 
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { RecordingDto } from "@xom/protocol";
 import { Button, ConfirmDialog, EmptyState, Icon } from "@xom/ui";
-import { Download, Film, Lock, Trash2 } from "lucide-react";
+import { Download, Film, Loader, Lock, Play, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { API_URL, ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { formatFileSize } from "#src/lib/files/format-file-size.ts";
+import {
+  isPlayableUrl,
+  listRecordingItems,
+  type RecordingItem,
+  recordingPlaybackUrl,
+  removeRecording,
+} from "#src/lib/recording/recording-source.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./recordings.module.css";
+
+const PROCESSING_POLL_MS = 10_000;
 
 function duration(ms: number) {
   const seconds = Math.floor(ms / 1000);
@@ -70,14 +78,20 @@ function MemberRecordings({
   );
   const list = useInfiniteQuery({
     queryKey: ["recordings", spaceId, userId],
-    queryFn: ({ pageParam }) => api.listSpaceRecordings(spaceId, pageParam),
+    queryFn: ({ pageParam }) => listRecordingItems(spaceId, pageParam),
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.items.some((item) => item.status === "processing"))
+        ? PROCESSING_POLL_MS
+        : false,
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     gcTime: 0,
     retry: false,
   });
   const [downloading, setDownloading] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<RecordingDto | null>(null);
+  const [playing, setPlaying] = useState<{ id: string; url: string } | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<RecordingItem | null>(null);
   const [removeBusy, setRemoveBusy] = useState(false);
   const [failure, setFailure] = useState<{ id: string; message: string } | null>(null);
   const [lostAccess, setLostAccess] = useState(false);
@@ -128,11 +142,37 @@ function MemberRecordings({
     }
   };
 
+  const play = async (id: string) => {
+    if (opening) return;
+    if (playing?.id === id) return setPlaying(null);
+    setOpening(id);
+    setFailure(null);
+    try {
+      const result = await recordingPlaybackUrl(id);
+      if (!active.current) return;
+      if (!isPlayableUrl(result.url, result.expiresAt, window.location.origin))
+        throw new Error("Invalid playback link");
+      setPlaying({ id, url: result.url });
+    } catch (error) {
+      if (denied(error)) setLostAccess(true);
+      else
+        setFailure({
+          id,
+          message:
+            error instanceof ApiError && error.status === 404
+              ? "Bản ghi không còn khả dụng."
+              : "Không mở được bản ghi. Hãy thử lại.",
+        });
+    } finally {
+      setOpening(null);
+    }
+  };
   const confirmRemove = async () => {
     if (!removing || removeBusy) return;
     setRemoveBusy(true);
     try {
-      await api.deleteRecording(removing.recordingId);
+      await removeRecording(removing.recordingId);
+      if (playing?.id === removing.recordingId) setPlaying(null);
       toast.success("Đã xoá bản ghi.");
       await queryClient.invalidateQueries({ queryKey: ["recordings", spaceId, userId] });
       setRemoving(null);
@@ -165,43 +205,80 @@ function MemberRecordings({
     <div className={styles.list}>
       <p className={styles.info}>Bản ghi được giữ trong 30 ngày sau khi kết thúc.</p>
       <ul>
-        {items.map((item) => (
-          <li key={item.recordingId}>
-            <div className={styles.details}>
-              <strong>{item.zoneName}</strong>
-              <time dateTime={item.startedAt}>{date.format(new Date(item.startedAt))}</time>
-              <span>Người ghi · {item.startedBy?.displayName ?? "Thành viên cũ"}</span>
-              <span>
-                MP4 · {duration(item.durationMs)}
-                {item.sizeBytes === null ? null : ` · ${formatFileSize(item.sizeBytes)}`}
-              </span>
-              <span>Hết hạn {date.format(new Date(item.expiresAt))}</span>
-            </div>
-            <div className={styles.actions}>
-              <Button
-                variant="icon"
-                shape="pill"
-                aria-label={`Tải bản ghi ${item.zoneName}, ${date.format(new Date(item.startedAt))}`}
-                loading={downloading === item.recordingId}
-                disabled={downloading !== null}
-                onClick={() => void download(item.recordingId)}
-              >
-                <Icon icon={Download} />
-              </Button>
-              {canDelete ? (
-                <Button
-                  variant="icon"
-                  shape="pill"
-                  aria-label={`Xoá bản ghi ${item.zoneName}, ${date.format(new Date(item.startedAt))}`}
-                  onClick={() => setRemoving(item)}
-                >
-                  <Icon icon={Trash2} />
-                </Button>
+        {items.map((item) => {
+          const label = `${item.zoneName}, ${date.format(new Date(item.startedAt))}`;
+          const ready = item.status === "ready";
+          return (
+            <li key={item.recordingId}>
+              <div className={styles.details}>
+                <strong>{item.zoneName}</strong>
+                <time dateTime={item.startedAt}>{date.format(new Date(item.startedAt))}</time>
+                <span>Người ghi · {item.startedBy?.displayName ?? "Thành viên cũ"}</span>
+                {ready ? (
+                  <>
+                    <span>
+                      MP4 · {duration(item.durationMs)} · {formatFileSize(item.sizeBytes)}
+                    </span>
+                    <span>Hết hạn {date.format(new Date(item.expiresAt))}</span>
+                  </>
+                ) : (
+                  <span className={styles.processing} role="status">
+                    <Icon icon={Loader} className={styles.spinner} />
+                    Đang xử lý video…
+                  </span>
+                )}
+              </div>
+              {ready ? (
+                <div className={styles.actions}>
+                  <Button
+                    variant="icon"
+                    shape="pill"
+                    aria-label={`${playing?.id === item.recordingId ? "Đóng trình phát" : "Xem bản ghi"} ${label}`}
+                    aria-pressed={playing?.id === item.recordingId}
+                    loading={opening === item.recordingId}
+                    disabled={opening !== null}
+                    onClick={() => void play(item.recordingId)}
+                  >
+                    <Icon icon={playing?.id === item.recordingId ? X : Play} />
+                  </Button>
+                  <Button
+                    variant="icon"
+                    shape="pill"
+                    aria-label={`Tải bản ghi ${label}`}
+                    loading={downloading === item.recordingId}
+                    disabled={downloading !== null}
+                    onClick={() => void download(item.recordingId)}
+                  >
+                    <Icon icon={Download} />
+                  </Button>
+                  {canDelete ? (
+                    <Button
+                      variant="icon"
+                      shape="pill"
+                      aria-label={`Xoá bản ghi ${label}`}
+                      onClick={() => setRemoving(item)}
+                    >
+                      <Icon icon={Trash2} />
+                    </Button>
+                  ) : null}
+                </div>
               ) : null}
-            </div>
-            {failure?.id === item.recordingId ? <p role="alert">{failure.message}</p> : null}
-          </li>
-        ))}
+              {playing?.id === item.recordingId ? (
+                // biome-ignore lint/a11y/useMediaCaption: a meeting recording has no caption track
+                <video
+                  className={styles.player}
+                  src={playing.url}
+                  controls
+                  autoPlay
+                  playsInline
+                  preload="metadata"
+                  aria-label={`Bản ghi ${label}`}
+                />
+              ) : null}
+              {failure?.id === item.recordingId ? <p role="alert">{failure.message}</p> : null}
+            </li>
+          );
+        })}
       </ul>
       {list.isError ? (
         <div role="alert">
