@@ -13,7 +13,7 @@ export function FocusCheckNotice({ disabled, onConfirm }: { disabled: boolean; o
         onClick={onConfirm}
         aria-keyshortcuts="Enter"
       >
-        Vẫn đang
+        Có
       </Button>
     </div>
   );

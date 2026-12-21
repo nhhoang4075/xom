@@ -1515,3 +1515,9 @@ The project owner reviewed the focus screen on a local stack (#470) and decided 
 The project owner decided the scope of the Mentions filter on [PR #265](https://github.com/nhhoang4075/xom/pull/265#issuecomment-7648630898). S17 originally named the filters without defining which kinds they included. The proposed Mentions group also included follows, post comments, reactions, thanks and DMs.
 
 Mentions should highlight notifications that address the recipient directly. Include only `mention` (including @all) and `comment_replied`. Keep the existing Events and Xóm groups. The five other kinds remain available under All.
+
+## 21/12/2026 — Focus check-in button reads "Có"
+
+- **Original:** the check-in card "Vẫn đang tập trung chứ?" had the answer button "Vẫn đang" (`10-ui.md` Focus session, `11-screens.md` focus screen and L7).
+- **Decided** (project owner nhhoang4075, 21/12/2026, "Sửa thành "Có" thay vì "Vẫn đang" sửa luôn, không cần tách PR nhỏ"): the answer button reads "Có". The question, the Enter key and the push notification action keep working as before; the notification action is renamed the same way.
+- **Reason:** "Có" is the natural short answer to "Vẫn đang tập trung chứ?".
