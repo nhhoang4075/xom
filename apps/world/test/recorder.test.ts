@@ -15,6 +15,7 @@ import {
   MemoryUserTopic,
   randomIds,
 } from "@xom/adapters";
+import { RECORDING_EGRESS_CHECK_AFTER_MS } from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
@@ -410,17 +411,35 @@ describe("recorder (spec/04 §11a)", () => {
     }
   });
 
-  test("one refusal cancels the request", async () => {
+  test("a refusal moves that person out and the recording still starts", async () => {
     const env = await mkEnv();
     const { O, A, recordingId } = await startRecording(env);
     const id = cid();
     A.send({ type: "recorder:consent", clientMsgId: id, recordingId, accept: false });
-    const state = await O.waitFor("recorder:state", (m) => m.recording === null && m.reason === "declined");
+    await A.waitFor("message:acked", (m) => m.clientMsgId === id);
+    const blocked = await A.waitFor("zone:blocked", (m) => m.zoneId === env.meeting);
+    expect(blocked).toMatchObject({ reason: "recording", canKnock: false });
+    await O.waitFor("zone:left", (m) => m.userId === env.a && m.zoneId === env.meeting);
+    await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
+    expect(await rowOf(recordingId)).toMatchObject({ status: "recording" });
+    expect(O.of("recorder:state").some((m) => m.recording === null)).toBe(false);
+  });
+
+  test("the requester leaving before REC cancels with reason requester_left", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    O.send({ type: "space:leave" });
+    await A.waitFor("avatar:left", (m) => m.userId === env.owner);
+    await tick(2);
+    const state = await A.waitFor(
+      "recorder:state",
+      (m) => m.recording === null && m.reason === "requester_left",
+    );
     expect(state.spaceItemId).toBe(env.recorderId);
     await until(async () => (await rowOf(recordingId))?.status === "cancelled");
     expect(await rowOf(recordingId)).toMatchObject({
       status: "cancelled",
-      endReason: "declined",
+      endReason: "requester_left",
       endedAt: null,
     });
   });
@@ -473,6 +492,66 @@ describe("recorder (spec/04 §11a)", () => {
     await drive(B, 1, 0, () =>
       B.of("zone:entered").some((m) => m.userId === env.b && m.zoneId === env.meeting),
     );
+  });
+
+  test("the egress check finishes a stopped recording whose webhook never came", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: true });
+    await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
+    O.send({ type: "recorder:stop", clientMsgId: cid(), spaceItemId: env.recorderId });
+    await A.waitFor("recorder:state", (m) => m.recording === null && m.reason === "stopped");
+    await until(async () => (await rowOf(recordingId))?.status === "processing");
+
+    clock.advance(RECORDING_EGRESS_CHECK_AFTER_MS - 1_000);
+    expect(await world.checkRecordingEgress()).toBe(0);
+    expect(await rowOf(recordingId)).toMatchObject({ status: "processing" });
+
+    clock.advance(2_000);
+    const active = spyOn(recorder, "getEgressStatus").mockImplementation(async (egressId) => ({
+      egressId,
+      roomName: `zone-${env.meeting}`,
+      kind: "active",
+    }));
+    try {
+      expect(await world.checkRecordingEgress()).toBe(0);
+      expect(active).toHaveBeenCalled();
+    } finally {
+      active.mockRestore();
+    }
+    expect(await rowOf(recordingId)).toMatchObject({ status: "processing" });
+
+    expect(await world.checkRecordingEgress()).toBeGreaterThanOrEqual(1);
+    expect(await rowOf(recordingId)).toMatchObject({
+      status: "ready",
+      endReason: "stopped",
+      sizeBytes: 1,
+      durationMs: 1_000,
+    });
+    expect(await world.checkRecordingEgress()).toBe(0);
+  });
+
+  test("the egress check leaves a recording processing when LiveKit has no answer", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: true });
+    await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
+    O.send({ type: "recorder:stop", clientMsgId: cid(), spaceItemId: env.recorderId });
+    await until(async () => (await rowOf(recordingId))?.status === "processing");
+    clock.advance(RECORDING_EGRESS_CHECK_AFTER_MS + 1_000);
+    const unknown = spyOn(recorder, "getEgressStatus").mockRejectedValue(new Error("fixture-secret"));
+    const warnings = spyOn(quiet, "warn");
+    try {
+      await world.checkRecordingEgress();
+      expect(await rowOf(recordingId)).toMatchObject({ status: "processing" });
+      expect(warnings).toHaveBeenCalledWith(expect.stringContaining(recordingId));
+      expect(warnings.mock.calls.flat().map(String).join(" ")).not.toContain("fixture-secret");
+    } finally {
+      warnings.mockRestore();
+      unknown.mockRestore();
+    }
+    await world.checkRecordingEgress();
+    expect(await rowOf(recordingId)).toMatchObject({ status: "ready" });
   });
 
   test("the zone emptying stops the recording with reason emptied", async () => {

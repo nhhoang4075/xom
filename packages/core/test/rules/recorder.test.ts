@@ -47,30 +47,38 @@ describe("recording consent", () => {
     expect(recordingConsent(request, new Set(["a"]), requestedAt)).toBe("start");
     expect(recordingConsent(request, new Set(["a", "b", "c"]), requestedAt)).toBe("pending");
     expect(recordingConsent(request, occupants, deadline - 1)).toBe("start");
-    expect(recordingConsent(request, new Set(["b"]), requestedAt)).toBe("start");
-    expect(recordingConsent(request, new Set(), requestedAt)).toBe("emptied");
+    expect(recordingConsent(unansweredRequest, occupants, deadline - 1)).toBe("pending");
   });
 
-  test("a refusal cancels even if another occupant has not answered", () => {
-    const answers = new Map([["c", false]]);
-    expect(recordingConsent({ ...request, answers }, new Set(["a", "b", "c"]), requestedAt)).toBe("declined");
+  test("a refusal does not cancel, because the person who refused leaves the zone", () => {
+    const answers = new Map([
+      ["b", true],
+      ["c", false],
+    ]);
+    expect(recordingConsent({ ...request, answers }, new Set(["a", "b", "c"]), requestedAt)).toBe("start");
+    expect(recordingConsent({ ...request, answers }, new Set(["a", "c", "d"]), requestedAt)).toBe("pending");
+    expect(recordingConsent({ ...request, answers }, new Set(["a", "b"]), requestedAt)).toBe("start");
   });
 
-  test("the 60 second deadline excludes a late answer", () => {
-    expect(recordingConsent(request, occupants, deadline)).toBe("expired");
-    expect(recordingConsent(request, new Set(["c"]), deadline + 1)).toBe("expired");
+  test("no answer by the 60 second deadline counts as consent", () => {
+    expect(recordingConsent(unansweredRequest, occupants, deadline)).toBe("start");
+    expect(recordingConsent(unansweredRequest, new Set(["a", "c"]), deadline + 1)).toBe("start");
   });
 
-  test("an empty zone expires at or after the deadline", () => {
+  test("the requester leaving cancels with requester_left and an empty zone with emptied", () => {
+    expect(recordingConsent(request, new Set(["b"]), requestedAt)).toBe("requester_left");
+    expect(recordingConsent(request, new Set(["b"]), deadline)).toBe("requester_left");
     expect(recordingConsent(unansweredRequest, new Set(), deadline - 1)).toBe("emptied");
-    expect(recordingConsent(unansweredRequest, new Set(), deadline)).toBe("expired");
-    expect(recordingConsent(unansweredRequest, new Set(), deadline + 1)).toBe("expired");
+    expect(recordingConsent(unansweredRequest, new Set(), deadline)).toBe("emptied");
   });
 
-  test("newcomers must opt in during an active recording", () => {
-    expect(canEnterRecording(undefined)).toBe(false);
-    expect(canEnterRecording(false)).toBe(false);
-    expect(canEnterRecording(true)).toBe(true);
+  test("while pending only a refusal keeps someone out, and during a recording only consent lets them in", () => {
+    expect(canEnterRecording(true, undefined)).toBe(true);
+    expect(canEnterRecording(true, true)).toBe(true);
+    expect(canEnterRecording(true, false)).toBe(false);
+    expect(canEnterRecording(false, undefined)).toBe(false);
+    expect(canEnterRecording(false, false)).toBe(false);
+    expect(canEnterRecording(false, true)).toBe(true);
   });
 
   test("stop on empty or at 2 hours from actual start", () => {

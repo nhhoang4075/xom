@@ -1,10 +1,11 @@
 import { RECORDING_CONSENT_MS } from "@xom/protocol/realtime";
 import { canRequestRecording } from "#src/rules/permissions.ts";
 import { recordingObjectKey } from "#src/rules/recorder.ts";
+import { type MoveOutState, moveOutOfZone } from "#src/sim/avatar/avatar-move-out.ts";
 import { ack, emptyResult, reject, toUser } from "#src/sim/space/sim-replies.ts";
 import type { Avatar, SimResult } from "#src/sim/space/sim-types.ts";
 import { occupantsOf } from "#src/sim/zone/zone-occupants.ts";
-import { cancelPending, evaluateConsent, pushRecorderState } from "./recorder-flow.ts";
+import { evaluateConsent, pushRecorderState } from "./recorder-flow.ts";
 import {
   consentExpiresAt,
   type RecorderRunState,
@@ -71,7 +72,7 @@ export function requestRecording(
 }
 
 export function answerRecording(
-  state: RecorderRunState,
+  state: RecorderRunState & MoveOutState,
   userId: string,
   m: { clientMsgId: string; recordingId: string; accept: boolean },
   now: number,
@@ -84,14 +85,16 @@ export function answerRecording(
   if (!rec) return reject(r, userId, ref, { code: "not_found" }, m.clientMsgId);
   const inZone = av.zoneId === rec.zoneId;
 
-  if (rec.phase === "pending") {
-    if (!inZone) return reject(r, userId, ref, { code: "not_in_zone" }, m.clientMsgId);
-    if (!m.accept) {
-      cancelPending(state, rec, "declined", now, r);
-      return ack(r, userId, m.clientMsgId, now);
-    }
-    rec.answers.set(userId, true);
+  if (rec.phase === "pending" && inZone) {
+    rec.answers.set(userId, m.accept);
     ack(r, userId, m.clientMsgId, now);
+    if (!m.accept) {
+      moveOutOfZone(state, av, now, r);
+      r.out.push({
+        to: toUser(userId),
+        message: { type: "zone:blocked", zoneId: rec.zoneId, reason: "recording", canKnock: false, t: now },
+      });
+    }
     evaluateConsent(state, rec, now, r);
     return r;
   }
@@ -101,23 +104,34 @@ export function answerRecording(
     return reject(r, userId, ref, { code: "conflict", detail: "not_pending" }, m.clientMsgId);
   }
   const expiresAt = rec.offers.get(userId);
-  if (expiresAt === undefined) return reject(r, userId, ref, { code: "forbidden" }, m.clientMsgId);
+  if (expiresAt === undefined)
+    return reject(
+      r,
+      userId,
+      ref,
+      { code: rec.phase === "pending" ? "not_in_zone" : "forbidden" },
+      m.clientMsgId,
+    );
   rec.offers.delete(userId);
   if (now >= expiresAt) return reject(r, userId, ref, { code: "conflict", detail: "expired" }, m.clientMsgId);
-  if (m.accept) rec.answers.set(userId, true);
+  rec.answers.set(userId, m.accept);
   return ack(r, userId, m.clientMsgId, now);
 }
 
 export function offerRecording(
-  state: Pick<RecorderRunState, "recordings">,
+  state: Pick<RecorderRunState, "recordings" | "avatars">,
   userId: string,
   zoneId: string,
   now: number,
   r: SimResult,
 ): void {
+  if (state.avatars.get(userId)?.npc) return;
   for (const rec of state.recordings.values()) {
-    if (rec.zoneId !== zoneId || rec.phase === "pending") continue;
-    const expiresAt = now + RECORDING_CONSENT_MS;
+    if (rec.zoneId !== zoneId) continue;
+    const pending = rec.phase === "pending";
+    if (pending && rec.answers.get(userId) !== false) continue;
+    const expiresAt = pending ? consentExpiresAt(rec) : now + RECORDING_CONSENT_MS;
+    if (now >= expiresAt) continue;
     rec.offers.set(userId, expiresAt);
     r.out.push({ to: toUser(userId), message: consentRequested(rec, expiresAt, now) });
   }

@@ -111,7 +111,7 @@ export async function insertPendingRecording(
 
 export async function cancelPendingRecording(
   deps: Pick<Deps, "db">,
-  v: { id: string; reason: "declined" | "expired" | "emptied" },
+  v: { id: string; reason: "declined" | "expired" | "emptied" | "requester_left" },
 ): Promise<boolean> {
   const rows = await deps.db
     .update(recordings)
@@ -177,6 +177,39 @@ export async function listLiveRecordings(deps: Pick<Deps, "db">): Promise<LiveRe
   return rows.flatMap((row) =>
     row.status === "pending" || row.status === "recording" ? [{ ...row, status: row.status }] : [],
   );
+}
+
+export interface ProcessingRecording {
+  id: string;
+  spaceId: string;
+  zoneId: string;
+  objectKey: string;
+  egressId: string;
+}
+
+export async function listStaleProcessingRecordings(
+  deps: Pick<Deps, "db">,
+  v: { endedBefore: Date },
+): Promise<ProcessingRecording[]> {
+  const rows = await deps.db
+    .select({
+      id: recordings.id,
+      spaceId: recordings.spaceId,
+      zoneId: recordings.zoneId,
+      objectKey: recordings.objectKey,
+      egressId: recordings.egressId,
+    })
+    .from(recordings)
+    .where(
+      and(
+        eq(recordings.status, "processing"),
+        isNull(recordings.deletedAt),
+        isNotNull(recordings.egressId),
+        lte(recordings.endedAt, v.endedBefore),
+      ),
+    )
+    .orderBy(asc(recordings.endedAt));
+  return rows.flatMap((row) => (row.egressId ? [{ ...row, egressId: row.egressId }] : []));
 }
 
 export interface RecordingForEgress {

@@ -43,9 +43,9 @@ export const recordings = pgTable(
     uniqueIndex("recordings_one_live_per_item")
       .on(t.spaceItemId)
       .where(sql`${t.status} IN ('pending', 'recording')`),
-    index("recordings_space_ready_idx")
+    index("recordings_space_listed_idx")
       .on(t.spaceId, t.endedAt.desc())
-      .where(sql`${t.status} = 'ready' AND ${t.deletedAt} IS NULL`),
+      .where(sql`${t.status} IN ('processing', 'ready', 'failed') AND ${t.deletedAt} IS NULL`),
     index("recordings_ended_idx").on(t.endedAt).where(sql`${t.endedAt} IS NOT NULL`),
     foreignKey({
       name: "recordings_space_item_same_space_fk",

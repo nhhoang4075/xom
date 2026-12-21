@@ -1,0 +1,2 @@
+DROP INDEX "recordings_space_ready_idx";--> statement-breakpoint
+CREATE INDEX "recordings_space_listed_idx" ON "recordings" USING btree ("space_id","ended_at" DESC NULLS LAST) WHERE "recordings"."status" IN ('processing', 'ready', 'failed') AND "recordings"."deleted_at" IS NULL;

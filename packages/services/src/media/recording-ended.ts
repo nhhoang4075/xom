@@ -1,3 +1,4 @@
+import type { EgressEndReport } from "@xom/core/ports/recorder";
 import { recordings } from "@xom/db/schema";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { RECORDING_MAX_MS } from "@xom/protocol/realtime";
@@ -6,19 +7,12 @@ import { isRecordingKey } from "#src/media/recording-key.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError } from "#src/shared/errors.ts";
 
-type EgressReport = { egressId: string; roomName: string } & (
-  | { kind: "complete" | "limit_reached"; objectKey: string; sizeBytes: bigint; durationNs: bigint }
-  | { kind: "failed" | "unsupported" }
-);
-
 const NS_PER_MS = 1_000_000n;
 
-export async function publishRecordingEnded(
-  deps: Pick<Deps, "db" | "clock" | "eventBus">,
-  report: EgressReport,
+export function egressEndedData(
+  row: { id: string; spaceId: string; zoneId: string; objectKey: string },
+  report: EgressEndReport,
 ) {
-  const [row] = await deps.db.select().from(recordings).where(eq(recordings.egressId, report.egressId));
-  if (!row || row.deletedAt || (row.status !== "recording" && row.status !== "processing")) return;
   if (report.roomName !== `zone-${row.zoneId}` || !isRecordingKey(row.spaceId, row.objectKey))
     throw new AppError("bad_request", "Egress does not match the recording.");
   if (report.kind === "unsupported") throw new AppError("unavailable", "Unsupported egress result.");
@@ -35,6 +29,22 @@ export async function publishRecordingEnded(
     )
       throw new AppError("unavailable", "Incomplete recording metadata.");
   }
+  return {
+    recordingId: row.id,
+    egressId: report.egressId,
+    outcome: report.kind,
+    sizeBytes: fileReport ? Number(fileReport.sizeBytes) : null,
+    durationMs: fileReport ? Number(fileReport.durationNs / NS_PER_MS) : null,
+  };
+}
+
+export async function publishRecordingEnded(
+  deps: Pick<Deps, "db" | "clock" | "eventBus">,
+  report: EgressEndReport,
+) {
+  const [row] = await deps.db.select().from(recordings).where(eq(recordings.egressId, report.egressId));
+  if (!row || row.deletedAt || (row.status !== "recording" && row.status !== "processing")) return;
+  const data = egressEndedData(row, report);
   await deps.eventBus.publish(
     {
       busEventId: row.id,
@@ -42,13 +52,7 @@ export async function publishRecordingEnded(
       v: BUS_EVENT_VERSION,
       t: deps.clock.now().getTime(),
       spaceId: row.spaceId,
-      data: {
-        recordingId: row.id,
-        egressId: report.egressId,
-        outcome: report.kind,
-        sizeBytes: fileReport ? Number(fileReport.sizeBytes) : null,
-        durationMs: fileReport ? Number(fileReport.durationNs / NS_PER_MS) : null,
-      },
+      data,
     },
     { deduplicate: true },
   );

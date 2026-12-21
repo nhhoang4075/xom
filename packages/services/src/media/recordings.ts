@@ -7,7 +7,8 @@ import {
 } from "@xom/core/rules";
 import { recordings, users, zones } from "@xom/db/schema";
 import type { CursorQuery, DownloadUrl, RecordingDto } from "@xom/protocol";
-import { and, desc, eq, gt, isNull, sql } from "drizzle-orm";
+import { RECORDING_LIST_STATUSES } from "@xom/protocol/enums";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { isRecordingKey } from "#src/media/recording-key.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
@@ -23,6 +24,15 @@ function available(now: Date) {
   return and(
     eq(recordings.status, "ready"),
     isNull(recordings.deletedAt),
+    gt(recordings.endedAt, new Date(now.getTime() - RECORDING_RETENTION_MS)),
+  );
+}
+
+function listed(now: Date) {
+  return and(
+    inArray(recordings.status, [...RECORDING_LIST_STATUSES]),
+    isNull(recordings.deletedAt),
+    isNotNull(recordings.startedAt),
     gt(recordings.endedAt, new Date(now.getTime() - RECORDING_RETENTION_MS)),
   );
 }
@@ -60,7 +70,7 @@ export async function listSpaceRecordings(
     .where(
       and(
         eq(recordings.spaceId, spaceId),
-        available(deps.clock.now()),
+        listed(deps.clock.now()),
         after
           ? sql`(${recordings.endedAt}, ${recordings.id}) < (${after.sortKey}::timestamptz, ${after.id}::uuid)`
           : undefined,
@@ -70,20 +80,28 @@ export async function listSpaceRecordings(
     .limit(query.limit + 1);
 
   const page = rows.slice(0, query.limit);
-  const items = page.map(({ row, zoneName, starter }) => {
-    if (!row.startedAt || !row.endedAt || row.durationMs === null || row.sizeBytes === null)
+  const items = page.map(({ row, zoneName, starter }): RecordingDto => {
+    const status = row.status;
+    if (status !== "processing" && status !== "ready" && status !== "failed")
+      throw new Error("Unexpected listed recording status.");
+    if (!row.startedAt || !row.endedAt) throw new Error("Incomplete listed recording.");
+    const ready = status === "ready";
+    if (ready && (row.durationMs === null || row.sizeBytes === null))
       throw new Error("Incomplete ready recording.");
     return {
       recordingId: row.id,
-      status: "ready" as const,
+      status,
       spaceId,
       zoneId: row.zoneId,
       zoneName,
       startedBy: starter ? toUserSummary(starter) : null,
       startedAt: row.startedAt.toISOString(),
       endedAt: row.endedAt.toISOString(),
-      durationMs: row.durationMs,
-      sizeBytes: row.sizeBytes,
+      durationMs:
+        ready && row.durationMs !== null
+          ? row.durationMs
+          : Math.max(0, row.endedAt.getTime() - row.startedAt.getTime()),
+      sizeBytes: ready ? row.sizeBytes : null,
       expiresAt: new Date(row.endedAt.getTime() + RECORDING_RETENTION_MS).toISOString(),
     };
   });
@@ -105,10 +123,11 @@ async function recordingFor(deps: ReadDeps, actor: string, id: string) {
   return { row, role };
 }
 
-export async function getRecordingDownload(
+async function signRecording(
   deps: ReadDeps & Pick<Deps, "objectStore">,
   actor: string,
   id: string,
+  disposition: "attachment" | "inline",
 ): Promise<DownloadUrl> {
   const { row } = await recordingFor(deps, actor, id);
   if (!row.endedAt || !isRecordingKey(row.spaceId, row.objectKey)) throw missing();
@@ -117,10 +136,26 @@ export async function getRecordingDownload(
   if (ttlSeconds < 1) throw missing();
   const signed = await deps.objectStore.presignGet(row.objectKey, {
     contentType: "video/mp4",
-    contentDisposition: `attachment; filename="recording-${row.id}.mp4"`,
+    contentDisposition: `${disposition}; filename="recording-${row.id}.mp4"`,
     ttlSeconds,
   });
   return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
+}
+
+export function getRecordingDownload(
+  deps: ReadDeps & Pick<Deps, "objectStore">,
+  actor: string,
+  id: string,
+): Promise<DownloadUrl> {
+  return signRecording(deps, actor, id, "attachment");
+}
+
+export function getRecordingPlayback(
+  deps: ReadDeps & Pick<Deps, "objectStore">,
+  actor: string,
+  id: string,
+): Promise<DownloadUrl> {
+  return signRecording(deps, actor, id, "inline");
 }
 
 export async function deleteRecording(deps: ReadDeps, actor: string, id: string): Promise<void> {
