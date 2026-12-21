@@ -41,6 +41,7 @@ export * from "#src/files/file-cleanup.ts";
 export * from "#src/files/file-read.ts";
 export * from "#src/files/file-trash.ts";
 export * from "#src/files/file-upload.ts";
+export * from "#src/files/librarian.ts";
 export * from "#src/media/media-grant.ts";
 export * from "#src/media/recording-cleanup.ts";
 export * from "#src/media/recording-ended.ts";

@@ -6810,6 +6810,8 @@ components:
         reply:
           type: object
           properties:
+            tableTennis:
+              type: boolean
             userId:
               type: string
               format: uuid
@@ -6838,6 +6840,152 @@ components:
                 - x
                 - "y"
                 - name
+            radio:
+              type: object
+              properties:
+                spaceItemId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                proposalId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                action:
+                  type: string
+                  enum:
+                    - play
+                    - next
+                    - stop
+                trackId:
+                  type: string
+                title:
+                  type: string
+              required:
+                - spaceItemId
+                - proposalId
+                - action
+                - title
+            proposal:
+              type: object
+              properties:
+                action:
+                  type: string
+                  enum:
+                    - create
+                    - update
+                    - cancel
+                    - rsvp
+                meetupId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                answer:
+                  type: string
+                  enum:
+                    - "yes"
+                    - maybe
+                    - "no"
+                event:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 120
+                    description:
+                      type: string
+                      maxLength: 5000
+                    kind:
+                      type: string
+                      enum:
+                        - meeting
+                        - work
+                        - fun
+                        - other
+                    visibility:
+                      type: string
+                      enum:
+                        - members
+                        - invited
+                    zoneId:
+                      anyOf:
+                        - type: string
+                          format: uuid
+                          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        - type: "null"
+                    reserveZone:
+                      type: boolean
+                    startsAt:
+                      type: string
+                      format: date-time
+                      pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    endsAt:
+                      type: string
+                      format: date-time
+                      pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  required:
+                    - title
+                    - description
+                    - kind
+                    - visibility
+                    - zoneId
+                    - reserveZone
+                    - startsAt
+                    - endsAt
+              required:
+                - action
+                - event
+            quiz:
+              type: object
+              properties:
+                quizId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                index:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                total:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                question:
+                  type: string
+                choices:
+                  type: array
+                  items:
+                    type: string
+                explanation:
+                  type: string
+                finished:
+                  type: boolean
+              required:
+                - quizId
+                - index
+                - total
+                - score
+                - question
+                - choices
+                - finished
+            sources:
+              maxItems: 5
+              type: array
+              items:
+                type: object
+                properties:
+                  title:
+                    type: string
+                  url:
+                    type: string
+                required:
+                  - title
+                  - url
             history:
               type: array
               items:
@@ -6885,8 +7033,61 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        npcKey:
+          type: string
+          enum:
+            - may
+            - an
+            - muc
         request:
           oneOf:
+            - type: object
+              properties:
+                action:
+                  type: string
+                  const: radio_confirm
+                proposalId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              required:
+                - action
+                - proposalId
+              additionalProperties: false
+            - type: object
+              properties:
+                action:
+                  type: string
+                  const: quiz_answer
+                quizId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                index:
+                  type: integer
+                  minimum: 0
+                  maximum: 4
+                choice:
+                  type: integer
+                  minimum: 0
+                  maximum: 3
+              required:
+                - action
+                - quizId
+                - index
+                - choice
+            - type: object
+              properties:
+                action:
+                  type: string
+                  const: quiz_end
+                quizId:
+                  type: string
+                  format: uuid
+                  pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              required:
+                - action
+                - quizId
             - type: object
               properties:
                 action:
@@ -6895,6 +7096,7 @@ components:
                     - talk
                     - invite
                     - cancel
+                    - stop_following
               required:
                 - action
             - type: object
@@ -6924,6 +7126,14 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        npcKey:
+          type: string
+          enum:
+            - may
+            - an
+            - muc
+        navigating:
+          type: boolean
         status:
           type: string
           enum:

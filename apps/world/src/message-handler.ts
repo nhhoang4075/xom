@@ -99,7 +99,7 @@ export function createMessageHandler({
       conn.runtime = rt;
       conn.state = "joined";
       runtimes.emit(rt, rt.sim.join(profile, t), t);
-      if (rt.npc) sendTo(conn, rt.npc.state());
+      for (const resident of rt.residents.values()) sendTo(conn, resident.state());
       sendTo(conn, { type: "table_tennis:tables_changed", tableKeys: rt.spectators.liveTableKeys() });
       await presenceWriter.connected(conn, t);
     } catch (err) {
@@ -113,8 +113,10 @@ export function createMessageHandler({
 
   const handleJoined = async (conn: Conn, rt: SpaceRuntime, msg: ClientMessage) => {
     if (msg.type === "npc:request") {
-      if (!rt.npc || conn.role === "guest") return reject(conn, msg.type, "forbidden");
-      rt.npc.request(conn, msg, sendTo);
+      const resident = rt.residents.get(msg.npcKey ?? "may");
+      if (!resident || conn.role === "guest")
+        return reject(conn, msg.type, "forbidden", { clientMsgId: msg.requestId });
+      resident.request(conn, msg, sendTo);
       return;
     }
     if (msg.type === "map_ping:send") return mapPing.handle(conn, rt, msg, now());

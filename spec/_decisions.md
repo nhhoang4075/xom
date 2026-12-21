@@ -1521,3 +1521,11 @@ Mentions should highlight notifications that address the recipient directly. Inc
 - **Original:** the check-in card "Vẫn đang tập trung chứ?" had the answer button "Vẫn đang" (`10-ui.md` Focus session, `11-screens.md` focus screen and L7).
 - **Decided** (project owner nhhoang4075, 21/12/2026, "Sửa thành "Có" thay vì "Vẫn đang" sửa luôn, không cần tách PR nhỏ"): the answer button reads "Có". The question, the Enter key and the push notification action keep working as before; the notification action is renamed the same way.
 - **Reason:** "Có" is the natural short answer to "Vẫn đang tập trung chứ?".
+
+## 21/12/2026 — Specialized residents (#485)
+
+The owner approved replacing the single general-purpose resident with An at reception, Mực in the reading area and Mây for entertainment. Scoped tools make responsibilities predictable and prevent an entertainment character from reading schedules. The owner chose confirmed calendar changes, on-demand file extraction with a seven-day cache and DeepSeek via AI Gateway, plus quiz and table tennis with shared game statistics. No document editing, full-text index, word chain, personal reminders or NPC emote actions in this release.
+
+## 22/12/2026 — Delegated Radio controls (#485)
+
+The owner approved letting Mây walk to the Radio after a member confirms a specific play, skip or stop request. Requiring the member to stand beside the Radio made delegation redundant. World checks reach using Mây and authorizes the member. Only a successful state change warrants a success message.

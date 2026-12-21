@@ -39,7 +39,7 @@ test("NPC history survives a restart and stays private to a current member and s
   expect(await session.finish("duplicate", "reply")).toBeUndefined();
   await session.release();
   const separateNpc = await createNpcHistory(deps.db, "other").open(spaceId, member);
-  expect(await separateNpc.snapshot()).toMatchObject({ history: [], remaining: 20 });
+  expect(await separateNpc.snapshot()).toMatchObject({ history: [], remaining: 19 });
   const restarted = createNpcHistory(deps.db, "may");
   expect(await (await restarted.open(spaceId, member)).snapshot()).toEqual(saved);
   expect(await (await restarted.open(spaceId, userId)).snapshot()).toMatchObject({

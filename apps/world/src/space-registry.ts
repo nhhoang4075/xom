@@ -4,7 +4,7 @@ import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
 import type { Outgoing, RecordingFact, SimFact, SimResult } from "@xom/core/sim";
 import { isRecordingFact, SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
-import type { ServerMessage } from "@xom/protocol";
+import { NPC_PROFILES, type NpcKey, type ServerMessage } from "@xom/protocol";
 import type { TableTennisMatch } from "@xom/protocol/realtime";
 import {
   createNpcHistory,
@@ -15,7 +15,8 @@ import {
   readSpaceLevel,
   refreshCoffeeRadioPlaylist,
 } from "@xom/services";
-import { createResident, residentProfile } from "#src/npc/resident.ts";
+import { createResident } from "#src/npc/resident.ts";
+import { residentSpawnPosition } from "#src/npc/spawn-position.ts";
 import type { Conn } from "./connection.ts";
 import type { DedupCache } from "./dedup.ts";
 import type { FactWriter } from "./fact-writer.ts";
@@ -27,7 +28,8 @@ export const SPACE_DISPOSE_GRACE_MS = 60_000;
 type PersistedSimFact = Exclude<SimFact, RecordingFact>;
 
 export interface SpaceRuntime {
-  npc?: Awaited<ReturnType<typeof createResident>>;
+  residents: Map<NpcKey, Awaited<ReturnType<typeof createResident>>>;
+  residentUserIds: Set<string>;
   spaceId: string;
   sim: SpaceSim;
   spectators: TableTennisSpectators;
@@ -83,6 +85,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   const pendingTopics = new Set<Promise<void>>();
 
   const normalizeFact = (rt: SpaceRuntime, f: PersistedSimFact): PersistedSimFact | null => {
+    if ("userId" in f && rt.residentUserIds.has(f.userId)) return null;
     if (f.kind === "chat_sent") {
       const m = f.chatMessage;
       return m.channel !== "zone" || (m.zoneId !== null && rt.persistedZoneIds.has(m.zoneId)) ? f : null;
@@ -177,7 +180,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     let lastMatch: TableTennisMatch | undefined;
     const liveBefore = rt.spectators.liveTableKeys().join();
     for (const o of res.out) {
-      rt.npc?.receive(o);
+      for (const resident of rt.residents.values()) resident.receive(o);
       route(rt, o, at, replyTo);
       const m = o.message;
       if (m.type === "table_tennis:state" && m.match && m.match !== lastMatch) {
@@ -272,38 +275,53 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       emptySince: null,
       pendingJoins: 0,
       radioId: coffeeRadio?.spaceItemId,
+      residents: new Map(),
+      residentUserIds: new Set(),
     };
     if (d.npcSpaces?.has("*") || d.npcSpaces?.has(spaceId)) {
-      const userId = newId();
-      try {
-        rt.npc = await createResident(
-          sim,
-          userId,
-          db,
-          log,
-          now,
-          (result, time) => emit(rt, result, time),
-          d.assistant,
-        );
-        emit(
-          rt,
-          sim.join(
-            {
-              userId,
-              handle: `npc_${residentProfile.key}`,
-              displayName: residentProfile.displayName,
-              look: residentProfile.look,
-              role: "member",
-              npc: true,
-            },
+      for (const profile of NPC_PROFILES) {
+        const userId = newId();
+        const savedPosition = residentSpawnPosition(sim, profile.key);
+        if (profile.key === "muc" && !savedPosition) {
+          log.warn("NPC muc unavailable: focus zone is missing or has no safe place");
+          continue;
+        }
+        try {
+          const resident = await createResident(
+            sim,
+            profile,
+            userId,
+            db,
+            log,
+            now,
+            (result, time) => emit(rt, result, time),
+            (update) => writeRadio(rt, update),
+            d.assistant,
+          );
+          rt.residents.set(profile.key, resident);
+          rt.residentUserIds.add(userId);
+          emit(
+            rt,
+            sim.join(
+              {
+                userId,
+                handle: `npc_${profile.key}`,
+                displayName: profile.displayName,
+                look: profile.look,
+                role: "member",
+                npc: true,
+                savedPosition,
+              },
+              t,
+            ),
             t,
-          ),
-          t,
-        );
-      } catch {
-        log.warn("NPC unavailable");
-        rt.npc = undefined;
-        if (sim.hasAvatar(userId)) sim.leave(userId, t);
+          );
+        } catch {
+          log.warn(`NPC ${profile.key} unavailable`);
+          rt.residents.delete(profile.key);
+          rt.residentUserIds.delete(userId);
+          if (sim.hasAvatar(userId)) sim.leave(userId, t);
+        }
       }
     }
     ready.set(spaceId, rt);
@@ -367,16 +385,17 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     });
 
   let expireAt = 0;
-  const history = createNpcHistory(db, residentProfile.key, now);
+  const histories = NPC_PROFILES.map(({ key }) => createNpcHistory(db, key, now));
   const tick = (at: number) => {
     if (d.npcSpaces?.size && at >= expireAt) {
       expireAt = at + 60000;
-      void history.expire().catch(() => log.warn("NPC history expiry failed"));
+      for (const history of histories)
+        void history.expire().catch(() => log.warn("NPC history expiry failed"));
     }
     for (const rt of ready.values()) {
       try {
         emit(rt, rt.sim.tick(at), at);
-        if (rt.conns.size) rt.npc?.step();
+        if (rt.conns.size) for (const resident of rt.residents.values()) resident.step();
         const state = rt.radioId ? rt.sim.itemOf(rt.radioId)?.state : null;
         if (
           state?.function === "radio" &&
@@ -400,7 +419,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   const disposeIdle = (at: number) => {
     for (const [spaceId, rt] of ready) {
       if (
-        rt.sim.avatarCount > (rt.npc ? 1 : 0) ||
+        rt.sim.avatarCount > rt.residents.size ||
         rt.sim.hasAnyActiveFocus() ||
         rt.conns.size > 0 ||
         rt.pendingJoins > 0
@@ -422,7 +441,10 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const topicIdle = async () => {
-    await Promise.all([...pendingTopics, ...[...ready.values()].map((rt) => rt.npc?.flush())]);
+    await Promise.all([
+      ...pendingTopics,
+      ...[...ready.values()].flatMap((rt) => [...rt.residents.values()].map((resident) => resident.flush())),
+    ]);
   };
 
   return {

@@ -1,55 +1,67 @@
 import type { NpcAssistant } from "@xom/core/ports/npc";
 import type { Outgoing, SimResult, SpaceSim } from "@xom/core/sim";
 import type { Db } from "@xom/db";
-import type { NpcReply, ServerMessage } from "@xom/protocol";
+import type { NPC_PROFILES, NpcReply, ServerMessage } from "@xom/protocol";
 import { type MessageOf, TABLE_TENNIS_WIN_SCORE } from "@xom/protocol/realtime";
-import {
-  createNpcHistory,
-  getNpcSchedule,
-  listNpcBusyZones,
-  readNpcScore,
-  recordNpcScore,
-} from "@xom/services";
+import { createNpcHistory, listNpcBusyZones, readNpcScore, recordNpcScore } from "@xom/services";
 import { type Conn, isDead } from "#src/connection.ts";
 import type { Logger } from "#src/logger.ts";
 import { createNpcActor } from "./actor.ts";
-import { findNpcPlace } from "./place.ts";
+import { applyResidentRadio } from "./tools/radio.ts";
+import { createResidentTools } from "./tools/resident-tools.ts";
 
-export const residentProfile = {
-  key: "may",
-  displayName: "Mây",
-  look: {
-    body: { itemKey: "body_02" },
-    hair: { itemKey: "hair_11", variant: "02" },
-    outfit: { itemKey: "outfit_11", variant: "04" },
-  },
-};
+type ResidentProfile = (typeof NPC_PROFILES)[number];
 
 export async function createResident(
   sim: SpaceSim,
+  profile: ResidentProfile,
   userId: string,
   db: Db,
   log: Logger,
   now: () => number,
   emit: (result: SimResult, at: number) => void,
+  writeRadio: (update: () => Promise<void>) => Promise<void>,
   assistant?: NpcAssistant,
 ) {
   const { spaceId } = sim;
-  const { key } = residentProfile;
+  const { key } = profile;
   const history = createNpcHistory(db, key, now);
   const busyZones = new Set(await listNpcBusyZones(db, spaceId, now()));
-  const actor = createNpcActor(sim, userId, emit, now, busyZones);
+  const actor = createNpcActor(sim, userId, emit, now, busyZones, key);
+  const movementText = (result: ReturnType<typeof actor.move>) =>
+    ({
+      following: "Tớ sẽ đi theo cậu.",
+      stopped: "Tớ đã dừng theo cậu.",
+      walking: "Tớ sẽ đi đến phòng đó.",
+      unavailable: "Giờ tớ chưa làm được việc đó.",
+    })[result];
+  const tools = createResidentTools({
+    db,
+    sim,
+    key,
+    now,
+    move: (id, action, roomId) => movementText(actor.move(id, action, roomId)),
+  });
   let last = actor.status();
+  let lastNavigating = actor.navigating();
   let lastMatch: string | undefined;
   let writing = Promise.resolve();
   let refreshAt = now() + 10000;
   let pending: Conn | undefined;
-  const state = (): MessageOf<"npc:state"> => ({ type: "npc:state", userId, status: actor.status() });
+  let offer: { conn: Conn; command: NonNullable<NpcReply["radio"]>; expiresAt: number } | undefined;
+  const state = (): MessageOf<"npc:state"> => ({
+    type: "npc:state",
+    userId,
+    npcKey: key,
+    status: actor.status(),
+    navigating: actor.navigating(),
+  });
   function receive({ message, to }: Outgoing) {
     if (to.kind === "space" ? to.except === userId : !to.userIds.includes(userId)) return;
     if (message.type === "table_tennis:state") {
       const match = message.match;
       if (
+        key === "may" &&
         match?.phase === "result" &&
         match.winner &&
         match.north?.userId === userId &&
@@ -91,13 +103,15 @@ export async function createResident(
         });
     }
     actor.step();
-    if (actor.status() !== last) {
+    if (actor.status() !== last || actor.navigating() !== lastNavigating) {
       last = actor.status();
+      lastNavigating = actor.navigating();
       emit({ facts: [], out: [{ to: { kind: "space" }, message: state() }] }, now());
     }
   }
   function disconnect(conn: Conn) {
-    if (actor.status() === "talking" && actor.owns(conn.userId)) actor.act(conn.userId, "cancel");
+    if (offer?.conn === conn) offer = undefined;
+    actor.disconnect(conn.userId);
   }
   function request(
     conn: Conn,
@@ -116,49 +130,116 @@ export async function createResident(
           error,
         });
     };
+    if (input.action === "radio_confirm") {
+      if (
+        key !== "may" ||
+        !offer ||
+        offer.conn !== conn ||
+        offer.command.proposalId !== input.proposalId ||
+        now() >= offer.expiresAt ||
+        !actor.owns(id) ||
+        !live() ||
+        conn.role === "guest"
+      ) {
+        return respond({}, "Cậu nhờ tớ đổi nhạc lại nhé.");
+      }
+      const { command } = offer;
+      offer = undefined;
+      let result: string | undefined;
+      void actor
+        .visitRadio(id, command.spaceItemId, () =>
+          writeRadio(async () => {
+            result = await applyResidentRadio(
+              sim,
+              db,
+              id,
+              userId,
+              command,
+              now,
+              emit,
+              () => live() && conn.role !== "guest",
+            );
+          }),
+        )
+        .then((ok) => {
+          if (ok && result) respond({ text: result });
+          else respond({}, "Tớ chưa đổi được nhạc. Cậu thử lại nhé.");
+        })
+        .catch(() => respond({}, "Tớ chưa đổi được nhạc. Cậu thử lại nhé."));
+      return;
+    }
+    if (input.action === "quiz_answer" || input.action === "quiz_end") {
+      if (!actor.owns(id) || !actor.canInteract(id)) {
+        respond({}, "Cậu đến gần tớ hơn rồi thử lại nhé.");
+        return;
+      }
+      void tools
+        .quiz(id, input)
+        .then((reply) => respond(reply))
+        .catch(() => respond({}, "Tớ chưa cập nhật được lượt đố vui này."));
+      return;
+    }
+    if (input.action === "stop_following") {
+      respond({ text: movementText(actor.move(id, "stop_following")) });
+      return;
+    }
     if (input.action === "cancel") {
+      if (offer?.conn === conn) offer = undefined;
       actor.act(id, "cancel");
       respond();
       return;
     }
     if (pending || !actor.act(id, input.action === "chat" ? "talk" : input.action))
       return respond({}, "Cậu đến gần hơn hoặc thử lại sau nhé.");
-    if (input.action === "invite") return respond();
+    if (input.action === "invite") return respond(tools.snapshot(id));
+    if (input.action === "talk") {
+      void history
+        .open(spaceId, id)
+        .then((session) => session.snapshot())
+        .then((snapshot) => respond({ ...snapshot, ...tools.snapshot(id) }))
+        .catch(() => respond({}, "Tớ chưa xem lại được cuộc trò chuyện này."));
+      return;
+    }
+    if (input.action !== "chat") return;
+    offer = undefined;
+    const requestText = input.text;
     pending = conn;
-    const active = () => live() && actor.owns(id) && actor.status() === "talking";
+    const active = () => live() && actor.owns(id);
     async function run() {
       const session = await history.open(spaceId, id);
       const snapshot = await session.snapshot();
       if (!active()) return;
-      if (input.action !== "chat") return respond(snapshot);
-      if (!assistant) return respond({}, "AI đang tạm nghỉ. Cậu vẫn có thể rủ tớ chơi bóng bàn.");
+      if (!assistant)
+        return respond(
+          {},
+          key === "may"
+            ? "AI đang tạm nghỉ. Cậu vẫn có thể rủ tớ chơi bóng bàn."
+            : "Tớ đang tạm nghỉ. Cậu thử lại nhé.",
+        );
       const profile = sim.avatarOf(id);
       if (!profile || !(await session.reserve())) return respond({}, "Hôm nay hết lượt trò chuyện rồi.");
       try {
-        await writing;
-        const score = await readNpcScore(db, spaceId, id, key);
+        const turn = await tools.chat(id, () => active() && session.current(), requestText);
+        if (!active()) return;
+        if (key === "may") await writing;
+        const score = key === "may" ? await readNpcScore(db, spaceId, id, key) : null;
         if (!active()) return;
         const answer = await assistant({
+          ...turn.input,
           score,
           displayName: profile.displayName,
           role: conn.role,
           history: snapshot.history,
-          text: input.text,
+          text: requestText,
         });
         if (!active()) return;
         if (!session.current()) return respond({}, "Đã sang ngày mới. Cậu nhắn lại nhé.");
         let text: string;
-        let place: NpcReply["place"];
+        let tableTennis = false;
         switch (answer.type) {
-          case "find_place":
-            place = findNpcPlace(sim, id, answer.place, now(), busyZones);
-            text = place ? `Tớ đã đánh dấu ${place.name} trên bản đồ.` : "Tớ chưa tìm thấy đường đến đó.";
-            break;
-          case "get_today_schedule":
-            text = await getNpcSchedule(db, spaceId, id, now());
-            break;
           case "play_table_tennis":
-            text = actor.act(id, "invite")
+            tableTennis = key === "may" && actor.act(id, "invite");
+            text = tableTennis
               ? "Đi thôi! Tớ đánh phía trên, cậu ở phía dưới nhé."
               : "Giờ chưa ra bàn được. Cậu thử lại nhé.";
             break;
@@ -166,20 +247,19 @@ export async function createResident(
             text = answer.text;
             break;
         }
-        const saved = await session.finish(
-          input.text,
-          text,
-          answer.type === "get_today_schedule" || answer.type === "find_place",
-        );
+        const saved = await session.finish(requestText, text, turn.private());
+        if (!active()) return;
         if (!saved) return respond({}, "Đã sang ngày mới. Cậu nhắn lại nhé.");
-        respond({ ...saved, place });
+        const extra = turn.reply();
+        if (extra.radio) offer = { conn, command: extra.radio, expiresAt: now() + 90_000 };
+        respond({ ...saved, text, ...extra, ...(tableTennis ? { tableTennis: true } : {}) });
       } finally {
         await session.release();
       }
     }
     void run()
       .catch(() => {
-        if (input.action === "talk") disconnect(conn);
+        if (actor.owns(id)) actor.act(id, "cancel");
         respond({}, "Tớ chưa trả lời được. Cậu thử lại nhé.");
       })
       .finally(() => {

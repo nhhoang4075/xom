@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
-import { createNpcHistory, readNpcScore, recordNpcScore } from "#src/index.ts";
+import { createNpcHistory, readNpcFacts, readNpcScore, recordNpcQuiz, recordNpcScore } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -31,9 +31,9 @@ test("Only the latest completed game and totals survive daily expiry, including 
       spaceId,
       userId,
       npcKey: "may",
-      kind: "table_tennis",
+      kind: "game_stats",
       version: 1,
-      data: { ...score, lastMatchId: second },
+      data: { table_tennis: { ...score, lastMatchId: second } },
     },
   ]);
   expect(await db.select().from(schema.npcTurns).where(eq(schema.npcTurns.spaceId, spaceId))).toEqual([]);
@@ -51,4 +51,20 @@ test("NPC scores are private to a current member, space and NPC", async () => {
   expect(await codeOf(readNpcScore(db, spaceId, other, "may"))).toBe("forbidden");
   await db.insert(schema.spaceMembers).values({ spaceId, userId: other, role: "member" });
   expect(await readNpcScore(db, spaceId, other, "may")).toBeNull();
+});
+
+test("A quiz preserves existing table tennis results when game statistics are combined", async () => {
+  const { db } = deps;
+  const userId = await makeUser(db);
+  const spaceId = await makeSpace(db, userId);
+  const data = { lastMatchId: Bun.randomUUIDv7(), playerScore: 7, npcScore: 3, wins: 2, losses: 1 };
+  await db
+    .insert(schema.npcMemories)
+    .values({ spaceId, userId, npcKey: "may", kind: "table_tennis", version: 1, data });
+  await recordNpcQuiz(db, spaceId, userId, "may", 4);
+  await recordNpcQuiz(db, spaceId, userId, "may", 2);
+  expect((await readNpcFacts(db, spaceId, userId, "may")).stats).toEqual({
+    table_tennis: data,
+    quiz: { gamesPlayed: 2, bestScore: 4, totalCorrect: 6 },
+  });
 });

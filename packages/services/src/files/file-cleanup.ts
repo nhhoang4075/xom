@@ -1,6 +1,7 @@
 import { FILES } from "@xom/core/rules";
 import { files } from "@xom/db/schema";
 import { and, asc, inArray, isNull, lt, type SQL } from "drizzle-orm";
+import { documentTextCacheKey } from "#src/files/librarian.ts";
 import type { Deps } from "#src/shared/deps.ts";
 
 export const FILE_CLEANUP_BATCH = 100;
@@ -11,14 +12,17 @@ type CleanupDeps = Pick<Deps, "db" | "clock" | "objectStore">;
 async function purgeBatch(deps: CleanupDeps, expired: SQL): Promise<number> {
   return deps.db.transaction(async (tx) => {
     const rows = await tx
-      .select({ id: files.id, objectKey: files.objectKey })
+      .select({ id: files.id, spaceId: files.spaceId, objectKey: files.objectKey })
       .from(files)
       .where(expired)
       .orderBy(asc(files.createdAt))
       .limit(FILE_CLEANUP_BATCH)
       .for("update", { skipLocked: true });
     if (rows.length === 0) return 0;
-    for (const row of rows) await deps.objectStore.delete(row.objectKey);
+    for (const row of rows) {
+      await deps.objectStore.delete(documentTextCacheKey(row.spaceId, row.id));
+      await deps.objectStore.delete(row.objectKey);
+    }
     const deleted = await tx
       .delete(files)
       .where(

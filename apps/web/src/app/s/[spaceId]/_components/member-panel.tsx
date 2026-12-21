@@ -1,6 +1,6 @@
 "use client";
 
-import type { Member, Presence, UserSummary } from "@xom/protocol";
+import { type Member, NPC_PROFILES, type NpcKey, type Presence, type UserSummary } from "@xom/protocol";
 import { Badge, Button, Field, Icon, List, ListRow, PRESENCE_LABELS } from "@xom/ui";
 import { MapPin, MessageCircle } from "lucide-react";
 import { useState } from "react";
@@ -37,17 +37,22 @@ export function MemberPanel({
   model: WorldModel;
   members: Member[];
   onMessage: (user: UserSummary) => void;
-  onFindNpc: () => void;
+  onFindNpc: (npcKey: NpcKey) => void;
 }) {
   const [query, setQuery] = useState("");
   const online = new Map([...model.avatars.values()].map((a) => [a.userId, a]));
   const needle = normalize(query.trim());
-
-  const npc = model.npc && online.get(model.npc.userId);
-  const visibleNpc = npc && normalize(npc.displayName).includes(needle) ? npc : null;
-  const npcPresence = model.npc?.status === "idle" ? "online" : "busy";
+  const npcUserIds = new Set([...model.npcs.values()].map((npc) => npc.userId));
+  const residents = NPC_PROFILES.flatMap((profile) => {
+    const state = model.npcs.get(profile.key);
+    const avatar = state && online.get(state.userId);
+    if (!state || !avatar || !normalize(profile.displayName).includes(needle)) return [];
+    const presence: Presence["state"] = state.status === "idle" ? "online" : "busy";
+    const group = avatar.zoneId ? (model.zones.get(avatar.zoneId)?.name ?? "Phòng") : "Sảnh";
+    return [{ profile, presence, group }];
+  });
   const rows: Row[] = members
-    .filter((m) => m.user.userId !== model.npc?.userId && normalize(m.user.displayName).includes(needle))
+    .filter((m) => !npcUserIds.has(m.user.userId) && normalize(m.user.displayName).includes(needle))
     .map((member) => {
       const avatar = online.get(member.user.userId);
       const group = avatar
@@ -79,42 +84,51 @@ export function MemberPanel({
         />
       </div>
       <div className={styles.scroll} data-testid="members">
-        {visibleNpc && (
-          <List className={styles.list}>
-            <ListRow
-              title={visibleNpc.displayName}
-              badge={<Badge tone="accent">NPC</Badge>}
-              description={visibleNpc.zoneId ? (model.zones.get(visibleNpc.zoneId)?.name ?? "Phòng") : "Sảnh"}
-              leading={
-                <span className={styles.portrait}>
-                  <LookFigure
-                    look={visibleNpc.look}
-                    crop={{ top: 18, height: 32 }}
-                    className={styles.figure}
-                  />
-                  <span
-                    className={styles.dot}
-                    data-presence={npcPresence}
-                    role="img"
-                    aria-label={PRESENCE_LABELS[npcPresence]}
-                  />
-                </span>
-              }
-              actions={
-                <Button
-                  size="sm"
-                  shape="pill"
-                  variant="icon"
-                  aria-label={`Tìm ${visibleNpc.displayName}`}
-                  onClick={onFindNpc}
-                >
-                  <Icon icon={MapPin} size={16} />
-                </Button>
-              }
-            />
-          </List>
+        {residents.length > 0 && (
+          <section>
+            <h3 className={styles.group}>Nhân vật trong xóm · {residents.length}</h3>
+            <List className={styles.list}>
+              {residents.map(({ profile, presence, group }) => (
+                <ListRow
+                  key={profile.key}
+                  title={profile.displayName}
+                  badge={<Badge tone="accent">NPC</Badge>}
+                  description={group}
+                  leading={
+                    <span className={styles.portrait}>
+                      <LookFigure
+                        look={profile.look}
+                        crop={{ top: 18, height: 32 }}
+                        className={styles.figure}
+                      />
+                      <span
+                        className={styles.dot}
+                        data-presence={presence}
+                        role="img"
+                        aria-label={PRESENCE_LABELS[presence]}
+                      />
+                    </span>
+                  }
+                  actions={
+                    <Button
+                      size="sm"
+                      shape="pill"
+                      variant="icon"
+                      aria-label={`Tìm ${profile.displayName}`}
+                      tooltip="Tìm"
+                      onClick={() => onFindNpc(profile.key)}
+                    >
+                      <Icon icon={MapPin} size={16} />
+                    </Button>
+                  }
+                />
+              ))}
+            </List>
+          </section>
         )}
-        {!visibleNpc && ordered.length === 0 ? <p className={styles.empty}>Không có ai khớp.</p> : null}
+        {residents.length === 0 && ordered.length === 0 ? (
+          <p className={styles.empty}>Không có ai khớp.</p>
+        ) : null}
         {ordered.map(([group, list]) => (
           <section key={group}>
             <h3 className={styles.group}>

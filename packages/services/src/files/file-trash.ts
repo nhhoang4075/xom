@@ -5,13 +5,14 @@ import type { FileDto } from "@xom/protocol";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { FILE_NOT_FOUND, fileWithRole } from "#src/files/file-access.ts";
 import { toFileDto } from "#src/files/file-dto.ts";
+import { documentTextCacheKey } from "#src/files/librarian.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { conflict, forbidden, notFound } from "#src/shared/errors.ts";
 
 const { files } = schema;
 
 export async function deleteFile(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore">,
   actorId: string,
   fileId: string,
 ): Promise<void> {
@@ -19,6 +20,7 @@ export async function deleteFile(
   if (!file.completedAt || file.deletedAt || file.zoneId !== null) throw notFound(FILE_NOT_FOUND);
   if (!can(role, "file.delete", { isAuthor: file.uploadedBy === actorId }))
     throw forbidden("Bạn chỉ xoá được file do mình tải lên.");
+  await deps.objectStore.delete(documentTextCacheKey(file.spaceId, file.id));
   const now = deps.clock.now();
   const [row] = await deps.db
     .update(files)
@@ -65,6 +67,7 @@ export async function purgeFile(
   if (!file.completedAt || file.zoneId !== null || !file.uploadedBy) throw notFound(FILE_NOT_FOUND);
   if (!can(role, "file.purge")) throw forbidden("Chỉ chủ xóm và quản trị viên xoá vĩnh viễn được file.");
   if (!file.deletedAt) throw conflict("File này chưa nằm trong thùng rác.");
+  await deps.objectStore.delete(documentTextCacheKey(file.spaceId, file.id));
   await deps.objectStore.delete(file.objectKey);
   await deps.db.delete(files).where(and(eq(files.id, file.id), isNotNull(files.deletedAt)));
 }

@@ -7,11 +7,13 @@ import type {
   FocusSessionBrief,
   MeetupRsvpCounts,
   Member,
+  NpcKey,
   RadioControl,
   Space,
   TableTennisMatch,
   UserSummary,
 } from "@xom/protocol";
+import { NPC_PROFILES } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import type { EmoteKey } from "@xom/world-view/emote";
 import { useParams, useSearchParams } from "next/navigation";
@@ -221,9 +223,9 @@ export default function SpacePage() {
   const [pendingRecorderActions, setPendingRecorderActions] = useState(
     () => new Map<string, PendingRecorderAction>(),
   );
-  const sendRadio = (radioControl?: RadioControl) => {
+  const sendRadio = (radioControl?: RadioControl): boolean => {
     const radio = model.coffeeRadio;
-    if (pendingRadio || !radio || radio.state?.function !== "radio" || status !== "open") return;
+    if (pendingRadio || !radio || radio.state?.function !== "radio" || status !== "open") return false;
     const clientMsgId = crypto.randomUUID();
     if (
       clientRef.current?.send({
@@ -233,9 +235,12 @@ export default function SpacePage() {
         state: radioControl ? radio.state : { ...radio.state, playing: !radio.state.playing },
         ...(radioControl ? { radioControl } : {}),
       })
-    )
+    ) {
       setPendingRadio(clientMsgId);
-    else toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+      return true;
+    }
+    toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+    return false;
   };
   const [gridOpen, setGridOpen] = useState(false);
   const [gridShareId, setGridShareId] = useState<string | null>(null);
@@ -334,6 +339,8 @@ export default function SpacePage() {
     [],
   );
   const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
+  const [activeNpcKey, setActiveNpcKey] = useState<NpcKey | null>(null);
+  const [npcMeetupRevision, setNpcMeetupRevision] = useState(0);
   const [meetupRsvpUpdates, setMeetupRsvpUpdates] = useState<
     Map<string, { counts: MeetupRsvpCounts; revision: number }>
   >(() => new Map());
@@ -556,7 +563,9 @@ export default function SpacePage() {
       onMessage: (msg) => {
         if (msg.type === "npc:replied") return npcChannel.receive(msg);
         if (msg.type === "message:rejected" && msg.refType === "npc:request")
-          return npcChannel.reset("Cậu thử lại sau một chút nhé.");
+          return msg.clientMsgId
+            ? npcChannel.fail(msg.clientMsgId, "Cậu thử lại sau một chút nhé.")
+            : npcChannel.reset("Cậu thử lại sau một chút nhé.");
         if (msg.type === "space:snapshot") {
           updateFocusSession(msg.self.focusSession);
           setFocusCheck((current) =>
@@ -780,7 +789,8 @@ export default function SpacePage() {
       onStatus: (s, detail) => {
         if (s !== "open") {
           npcChannel.reset();
-          model.npc = null;
+          model.npcs.clear();
+          setActiveNpcKey(null);
           setPendingRadio(null);
           setRadioOpen(false);
           model.autoWalk.cancel();
@@ -1065,25 +1075,41 @@ export default function SpacePage() {
               onInteract={interact}
             />
           )}
-          {model.npc &&
-            status === "open" &&
+          {status === "open" &&
             model.role !== "guest" &&
             !loading &&
             !radioOpen &&
             !tableTennis &&
             !tableTennisOverlay &&
-            !hudHidden && (
-              <NpcDialog
-                key={model.npc.userId}
-                state={model.npc}
-                channel={npcChannel}
-                heldKeys={heldKeys}
-                model={model}
-                viewRef={viewRef}
-                canvasRef={canvasRef}
-                focusMap={focusMapSoon}
-              />
-            )}
+            !hudHidden &&
+            [...model.npcs.entries()].map(([npcKey, npcState]) => {
+              const profile = NPC_PROFILES.find((candidate) => candidate.key === npcKey);
+              if (!profile) return null;
+              return (
+                <NpcDialog
+                  key={npcKey}
+                  profile={profile}
+                  state={npcState}
+                  open={activeNpcKey === npcKey}
+                  onOpenChange={(open) => {
+                    if (open) {
+                      if (activeNpcKey && activeNpcKey !== npcKey) npcChannel.cancel(activeNpcKey);
+                      setActiveNpcKey(npcKey);
+                    } else {
+                      setActiveNpcKey((current) => (current === npcKey ? null : current));
+                    }
+                  }}
+                  channel={npcChannel}
+                  heldKeys={heldKeys}
+                  model={model}
+                  viewRef={viewRef}
+                  canvasRef={canvasRef}
+                  focusMap={focusMapSoon}
+                  spaceId={spaceId}
+                  onMeetupApplied={() => setNpcMeetupRevision((revision) => revision + 1)}
+                />
+              );
+            })}
           <CoffeeRadio
             key={spaceId}
             open={radioOpen}
@@ -1397,8 +1423,9 @@ export default function SpacePage() {
                   model={model}
                   members={members}
                   onMessage={startDm}
-                  onFindNpc={() => {
-                    const npc = model.npc && model.byUser(model.npc.userId);
+                  onFindNpc={(npcKey) => {
+                    const state = model.npcs.get(npcKey);
+                    const npc = state && model.byUser(state.userId);
                     if (!npc) return;
                     cancelPing();
                     heldKeys.releaseAll();
@@ -1417,6 +1444,7 @@ export default function SpacePage() {
                   role={space?.myRole ?? null}
                   visible={panel === "calendar"}
                   rsvpUpdates={meetupRsvpUpdates}
+                  meetupRevision={npcMeetupRevision}
                 />
               }
               fund={<FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />}

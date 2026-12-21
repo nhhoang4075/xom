@@ -34,6 +34,7 @@ export function findNpcPlace(
   place: NpcPlace,
   now: number,
   busyZones: ReadonlySet<string> = new Set(),
+  radioId?: string,
 ): NpcReply["place"] {
   const subject = sim.avatarOf(userId);
   if (!subject) return;
@@ -69,7 +70,9 @@ export function findNpcPlace(
   }
 
   if (place === "radio") {
-    const radio = snapshot.spaceItems.find((item) => coffeeRadioPosition(item));
+    const radio = radioId
+      ? sim.itemOf(radioId)
+      : snapshot.spaceItems.find((item) => coffeeRadioPosition(item));
     const center = radio && coffeeRadioPosition(radio);
     if (!radio || !center) return;
     const drawn = coffeeRadioDrawnReach();

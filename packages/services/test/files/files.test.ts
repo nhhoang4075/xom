@@ -20,6 +20,7 @@ import {
   purgeExpiredFiles,
   purgeFile,
   restoreFile,
+  searchDocuments,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -527,4 +528,21 @@ test("owner/admin can read a trashed chat image for 30 days; members cannot", as
   expect(await codeOf(getChatImage(d, otherId, fileId))).toBe("not_found");
   clock.advance(30 * DAY);
   expect(await codeOf(getChatImage(d, adminId, fileId))).toBe("not_found");
+});
+
+test("NPC upload ownership follows the authenticated member even with identical names", async () => {
+  const { spaceId, memberId, otherId } = await seed();
+  await deps.db
+    .update(schema.users)
+    .set({ displayName: "Alex" })
+    .where(inArray(schema.users.id, [memberId, otherId]));
+  const mine = await uploaded(spaceId, memberId, "one.pdf");
+  const theirs = await uploaded(spaceId, otherId, "two.pdf");
+  const all = await searchDocuments(deps, memberId, spaceId, { uploader: "Alex" });
+  expect(all.find((row) => row.documentId === mine)?.uploadedByMe).toBe(true);
+  expect(all.find((row) => row.documentId === theirs)?.uploadedByMe).toBe(false);
+  expect(all[0]?.uploader).not.toHaveProperty("userId");
+  expect(
+    (await searchDocuments(deps, memberId, spaceId, { uploadedBy: "me" })).map((row) => row.documentId),
+  ).toEqual([mine]);
 });

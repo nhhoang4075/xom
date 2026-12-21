@@ -33,6 +33,7 @@ export function CalendarView({
   selectedId,
   setSelectedId,
   rsvpUpdates,
+  meetupRevision,
 }: {
   spaceId: string;
   model: WorldModel;
@@ -41,6 +42,7 @@ export function CalendarView({
   selectedId: string | null;
   setSelectedId: (id: string | null) => void;
   rsvpUpdates: ReadonlyMap<string, { counts: MeetupRsvpCounts; revision: number }>;
+  meetupRevision: number;
 }) {
   const [mode, setMode] = useState<"week" | "month">("week");
   const [cursor, setCursor] = useState<Date | null>(null);
@@ -64,6 +66,10 @@ export function CalendarView({
     range.to,
     visible,
   );
+
+  useEffect(() => {
+    if (visible && meetupRevision > 0) void reload();
+  }, [meetupRevision, visible, reload]);
 
   useEffect(() => {
     for (const meetup of meetups) {

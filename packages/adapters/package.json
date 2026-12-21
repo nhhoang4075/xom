@@ -11,7 +11,8 @@
     ".": "./src/index.ts",
     "./media/fake": "./src/media/fake.ts",
     "./media/fake-client": "./src/media/fake-client.ts",
-    "./media/livekit-client": "./src/media/livekit-client.ts"
+    "./media/livekit-client": "./src/media/livekit-client.ts",
+    "./npc/librarian": "./src/npc/librarian.ts"
   },
   "scripts": {
     "test": "bun test",
@@ -27,6 +28,7 @@
     "jose": "6.2.12",
     "livekit-client": "2.25.0",
     "livekit-server-sdk": "2.20.1",
+    "pdfjs-dist": "^6.5.438",
     "web-push": "3.6.7"
   },
   "devDependencies": {

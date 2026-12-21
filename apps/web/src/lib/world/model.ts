@@ -29,6 +29,7 @@ import {
   type Avatar,
   DIRS,
   type Look,
+  type NpcKey,
   type ServerMessage,
   type SpaceItem,
   type ZoneRhythm,
@@ -246,7 +247,7 @@ export class WorldModel {
   myKnock: MyKnock | null = null;
   lastRejected: RejectedView | null = null;
   readonly clock = new ClockSync();
-  npc: Extract<ServerMessage, { type: "npc:state" }> | null = null;
+  readonly npcs = new Map<NpcKey, Extract<ServerMessage, { type: "npc:state" }>>();
   liveTables: ReadonlySet<string> = new Set();
   coffeeRadio: SpaceItem | null = null;
   recorderSpaceItemId: string | null = null;
@@ -505,13 +506,13 @@ export class WorldModel {
   apply(msg: ServerMessage, now: number): Change {
     switch (msg.type) {
       case "npc:state":
-        this.npc = msg;
+        this.npcs.set(msg.npcKey ?? "may", msg);
         return "state";
       case "table_tennis:tables_changed":
         this.liveTables = new Set(msg.tableKeys);
         return "state";
       case "space:snapshot": {
-        this.npc = null;
+        this.npcs.clear();
         this.liveTables = new Set();
         this.autoWalk.cancel();
         this.clearMapPings();
@@ -591,7 +592,9 @@ export class WorldModel {
           this.bubbles.delete(gone.userId);
           this.emotes.delete(gone.userId);
         }
-        if (this.npc?.userId === msg.userId) this.npc = null;
+        for (const [npcKey, npc] of this.npcs) {
+          if (npc.userId === msg.userId) this.npcs.delete(npcKey);
+        }
         this.avatars.delete(msg.shortId);
         return "state";
       }
