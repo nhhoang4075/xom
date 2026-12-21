@@ -4,6 +4,7 @@ import type { RecordingFact } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import {
   cancelPendingRecording,
+  cancelUnannouncedRecordingStart,
   failRecordingStart,
   insertPendingRecording,
   listLiveRecordings,
@@ -98,11 +99,36 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     abandon(rt, recordingId);
   };
 
+  const cancelStarting = async (rt: SpaceRuntime, recordingId: string, egressId?: string) => {
+    const reason = rt.sim.recordingStartCancellation(recordingId);
+    if (!reason) return false;
+    try {
+      if (egressId) {
+        await stopEgress(recordingId, egressId);
+        await cancelUnannouncedRecordingStart(
+          { db },
+          { id: recordingId, egressId, reason, endedAt: new Date(now()) },
+        );
+      } else {
+        await cancelPendingRecording({ db }, { id: recordingId, reason });
+      }
+    } catch (error) {
+      log.error(`failed to cancel unannounced recording ${recordingId}`, error);
+    }
+    const t = now();
+    runtimes.emit(rt, rt.sim.finishRecording(recordingId, reason, t), t);
+    return true;
+  };
+
   const start = async (
     rt: SpaceRuntime,
     fact: Extract<RecordingFact, { kind: "recording_start_requested" }>,
   ) => {
     if (abandoned.delete(fact.recordingId)) return;
+    if (rt.sim.recordingStartCancellation(fact.recordingId)) {
+      await cancelStarting(rt, fact.recordingId);
+      return;
+    }
     let egressId: string;
     try {
       ({ egressId } = await recorder.startZoneRecording({
@@ -110,9 +136,11 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
         objectKey: fact.objectKey,
       }));
     } catch (error) {
+      if (await cancelStarting(rt, fact.recordingId)) return;
       log.error(`egress did not start for recording ${fact.recordingId}`, error);
       return failStart(rt, fact.recordingId);
     }
+    if (await cancelStarting(rt, fact.recordingId, egressId)) return;
     const startedAt = now();
     try {
       const marked = await markRecordingStarted(
@@ -121,9 +149,14 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
       );
       if (!marked) throw new Error("recording row is no longer pending");
     } catch (error) {
+      if (await cancelStarting(rt, fact.recordingId, egressId)) return;
       log.error(`failed to store the start of recording ${fact.recordingId}`, error);
       await stopEgress(fact.recordingId, egressId);
       return failStart(rt, fact.recordingId);
+    }
+    if (rt.sim.recordingStartCancellation(fact.recordingId)) {
+      await cancelStarting(rt, fact.recordingId, egressId);
+      return;
     }
     runtimes.emit(
       rt,

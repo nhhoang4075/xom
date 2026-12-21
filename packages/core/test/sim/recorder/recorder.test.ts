@@ -406,6 +406,18 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     });
   });
 
+  test("a refusal at the deadline cannot eject someone before the next tick", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.now = T0 + 60_000;
+    const result = h.consent(MEMBER, recordingId, false);
+    expect(codeOf(result)).toMatchObject({ code: "conflict", detail: "not_pending" });
+    expect(result.facts.map((fact) => fact.kind)).toEqual(["recording_start_requested"]);
+    expect(h.sim.occupantsOf(TEST_ZONE_MEETING)).toContain(MEMBER);
+  });
+
   test("the requester leaving before REC cancels with reason requester_left", () => {
     const h = new Harness();
     h.joinIn(OWNER, "owner");

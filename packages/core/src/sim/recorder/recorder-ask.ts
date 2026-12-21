@@ -47,6 +47,7 @@ export function requestRecording(
     phase: "pending",
     requestedAt: now,
     startedAt: null,
+    startCancellation: null,
     egressId: null,
     answers: new Map([[userId, true]]),
     offers: new Map(),
@@ -86,6 +87,10 @@ export function answerRecording(
   const inZone = av.zoneId === rec.zoneId;
 
   if (rec.phase === "pending" && inZone) {
+    if (now >= consentExpiresAt(rec)) {
+      evaluateConsent(state, rec, now, r);
+      return reject(r, userId, ref, { code: "conflict", detail: "not_pending" }, m.clientMsgId);
+    }
     rec.answers.set(userId, m.accept);
     ack(r, userId, m.clientMsgId, now);
     if (!m.accept) {

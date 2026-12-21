@@ -82,6 +82,19 @@ export function beginStop(
   });
 }
 
+export function noteRecordingZoneExit(
+  state: Pick<RecorderRunState, "recordings" | "occupants">,
+  zoneId: string,
+  userId: string,
+): void {
+  const occupants = state.occupants.get(zoneId);
+  for (const rec of state.recordings.values()) {
+    if (rec.zoneId !== zoneId || rec.phase !== "starting" || rec.startCancellation) continue;
+    if (!occupants?.size) rec.startCancellation = "emptied";
+    else if (rec.byUserId === userId) rec.startCancellation = "requester_left";
+  }
+}
+
 export function evaluateConsent(
   state: RecorderRunState,
   rec: RecordingRuntime,

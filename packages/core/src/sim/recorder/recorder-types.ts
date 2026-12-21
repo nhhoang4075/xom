@@ -16,6 +16,7 @@ export interface RecordingRuntime {
   phase: RecordingPhase;
   requestedAt: number;
   startedAt: number | null;
+  startCancellation: RecordingCancelReason | null;
   egressId: string | null;
   answers: Map<string, boolean>;
   offers: Map<string, number>;

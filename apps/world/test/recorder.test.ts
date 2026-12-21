@@ -444,6 +444,38 @@ describe("recorder (spec/04 §11a)", () => {
     });
   });
 
+  test("the requester leaving while egress starts cancels without announcing REC", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const startOriginal = recorder.startZoneRecording.bind(recorder);
+    const start = spyOn(recorder, "startZoneRecording").mockImplementation(async (request) => {
+      entered.resolve();
+      await release.promise;
+      return startOriginal(request);
+    });
+    const stop = spyOn(recorder, "stop");
+    try {
+      A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: true });
+      await entered.promise;
+      O.send({ type: "space:leave" });
+      await A.waitFor("avatar:left", (m) => m.userId === env.owner);
+      release.resolve();
+      await A.waitFor("recorder:state", (m) => m.recording === null && m.reason === "requester_left");
+      const row = await rowOf(recordingId);
+      expect(row).toMatchObject({ status: "cancelled", endReason: "requester_left", startedAt: null });
+      expect(row?.egressId).toBeTruthy();
+      expect(stop).toHaveBeenCalledWith(row?.egressId);
+      expect(A.of("recorder:state").some((m) => m.recording?.status === "recording")).toBe(false);
+      expect(publishedOf("recording.started", recordingId)).toHaveLength(0);
+    } finally {
+      release.resolve();
+      start.mockRestore();
+      stop.mockRestore();
+    }
+  });
+
   test("a member who is not hosting a live event cannot ask", async () => {
     const env = await mkEnv();
     const A = await enter(env, env.a);

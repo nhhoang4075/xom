@@ -3,7 +3,7 @@ import { schema } from "@xom/db";
 import { ItemState, type SpaceItem } from "@xom/protocol";
 import type { EGRESS_OUTCOMES, RECORDING_END_REASONS, RECORDING_STATUSES } from "@xom/protocol/enums";
 import { RECORDING_MAX_MS } from "@xom/protocol/realtime";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { recordings, spaceItems, items, meetups } = schema;
@@ -119,6 +119,24 @@ export async function cancelPendingRecording(
     .where(and(eq(recordings.id, v.id), eq(recordings.status, "pending")))
     .returning({ id: recordings.id });
   return rows.length > 0;
+}
+
+export async function cancelUnannouncedRecordingStart(
+  deps: Pick<Deps, "db">,
+  v: { id: string; egressId: string; reason: "emptied" | "requester_left"; endedAt: Date },
+): Promise<void> {
+  await deps.db
+    .update(recordings)
+    .set({ status: "cancelled", endReason: v.reason, egressId: v.egressId, endedAt: v.endedAt })
+    .where(
+      and(
+        eq(recordings.id, v.id),
+        or(
+          eq(recordings.status, "pending"),
+          and(eq(recordings.status, "recording"), eq(recordings.egressId, v.egressId)),
+        ),
+      ),
+    );
 }
 
 export async function failRecordingStart(deps: Pick<Deps, "db">, v: { id: string }): Promise<boolean> {
