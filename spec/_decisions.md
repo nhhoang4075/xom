@@ -1559,3 +1559,12 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
 - **Original:** a pin icon button "Dùng ở bảng này" on each free page, and the name of the board that holds the page.
 - **Decided** (project owner nhhoang4075, 23/12/2026: "làm đi, merge sau đó thay \"Bảng trắng\" bằng \"Đang bận\""): clicking the row shows the page on this board and the pin button is removed; the other board's name is replaced by "Đang bận".
 - **Reason:** the small pin was an extra step, and every board is named "Bảng trắng", so the name told the reader nothing.
+## 23/12/2026 — Social: post photo access, presence audience, public profile tabs
+
+- **Original:** (1) `GET /photos/*key` needs no authorization for profile and space photos, and post photos had no upload or read contract. (2) spec/02 §5 said presence visibility is everyone · friends · nobody with default friends, while the settings table and `PRESENCE_AUDIENCES` were everyone · shared_spaces · nobody with default shared_spaces; the contract had no notion of friends. (3) No endpoint exposed another user's xóms or items.
+- **Decided** (project owner nhhoang4075, 23/12/2026: "1B, 2 như đề xuất, 3 công khai"):
+  1. **Post photos (option B):** `POST /me/post-photo-uploads` issues the ticket (same WebP/JPEG, 2 MB rule, key `users/{userId}/posts/{uuidv7}`). `GET /photos/*key` for a post key checks `canReadPost` and returns 404 when the viewer may not read the post; a photo not yet attached is readable only by its uploader.
+  2. **Presence audience:** `PRESENCE_AUDIENCES` becomes `everyone` · `friends` · `shared_spaces` · `nobody`, default `friends`. Friends are mutual follows; `shared_spaces` keeps meaning people who share a xóm. Users who already hold the stored default `shared_spaces` keep it (a data migration must not change stored values). `GET /me/friends/online` returns friends the viewer may see, with the xóm name only.
+  3. **Profile tabs:** `GET /users/:userId/spaces` lists only xóms that are not `private` where the user is a member; `GET /users/:userId/items` is public by default, with no new setting.
+- **Contract:** new schemas in `packages/protocol` before code (issues #503, #504, #505); `PROTOCOL_VERSION` bumps if the enum change breaks older clients.
+- **Reason:** a members-only post must not leak through a shared photo link (what happens in a xóm stays in the xóm); the home page needs a friends concept the contract lacked; wearables already show on the avatar, so hiding the collection tab adds a setting for no privacy gain.
