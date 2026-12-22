@@ -9,7 +9,8 @@ const ACTIVE = new Set([
 
 export function egressReport(info: EgressInfo): EgressReport {
   const { egressId, roomName, status } = info;
-  const fileResults = info.fileResults ?? [];
+  const listed = info.fileResults ?? [];
+  const fileResults = listed.length === 0 && info.result?.case === "file" ? [info.result.value] : listed;
   const file = fileResults[0];
   const source = { egressId, roomName };
   if (ACTIVE.has(status)) return { ...source, kind: "active" };
@@ -24,8 +25,7 @@ export function egressReport(info: EgressInfo): EgressReport {
       durationNs: file.duration,
     };
   }
-  if (status === EgressStatus.EGRESS_FAILED && !file && info.result.case !== "file")
-    return { ...source, kind: "failed" };
+  if (status === EgressStatus.EGRESS_FAILED) return { ...source, kind: "failed" };
   if (status !== EgressStatus.EGRESS_COMPLETE || !file || fileResults.length !== 1)
     return { ...source, kind: "unsupported" };
   if (file.size <= 0n || file.duration <= 0n) return { ...source, kind: "failed" };
