@@ -173,6 +173,24 @@ async function login(email: string) {
 }
 
 describe("api over HTTP", () => {
+  test("item read endpoints accept valid params and queries", async () => {
+    const owner = await login("item-reads@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "item-reads-space" },
+      json: { name: "Item reads", templateKey: "team_office" },
+    });
+    expect(created.status).toBe(201);
+    const spaceId = created.body.spaceId as string;
+
+    const catalog = await owner.http("/items?kind=furniture");
+    expect(catalog.status).toBe(200);
+    const itemKey = catalog.body.items[0].itemKey as string;
+    expect((await owner.http(`/items/${itemKey}`)).status).toBe(200);
+    expect((await owner.http(`/spaces/${spaceId}/items?stored=false`)).status).toBe(200);
+    expect((await owner.http(`/spaces/${spaceId}/purchases?limit=5`)).status).toBe(200);
+  });
+
   test("focus checks from push notifications require the session owner and publish a confirmation", async () => {
     const owner = await login("focus-confirm-owner@ex.vn");
     const other = await login("focus-confirm-other@ex.vn");
