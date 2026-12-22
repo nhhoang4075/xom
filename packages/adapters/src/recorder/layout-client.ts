@@ -16,6 +16,7 @@ export interface RecordingVideo {
 export interface RecordingParticipant {
   userId: string;
   name: string;
+  muted: boolean;
   cameraExpected: boolean;
   screenExpected: boolean;
   camera?: RecordingVideo;
@@ -70,11 +71,13 @@ export class RecordingLayoutClient {
   private snapshot(): RecordingRoomSnapshot {
     return {
       people: [...this.room.remoteParticipants.values()].map((participant) => {
+        const microphone = participant.getTrackPublication(Track.Source.Microphone);
         const camera = participant.getTrackPublication(Track.Source.Camera);
         const screen = participant.getTrackPublication(Track.Source.ScreenShare);
         return {
           userId: participant.identity,
           name: participant.name || participant.identity,
+          muted: !microphone || microphone.isMuted,
           cameraExpected: !!camera && !camera.isMuted,
           screenExpected: !!screen && !screen.isMuted,
           camera: camera?.isMuted ? undefined : camera?.videoTrack,
