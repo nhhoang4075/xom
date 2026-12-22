@@ -209,28 +209,9 @@ function MemberRecordings({
           const ready = item.status === "ready";
           return (
             <li key={item.recordingId}>
-              <div className={styles.details}>
+              <div className={styles.heading}>
                 <strong>{item.zoneName}</strong>
                 <time dateTime={item.startedAt}>{date.format(new Date(item.startedAt))}</time>
-                <span>Người ghi · {item.startedBy?.displayName ?? "Thành viên cũ"}</span>
-                {ready ? (
-                  <>
-                    <span>
-                      MP4 · {duration(item.durationMs)}
-                      {item.sizeBytes === null ? "" : ` · ${formatFileSize(item.sizeBytes)}`}
-                    </span>
-                    <span>Hết hạn {date.format(new Date(item.expiresAt))}</span>
-                  </>
-                ) : item.status === "processing" ? (
-                  <span className={styles.processing} role="status">
-                    <Icon icon={Loader} className={styles.spinner} />
-                    Đang xử lý video…
-                  </span>
-                ) : (
-                  <span className={styles.failed} role="status">
-                    Không xử lý được video.
-                  </span>
-                )}
               </div>
               {ready ? (
                 <div className={styles.actions}>
@@ -266,6 +247,31 @@ function MemberRecordings({
                     </Button>
                   ) : null}
                 </div>
+              ) : null}
+              <dl className={styles.facts}>
+                <dt>Người ghi:</dt>
+                <dd>{item.startedBy?.displayName ?? "Thành viên cũ"}</dd>
+                {ready ? (
+                  <>
+                    <dt>Thời lượng:</dt>
+                    <dd>
+                      {duration(item.durationMs)}
+                      {item.sizeBytes === null ? "" : ` (${formatFileSize(item.sizeBytes)})`}
+                    </dd>
+                    <dt>Hết hạn:</dt>
+                    <dd>{date.format(new Date(item.expiresAt))}</dd>
+                  </>
+                ) : null}
+              </dl>
+              {item.status === "processing" ? (
+                <p className={styles.processing} role="status">
+                  <Icon icon={Loader} className={styles.spinner} />
+                  Đang xử lý video…
+                </p>
+              ) : item.status === "failed" ? (
+                <p className={styles.failed} role="status">
+                  Không xử lý được video.
+                </p>
               ) : null}
               {playing?.id === item.recordingId ? (
                 // biome-ignore lint/a11y/useMediaCaption: a meeting recording has no caption track

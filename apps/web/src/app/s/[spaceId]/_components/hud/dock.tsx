@@ -349,7 +349,14 @@ export function Dock({
         if (moreButtonRef.current) onToggle("recordings", moreButtonRef.current);
       },
     },
-    soonMenuItem("fund", "Quỹ xóm", Coins),
+    {
+      key: "fund",
+      label: PANEL_TITLES.fund,
+      icon: Coins,
+      onSelect: () => {
+        if (moreButtonRef.current) onToggle("fund", moreButtonRef.current);
+      },
+    },
     ...(phone ? [] : [soonMenuItem("edit", "Chỉnh đồ vật", Hammer)]),
     {
       key: "hud",
