@@ -9,6 +9,7 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 | `feed.ts` | `feedPage`, `readablePostCondition` | Feed page and the SQL predicate that decides who may read a post. |
 | `follows.ts` | `areFriends`, `follow`, `unfollow`, `listFollowers`, `listFollowing` | Mutual Follow lookup, follow and unfollow, and the follower and following lists. |
 | `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. Photos and recaps are not accepted yet. |
+| `reactions.ts` | `addReaction`, `removeReaction` | Idempotent reactions on posts and comments; whoever can read the target can react. |
 | `comments.ts` | `listComments`, `createComment`, `deleteComment` | Readable comments, creation events and soft deletion. |
 
 ## Comments
