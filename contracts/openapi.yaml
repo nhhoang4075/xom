@@ -3029,7 +3029,7 @@ paths:
       operationId: listSpaceRecordings
       tags:
         - recordings
-      summary: "Finished recordings of the space, newest first"
+      summary: "Stopped recordings of the space (processing, ready or failed), newest first"
       description: "Minimum permission: member.\n\nProcessing, ready and failed recordings that started, ended within the last 30 days and are not deleted, newest first. Cancelled recordings and failures before the start are not listed. Guests get 403."
       x-xom-auth: user
       security:

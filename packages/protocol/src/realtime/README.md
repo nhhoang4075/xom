@@ -2,7 +2,7 @@
 
 Purpose: every WebSocket message between the client and `apps/world` (MessagePack frames, discriminated by `type`). `index.ts` builds the `ClientMessage` and `ServerMessage` unions from the `defineMessage` calls in the other files. Messages are described in spec/04-realtime.md; this README only keeps what the code does not say.
 
-Current contract: `PROTOCOL_VERSION = 6` (`connection.ts`), with tick-tagged moves (spec/04 §3, §14), the three-layer `Look` (spec/13 §6), avatar `elevation` (spec/12 §3.2) in `Avatar` and both `avatars:delta` tuples (`[shortId, x, y, elevation, state]`), chat image lists capped at five IDs (spec/04 §9), and required table-tennis state fields `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` (spec/04 §10a). A table-tennis serve starts from `table_tennis:swing` or automatically after five seconds with `spin = 0`. A `space:join` with another version is rejected with `protocol_mismatch`.
+Current contract: `PROTOCOL_VERSION = 7` (`connection.ts`), with tick-tagged moves (spec/04 §3, §14), the three-layer `Look` (spec/13 §6), avatar `elevation` (spec/12 §3.2) in `Avatar` and both `avatars:delta` tuples (`[shortId, x, y, elevation, state]`), chat image lists capped at five IDs (spec/04 §9), and required table-tennis state fields `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` (spec/04 §10a). A table-tennis serve starts from `table_tennis:swing` or automatically after five seconds with `spin = 0`. A `space:join` with another version is rejected with `protocol_mismatch`.
 
 ## Files and messages
 

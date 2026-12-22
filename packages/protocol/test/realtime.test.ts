@@ -62,7 +62,7 @@ const IRREGULAR_PAST = new Set(["left", "sent", "shown", "given"]);
 const BANNED = /\b(room|player|event|session|chunk|pomodoro|state_delta)\b/;
 
 test("protocol version reflects breaking realtime contract changes", () => {
-  expect(PROTOCOL_VERSION).toBe(6);
+  expect(PROTOCOL_VERSION).toBe(7);
 });
 
 test("meetup:rsvp_changed carries nonnegative answer counts", () => {

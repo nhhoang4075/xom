@@ -112,19 +112,23 @@ export const FileQuota = named(
 export type FileQuota = z.output<typeof FileQuota>;
 export const RecordingDto = named(
   "Recording",
-  z.object({
-    recordingId: Id,
-    status: z.enum(RECORDING_LIST_STATUSES),
-    spaceId: Id,
-    zoneId: Id,
-    zoneName: z.string().min(1).max(40),
-    startedBy: UserSummary.nullable(),
-    startedAt: IsoDateTime,
-    endedAt: IsoDateTime,
-    durationMs: z.int().nonnegative(),
-    sizeBytes: z.int().nonnegative().nullable(),
-    expiresAt: IsoDateTime,
-  }),
+  z
+    .object({
+      recordingId: Id,
+      status: z.enum(RECORDING_LIST_STATUSES),
+      spaceId: Id,
+      zoneId: Id,
+      zoneName: z.string().min(1).max(40),
+      startedBy: UserSummary.nullable(),
+      startedAt: IsoDateTime,
+      endedAt: IsoDateTime,
+      durationMs: z.int().nonnegative(),
+      sizeBytes: z.int().nonnegative().nullable(),
+      expiresAt: IsoDateTime,
+    })
+    .refine((recording) => (recording.status === "ready") === (recording.sizeBytes !== null), {
+      path: ["sizeBytes"],
+    }),
   "A recording of a zone meeting that started and then stopped, kept 30 days after it ended. `sizeBytes` is set only when `ready`; while `processing` the MP4 is still being finished, and `failed` has no playable file. `durationMs` is the stored duration when `ready`, otherwise the time between start and stop.",
 );
 export type RecordingDto = z.output<typeof RecordingDto>;
@@ -1063,7 +1067,7 @@ export const activityEndpoints = [
     method: "GET",
     path: "/spaces/:spaceId/recordings",
     tag: tagR,
-    summary: "Finished recordings of the space, newest first",
+    summary: "Stopped recordings of the space (processing, ready or failed), newest first",
     auth: "user",
     permission: "member",
     params: SpaceParams,

@@ -16,7 +16,7 @@
 | Time | `t` = epoch ms in server time. The client estimates the clock offset with `connection:ping`/`pong` |
 | ID | UUIDv7 as a string; only `avatars:delta` uses `shortId` (0–65535) for compactness |
 | Size | Client frames ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, proposed). The server has no hard limit but the snapshot should be < 64 KB with 50 people |
-| Version | `PROTOCOL_VERSION = 6` (§14) |
+| Version | `PROTOCOL_VERSION = 7` (§14) |
 | The server decides | The client only sends intent. Positions, zones, permissions, Xu are all computed by the server |
 
 Shared codec (`@xom/protocol/codec`):
@@ -452,6 +452,7 @@ After the snapshot and on availability changes World sends one `npc:state` per r
 
 ## Change history
 
+- 23/12/2026 — `PROTOCOL_VERSION = 7`: `Recording.sizeBytes` becomes nullable, a breaking change under §14.
 - 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
 - 15/12/2026 — Added NPC interactions (#459).
 
