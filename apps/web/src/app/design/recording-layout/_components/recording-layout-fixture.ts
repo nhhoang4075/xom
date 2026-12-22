@@ -1,4 +1,3 @@
-// TODO: Replace the demo fixture when the LiveKit-connected recording layout route is built.
 export const DEMO_RECORDING_ROOM = {
   zoneName: "Phòng họp B",
   people: [
