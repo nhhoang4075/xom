@@ -67,6 +67,15 @@ export function digitCount(max: number): number {
   return String(Math.max(Math.floor(max), 1)).length;
 }
 
+export function digitWheelFits(availableWidth: number, naturalWidth: number): boolean {
+  return (
+    Number.isFinite(availableWidth) &&
+    Number.isFinite(naturalWidth) &&
+    availableWidth >= naturalWidth &&
+    naturalWidth > 0
+  );
+}
+
 export function digitAt(value: number, place: number): number {
   return Math.floor(value / 10 ** place) % 10;
 }

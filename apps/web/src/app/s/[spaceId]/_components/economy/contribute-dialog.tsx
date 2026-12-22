@@ -1,8 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Button, Dialog } from "@xom/ui";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { Button, Dialog, Field } from "@xom/ui";
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -10,6 +10,7 @@ import {
   contributionPresets,
   digitAt,
   digitCount,
+  digitWheelFits,
   parseContribution,
   stepDigit,
 } from "#src/lib/economy/fund-display.ts";
@@ -34,27 +35,58 @@ export function ContributeDialog({
 }) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [wanted, setWanted] = useState(DEFAULT_AMOUNT);
+  const [wanted, setWanted] = useState(String(DEFAULT_AMOUNT));
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [wheelFits, setWheelFits] = useState<boolean | null>(null);
   const showLoading = useDelayedLoading(busy);
   const attempt = useRef<{ amount: number; key: string } | null>(null);
+  const [picker, setPicker] = useState<HTMLFormElement | null>(null);
+  const [wheels, setWheels] = useState<HTMLDivElement | null>(null);
   const max = balance ?? 0;
-  const amount = Math.min(Math.max(wanted, 1), Math.max(max, 1));
+  const numericWanted = Number(wanted);
+  const amount = Math.min(
+    Math.max(Number.isSafeInteger(numericWanted) ? numericWanted : 1, 1),
+    Math.max(max, 1),
+  );
   const places = Array.from({ length: digitCount(max) }, (_, index) => digitCount(max) - 1 - index);
   const empty = max < 1;
+  const showWheel = wheelFits === true;
 
   useEffect(() => {
     if (open) return;
-    setWanted(DEFAULT_AMOUNT);
+    setWanted(String(DEFAULT_AMOUNT));
     setError(null);
     attempt.current = null;
   }, [open]);
 
+  useLayoutEffect(() => {
+    if (!picker || !wheels) return;
+
+    const measure = () => {
+      const nextFits = digitWheelFits(picker.clientWidth, wheels.offsetWidth);
+      setWheelFits(nextFits);
+      if (!nextFits) {
+        setWanted((current) => {
+          if (!/^\d+$/.test(current)) return current;
+          const parsed = Number(current);
+          if (!Number.isSafeInteger(parsed) || parsed < 1) return current;
+          return String(Math.min(parsed, Math.max(max, 1)));
+        });
+      }
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(picker);
+    observer.observe(wheels);
+    return () => observer.disconnect();
+  }, [max, picker, wheels]);
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const parsed = parseContribution(String(amount), balance);
+    const parsed = parseContribution(showWheel ? String(amount) : wanted, balance);
     if (!parsed.ok) return setError(parsed.message);
     if (attempt.current?.amount !== parsed.amount) {
       attempt.current = { amount: parsed.amount, key: crypto.randomUUID() };
@@ -86,25 +118,56 @@ export function ContributeDialog({
         if (!busy) onOpenChange(next);
       }}
     >
-      <form id="contribute-form" className={styles.picker} onSubmit={(event) => void submit(event)}>
+      <form
+        id="contribute-form"
+        className={styles.picker}
+        ref={setPicker}
+        onSubmit={(event) => void submit(event)}
+      >
         <output className={styles.readout} aria-live="polite">
           <XuCoin size={32} />
           {empty ? 0 : formatCoins(amount)} Xu
         </output>
-        <div className={styles.wheels}>
+        <div
+          className={styles.wheels}
+          ref={setWheels}
+          data-hidden={!showWheel ? "" : undefined}
+          aria-hidden={!showWheel}
+          inert={!showWheel}
+        >
           {places.map((place) => (
             <DigitWheel
               key={`place-${place}`}
               digit={digitAt(amount, place)}
               label={`Chữ số hàng ${10 ** place}`}
-              disabled={empty || busy}
+              disabled={empty || busy || !showWheel}
               onStep={(step) => {
-                setWanted(stepDigit(amount, place, step, max));
+                setWanted(String(stepDigit(amount, place, step, max)));
                 setError(null);
               }}
             />
           ))}
         </div>
+        {!showWheel ? (
+          <Field
+            label="Số Xu muốn góp"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={empty ? "" : wanted}
+            disabled={empty || busy}
+            onChange={(event) => {
+              const digits = event.currentTarget.value.replace(/[^0-9]/g, "");
+              if (digits) {
+                const next = Number(digits);
+                setWanted(!Number.isSafeInteger(next) || next > max ? String(Math.max(max, 1)) : digits);
+              } else {
+                setWanted("");
+              }
+              setError(null);
+            }}
+          />
+        ) : null}
         {empty ? null : (
           <div className={styles.presets}>
             {contributionPresets(max).map((preset) => (
@@ -116,7 +179,7 @@ export function ContributeDialog({
                 aria-pressed={preset === amount}
                 disabled={busy}
                 onClick={() => {
-                  setWanted(preset);
+                  setWanted(String(preset));
                   setError(null);
                 }}
               >
