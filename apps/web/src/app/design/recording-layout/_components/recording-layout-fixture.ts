@@ -1,4 +1,4 @@
-// TODO(spec/05 §8): the real layout route, its query parameters and how the shared screen is chosen wait for the contract on issue #482.
+// TODO: Replace the demo fixture when the LiveKit-connected recording layout route is built.
 export const DEMO_RECORDING_ROOM = {
   zoneName: "Phòng họp B",
   people: [

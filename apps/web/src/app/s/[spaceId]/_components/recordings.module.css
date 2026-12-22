@@ -118,6 +118,10 @@
   color: var(--xom-color-text-muted);
 }
 
+.failed {
+  color: var(--xom-color-danger-text);
+}
+
 .spinner {
   animation: spin 1.2s linear infinite;
 }

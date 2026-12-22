@@ -11,7 +11,6 @@ import {
   isPlayableUrl,
   listRecordingItems,
   type RecordingItem,
-  recordingPlaybackUrl,
   removeRecording,
 } from "#src/lib/recording/recording-source.ts";
 import { useToast } from "#src/providers/toast.tsx";
@@ -148,7 +147,7 @@ function MemberRecordings({
     setOpening(id);
     setFailure(null);
     try {
-      const result = await recordingPlaybackUrl(id);
+      const result = await api.getRecordingPlayback(id);
       if (!active.current) return;
       if (!isPlayableUrl(result.url, result.expiresAt, window.location.origin))
         throw new Error("Invalid playback link");
@@ -217,14 +216,19 @@ function MemberRecordings({
                 {ready ? (
                   <>
                     <span>
-                      MP4 · {duration(item.durationMs)} · {formatFileSize(item.sizeBytes)}
+                      MP4 · {duration(item.durationMs)}
+                      {item.sizeBytes === null ? "" : ` · ${formatFileSize(item.sizeBytes)}`}
                     </span>
                     <span>Hết hạn {date.format(new Date(item.expiresAt))}</span>
                   </>
-                ) : (
+                ) : item.status === "processing" ? (
                   <span className={styles.processing} role="status">
                     <Icon icon={Loader} className={styles.spinner} />
                     Đang xử lý video…
+                  </span>
+                ) : (
+                  <span className={styles.failed} role="status">
+                    Không xử lý được video.
                   </span>
                 )}
               </div>

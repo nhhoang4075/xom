@@ -1544,6 +1544,12 @@ The owner approved replacing the single general-purpose resident with An at rece
 - **Decision** (project owner, 23/12/2026: "Ok đồng ý với các bạn đề xuất, cái gì còn thiếu, phải sửa thì bạn làm luôn đi. Để còn merge lên và deploy"): World starts Egress only after LiveKit confirms removal of every decliner from the zone room. The wait is bounded at 10 seconds and uses a named constant. If World cannot confirm every removal in time, it starts no Egress, finishes the recording with the existing reason `failed`, and the requester can try again. No new message, enum value or field.
 - **Reason:** keep every decliner's camera, microphone and screen share out of the recording while ensuring an unavailable media removal cannot leave a recording request stuck.
 
+## 21/12/2026 — Recording layout main speaker hold
+
+- **Original:** the main frame switches to the loudest speaker.
+- **Decided** (project owner nhhoang4075, 21/12/2026, approved with the speaker view demo): hold the current speaker for 1.5 seconds before switching to a new loudest speaker.
+- **Reason:** the frame must not flicker between voices.
+
 ## 22/12/2026 — Delegated Radio controls (#485)
 
 The owner approved letting Mây walk to the Radio after a member confirms a specific play, skip or stop request. Requiring the member to stand beside the Radio made delegation redundant. World checks reach using Mây and authorizes the member. Only a successful state change warrants a success message.
