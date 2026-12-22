@@ -73,9 +73,7 @@ export const collabRewardUpdates = pgTable(
   "collab_reward_updates",
   {
     id: id(),
-    collabDocName: text("collab_doc_name")
-      .notNull()
-      .references(() => collabDocs.name, { onDelete: "cascade" }),
+    collabDocName: text("collab_doc_name").notNull(),
     spaceId: uuid("space_id")
       .notNull()
       .references(() => spaces.id, { onDelete: "cascade" }),

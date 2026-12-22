@@ -1,0 +1,1 @@
+ALTER TABLE "collab_reward_updates" DROP CONSTRAINT "collab_reward_updates_collab_doc_name_collab_docs_name_fk";

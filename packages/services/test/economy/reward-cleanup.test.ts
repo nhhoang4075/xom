@@ -68,6 +68,12 @@ test("cleanup removes expired reward data and keeps pending work and records at 
     { ...evidence, publishedAt: cutoff },
     { ...evidence, publishedAt: null },
   ]);
+  await db.delete(collabDocs).where(eq(collabDocs.name, collabDocName));
+
+  const retainedEvidence = await db.select().from(collabRewardUpdates);
+  expect(retainedEvidence).toHaveLength(3);
+  expect(retainedEvidence.every((row) => row.collabDocName === collabDocName)).toBe(true);
+  expect(retainedEvidence.every((row) => row.busEventId === evidence.busEventId)).toBe(true);
 
   const cleanupDeps = { db, clock: new FakeClock(new Date(now)) };
   expect(await deleteExpiredRewardRecords(cleanupDeps)).toEqual({ checks: 1, examinations: 1 });
