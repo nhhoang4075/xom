@@ -48,7 +48,11 @@ import { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { emoteSendAllowed } from "#src/lib/world/emote-rate.ts";
 import { emoteKeyForCode } from "#src/lib/world/emote-shortcut.ts";
 import { type FocusCheck, focusCheckAfterRefresh, pendingFocusCheck } from "#src/lib/world/focus-check.ts";
-import { type FocusSummary, focusRewardNotice } from "#src/lib/world/focus-session-display.ts";
+import {
+  type FocusSummary,
+  focusRewardNotice,
+  isFocusCoinReward,
+} from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
@@ -580,12 +584,7 @@ export default function SpacePage() {
           updateFocusSession(msg.focusSession);
           setFocusCheck((current) => focusCheckAfterRefresh(current, previous, msg.focusSession, msg.t));
         }
-        if (
-          msg.type === "wallet:changed" &&
-          msg.reason === "focus" &&
-          msg.owner === "user" &&
-          msg.delta > 0
-        ) {
+        if (msg.type === "wallet:changed" && isFocusCoinReward(msg)) {
           const waiting = summaryRef.current;
           if (waiting) {
             clearTimeout(waiting.timer);

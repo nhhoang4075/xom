@@ -4,6 +4,7 @@ import {
   focusDurationText,
   focusRewardNotice,
   formatFocusElapsed,
+  isFocusCoinReward,
   zoneRhythmNotice,
 } from "#src/lib/world/focus-session-display.ts";
 
@@ -85,5 +86,27 @@ describe("focus session display", () => {
 
   test("the reward notice states the Xu earned", () => {
     expect(focusRewardNotice(15)).toBe("+15 Xu · phiên tập trung");
+  });
+});
+
+describe("isFocusCoinReward", () => {
+  const coin = {
+    type: "wallet:changed",
+    owner: "user",
+    ownerId: "u1",
+    ledgerEntryId: "e1",
+    currency: "coin",
+    balance: 10,
+    delta: 1,
+    reason: "focus",
+    t: 0,
+  } as const;
+
+  test("counts only the personal Xu of a focus reward", () => {
+    expect(isFocusCoinReward(coin)).toBe(true);
+    expect(isFocusCoinReward({ ...coin, currency: "xp" })).toBe(false);
+    expect(isFocusCoinReward({ ...coin, owner: "space" })).toBe(false);
+    expect(isFocusCoinReward({ ...coin, reason: "purchase" })).toBe(false);
+    expect(isFocusCoinReward({ ...coin, delta: -1 })).toBe(false);
   });
 });
