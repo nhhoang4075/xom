@@ -26,9 +26,9 @@ export function statusLabel(status: PageStatus): string {
     case "here":
       return "Đang dùng ở bảng này";
     case "busy":
-      return status.board ? `Đang dùng ở ${status.board}` : "Đang có người mở";
+      return status.board ? "Đang bận" : "Đang có người mở";
     case "attached":
-      return `Đang gắn ở ${status.board}`;
+      return "Đang bận";
     case "free":
       return "Không gắn";
   }

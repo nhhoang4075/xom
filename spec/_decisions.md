@@ -1553,3 +1553,9 @@ The owner approved replacing the single general-purpose resident with An at rece
 ## 22/12/2026 — Delegated Radio controls (#485)
 
 The owner approved letting Mây walk to the Radio after a member confirms a specific play, skip or stop request. Requiring the member to stand beside the Radio made delegation redundant. World checks reach using Mây and authorizes the member. Only a successful state change warrants a success message.
+
+## 23/12/2026 — Whiteboard page picker: click the row, "Đang bận"
+
+- **Original:** a pin icon button "Dùng ở bảng này" on each free page, and the name of the board that holds the page.
+- **Decided** (project owner nhhoang4075, 23/12/2026: "làm đi, merge sau đó thay \"Bảng trắng\" bằng \"Đang bận\""): clicking the row shows the page on this board and the pin button is removed; the other board's name is replaced by "Đang bận".
+- **Reason:** the small pin was an extra step, and every board is named "Bảng trắng", so the name told the reader nothing.
