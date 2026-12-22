@@ -64,6 +64,7 @@ import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/l
 import {
   formatRecorderError,
   type RecorderActionKind,
+  recordingEndToast,
   runRecorderInteraction,
 } from "#src/lib/world/recorder-controls.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
@@ -670,18 +671,28 @@ export default function SpacePage() {
         }
         const firstSnapshot = msg.type === "space:snapshot" && !model.ready;
         const previousZone = model.selfZoneId;
+        const recorderNotice =
+          msg.type === "recorder:state"
+            ? recordingEndToast(model.recorders.get(msg.spaceItemId)?.recording, msg, model.selfUserId)
+            : null;
         const change = model.apply(msg, performance.now());
         if (msg.type === "recorder:state" || msg.type === "space:snapshot") {
           let settled = false;
           for (const [clientMsgId, action] of pendingRecorderActionsRef.current) {
             const live = model.recorders.has(action.spaceItemId);
-            if ((action.kind === "request" && live) || (action.kind === "stop" && !live)) {
+            const requestEnded =
+              msg.type === "recorder:state" &&
+              msg.spaceItemId === action.spaceItemId &&
+              action.kind === "request" &&
+              msg.recording === null;
+            if ((action.kind === "request" && live) || (action.kind === "stop" && !live) || requestEnded) {
               pendingRecorderActionsRef.current.delete(clientMsgId);
               settled = true;
             }
           }
           if (settled) setPendingRecorderActions(new Map(pendingRecorderActionsRef.current));
         }
+        if (recorderNotice) toastRef.current.error(recorderNotice);
         if (msg.type === "space:snapshot" || previousZone !== model.selfZoneId) cancelPing();
         mediaSession.handleMessage(msg);
         if (msg.type === "chat:message" && msg.chatMessage.channel !== "dm")

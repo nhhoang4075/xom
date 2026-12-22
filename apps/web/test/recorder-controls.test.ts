@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
+import type { ServerMessage } from "@xom/protocol";
 import {
   canStopRecording,
   formatRecorderError,
   recorderHintText,
+  recordingEndToast,
   runRecorderInteraction,
 } from "#src/lib/world/recorder-controls.ts";
 
@@ -46,4 +48,29 @@ test("recorder rejection codes map to action-specific Vietnamese toasts", () => 
   expect(formatRecorderError("stop", "validation_failed")).toBe(
     "Không thể thực hiện thao tác ghi hình. Hãy thử lại.",
   );
+});
+
+test("only the requester sees failed or requester-left recording notices", () => {
+  const previous = {
+    recordingId: "recording-id",
+    status: "pending" as const,
+    byUserId: "self",
+    startedAt: null,
+  };
+  const state = {
+    type: "recorder:state",
+    zoneId: "zone-id",
+    spaceItemId: "space-item-id",
+    recording: null,
+    reason: "failed",
+    t: 1,
+  } satisfies Extract<ServerMessage, { type: "recorder:state" }>;
+
+  expect(recordingEndToast(previous, state, "self")).toBe("Không ghi được. Bạn thử bấm ghi lại nhé.");
+  expect(recordingEndToast(previous, { ...state, reason: "requester_left" }, "self")).toBe(
+    "Yêu cầu ghi đã huỷ vì bạn rời phòng.",
+  );
+  expect(recordingEndToast(previous, { ...state, reason: "emptied" }, "self")).toBeNull();
+  expect(recordingEndToast({ ...previous, byUserId: "someone-else" }, state, "self")).toBeNull();
+  expect(recordingEndToast(previous, { ...state, recording: previous }, "self")).toBeNull();
 });

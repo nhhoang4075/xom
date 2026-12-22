@@ -2,19 +2,17 @@
 
 import {
   RecordingLayoutClient,
-  type RecordingParticipant,
   type RecordingRoomSnapshot,
   type RecordingVideo,
 } from "@xom/adapters/recorder/layout-client";
-import { photoInitial } from "@xom/ui";
 import { useEffect, useRef, useState } from "react";
+import { type RecordingLayoutPerson, RecordingLayoutView } from "#src/components/recording-layout-view.tsx";
 import {
   MAIN_SPEAKER_HOLD_MS,
   pickMainSpeaker,
   type SpeakerState,
   stripLayout,
 } from "#src/lib/recording/main-speaker.ts";
-import styles from "./recording-stage.module.css";
 
 function Video({ track, screen }: { track: RecordingVideo; screen?: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -26,22 +24,11 @@ function Video({ track, screen }: { track: RecordingVideo; screen?: boolean }) {
       track.detach(element);
     };
   }, [track]);
-  return (
-    <video ref={ref} className={styles.video} data-screen={screen || undefined} autoPlay muted playsInline />
-  );
+  return <video ref={ref} data-screen={screen || undefined} autoPlay muted playsInline />;
 }
 
-function Tile({ person }: { person: RecordingParticipant }) {
-  return (
-    <li className={styles.tile}>
-      {person.camera ? (
-        <Video track={person.camera} />
-      ) : (
-        <span aria-hidden="true">{photoInitial(person.name)}</span>
-      )}
-      <span className={styles.name}>{person.name}</span>
-    </li>
-  );
+function elapsedStart(): number {
+  return Date.now();
 }
 
 export function RecordingStage() {
@@ -51,6 +38,7 @@ export function RecordingStage() {
   const [mainId, setMainId] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState<RecordingLayoutClient | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
 
   useEffect(() => {
     const host = audio.current;
@@ -97,11 +85,20 @@ export function RecordingStage() {
   const { people, loudestFirst } = snapshot;
   const screen = people.find((person) => person.screenExpected);
   const main = people.find((person) => person.userId === mainId) ?? people[0];
-  const { shown, hidden } = stripLayout(
-    screen ? people : people.filter((person) => person !== main),
-    new Set(loudestFirst),
+  const speakingIds = new Set(loudestFirst);
+  const layoutPeople: RecordingLayoutPerson[] = people.map((person) => ({
+    userId: person.userId,
+    name: person.name,
+    speaking: speakingIds.has(person.userId),
+    muted: person.muted,
+    sharing: person.screenExpected,
+    cameraContent: person.camera ? <Video track={person.camera} /> : undefined,
+  }));
+  const screenContent = screen?.screen ? <Video track={screen.screen} screen /> : undefined;
+  const { shown } = stripLayout(
+    screen ? people : people.filter((person) => person.userId !== main?.userId),
+    speakingIds,
   );
-
   const expectedVideos =
     Number(!!screen || !!main?.cameraExpected) + shown.filter((person) => person.cameraExpected).length;
 
@@ -113,43 +110,26 @@ export function RecordingStage() {
       const readyVideos =
         videos.length === expectedVideos &&
         videos.every((element) => element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA);
-      if (!ready.startWhenReady(readyVideos)) frame = window.requestAnimationFrame(start);
+      if (ready.startWhenReady(readyVideos)) {
+        setStartedAt((current) => current ?? elapsedStart());
+      } else {
+        frame = window.requestAnimationFrame(start);
+      }
     };
     frame = window.requestAnimationFrame(start);
     return () => window.cancelAnimationFrame(frame);
   }, [ready, expectedVideos, failed]);
 
   return (
-    <main ref={stage} className={styles.viewport}>
-      <div ref={audio} className={styles.audio} aria-hidden="true" />
-      <div className={styles.frame}>
-        <header className={styles.bar}>
-          <strong>REC</strong>
-          <span>Trang ghi</span>
-        </header>
-        {failed ? (
-          <p className={styles.error}>Không thể kết nối trang ghi.</p>
-        ) : (
-          <div className={styles.body}>
-            <ul className={styles.stage} aria-label="Khung chính">
-              {screen ? (
-                <li className={styles.tile}>
-                  {screen.screen ? <Video track={screen.screen} screen /> : null}
-                  <span className={styles.name}>{screen.name} đang chia sẻ màn hình</span>
-                </li>
-              ) : main ? (
-                <Tile person={main} />
-              ) : null}
-            </ul>
-            <ul className={styles.people} aria-label="Người trong phòng">
-              {shown.map((person) => (
-                <Tile key={person.userId} person={person} />
-              ))}
-              {hidden > 0 ? <li className={styles.tile}>+{hidden} người khác</li> : null}
-            </ul>
-          </div>
-        )}
-      </div>
-    </main>
+    <RecordingLayoutView
+      stageRef={stage}
+      audioHostRef={audio}
+      people={layoutPeople}
+      mainSpeakerId={mainId}
+      startedAt={startedAt}
+      screenContent={screenContent}
+      screenMode="media"
+      errorMessage={failed ? "Không thể kết nối trang ghi." : undefined}
+    />
   );
 }
