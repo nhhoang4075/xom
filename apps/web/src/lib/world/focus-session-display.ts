@@ -1,5 +1,5 @@
 import { type Rhythm, type RhythmPhase, rhythmPhaseAt } from "@xom/core/rules/focus";
-import type { FocusSessionBrief, ZoneRhythm } from "@xom/protocol";
+import type { FocusSessionBrief, ServerMessage, ZoneRhythm } from "@xom/protocol";
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = {
   free: "Tự do",
@@ -48,6 +48,14 @@ export function zoneRhythmNotice(zoneRhythm: ZoneRhythm, now: number): string {
   return info.phase === "work"
     ? `Nhịp ${RHYTHM_LABELS[zoneRhythm.rhythm]} · còn ${minutes} phút`
     : `Nghỉ · còn ${minutes} phút`;
+}
+
+type WalletChange = Extract<ServerMessage, { type: "wallet:changed" }>;
+
+export function isFocusCoinReward(change: WalletChange): boolean {
+  return (
+    change.reason === "focus" && change.owner === "user" && change.currency === "coin" && change.delta > 0
+  );
 }
 
 export function focusRewardNotice(delta: number): string {
