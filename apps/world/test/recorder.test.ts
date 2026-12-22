@@ -100,7 +100,7 @@ beforeAll(async () => {
     } satisfies WorldConfig,
     db: c.db,
     clock,
-    media: new FakeMediaProvider(),
+    media,
     presenceStore: new MemoryPresenceStore(clock),
     recorder,
     userTopic: new MemoryUserTopic(),
@@ -447,7 +447,6 @@ describe("recorder (spec/04 §11a)", () => {
       await Bun.sleep(20);
       expect(start).not.toHaveBeenCalled();
       releaseRemoval.resolve();
-      for (const resolve of removalTimeouts.splice(0)) resolve();
       await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
       expect(start).toHaveBeenCalledTimes(1);
       expect(await rowOf(recordingId)).toMatchObject({ status: "recording" });
