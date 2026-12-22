@@ -3,7 +3,7 @@ import type { SimState } from "#src/sim/space/sim-types.ts";
 
 export type RecordingPhase = "pending" | "starting" | "recording" | "stopping";
 
-export type RecordingCancelReason = "declined" | "expired" | "emptied";
+export type RecordingCancelReason = "requester_left" | "emptied";
 
 export type RecordingStopReason = "stopped" | "emptied" | "time_limit";
 
@@ -16,6 +16,7 @@ export interface RecordingRuntime {
   phase: RecordingPhase;
   requestedAt: number;
   startedAt: number | null;
+  startCancellation: RecordingCancelReason | null;
   egressId: string | null;
   answers: Map<string, boolean>;
   offers: Map<string, number>;
@@ -72,14 +73,5 @@ export function recordingById(
   recordingId: string,
 ): RecordingRuntime | undefined {
   for (const rec of state.recordings.values()) if (rec.recordingId === recordingId) return rec;
-  return undefined;
-}
-
-export function gatingRecording(
-  state: Pick<SimState, "recordings">,
-  zoneId: string,
-): RecordingRuntime | undefined {
-  for (const rec of state.recordings.values())
-    if (rec.zoneId === zoneId && rec.phase !== "pending") return rec;
   return undefined;
 }

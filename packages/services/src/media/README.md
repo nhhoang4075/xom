@@ -7,11 +7,11 @@ Purpose: sign the MediaToken (a LiveKit token for one user into one media room) 
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `media-grant.ts` | `signMediaGrant`, `createMediaToken`, `removeFromMediaRoom`, `MediaGrantInput`, `MediaRemovalInput` | Signing, removal and the REST use case behind `POST /spaces/:spaceId/media-tokens`. |
-| `recordings.ts` | `listSpaceRecordings`, `getRecordingDownload`, `deleteRecording` | Members can read ready recordings during the 30-day window. Owner and admin can set only `deleted_at`. |
+| `recordings.ts` | `listSpaceRecordings`, `getRecordingDownload`, `getRecordingPlayback`, `deleteRecording` | The list shows `processing`, `ready` and started `failed` recordings during the 30-day window; `sizeBytes` only when ready, `durationMs` from start to stop until then. Download (attachment) and playback (inline) sign only ready recordings. Owner and admin can set only `deleted_at`. |
 | `recording-key.ts` | `isRecordingKey` | Checks the space prefix and MP4 key before storage access. |
 | `recording-cleanup.ts` | `purgeExpiredRecordings` | Locks each eligible row, deletes the object, then deletes the row (spec 06 §3). |
-| `recording-ended.ts` | `publishRecordingEnded` | Matches a verified report to a recording and publishes the terminal event. World owns status changes. |
-| `zone-recordings.ts` | `loadRecorderItem`, `loadBuiltInRecorders`, `insertPendingRecording`, `cancelPendingRecording`, `failRecordingStart`, `markRecordingStarted`, `markRecordingStopped`, `finishRecordingEgress`, `loadRecordingForEgress`, `listLiveRecordings` | Loads placed built-in recorder SpaceItems for snapshots and moves the `recordings` row of a zone recording as `apps/world` runs it (spec/04 §11a). |
+| `recording-ended.ts` | `publishRecordingEnded`, `egressEndedData` | Matches a verified report to a recording and publishes the terminal event. `egressEndedData` is the shared check (room, object key, size, duration) that the World egress check also uses. World owns status changes. |
+| `zone-recordings.ts` | `loadRecorderItem`, `loadBuiltInRecorders`, `insertPendingRecording`, `cancelPendingRecording`, `failRecordingStart`, `markRecordingStarted`, `markRecordingStopped`, `finishRecordingEgress`, `loadRecordingForEgress`, `listLiveRecordings`, `listStaleProcessingRecordings` | Loads placed built-in recorder SpaceItems for snapshots and moves the `recordings` row of a zone recording as `apps/world` runs it (spec/04 §11a). |
 
 ## Zone recordings
 

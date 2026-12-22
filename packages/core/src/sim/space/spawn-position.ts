@@ -10,7 +10,7 @@ export interface SpawnPickOptions {
   excludeTile?: { tx: number; ty: number };
 }
 
-function overlapsAnotherAvatar(
+export function overlapsAnotherAvatar(
   state: SpawnState,
   x: number,
   y: number,

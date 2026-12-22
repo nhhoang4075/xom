@@ -5,6 +5,7 @@ import type { Db } from "@xom/db";
 import {
   deleteRecording,
   getRecordingDownload,
+  getRecordingPlayback,
   listSpaceRecordings,
   type ServiceConfig,
 } from "@xom/services";
@@ -40,6 +41,18 @@ export class RecordingsController {
     const { recordingId } = contract("getRecordingDownload").params(req.params);
     return contract("getRecordingDownload").response(
       await getRecordingDownload(
+        { db: this.db, clock: this.clock, objectStore: this.objectStore },
+        actor,
+        recordingId,
+      ),
+    );
+  }
+
+  @Get("recordings/:recordingId/playback")
+  async playback(@Req() req: Request, @AuthUserId() actor: string) {
+    const { recordingId } = contract("getRecordingPlayback").params(req.params);
+    return contract("getRecordingPlayback").response(
+      await getRecordingPlayback(
         { db: this.db, clock: this.clock, objectStore: this.objectStore },
         actor,
         recordingId,

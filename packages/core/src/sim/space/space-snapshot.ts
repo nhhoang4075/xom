@@ -78,5 +78,6 @@ export function toAvatarDto(a: Avatar): Msg<"avatar:joined">["avatar"] {
     presence: { ...a.presence },
     zoneId: a.zoneId,
     publishing: a.publishing,
+    human: !a.npc,
   };
 }

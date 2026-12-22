@@ -2,6 +2,7 @@ import { can } from "#src/rules/permissions.ts";
 import { lockSurvives } from "#src/rules/zone.ts";
 import { zoneAtFoot } from "#src/sim/movement.ts";
 import { onEnterZoneRecording } from "#src/sim/recorder/recorder-ask.ts";
+import { noteRecordingZoneExit } from "#src/sim/recorder/recorder-flow.ts";
 import { toUser } from "#src/sim/space/sim-replies.ts";
 import type { Avatar, EntryVia, SimResult, SimState } from "#src/sim/space/sim-types.ts";
 import { type ChatHistoryState, zoneHistory } from "./zone-chat.ts";
@@ -34,6 +35,7 @@ export function exitZone(state: OccupancyState, av: Avatar, now: number, r: SimR
   av.passes.delete(zoneId);
   r.out.push({ to: { kind: "space" }, message: { type: "zone:left", zoneId, userId: av.userId, t: now } });
   if (av.npc) return;
+  noteRecordingZoneExit(state, zoneId, av.userId);
   r.facts.push({ kind: "zone_left", userId: av.userId, zoneId, t: now });
   onExitZoneRhythm(state, av.userId, zoneId, now, r);
   unlockIfNeeded(state, zoneId, now, r);

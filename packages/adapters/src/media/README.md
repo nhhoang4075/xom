@@ -7,7 +7,7 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 | File | Implements | Port |
 | --- | --- | --- |
 | `livekit.ts` | `LiveKitMediaProvider` (options `LiveKitOptions`: `url`, `apiKey`, `apiSecret`), using `livekit-server-sdk`. | `MediaProvider` (`@xom/core/ports/media`) |
-| `livekit-webhook.ts` | Verifies the signature and exact request body using the SDK and extracts single-file egress metadata in nanoseconds and bytes. | API webhook authentication |
+| `livekit-webhook.ts` | Verifies the signature and exact request body using the SDK and extracts single-file egress metadata in nanoseconds and bytes through `recorder/egress-report.ts`; an egress still running is `unsupported` here. | API webhook authentication |
 | `fake.ts` | `FakeMediaProvider`, `FAKE_MEDIA_URL`: returns a deterministic token string, makes no network call, keeps every request in `signed` and every removal in `removed`. | `MediaProvider` |
 | `livekit-client.ts` | `LiveKitMediaClient`, `createLiveKitMediaClient`, using `livekit-client` (browser only). | `MediaClient` (`@xom/core/ports/media-client`) |
 | `fake-client.ts` | `FakeMediaClient`, `createFakeMediaClientFactory`, `colourOf`: a coloured box with a name. Your own preview is not part of the client: the web opens it itself, so it survives room switches. Remote people are simulated with `joinRemote`, `updateRemote`, `leaveRemote`; failures with the `connectError`, `connectDetail` and `deviceErrors` options; a lost connection with `simulateDisconnect(cause, detail)`; every call is recorded (`connectCalls`, `subscriptions`, `volumes`, `deviceChoices`). | `MediaClient` |

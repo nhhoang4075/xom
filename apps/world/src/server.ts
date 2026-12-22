@@ -6,7 +6,13 @@ import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { Recorder } from "@xom/core/ports/recorder";
 import type { UserTopic } from "@xom/core/ports/user-topic";
 import type { ZoneRhythmStore } from "@xom/core/ports/zone-rhythm-store";
-import { IDLE_TIMEOUT_MS, JOIN_TIMEOUT_MS, MAX_FRAME_BYTES, ZONE_VISIT_TOUCH_MS } from "@xom/core/rules";
+import {
+  IDLE_TIMEOUT_MS,
+  JOIN_TIMEOUT_MS,
+  MAX_FRAME_BYTES,
+  RECORDING_EGRESS_CHECK_EVERY_MS,
+  ZONE_VISIT_TOUCH_MS,
+} from "@xom/core/rules";
 import { TICK_MS } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
@@ -41,7 +47,8 @@ import { createMessageHandler } from "./message-handler.ts";
 import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
 import { createPresenceWriter, startPresenceRefresh } from "./presence-writer.ts";
 import { createRecordingBusPublisher } from "./recording-bus.ts";
-import { createRecordingEgressSync } from "./recording-egress-sync.ts";
+import { createRecordingEgressCheck } from "./recording-egress-check.ts";
+import { createRecordingEgressFinisher, createRecordingEgressSync } from "./recording-egress-sync.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
@@ -94,6 +101,7 @@ export interface WorldServer {
   flush(): Promise<void>;
   recheckMembership(): Promise<void>;
   touchZoneVisits(): Promise<void>;
+  checkRecordingEgress(): Promise<number>;
   refreshPresence(): Promise<void>;
   shutdown(): Promise<void>;
   stats(): { spaces: number; connections: number; pendingFacts: number };
@@ -214,12 +222,24 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
       log,
       now,
       runtimes,
+      removals: mediaRemovals,
       retry: { clock, retrySleep, random },
     });
     const staleRecordings = await zoneRecorder.recoverStale();
     if (staleRecordings > 0)
       log.warn(`closed ${staleRecordings} recordings left pending or recording by a previous run`);
   }
+  const egressDeps = zoneRecorder ? { db, log, now, runtimes, zoneRecorder, bus: recordingBus } : undefined;
+  const checkRecordingEgress =
+    egressDeps && opts.recorder
+      ? createRecordingEgressCheck({
+          db,
+          log,
+          now,
+          recorder: opts.recorder,
+          finish: createRecordingEgressFinisher(egressDeps),
+        })
+      : async () => 0;
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
     await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
@@ -478,10 +498,16 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     onTick: () => tickOnce(),
   });
   let flushTimer: ReturnType<typeof setInterval> | undefined;
+  let egressCheckTimer: ReturnType<typeof setInterval> | undefined;
   if (opts.timers !== false) {
     tickScheduler.start();
     flushTimer = setInterval(flushInBackground, FLUSH_INTERVAL_MS);
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
+    if (opts.recorder)
+      egressCheckTimer = setInterval(
+        () => void checkRecordingEgress().catch((error) => log.error("recording egress check failed", error)),
+        RECORDING_EGRESS_CHECK_EVERY_MS,
+      );
     stopPresenceRefresh = startPresenceRefresh(() => presenceWriter.refresh(allConns));
   }
 
@@ -579,9 +605,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
       },
     );
     const onNotificationCreated = createNotificationSync({ db, userTopic });
-    const onEgressEnded = zoneRecorder
-      ? createRecordingEgressSync({ db, log, now, runtimes, zoneRecorder, bus: recordingBus })
-      : undefined;
+    const onEgressEnded = egressDeps ? createRecordingEgressSync(egressDeps) : undefined;
     notificationBusHandle = await opts.bus.subscribe(
       {
         group: WORLD_NOTIFICATION_GROUP,
@@ -602,6 +626,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     tickScheduler.stop();
     clearInterval(flushTimer);
     clearInterval(touchTimer);
+    clearInterval(egressCheckTimer);
     stopPresenceRefresh?.();
     const stopped = server.stop();
     for (const c of [...allConns]) closeConn(c, "server_restart", true, 5_000);
@@ -633,6 +658,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     },
     recheckMembership: membership.recheck,
     touchZoneVisits,
+    checkRecordingEgress,
     refreshPresence: () => presenceWriter.refresh(allConns),
     shutdown,
     stats: () => ({ spaces: runtimes.ready.size, connections: allConns.size, pendingFacts: writer.pending }),

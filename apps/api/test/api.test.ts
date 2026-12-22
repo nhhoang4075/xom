@@ -2294,7 +2294,8 @@ test("F-MED-11: HTTP membership, private downloads, cursor ties and staff soft d
   expect((await owner.http(`/recordings/${unrelated.id}/download`)).status).toBe(404);
   expect((await owner.http(`/recordings/${unrelated.id}`, { method: "DELETE" })).status).toBe(404);
   const hidden = [
-    await insert({ status: "processing" }),
+    await insert({ status: "failed", startedAt: null, endedAt: null, durationMs: null, sizeBytes: null }),
+    await insert({ status: "cancelled", startedAt: null, endedAt: null, durationMs: null, sizeBytes: null }),
     await insert({ deletedAt: endedAt }),
     await insert({ endedAt: new Date(+endedAt - 30 * 86400000) }),
   ];
@@ -2308,10 +2309,12 @@ test("F-MED-11: HTTP membership, private downloads, cursor ties and staff soft d
   ] as const) {
     expect((await http(list)).status).toBe(status);
     expect((await http(download)).status).toBe(status);
+    expect((await http(`${path}/playback`)).status).toBe(status);
     expect((await http(path, { method: "DELETE" })).status).toBe(status);
   }
   for (const row of hidden) {
     expect((await member.http(`/recordings/${row.id}/download`)).status).toBe(404);
+    expect((await member.http(`/recordings/${row.id}/playback`)).status).toBe(404);
     expect((await owner.http(`/recordings/${row.id}`, { method: "DELETE" })).status).toBe(404);
   }
   const first = await member.http(`${list}?limit=1`);
@@ -2368,6 +2371,64 @@ function signWebhook(body: string) {
   const token = `${encode({ alg: "HS256", typ: "JWT" })}.${payload}`;
   return `${token}.${createHmac("sha256", webhookSecret).update(token).digest("base64url")}`;
 }
+
+test("F-MED-11: the list shows processing and failed recordings that started, and playback is inline", async () => {
+  const { owner, spaceId, insert, endedAt } = await recordingFixture("rec-statuses@ex.vn");
+  const startedAt = new Date(+endedAt - 65_000);
+  const ready = await insert({
+    id: "0194d6c0-0000-7000-8000-000000000011",
+    durationMs: 64_000,
+    sizeBytes: 9,
+  });
+  const processing = await insert({
+    id: "0194d6c0-0000-7000-8000-000000000012",
+    status: "processing",
+    startedAt,
+    durationMs: null,
+    sizeBytes: null,
+  });
+  const failed = await insert({
+    id: "0194d6c0-0000-7000-8000-000000000013",
+    status: "failed",
+    startedAt,
+    durationMs: null,
+    sizeBytes: null,
+  });
+  const listed = await owner.http(`/spaces/${spaceId}/recordings`);
+  expect(listed.status).toBe(200);
+  expect(
+    listed.body.items.map(
+      (item: { recordingId: string; status: string; sizeBytes: number | null; durationMs: number }) => ({
+        recordingId: item.recordingId,
+        status: item.status,
+        sizeBytes: item.sizeBytes,
+        durationMs: item.durationMs,
+      }),
+    ),
+  ).toEqual([
+    { recordingId: failed.id, status: "failed", sizeBytes: null, durationMs: 65_000 },
+    { recordingId: processing.id, status: "processing", sizeBytes: null, durationMs: 65_000 },
+    { recordingId: ready.id, status: "ready", sizeBytes: 9, durationMs: 64_000 },
+  ]);
+  for (const row of [processing, failed]) {
+    expect((await owner.http(`/recordings/${row.id}/download`)).status).toBe(404);
+    expect((await owner.http(`/recordings/${row.id}/playback`)).status).toBe(404);
+  }
+  const disk = deps.objectStore as DiskObjectStore;
+  disk.saveObject(ready.objectKey, Buffer.from("mp4"), "video/mp4");
+  try {
+    const signed = await owner.http(`/recordings/${ready.id}/playback`);
+    expect(signed.status).toBe(200);
+    expect(Date.parse(signed.body.expiresAt) - Date.now()).toBeLessThanOrEqual(300000);
+    const file = await fetch(signed.body.url);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("content-disposition")).toStartWith("inline");
+    expect(file.headers.get("content-type")).toBe("video/mp4");
+    expect(await file.text()).toBe("mp4");
+  } finally {
+    await disk.delete(ready.objectKey);
+  }
+});
 
 test("F-MED-11: only verified terminal webhooks matching the stored egress publish once, without writing status", async () => {
   const { insert, spaceId, zoneId } = await recordingFixture("rec-webhook@ex.vn");

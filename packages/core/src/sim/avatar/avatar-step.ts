@@ -11,7 +11,7 @@ import {
 } from "#src/sim/space/sim-types.ts";
 import { entryVerdict, standContext, type ZoneEntryState } from "#src/sim/zone/zone-entry.ts";
 
-export type StepState = ZoneEntryState & Pick<SimState, "activeKnocks" | "knockHistory">;
+export type StepState = ZoneEntryState & Pick<SimState, "avatars" | "activeKnocks" | "knockHistory">;
 
 export function stepAvatar(state: StepState, av: Avatar, now: number, r: SimResult): void {
   av.moving = false;

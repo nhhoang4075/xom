@@ -32,6 +32,30 @@ describe("fake recorder", () => {
     expect(await store.head(second)).toEqual({ contentType: "video/mp4", sizeBytes: 0 });
   });
 
+  test("reports a running egress as active and a stopped one as complete", async () => {
+    const recorder = createRecorder(env);
+    const { egressId } = await recorder.startZoneRecording(zoneRecording);
+    expect(await recorder.getEgressStatus(egressId)).toEqual({
+      egressId,
+      roomName: zoneRecording.mediaRoom,
+      kind: "active",
+    });
+    await recorder.stop(egressId);
+    expect(await recorder.getEgressStatus(egressId)).toEqual({
+      egressId,
+      roomName: zoneRecording.mediaRoom,
+      kind: "complete",
+      objectKey: zoneRecording.objectKey,
+      sizeBytes: 1n,
+      durationNs: 1_000_000_000n,
+    });
+    expect(await recorder.getEgressStatus("EG_unknown")).toEqual({
+      egressId: "EG_unknown",
+      roomName: "",
+      kind: "unsupported",
+    });
+  });
+
   test("allows a failed write to be retried", async () => {
     let attempts = 0;
     const recorder = new FakeRecorder({
@@ -49,7 +73,7 @@ describe("fake recorder", () => {
 describe("LiveKit recorder", () => {
   const calls: { path: string; body: unknown }[] = [];
   const egressId = "EG_test";
-  let result: Record<string, string>;
+  let result: Record<string, unknown>;
   let fail: boolean;
   const server = Bun.serve({
     hostname: "127.0.0.1",
@@ -127,6 +151,35 @@ describe("LiveKit recorder", () => {
     fail = true;
     await expect(recorder.startZoneRecording(zoneRecording)).rejects.toThrow();
     await expect(recorder.stop(egressId)).rejects.toThrow();
+  });
+
+  test("reads one egress by id for the egress check", async () => {
+    const recorder = createRecorder(env);
+    const egress = (status: string, fileResults: unknown[] = []) => ({
+      items: [{ egressId, roomName: zoneRecording.mediaRoom, status, fileResults }],
+    });
+    result = egress("EGRESS_COMPLETE", [
+      { filename: zoneRecording.objectKey, size: "5", duration: "2000000000" },
+    ]);
+    expect(await recorder.getEgressStatus(egressId)).toEqual({
+      egressId,
+      roomName: zoneRecording.mediaRoom,
+      kind: "complete",
+      objectKey: zoneRecording.objectKey,
+      sizeBytes: 5n,
+      durationNs: 2_000_000_000n,
+    });
+    expect(calls).toEqual([{ path: "/twirp/livekit.Egress/ListEgress", body: { egressId } }]);
+    result = egress("EGRESS_ACTIVE");
+    expect(await recorder.getEgressStatus(egressId)).toMatchObject({ kind: "active" });
+    result = egress("EGRESS_ENDING");
+    expect(await recorder.getEgressStatus(egressId)).toMatchObject({ kind: "active" });
+    result = egress("EGRESS_LIMIT_REACHED");
+    expect(await recorder.getEgressStatus(egressId)).toMatchObject({ kind: "failed" });
+    result = { items: [] };
+    expect(await recorder.getEgressStatus(egressId)).toEqual({ egressId, roomName: "", kind: "unsupported" });
+    fail = true;
+    await expect(recorder.getEgressStatus(egressId)).rejects.toThrow();
   });
 
   test("never falls back to a fake with incomplete or unsafe real settings", () => {

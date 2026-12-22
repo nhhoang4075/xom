@@ -51,7 +51,7 @@ export function recordingStarted(
 ): SimResult {
   const r = emptyResult();
   const rec = recordingById(state, recordingId);
-  if (rec?.phase !== "starting") return r;
+  if (rec?.phase !== "starting" || rec.startCancellation) return r;
   rec.phase = "recording";
   rec.egressId = started.egressId;
   rec.startedAt = started.startedAt;

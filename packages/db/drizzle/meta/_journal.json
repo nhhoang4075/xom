@@ -295,6 +295,13 @@
       "when": 1797814625051,
       "tag": "0041_recording_requester_left",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797846195833,
+      "tag": "0042_recordings_listed_index",
+      "breakpoints": true
     }
   ]
 }

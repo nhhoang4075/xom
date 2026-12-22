@@ -366,6 +366,15 @@ export class SpaceSim {
     return recordingById(this.state, recordingId) !== undefined;
   }
 
+  recordingStartCancellation(recordingId: string) {
+    return recordingById(this.state, recordingId)?.startCancellation ?? null;
+  }
+
+  recordingDeclinerUserIds(recordingId: string): string[] {
+    const rec = recordingById(this.state, recordingId);
+    return rec ? [...rec.answers].flatMap(([userId, accepted]) => (accepted ? [] : [userId])) : [];
+  }
+
   recordingStarted(
     recordingId: string,
     started: { egressId: string; startedAt: number },

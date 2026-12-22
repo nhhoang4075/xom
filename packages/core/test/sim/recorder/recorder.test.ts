@@ -18,7 +18,15 @@ const look = {
 };
 
 const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
-const [OWNER, ADMIN, MEMBER, OTHER, GUEST, NEWCOMER] = [uid(1), uid(2), uid(3), uid(4), uid(5), uid(6)];
+const [OWNER, ADMIN, MEMBER, OTHER, GUEST, NEWCOMER, NPC] = [
+  uid(1),
+  uid(2),
+  uid(3),
+  uid(4),
+  uid(5),
+  uid(6),
+  uid(7),
+];
 const SPACE = uid(900);
 const ITEM = uid(500);
 const T0 = 1_700_000_000_000;
@@ -120,10 +128,10 @@ class Harness {
     return this.sim.tick(now);
   }
 
-  walk(userId: string, dx: number, ticks: number): SimResult {
+  walk(userId: string, dx: number, ticks: number, dy = 0): SimResult {
     const all: SimResult = { out: [], facts: [] };
     for (let i = 0; i < ticks; i++) {
-      this.sim.move(userId, { tick: this.sim.currentTick + 1, dx, dy: 0 }, this.now);
+      this.sim.move(userId, { tick: this.sim.currentTick + 1, dx, dy }, this.now);
       const r = this.tick();
       all.out.push(...r.out);
       all.facts.push(...r.facts);
@@ -292,7 +300,7 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     });
   });
 
-  test("one refusal cancels with reason declined, and the recorder can be asked again", () => {
+  test("a refusal moves that person just outside and does not cancel the request", () => {
     const h = new Harness();
     h.joinIn(OWNER, "owner");
     h.joinIn(MEMBER);
@@ -300,24 +308,71 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     const recordingId = ackRef(h.request(OWNER));
     h.consent(MEMBER, recordingId, true);
     const r = h.consent(OTHER, recordingId, false);
+    expect(ofType(r.out, "message:acked")).toHaveLength(1);
     expect(r.facts).toEqual([
+      { kind: "zone_left", userId: OTHER, zoneId: TEST_ZONE_MEETING, t: T0 },
       {
-        kind: "recording_cancelled",
+        kind: "recording_start_requested",
         recordingId,
         zoneId: TEST_ZONE_MEETING,
         spaceItemId: ITEM,
-        reason: "declined",
+        byUserId: OWNER,
+        objectKey: `spaces/${SPACE}/recordings/${recordingId}.mp4`,
         t: T0,
       },
     ]);
-    expect(ofType(r.out, "recorder:state")[0]?.message).toMatchObject({
-      recording: null,
-      reason: "declined",
+    expect(ofType(r.out, "zone:left")[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      userId: OTHER,
     });
-    expect(ofType(h.request(OWNER).out, "message:acked")).toHaveLength(1);
+    const blocked = ofType(r.out, "zone:blocked");
+    expect(blocked).toHaveLength(1);
+    expect(recipients(blocked[0] as Outgoing)).toEqual([OTHER]);
+    expect(blocked[0]?.message).toMatchObject({
+      zoneId: TEST_ZONE_MEETING,
+      reason: "recording",
+      canKnock: false,
+    });
+    expect(ofType(r.out, "recorder:state")).toHaveLength(0);
+
+    const av = h.sim.avatarOf(OTHER);
+    expect(av?.zoneId).toBeNull();
+    const tx = Math.floor((av?.x ?? 0) / TILE_PX);
+    const ty = Math.floor((av?.y ?? 0) / TILE_PX);
+    const inMeeting = tx >= 14 && tx < 22 && ty >= 2 && ty < 8;
+    expect(inMeeting).toBe(false);
+    expect(Math.abs(tx - 18) + Math.abs(ty - 4)).toBeLessThanOrEqual(3);
+    expect(h.sim.occupantsOf(TEST_ZONE_MEETING).sort()).toEqual([MEMBER, OWNER].sort());
   });
 
-  test("no answer within 60 seconds cancels with expired, exactly at the deadline", () => {
+  test("someone who refused cannot walk back in while pending until they accept the offer", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinOutside(OTHER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.walk(OTHER, 1, 20);
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBe(TEST_ZONE_MEETING);
+    h.consent(OTHER, recordingId, false);
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBeNull();
+
+    h.now += 2000;
+    const tryAgain = h.walk(OTHER, 0, 20, 1);
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBeNull();
+    const blocked = ofType(tryAgain.out, "zone:blocked");
+    expect(blocked.length).toBeGreaterThan(0);
+    expect(blocked[0]?.message).toMatchObject({ reason: "recording", canKnock: false });
+    const offered = ofType(tryAgain.out, "recorder:consent_requested");
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered[0]?.message).toMatchObject({ recordingId, expiresAt: T0 + 60_000 });
+
+    expect(ofType(h.consent(OTHER, recordingId, true).out, "message:acked")).toHaveLength(1);
+    const entered = h.walk(OTHER, 0, 10, 1);
+    expect(ofType(entered.out, "recorder:consent_requested")).toHaveLength(0);
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBe(TEST_ZONE_MEETING);
+  });
+
+  test("no answer by the 60 second deadline counts as consent, exactly at the deadline", () => {
     const h = new Harness();
     h.joinIn(OWNER, "owner");
     h.joinIn(MEMBER);
@@ -328,27 +383,100 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     const at = h.tickAt(T0 + 60_000);
     expect(at.facts).toEqual([
       {
-        kind: "recording_cancelled",
+        kind: "recording_start_requested",
         recordingId,
         zoneId: TEST_ZONE_MEETING,
         spaceItemId: ITEM,
-        reason: "expired",
+        byUserId: OWNER,
+        objectKey: `spaces/${SPACE}/recordings/${recordingId}.mp4`,
         t: T0 + 60_000,
       },
     ]);
-    expect(ofType(at.out, "recorder:state")[0]?.message).toMatchObject({
-      recording: null,
-      reason: "expired",
-    });
   });
 
-  test("an answer after the deadline cannot start the recording", () => {
+  test("an answer after the deadline is too late to refuse", () => {
     const h = new Harness();
     h.joinIn(OWNER, "owner");
     h.joinIn(MEMBER);
     const recordingId = ackRef(h.request(OWNER));
     h.tickAt(T0 + 60_000);
-    expect(codeOf(h.consent(MEMBER, recordingId, true))).toMatchObject({ code: "not_found" });
+    expect(codeOf(h.consent(MEMBER, recordingId, false))).toMatchObject({
+      code: "conflict",
+      detail: "not_pending",
+    });
+  });
+
+  test("a refusal at the deadline cannot eject someone before the next tick", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.now = T0 + 60_000;
+    const result = h.consent(MEMBER, recordingId, false);
+    expect(codeOf(result)).toMatchObject({ code: "conflict", detail: "not_pending" });
+    expect(result.facts.map((fact) => fact.kind)).toEqual(["recording_start_requested"]);
+    expect(h.sim.occupantsOf(TEST_ZONE_MEETING)).toContain(MEMBER);
+  });
+
+  test("the requester leaving before REC cancels with reason requester_left", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.sim.leave(OWNER, h.now);
+    const r = h.tickAt(T0 + 1000);
+    expect(r.facts).toEqual([
+      {
+        kind: "recording_cancelled",
+        recordingId,
+        zoneId: TEST_ZONE_MEETING,
+        spaceItemId: ITEM,
+        reason: "requester_left",
+        t: T0 + 1000,
+      },
+    ]);
+    expect(ofType(r.out, "recorder:state")[0]?.message).toMatchObject({
+      recording: null,
+      reason: "requester_left",
+    });
+    expect(ofType(h.request(MEMBER).out, "message:rejected")).toHaveLength(1);
+  });
+
+  test("the requester refusing their own request cancels it with requester_left", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const recordingId = ackRef(h.request(OWNER));
+    const r = h.consent(OWNER, recordingId, false);
+    expect(r.facts.map((f) => f.kind)).toEqual(["zone_left", "recording_cancelled"]);
+    expect(r.facts[1]).toMatchObject({ reason: "requester_left" });
+  });
+
+  test("an NPC in the zone is never asked and never blocks", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    const zone = TEST_MAP_DATA.zones.find((z) => z.zoneId === TEST_ZONE_MEETING);
+    if (!zone) throw new Error("meeting zone missing");
+    h.sim.join(
+      {
+        userId: NPC,
+        handle: "npc_guide",
+        displayName: "Guide",
+        look,
+        role: "member",
+        npc: true,
+        savedPosition: { x: (zone.rect.tx + 5.5) * TILE_PX, y: (zone.rect.ty + 4.5) * TILE_PX },
+      },
+      h.now,
+    );
+    expect(h.sim.avatarOf(NPC)?.zoneId).toBe(TEST_ZONE_MEETING);
+    const humans = new Map(h.sim.snapshot(OWNER, h.now).avatars.map((a) => [a.userId, a.human]));
+    expect(humans.get(OWNER)).toBe(true);
+    expect(humans.get(NPC)).toBe(false);
+    const r = h.request(OWNER);
+    const asked = ofType(r.out, "recorder:consent_requested");
+    expect(asked.flatMap((o) => recipients(o as Outgoing))).toEqual([OWNER]);
+    expect(r.facts.map((f) => f.kind)).toEqual(["recording_requested", "recording_start_requested"]);
   });
 
   test("an emptied zone cancels with reason emptied", () => {
@@ -384,7 +512,7 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     expect(r.facts.map((f) => f.kind)).toEqual(["recording_start_requested"]);
   });
 
-  test("someone who enters while consent is pending gets the request and must answer", () => {
+  test("someone who enters while consent is pending gets the request and is waited for", () => {
     const h = new Harness();
     h.joinIn(OWNER, "owner");
     h.joinIn(MEMBER);
@@ -398,6 +526,30 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     expect(h.sim.avatarOf(OTHER)?.zoneId).toBe(TEST_ZONE_MEETING);
     expect(h.consent(MEMBER, pendingId, true).facts).toEqual([]);
     expect(h.consent(OTHER, pendingId, true).facts.map((f) => f.kind)).toEqual(["recording_start_requested"]);
+  });
+
+  test("a resumed occupant gets the pending request after the snapshot with its original deadline", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const request = h.request(OWNER);
+    const recordingId = ackRef(request);
+    const initial = ofType(request.out, "recorder:consent_requested").find((out) =>
+      recipients(out as Outgoing).includes(MEMBER),
+    )?.message;
+    if (!initial) throw new Error("the member did not receive the original consent request");
+
+    const resumed = h.joinIn(MEMBER);
+    const snapshotIndex = resumed.out.findIndex((out) => out.message.type === "space:snapshot");
+    const consentIndex = resumed.out.findIndex(
+      (out) => out.message.type === "recorder:consent_requested" && out.message.recordingId === recordingId,
+    );
+    expect(snapshotIndex).toBeGreaterThanOrEqual(0);
+    expect(consentIndex).toBeGreaterThan(snapshotIndex);
+    const resumedMessage = resumed.out[consentIndex]?.message;
+    if (resumedMessage?.type !== "recorder:consent_requested")
+      throw new Error("missing resumed consent request");
+    expect(resumedMessage.expiresAt).toBe(initial.expiresAt);
   });
 
   test("a person outside the zone cannot answer a pending request", () => {
@@ -428,6 +580,29 @@ describe("a newcomer during a recording (spec/04 §11a Newcomer)", () => {
     expect(asked.length).toBeGreaterThan(0);
     expect(recipients(asked[0] as Outgoing)).toEqual([NEWCOMER]);
     expect(h.sim.avatarOf(NEWCOMER)?.zoneId).toBeNull();
+  });
+
+  test("a resumed blocked person gets the same unexpired offer after the snapshot", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    const blocked = h.walk(NEWCOMER, 1, 20);
+    const original = ofType(blocked.out, "recorder:consent_requested")
+      .filter((out) => out.message.recordingId === recordingId)
+      .at(-1)?.message;
+    if (!original) throw new Error("the blocked person did not receive a consent offer");
+
+    const resumed = h.joinOutside(NEWCOMER);
+    const snapshotIndex = resumed.out.findIndex((out) => out.message.type === "space:snapshot");
+    const offerIndex = resumed.out.findIndex(
+      (out) => out.message.type === "recorder:consent_requested" && out.message.recordingId === recordingId,
+    );
+    expect(snapshotIndex).toBeGreaterThanOrEqual(0);
+    expect(offerIndex).toBeGreaterThan(snapshotIndex);
+    const resumedMessage = resumed.out[offerIndex]?.message;
+    if (resumedMessage?.type !== "recorder:consent_requested")
+      throw new Error("missing resumed consent offer");
+    expect(resumedMessage.expiresAt).toBe(original.expiresAt);
   });
 
   test("accept: true lets the newcomer in", () => {
@@ -469,6 +644,26 @@ describe("a newcomer during a recording (spec/04 §11a Newcomer)", () => {
       code: "conflict",
       detail: "expired",
     });
+  });
+
+  test("someone who refused before REC must accept a new 60 second offer to come back", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    h.joinIn(OTHER);
+    const recordingId = ackRef(h.request(OWNER));
+    h.consent(OTHER, recordingId, false);
+    h.consent(MEMBER, recordingId, true);
+    h.sim.recordingStarted(recordingId, { egressId: EGRESS, startedAt: h.now }, h.now);
+    h.now += 5000;
+    const r = h.walk(OTHER, 0, 10, 1);
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBeNull();
+    const offered = ofType(r.out, "recorder:consent_requested");
+    expect(offered.length).toBeGreaterThan(0);
+    expect(offered[0]?.message.expiresAt).toBeGreaterThan(T0 + 60_000);
+    h.consent(OTHER, recordingId, true);
+    h.walk(OTHER, 0, 10, 1);
+    expect(h.sim.avatarOf(OTHER)?.zoneId).toBe(TEST_ZONE_MEETING);
   });
 
   test("an occupant cannot withdraw consent after the recording started", () => {

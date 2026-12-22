@@ -1,7 +1,13 @@
-import type { Recorder, StartedRecording, ZoneRecordingRequest } from "@xom/core/ports/recorder";
+import type {
+  EgressReport,
+  Recorder,
+  StartedRecording,
+  ZoneRecordingRequest,
+} from "@xom/core/ports/recorder";
 import { EgressClient, EgressStatus, EncodedFileOutput, EncodedFileType, S3Upload } from "livekit-server-sdk";
 import type { LiveKitOptions } from "#src/media/livekit.ts";
 import { type R2ObjectStoreOptions, r2Endpoint } from "#src/object-store/r2.ts";
+import { egressReport } from "./egress-report.ts";
 import { assertZoneRecording } from "./request.ts";
 
 export class LiveKitRecorder implements Recorder {
@@ -42,5 +48,10 @@ export class LiveKitRecorder implements Recorder {
 
   async stop(egressId: string): Promise<void> {
     await this.client.stopEgress(egressId);
+  }
+
+  async getEgressStatus(egressId: string): Promise<EgressReport> {
+    const info = (await this.client.listEgress({ egressId })).find((e) => e.egressId === egressId);
+    return info ? egressReport(info) : { egressId, roomName: "", kind: "unsupported" };
   }
 }

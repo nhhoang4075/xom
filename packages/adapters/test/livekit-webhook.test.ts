@@ -16,13 +16,13 @@ function signWebhook(body: string) {
   return `${token}.${createHmac("sha256", apiSecret).update(token).digest("base64url")}`;
 }
 
-function egressEnded(fileResults: unknown[]) {
+function egressEnded(fileResults: unknown[], status = "EGRESS_LIMIT_REACHED") {
   return JSON.stringify({
     event: "egress_ended",
     egressInfo: {
       egressId: "EG_limit",
       roomName: "zone-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f",
-      status: "EGRESS_LIMIT_REACHED",
+      status,
       fileResults,
     },
   });
@@ -66,4 +66,15 @@ test("maps a provider limit without a playable file to failed", async () => {
   const reports = await Promise.all(bodies.map((body) => webhook(body, signWebhook(body))));
 
   expect(reports.map((report) => report?.kind)).toEqual(["failed", "failed"]);
+});
+
+test("treats an egress that is still running as unsupported", async () => {
+  const body = egressEnded([], "EGRESS_ACTIVE");
+  const report = await liveKitWebhook(apiKey, apiSecret)(body, signWebhook(body));
+
+  expect(report).toEqual({
+    egressId: "EG_limit",
+    roomName: "zone-0192f5c4-7b1a-7c3e-9d2f-1a2b3c4d5e6f",
+    kind: "unsupported",
+  });
 });

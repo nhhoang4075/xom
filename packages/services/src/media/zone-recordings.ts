@@ -3,7 +3,7 @@ import { schema } from "@xom/db";
 import { ItemState, type SpaceItem } from "@xom/protocol";
 import type { EGRESS_OUTCOMES, RECORDING_END_REASONS, RECORDING_STATUSES } from "@xom/protocol/enums";
 import { RECORDING_MAX_MS } from "@xom/protocol/realtime";
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 
 const { recordings, spaceItems, items, meetups } = schema;
@@ -111,7 +111,7 @@ export async function insertPendingRecording(
 
 export async function cancelPendingRecording(
   deps: Pick<Deps, "db">,
-  v: { id: string; reason: "declined" | "expired" | "emptied" },
+  v: { id: string; reason: "declined" | "expired" | "emptied" | "requester_left" },
 ): Promise<boolean> {
   const rows = await deps.db
     .update(recordings)
@@ -119,6 +119,24 @@ export async function cancelPendingRecording(
     .where(and(eq(recordings.id, v.id), eq(recordings.status, "pending")))
     .returning({ id: recordings.id });
   return rows.length > 0;
+}
+
+export async function cancelUnannouncedRecordingStart(
+  deps: Pick<Deps, "db">,
+  v: { id: string; egressId: string; reason: "emptied" | "requester_left"; endedAt: Date },
+): Promise<void> {
+  await deps.db
+    .update(recordings)
+    .set({ status: "cancelled", endReason: v.reason, egressId: v.egressId, endedAt: v.endedAt })
+    .where(
+      and(
+        eq(recordings.id, v.id),
+        or(
+          eq(recordings.status, "pending"),
+          and(eq(recordings.status, "recording"), eq(recordings.egressId, v.egressId)),
+        ),
+      ),
+    );
 }
 
 export async function failRecordingStart(deps: Pick<Deps, "db">, v: { id: string }): Promise<boolean> {
@@ -177,6 +195,69 @@ export async function listLiveRecordings(deps: Pick<Deps, "db">): Promise<LiveRe
   return rows.flatMap((row) =>
     row.status === "pending" || row.status === "recording" ? [{ ...row, status: row.status }] : [],
   );
+}
+
+export async function markUnannouncedRecordingProcessing(
+  deps: Pick<Deps, "db">,
+  v: {
+    id: string;
+    egressId: string;
+    reason: "emptied" | "requester_left" | "failed";
+    startedAt: Date;
+    endedAt: Date;
+  },
+): Promise<void> {
+  await deps.db
+    .update(recordings)
+    .set({
+      status: "processing",
+      egressId: v.egressId,
+      startedAt: sql`COALESCE(${recordings.startedAt}, ${v.startedAt})`,
+      endedAt: v.endedAt,
+      endReason: v.reason,
+    })
+    .where(
+      and(
+        eq(recordings.id, v.id),
+        or(
+          eq(recordings.status, "pending"),
+          and(eq(recordings.status, "recording"), eq(recordings.egressId, v.egressId)),
+        ),
+      ),
+    );
+}
+
+export interface ProcessingRecording {
+  id: string;
+  spaceId: string;
+  zoneId: string;
+  objectKey: string;
+  egressId: string;
+}
+
+export async function listStaleProcessingRecordings(
+  deps: Pick<Deps, "db">,
+  v: { endedBefore: Date },
+): Promise<ProcessingRecording[]> {
+  const rows = await deps.db
+    .select({
+      id: recordings.id,
+      spaceId: recordings.spaceId,
+      zoneId: recordings.zoneId,
+      objectKey: recordings.objectKey,
+      egressId: recordings.egressId,
+    })
+    .from(recordings)
+    .where(
+      and(
+        eq(recordings.status, "processing"),
+        isNull(recordings.deletedAt),
+        isNotNull(recordings.egressId),
+        lte(recordings.endedAt, v.endedBefore),
+      ),
+    )
+    .orderBy(asc(recordings.endedAt));
+  return rows.flatMap((row) => (row.egressId ? [{ ...row, egressId: row.egressId }] : []));
 }
 
 export interface RecordingForEgress {

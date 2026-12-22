@@ -346,3 +346,4 @@ The chat service owns `npc_turns`, `npc_events` and `npc_memories`. Successful A
 - v0.32 (15/12/2026): link playlist entries to disc unlocks (0037).
 - v0.33 (15/12/2026): `0038_backfill_meeting_b_recorder` gives existing `team_office` xóm the built-in recorder of meeting room B (project owner decided on #340, see `_decisions.md`).
 - v0.34 (21/12/2026): `recording_end_reason` gains `requester_left` (`0041_recording_requester_left`): the requester left the zone before REC; `declined` and `expired` stay for older rows (project owner decided on #482, see `_decisions.md`).
+- v0.35 (21/12/2026): the recordings listing index covers `processing`, `ready` and `failed` rows (`0042_recordings_listed_index` replaces `recordings_space_ready_idx` with `recordings_space_listed_idx`), so the list that now shows all three reads the same index (project owner decided on #482, see `_decisions.md`).
