@@ -135,7 +135,11 @@ export function createRecorder(env: Env): Recorder {
     if (!isLocal(env) && !["https:", "wss:"].includes(new URL(options.url).protocol)) {
       throw new Error("Recording requires a secure LiveKit URL in production");
     }
-    return new LiveKitRecorder(options, r2Options(env, "R2_BUCKET"));
+    return new LiveKitRecorder(
+      options,
+      r2Options(env, "R2_BUCKET"),
+      need(env, "WEB_ORIGIN", "for the recording layout"),
+    );
   }
   if (env.OBJECT_STORE !== "disk") throw new Error("Fake recording requires OBJECT_STORE=disk");
   return new FakeRecorder(createDiskObjectStore(env, wallClock));

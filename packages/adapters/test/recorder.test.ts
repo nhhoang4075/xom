@@ -92,6 +92,7 @@ describe("LiveKit recorder", () => {
   });
   const env = {
     APP_ENV: "test",
+    WEB_ORIGIN: "https://xom.example.test",
     LIVEKIT_URL: `ws://127.0.0.1:${server.port}`,
     LIVEKIT_API_KEY: "test-key",
     LIVEKIT_API_SECRET: "test-secret".repeat(4),
@@ -104,28 +105,35 @@ describe("LiveKit recorder", () => {
   };
   testRecorderContract("LiveKit SDK with local Egress", () => createRecorder(env));
 
-  test("requests one room composite MP4 in private R2 and stops the returned egress", async () => {
+  test("requests one template MP4 in private R2 and stops the returned egress", async () => {
     const recorder = createRecorder(env);
     const started = await recorder.startZoneRecording(zoneRecording);
     expect(started).toEqual({ egressId });
     await recorder.stop(started.egressId);
     expect(calls).toEqual([
       {
-        path: "/twirp/livekit.Egress/StartRoomCompositeEgress",
+        path: "/twirp/livekit.Egress/StartEgress",
         body: {
           roomName: zoneRecording.mediaRoom,
-          fileOutputs: [
+          template: {
+            customBaseUrl: `${env.WEB_ORIGIN}/recording-layout?recordingId=${zoneRecording.objectKey.split("/").at(-1)?.slice(0, -4)}`,
+          },
+          outputs: [
             {
-              filepath: zoneRecording.objectKey,
-              fileType: "MP4",
-              disableManifest: true,
-              s3: {
-                accessKey: env.R2_ACCESS_KEY_ID,
-                secret: env.R2_SECRET_ACCESS_KEY,
-                bucket: "private",
-                endpoint: "https://test-account.r2.cloudflarestorage.com",
-                forcePathStyle: true,
-                region: "auto",
+              file: {
+                filepath: zoneRecording.objectKey,
+                fileType: "MP4",
+                disableManifest: true,
+              },
+              storage: {
+                s3: {
+                  accessKey: env.R2_ACCESS_KEY_ID,
+                  secret: env.R2_SECRET_ACCESS_KEY,
+                  bucket: "private",
+                  endpoint: "https://test-account.r2.cloudflarestorage.com",
+                  forcePathStyle: true,
+                  region: "auto",
+                },
               },
             },
           ],
@@ -139,7 +147,9 @@ describe("LiveKit recorder", () => {
     const recorder = createRecorder({ ...env, R2_ENDPOINT: "https://r2.example.test/" });
     result = { egressId, status: "EGRESS_ACTIVE" };
     await recorder.startZoneRecording(zoneRecording);
-    expect(calls[0]?.body).toMatchObject({ fileOutputs: [{ s3: { endpoint: "https://r2.example.test" } }] });
+    expect(calls[0]?.body).toMatchObject({
+      outputs: [{ storage: { s3: { endpoint: "https://r2.example.test" } } }],
+    });
   });
 
   test("rejects an empty id, failed start and RPC failures", async () => {
@@ -187,6 +197,7 @@ describe("LiveKit recorder", () => {
     expect(() => createRecorder({ ...env, LIVEKIT_API_KEY: "" })).toThrow("LIVEKIT_API_KEY");
     expect(() => createRecorder({ ...env, OBJECT_STORE: "disk" })).toThrow("OBJECT_STORE=r2");
     expect(() => createRecorder({ ...env, R2_BUCKET: "" })).toThrow("R2_BUCKET");
+    expect(() => createRecorder({ ...env, WEB_ORIGIN: "" })).toThrow("WEB_ORIGIN");
     expect(() => createRecorder({ ...env, R2_BUCKET: "public" })).toThrow("R2_ASSETS_BUCKET");
     expect(() => createRecorder({ ...env, R2_ENDPOINT: "http://example.test" })).toThrow("HTTPS");
     expect(() => createRecorder({ ...env, APP_ENV: "production" })).toThrow("secure LiveKit URL");
