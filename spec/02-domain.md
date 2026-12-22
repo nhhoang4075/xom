@@ -456,7 +456,7 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 | Mute | The muted person can unmute themselves (no hard lock, proposed) |
 | Report | People, posts, comments, files, chat messages; into the queue of the xóm's Owner/Admin (content inside a xóm) or of system administration (public posts, profiles) |
 | Block a user | Two-way: no DM, cannot see each other's posts, cannot follow; avatars are still visible if in the same xóm (position cannot be hidden in a shared space) |
-| Visibility privacy | Who sees that I am online/which xóm I am in: everyone · friends · nobody; default friends (proposed). Enforced on the server |
+| Visibility privacy | Who sees that I am online/which xóm I am in: everyone · friends (mutual follows) · shared_spaces (people who share a xóm with me) · nobody; default friends (decided 23/12/2026, see `_decisions.md`). Enforced on the server |
 | Camera focus measurement | Opt-in, stores only a number of seconds, no images |
 | Recorder | Records when someone in the zone asks: anyone who refuses is moved just outside the zone, and no answer within 60 seconds counts as consent; only real people (`Avatar.human`) are asked and counted; a newcomer during recording must agree or cannot enter; the video is a speaker view of the zone room; kept 30 days |
 | Account deletion | Request → 14 days of waiting (signing in again cancels, proposed) → hard delete of profile, posts, comments, DMs, uploaded files, streaks, trees. Ledger entries are kept but `user_id` is anonymised (keeps the fund ledger correct). If Owner: must transfer ownership first, or if the xóm has no other member the xóm is deleted |
@@ -501,7 +501,7 @@ Keys and values exactly follow the contract `UserSettings` in `packages/protocol
 | Display on the map | `display.showChatBubbles` | bool | `true` |
 | | `display.showNamesAtMidZoom` | bool | `true` |
 | Privacy | `privacy.dmFrom` | `everyone` · `shared_spaces` · `following` · `nobody` | `shared_spaces` |
-| | `privacy.presenceVisibleTo` | `everyone` · `shared_spaces` · `nobody` | `shared_spaces` |
+| | `privacy.presenceVisibleTo` | `everyone` · `friends` · `shared_spaces` · `nobody` | `friends` |
 | | `privacy.showFocusing` | bool | `true` |
 | Focus | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
 | | `focus.checkViaPush` | bool | `true` |
