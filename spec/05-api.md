@@ -232,8 +232,9 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/recordings` | Bearer | member (guests 403) | query `cursor, limit` | `ListSpaceRecordingsResponse` | Ready recordings that ended within the last 30 days and are not deleted, newest first (F-MED-11). `startedBy` is null when the starter's account row is gone; the UI shows a neutral label. |
+| GET | `/spaces/:spaceId/recordings` | Bearer | member (guests 403) | query `cursor, limit` | `ListSpaceRecordingsResponse` | Processing, ready and failed recordings that started, ended within the last 30 days and are not deleted, newest first (F-MED-11). `status` says which; `sizeBytes` is set only when `ready`, and `durationMs` is the time from start to stop until then. Cancelled recordings and failures before the start are not listed. `startedBy` is null when the starter's account row is gone; the UI shows a neutral label. |
 | GET | `/recordings/:recordingId/download` | Bearer | member of the recording's space | — | `DownloadUrl` | Short-lived signed URL, `Content-Disposition: attachment`. Not ready, deleted or older than 30 days: 404 |
+| GET | `/recordings/:recordingId/playback` | Bearer | member of the recording's space | — | `DownloadUrl` | Same access and lifetime as the download, with `Content-Disposition: inline` and `Content-Type: video/mp4`, so the "Bản ghi" panel can play and seek it. Not ready, deleted or older than 30 days: 404 |
 | DELETE | `/recordings/:recordingId` | Bearer | owner/admin | — | — | Deletes a recording before its 30 days (sets `deleted_at`; the cleanup job removes the object and the row). 204 |
 
 #### ops
@@ -460,3 +461,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
 | 15/12/2026 | Add owned discs to Radio and stream them by track ID. |
 | 15/12/2026 | §8 files: `DELETE /files/:fileId/permanent` (owner/admin) deletes a trashed file for good; `GET /files/:fileId/chat-image` also serves a trashed chat image to owner/admin (project owner approved, see `_decisions.md`) |
+| 21/12/2026 | Recordings: the list also shows processing and failed recordings (`Recording.status`, `sizeBytes` only when ready), and `GET /recordings/:recordingId/playback` plays a recording in the app (project owner decided on #482, see `_decisions.md`) |

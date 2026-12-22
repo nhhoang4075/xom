@@ -2,7 +2,7 @@
 asyncapi: 3.0.0
 info:
   title: Xóm realtime + EventBus
-  version: 6.0.0
+  version: 7.0.0
   description: "Generated from packages/protocol. World: binary WebSocket, one MessagePack message per frame, distinguished by `type`. EventBus: Redis Stream `bus:activity`, fields `type` + `payload` (JSON). Spec: spec/04-realtime.md."
 defaultContentType: application/msgpack
 servers:
@@ -610,6 +610,8 @@ components:
             - type: "null"
         publishing:
           type: boolean
+        human:
+          type: boolean
       required:
         - userId
         - shortId
@@ -623,7 +625,7 @@ components:
         - moving
         - presence
         - zoneId
-      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false."
+      description: "The avatar of a user in a space, as in space:snapshot and avatar:joined. `publishing` is true while the user has a microphone, camera or screen share on (media:set_publishing); missing means false. `human` is true for a real person; missing or false means not a real person (an NPC), who never counts for the recorder's REC light or consent."
     AvatarJoinedMessage:
       type: object
       properties:
@@ -8192,7 +8194,7 @@ components:
         - clientMsgId
         - recordingId
         - accept
-      description: Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.
+      description: Agree or refuse to be recorded. Someone who refuses is moved just outside the zone and the recording goes ahead; a newcomer who refuses stays outside the zone.
     RecorderConsentRequestedMessage:
       type: object
       properties:
@@ -8231,7 +8233,7 @@ components:
         - byUserId
         - expiresAt
         - t
-      description: Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.
+      description: Someone wants to record the zone. Everyone in the zone answers within 60 seconds; no answer counts as consent. A newcomer during a recording gets it at the zone boundary.
     RecorderRecording:
       type: object
       properties:
@@ -8326,6 +8328,7 @@ components:
                 - time_limit
                 - failed
                 - limit_reached
+                - requester_left
             - type: "null"
         t:
           type: integer
@@ -8365,6 +8368,12 @@ components:
           type: string
           format: uuid
           pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        status:
+          type: string
+          enum:
+            - processing
+            - ready
+            - failed
         spaceId:
           type: string
           format: uuid
@@ -8394,15 +8403,18 @@ components:
           minimum: 0
           maximum: 9007199254740991
         sizeBytes:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
+          anyOf:
+            - type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            - type: "null"
         expiresAt:
           type: string
           format: date-time
           pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
       required:
         - recordingId
+        - status
         - spaceId
         - zoneId
         - zoneName
@@ -8412,7 +8424,7 @@ components:
         - durationMs
         - sizeBytes
         - expiresAt
-      description: "A finished recording of a zone meeting, kept 30 days after it ended."
+      description: "A recording of a zone meeting that started and then stopped, kept 30 days after it ended. `sizeBytes` is set only when `ready`; while `processing` the MP4 is still being finished, and `failed` has no playable file. `durationMs` is the stored duration when `ready`, otherwise the time between start and stop."
     RecordingEgressEndedBusEvent:
       type: object
       properties:
@@ -8577,6 +8589,7 @@ components:
                 - time_limit
                 - failed
                 - limit_reached
+                - requester_left
             byUserId:
               anyOf:
                 - type: string
@@ -12349,7 +12362,7 @@ components:
     RecorderConsent:
       name: recorder:consent
       title: recorder:consent
-      summary: Agree or refuse to be recorded. One refusal cancels a pending recording; a newcomer who refuses stays outside the zone.
+      summary: Agree or refuse to be recorded. Someone who refuses is moved just outside the zone and the recording goes ahead; a newcomer who refuses stays outside the zone.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RecorderConsentMessage"
@@ -12384,7 +12397,7 @@ components:
     RecorderConsentRequested:
       name: recorder:consent_requested
       title: recorder:consent_requested
-      summary: Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary.
+      summary: Someone wants to record the zone. Everyone in the zone answers within 60 seconds; no answer counts as consent. A newcomer during a recording gets it at the zone boundary.
       contentType: application/msgpack
       payload:
         $ref: "#/components/schemas/RecorderConsentRequestedMessage"
@@ -12427,7 +12440,7 @@ components:
         - payload:
             type: space:join
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
-            protocolVersion: 6
+            protocolVersion: 7
             clientVersion: web-0.1.0
       x-xom-direction: c2s
       x-xom-rate:
@@ -12460,7 +12473,7 @@ components:
             spaceId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a01
             tick: 1200
             t: 1792224000000
-            protocolVersion: 6
+            protocolVersion: 7
             self:
               userId: 019a2b3c-4d5e-7f60-8a1b-2c3d4e5f6a02
               shortId: 3

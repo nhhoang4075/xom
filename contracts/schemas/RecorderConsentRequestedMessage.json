@@ -47,5 +47,5 @@
     "expiresAt",
     "t"
   ],
-  "description": "Someone wants to record the zone. Everyone in the zone must answer within 60 seconds; a newcomer during a recording gets it at the zone boundary."
+  "description": "Someone wants to record the zone. Everyone in the zone answers within 60 seconds; no answer counts as consent. A newcomer during a recording gets it at the zone boundary."
 }

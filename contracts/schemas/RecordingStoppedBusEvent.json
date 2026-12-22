@@ -55,7 +55,8 @@
             "emptied",
             "time_limit",
             "failed",
-            "limit_reached"
+            "limit_reached",
+            "requester_left"
           ]
         },
         "byUserId": {

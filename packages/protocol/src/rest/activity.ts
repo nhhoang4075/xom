@@ -5,6 +5,7 @@ import {
   FOCUS_END_REASONS,
   MEETUP_KINDS,
   MEETUP_VISIBILITIES,
+  RECORDING_LIST_STATUSES,
   RSVP_ANSWERS,
   TREE_STATES,
 } from "#src/enums.ts";
@@ -111,19 +112,24 @@ export const FileQuota = named(
 export type FileQuota = z.output<typeof FileQuota>;
 export const RecordingDto = named(
   "Recording",
-  z.object({
-    recordingId: Id,
-    spaceId: Id,
-    zoneId: Id,
-    zoneName: z.string().min(1).max(40),
-    startedBy: UserSummary.nullable(),
-    startedAt: IsoDateTime,
-    endedAt: IsoDateTime,
-    durationMs: z.int().nonnegative(),
-    sizeBytes: z.int().nonnegative(),
-    expiresAt: IsoDateTime,
-  }),
-  "A finished recording of a zone meeting, kept 30 days after it ended.",
+  z
+    .object({
+      recordingId: Id,
+      status: z.enum(RECORDING_LIST_STATUSES),
+      spaceId: Id,
+      zoneId: Id,
+      zoneName: z.string().min(1).max(40),
+      startedBy: UserSummary.nullable(),
+      startedAt: IsoDateTime,
+      endedAt: IsoDateTime,
+      durationMs: z.int().nonnegative(),
+      sizeBytes: z.int().nonnegative().nullable(),
+      expiresAt: IsoDateTime,
+    })
+    .refine((recording) => (recording.status === "ready") === (recording.sizeBytes !== null), {
+      path: ["sizeBytes"],
+    }),
+  "A recording of a zone meeting that started and then stopped, kept 30 days after it ended. `sizeBytes` is set only when `ready`; while `processing` the MP4 is still being finished, and `failed` has no playable file. `durationMs` is the stored duration when `ready`, otherwise the time between start and stop.",
 );
 export type RecordingDto = z.output<typeof RecordingDto>;
 
@@ -1061,13 +1067,14 @@ export const activityEndpoints = [
     method: "GET",
     path: "/spaces/:spaceId/recordings",
     tag: tagR,
-    summary: "Finished recordings of the space, newest first",
+    summary: "Stopped recordings of the space (processing, ready or failed), newest first",
     auth: "user",
     permission: "member",
     params: SpaceParams,
     query: CursorQuery,
     response: page(RecordingDto),
-    notes: "Only ready recordings that ended within the last 30 days and are not deleted. Guests get 403.",
+    notes:
+      "Processing, ready and failed recordings that started, ended within the last 30 days and are not deleted, newest first. Cancelled recordings and failures before the start are not listed. Guests get 403.",
   }),
   defineEndpoint({
     operationId: "getRecordingDownload",
@@ -1081,6 +1088,19 @@ export const activityEndpoints = [
     response: DownloadUrl,
     notes:
       "Content-Disposition: attachment. A recording that is not ready, deleted or older than 30 days is 404.",
+  }),
+  defineEndpoint({
+    operationId: "getRecordingPlayback",
+    method: "GET",
+    path: "/recordings/:recordingId/playback",
+    tag: tagR,
+    summary: "Short-lived signed URL to play a recording in the app",
+    auth: "user",
+    permission: "member of the recording's space",
+    params: RecordingParams,
+    response: DownloadUrl,
+    notes:
+      "Same access and lifetime as getRecordingDownload, with Content-Disposition: inline and Content-Type: video/mp4 so a video element can play and seek it. A recording that is not ready, deleted or older than 30 days is 404.",
   }),
   defineEndpoint({
     operationId: "deleteRecording",

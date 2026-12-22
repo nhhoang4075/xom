@@ -112,6 +112,7 @@ describe("DTO", () => {
   test("RecordingDto accepts a missing starter account", () => {
     const recording = {
       recordingId: "0194d6c0-0000-7000-8000-000000000002",
+      status: "ready" as const,
       spaceId: "0194d6c0-0000-7000-8000-000000000003",
       zoneId: "0194d6c0-0000-7000-8000-000000000004",
       zoneName: "Meeting A",
@@ -123,6 +124,25 @@ describe("DTO", () => {
       expiresAt: "2027-01-11T00:30:00.000Z",
     };
     expect(RecordingDto.parse(recording)).toEqual(recording);
+  });
+  test("RecordingDto: processing and failed recordings have no size; cancelled ones are not listed", () => {
+    const processing = {
+      recordingId: "0194d6c0-0000-7000-8000-000000000002",
+      status: "processing" as const,
+      spaceId: "0194d6c0-0000-7000-8000-000000000003",
+      zoneId: "0194d6c0-0000-7000-8000-000000000004",
+      zoneName: "Meeting A",
+      startedBy: null,
+      startedAt: "2026-12-12T00:00:00.000Z",
+      endedAt: "2026-12-12T00:30:00.000Z",
+      durationMs: 1_800_000,
+      sizeBytes: null,
+      expiresAt: "2027-01-11T00:30:00.000Z",
+    };
+    expect(RecordingDto.parse(processing)).toEqual(processing);
+    const failed = { ...processing, status: "failed" as const };
+    expect(RecordingDto.parse(failed)).toEqual(failed);
+    expect(RecordingDto.safeParse({ ...processing, status: "cancelled" }).success).toBe(false);
   });
   test("DeviceSettings defaults are valid, broken data falls back to the defaults", () => {
     expect(DeviceSettings.parse(DEFAULT_DEVICE_SETTINGS)).toEqual(DEFAULT_DEVICE_SETTINGS);

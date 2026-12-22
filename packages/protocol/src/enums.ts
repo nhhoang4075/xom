@@ -493,5 +493,7 @@ export const RECORDING_END_REASONS = [
   "time_limit",
   "failed",
   "limit_reached",
+  "requester_left",
 ] as const;
+export const RECORDING_LIST_STATUSES = ["processing", "ready", "failed"] as const;
 export const EGRESS_OUTCOMES = ["complete", "failed", "limit_reached"] as const;

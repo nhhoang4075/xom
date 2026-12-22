@@ -8,6 +8,14 @@
       "format": "uuid",
       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
     },
+    "status": {
+      "type": "string",
+      "enum": [
+        "processing",
+        "ready",
+        "failed"
+      ]
+    },
     "spaceId": {
       "type": "string",
       "format": "uuid",
@@ -49,9 +57,16 @@
       "maximum": 9007199254740991
     },
     "sizeBytes": {
-      "type": "integer",
-      "minimum": 0,
-      "maximum": 9007199254740991
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "expiresAt": {
       "type": "string",
@@ -61,6 +76,7 @@
   },
   "required": [
     "recordingId",
+    "status",
     "spaceId",
     "zoneId",
     "zoneName",
@@ -71,5 +87,5 @@
     "sizeBytes",
     "expiresAt"
   ],
-  "description": "A finished recording of a zone meeting, kept 30 days after it ended."
+  "description": "A recording of a zone meeting that started and then stopped, kept 30 days after it ended. `sizeBytes` is set only when `ready`; while `processing` the MP4 is still being finished, and `failed` has no playable file. `durationMs` is the stored duration when `ready`, otherwise the time between start and stop."
 }
