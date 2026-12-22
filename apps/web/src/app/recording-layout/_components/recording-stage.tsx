@@ -113,7 +113,6 @@ export function RecordingStage() {
       const readyVideos =
         videos.length === expectedVideos &&
         videos.every((element) => element.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA);
-      // No-media rooms can start at once; Egress times out if active tracks never become ready.
       if (!ready.startWhenReady(readyVideos)) frame = window.requestAnimationFrame(start);
     };
     frame = window.requestAnimationFrame(start);

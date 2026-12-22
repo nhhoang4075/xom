@@ -4,7 +4,6 @@ import { Room, RoomEvent, Track } from "livekit-client";
 type EgressSignals = typeof EgressSdk;
 
 function egressSignals(): EgressSignals {
-  // The SDK is CommonJS. Some bundlers expose its default object one level deeper.
   const sdk = EgressSdk as EgressSignals & { default?: EgressSignals };
   return typeof sdk.getLiveKitURL === "function" ? sdk : (sdk.default ?? sdk);
 }
@@ -136,7 +135,6 @@ export class RecordingLayoutClient {
     if (this.closed) return;
     this.closed = true;
     for (const track of this.audio.keys()) this.detachAudio(track);
-    // EgressHelper.setRoom binds END_RECORDING to the room's disconnect event.
     await this.room.disconnect();
   }
 }
