@@ -13,7 +13,6 @@ import {
   Lock,
   MoreHorizontal,
   Pencil,
-  Pin,
   Plus,
   Trash2,
   X,
@@ -145,6 +144,16 @@ export function BoardPages({
                         <Icon icon={X} size={16} />
                       </Button>
                     </form>
+                  ) : !readOnly && canShowHere(status) ? (
+                    <button
+                      type="button"
+                      className={styles.pick}
+                      aria-label={`Dùng ${page.name} ở bảng này`}
+                      title={label}
+                      onClick={() => void actions.show(page.id)}
+                    >
+                      {page.name}
+                    </button>
                   ) : (
                     <span className={styles.name} title={label}>
                       {page.name}
@@ -152,20 +161,10 @@ export function BoardPages({
                   )}
                   {renaming !== page.id &&
                   (status.kind === "attached" || (status.kind === "busy" && status.board)) ? (
-                    <span className={styles.where}>{status.board}</span>
+                    <span className={styles.where}>Đang bận</span>
                   ) : null}
                   {readOnly || renaming === page.id ? null : (
                     <div className={styles.actions}>
-                      {canShowHere(status) ? (
-                        <Button
-                          variant="icon"
-                          size="sm"
-                          aria-label="Dùng ở bảng này"
-                          onClick={() => void actions.show(page.id)}
-                        >
-                          <Icon icon={Pin} size={16} />
-                        </Button>
-                      ) : null}
                       <Menu
                         align="end"
                         trigger={

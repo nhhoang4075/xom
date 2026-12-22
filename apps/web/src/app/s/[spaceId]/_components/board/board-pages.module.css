@@ -60,6 +60,7 @@
   display: flex;
   align-items: center;
   gap: var(--xom-space-2);
+  position: relative;
   min-height: 40px;
   padding: 0 var(--xom-space-1) 0 var(--xom-space-3);
   border-radius: var(--xom-radius-md);
@@ -99,6 +100,39 @@
   color: var(--xom-color-warning);
 }
 
+.pick {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pick::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--xom-radius-md);
+  content: "";
+}
+
+.pick:focus-visible {
+  outline: none;
+}
+
+.pick:focus-visible::after {
+  outline: 2px solid var(--xom-color-accent);
+  outline-offset: -2px;
+}
+
 .name {
   flex: 1;
   min-width: 0;
@@ -126,6 +160,8 @@
 }
 
 .actions {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex: none;
   align-items: center;

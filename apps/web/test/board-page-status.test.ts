@@ -24,10 +24,8 @@ describe("the status of a whiteboard page seen from one board", () => {
     const here = { spaceItemId: "a", title: "Phòng họp A" };
     const there = { spaceItemId: "b", title: "Phòng họp B" };
     expect(statusLabel(pageStatus(page({ shownOn: here, inUse: true }), "a"))).toBe("Đang dùng ở bảng này");
-    expect(statusLabel(pageStatus(page({ shownOn: there }), "a"))).toBe("Đang gắn ở Phòng họp B");
-    expect(statusLabel(pageStatus(page({ shownOn: there, inUse: true }), "a"))).toBe(
-      "Đang dùng ở Phòng họp B",
-    );
+    expect(statusLabel(pageStatus(page({ shownOn: there }), "a"))).toBe("Đang bận");
+    expect(statusLabel(pageStatus(page({ shownOn: there, inUse: true }), "a"))).toBe("Đang bận");
     expect(statusLabel(pageStatus(page({}), "a"))).toBe("Không gắn");
     expect(statusLabel(pageStatus(page({ inUse: true }), "a"))).toBe("Đang có người mở");
   });
