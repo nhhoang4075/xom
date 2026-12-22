@@ -80,6 +80,11 @@ async function toPost(deps: Pick<Deps, "db">, row: PostRow, viewerId: string | n
   return post;
 }
 
+async function requireWriter(deps: Pick<Deps, "db">, spaceId: string, userId: string) {
+  const { role } = await requireMember(deps, spaceId, userId);
+  if (role === "guest") throw forbidden("Chỉ thành viên mới đăng bài trong xóm được.");
+}
+
 async function audienceFor(
   deps: Pick<Deps, "db">,
   spaceId: string | null,
@@ -111,10 +116,7 @@ export async function createPost(
   if (input.recapSource) throw invalid("Chưa đăng được recap.");
 
   const spaceId = input.spaceId ?? null;
-  if (spaceId !== null) {
-    const { role } = await requireMember(deps, spaceId, authorId);
-    if (role === "guest") throw forbidden("Chỉ thành viên mới đăng bài trong xóm được.");
-  }
+  if (spaceId !== null) await requireWriter(deps, spaceId, authorId);
   const audience = await audienceFor(deps, spaceId, input.audience);
   const now = deps.clock.now();
   const [row] = await deps.db
@@ -159,6 +161,7 @@ export async function updatePost(
 ): Promise<Post> {
   const row = await findPost(deps, actorId, postId);
   if (row.authorId !== actorId) throw forbidden("Chỉ người đăng mới sửa được bài.");
+  if (row.spaceId !== null) await requireWriter(deps, row.spaceId, actorId);
   if (input.photoKeys && input.photoKeys.length > 0) throw invalid("Chưa đăng được ảnh.");
   const audience = input.audience ? await audienceFor(deps, row.spaceId, input.audience) : row.audience;
   const [updated] = await deps.db

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { eq } from "drizzle-orm";
 import {
   createPost,
   createSpace,
@@ -15,17 +16,21 @@ import { useServices } from "#test/setup.ts";
 const { follows, spaceMembers } = schema;
 const { deps, signUp, codeOf } = useServices("social_posts");
 
+let made = 0;
+
 async function xom(visibility: "private" | "public") {
-  const owner = (await signUp(`owner-${visibility}`)).user.id;
+  made += 1;
+  const tag = `${visibility}-${made}`;
+  const owner = (await signUp(`owner-${tag}`)).user.id;
   const space = await createSpace(deps, owner, {
     name: "Posts space",
     templateKey: "team_office",
     visibility,
     description: "",
   });
-  const member = (await signUp(`member-${visibility}`)).user.id;
-  const guest = (await signUp(`guest-${visibility}`)).user.id;
-  const outsider = (await signUp(`outsider-${visibility}`)).user.id;
+  const member = (await signUp(`member-${tag}`)).user.id;
+  const guest = (await signUp(`guest-${tag}`)).user.id;
+  const outsider = (await signUp(`outsider-${tag}`)).user.id;
   await deps.db.insert(spaceMembers).values([
     { spaceId: space.spaceId, userId: member, role: "member" },
     { spaceId: space.spaceId, userId: guest, role: "guest" },
@@ -60,6 +65,14 @@ describe("posts", () => {
     await deletePost(deps, owner, post.postId);
     expect(await codeOf(getPost(deps, member, post.postId))).toBe("not_found");
     expect((await listSpacePosts(deps, member, spaceId, {})).items).toHaveLength(0);
+  });
+
+  test("an author who is no longer a member cannot edit but can still delete", async () => {
+    const { spaceId, member } = await xom("public");
+    const post = await createPost(deps, member, text("cũ", spaceId));
+    await deps.db.delete(spaceMembers).where(eq(spaceMembers.userId, member));
+    expect(await codeOf(updatePost(deps, member, post.postId, { audience: "public" }))).toBe("forbidden");
+    await deletePost(deps, member, post.postId);
   });
 
   test("a personal post defaults to followers and user lists page newest first", async () => {
