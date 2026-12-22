@@ -45,6 +45,71 @@ function setup(failures: number) {
 }
 
 describe("media removals", () => {
+  test("confirmation waits until every participant removal succeeds", async () => {
+    const clock = new FakeClock(new Date("2026-12-07T03:00:00.250Z"));
+    const release = Promise.withResolvers<void>();
+    const blocked = Promise.withResolvers<void>();
+    const media = new (class extends FakeMediaProvider {
+      override async removeParticipant(removal: MediaParticipantRemoval): Promise<void> {
+        if (removal.identity === "u-2") {
+          blocked.resolve();
+          await release.promise;
+        }
+        await super.removeParticipant(removal);
+      }
+    })();
+    const removals = createMediaRemovals({
+      media,
+      log: { info() {}, warn() {}, error() {} },
+      clock,
+      random: () => 0.5,
+      sleep: () => new Promise(() => {}),
+      retrySleep: async () => {},
+    });
+    const confirmed = removals.confirmRoomRemovals("zone-z", ["u-1", "u-2"], 10_000);
+    await blocked.promise;
+    expect(media.removed.map((removal) => removal.identity)).toContain("u-1");
+    expect(media.removed.map((removal) => removal.identity)).not.toContain("u-2");
+    release.resolve();
+    expect(await confirmed).toBe(true);
+    removals.stop();
+  });
+
+  test("a later recording waits for an earlier unconfirmed removal in the same room", async () => {
+    const clock = new FakeClock(new Date("2026-12-07T03:00:00.250Z"));
+    const release = Promise.withResolvers<void>();
+    const blocked = Promise.withResolvers<void>();
+    const media = new (class extends FakeMediaProvider {
+      override async removeParticipant(removal: MediaParticipantRemoval): Promise<void> {
+        if (removal.identity === "u-2") {
+          blocked.resolve();
+          await release.promise;
+        }
+        await super.removeParticipant(removal);
+      }
+    })();
+    const removals = createMediaRemovals({
+      media,
+      log: { info() {}, warn() {}, error() {} },
+      clock,
+      random: () => 0.5,
+      sleep: () => new Promise(() => {}),
+      retrySleep: async () => {},
+    });
+    removals.remove({ mediaRoom: "zone-z", userId: "u-2" });
+    await blocked.promise;
+    const confirmed = removals.confirmRoomRemovals("zone-z", [], 10_000);
+    release.resolve();
+    expect(await confirmed).toBe(true);
+    removals.stop();
+  });
+
+  test("confirmation times out while a participant removal remains unconfirmed", async () => {
+    const t = setup(100);
+    expect(await t.removals.confirmRoomRemovals("zone-z", ["u-1"], 10_000)).toBe(false);
+    t.removals.stop();
+  });
+
   test("a grant waits until the second of the revoke cutoff has started", async () => {
     const t = setup(0);
     t.remove();

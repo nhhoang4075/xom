@@ -6,6 +6,7 @@ import {
   reconnectFocus,
 } from "#src/sim/focus/sim-focus.ts";
 import { idleIntent } from "#src/sim/movement.ts";
+import { onResumeRecording } from "#src/sim/recorder/recorder-ask.ts";
 import { emptyResult, toUser } from "#src/sim/space/sim-replies.ts";
 import {
   type Avatar,
@@ -54,6 +55,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
       to: toUser(p.userId),
       message: buildSnapshot(state, p.userId, now, resumed) as ServerMessage,
     });
+    onResumeRecording(state, existing, now, r);
     return r;
   }
 

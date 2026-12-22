@@ -28,6 +28,7 @@ export function egressReport(info: EgressInfo): EgressReport {
     return { ...source, kind: "failed" };
   if (status !== EgressStatus.EGRESS_COMPLETE || !file || fileResults.length !== 1)
     return { ...source, kind: "unsupported" };
+  if (file.size <= 0n || file.duration <= 0n) return { ...source, kind: "failed" };
   return {
     ...source,
     kind: "complete",

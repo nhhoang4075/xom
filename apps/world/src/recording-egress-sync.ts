@@ -28,7 +28,9 @@ export function createRecordingEgressFinisher({
   bus,
 }: RecordingEgressSyncDeps): RecordingEgressFinisher {
   return async (ended, source) => {
-    const { recordingId, egressId, outcome, sizeBytes, durationMs } = ended;
+    const { recordingId, egressId, sizeBytes, durationMs } = ended;
+    const hasFileMetrics = sizeBytes !== null && sizeBytes > 0 && durationMs !== null && durationMs > 0;
+    const outcome = ended.outcome !== "failed" && !hasFileMetrics ? "failed" : ended.outcome;
     const row = await loadRecordingForEgress({ db }, recordingId);
     if (!row) {
       log.warn(`ignored ${source}: unknown recording ${recordingId}`);
@@ -38,7 +40,14 @@ export function createRecordingEgressFinisher({
       const at = now();
       const finish = await finishRecordingEgress(
         { db },
-        { recordingId, egressId, outcome, sizeBytes, durationMs, at: new Date(at) },
+        {
+          recordingId,
+          egressId,
+          outcome,
+          sizeBytes: outcome === "failed" ? null : sizeBytes,
+          durationMs: outcome === "failed" ? null : durationMs,
+          at: new Date(at),
+        },
       );
       if (finish.kind === "ignored") {
         log.info(`ignored ${source}: recording is ${finish.status}`);

@@ -31,6 +31,7 @@ import { SQL } from "bun";
 import { eq } from "drizzle-orm";
 import type { WorldConfig } from "#src/config/config.ts";
 import { startWorld, type WorldServer } from "#src/server.ts";
+import { RECORDER_DECLINER_REMOVAL_TIMEOUT_MS } from "#src/zone-recorder.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_world_test"}_recorder`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -40,7 +41,9 @@ const { users, spaceMembers, zones, items, spaceItems, recordings, meetups } = s
 let deps: Deps;
 let world: WorldServer;
 let recorder: FakeRecorder;
+let media: FakeMediaProvider;
 let close: () => Promise<void>;
+const removalTimeouts: (() => void)[] = [];
 const clock = new FakeClock(new Date("2026-12-13T03:00:00.000Z"));
 const quiet = { info() {}, warn() {}, error() {} };
 const eventBus = new MemoryEventBus();
@@ -62,13 +65,14 @@ beforeAll(async () => {
     clock,
   });
   recorder = new FakeRecorder(objectStore);
+  media = new FakeMediaProvider();
   deps = {
     db: c.db,
     clock,
     ids: randomIds,
     mailer: new ConsoleMailer(() => {}),
     humanCheck: new FakeHumanCheck(),
-    media: new FakeMediaProvider(),
+    media,
     identity: new FakeIdentityProvider(),
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore,
@@ -102,6 +106,10 @@ beforeAll(async () => {
     userTopic: new MemoryUserTopic(),
     bus: eventBus,
     timers: false,
+    sleep: (ms) =>
+      ms === RECORDER_DECLINER_REMOVAL_TIMEOUT_MS
+        ? new Promise<void>((resolve) => removalTimeouts.push(() => resolve()))
+        : Bun.sleep(ms),
     logger: quiet,
     random: () => 0.5,
   });
@@ -411,18 +419,80 @@ describe("recorder (spec/04 §11a)", () => {
     }
   });
 
-  test("a refusal moves that person out and the recording still starts", async () => {
+  test("a refusal is removed from the media room before the recording starts", async () => {
     const env = await mkEnv();
     const { O, A, recordingId } = await startRecording(env);
+    const removalStarted = Promise.withResolvers<void>();
+    const releaseRemoval = Promise.withResolvers<void>();
+    const removeOriginal = media.removeParticipant.bind(media);
+    const remove = spyOn(media, "removeParticipant").mockImplementation(async (request) => {
+      if (request.mediaRoom === `zone-${env.meeting}` && request.identity === env.a) {
+        removalStarted.resolve();
+        await releaseRemoval.promise;
+      }
+      await removeOriginal(request);
+    });
+    const startOriginal = recorder.startZoneRecording.bind(recorder);
+    const start = spyOn(recorder, "startZoneRecording").mockImplementation((request) =>
+      startOriginal(request),
+    );
     const id = cid();
-    A.send({ type: "recorder:consent", clientMsgId: id, recordingId, accept: false });
-    await A.waitFor("message:acked", (m) => m.clientMsgId === id);
-    const blocked = await A.waitFor("zone:blocked", (m) => m.zoneId === env.meeting);
-    expect(blocked).toMatchObject({ reason: "recording", canKnock: false });
-    await O.waitFor("zone:left", (m) => m.userId === env.a && m.zoneId === env.meeting);
-    await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
-    expect(await rowOf(recordingId)).toMatchObject({ status: "recording" });
-    expect(O.of("recorder:state").some((m) => m.recording === null)).toBe(false);
+    try {
+      A.send({ type: "recorder:consent", clientMsgId: id, recordingId, accept: false });
+      await A.waitFor("message:acked", (m) => m.clientMsgId === id);
+      const blocked = await A.waitFor("zone:blocked", (m) => m.zoneId === env.meeting);
+      expect(blocked).toMatchObject({ reason: "recording", canKnock: false });
+      await O.waitFor("zone:left", (m) => m.userId === env.a && m.zoneId === env.meeting);
+      await removalStarted.promise;
+      await Bun.sleep(20);
+      expect(start).not.toHaveBeenCalled();
+      releaseRemoval.resolve();
+      for (const resolve of removalTimeouts.splice(0)) resolve();
+      await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
+      expect(start).toHaveBeenCalledTimes(1);
+      expect(await rowOf(recordingId)).toMatchObject({ status: "recording" });
+      expect(O.of("recorder:state").some((m) => m.recording === null)).toBe(false);
+    } finally {
+      releaseRemoval.resolve();
+      for (const resolve of removalTimeouts.splice(0)) resolve();
+      start.mockRestore();
+      remove.mockRestore();
+    }
+  });
+
+  test("an unconfirmed decliner removal fails without starting Egress", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    const removalStarted = Promise.withResolvers<void>();
+    const releaseRemoval = Promise.withResolvers<void>();
+    const removeOriginal = media.removeParticipant.bind(media);
+    const remove = spyOn(media, "removeParticipant").mockImplementation(async (request) => {
+      if (request.mediaRoom === `zone-${env.meeting}` && request.identity === env.a) {
+        removalStarted.resolve();
+        await releaseRemoval.promise;
+      }
+      await removeOriginal(request);
+    });
+    const start = spyOn(recorder, "startZoneRecording");
+    try {
+      A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: false });
+      await removalStarted.promise;
+      await until(async () => removalTimeouts.length > 0);
+      removalTimeouts.shift()?.();
+      const failed = await O.waitFor("recorder:state", (m) => m.recording === null && m.reason === "failed");
+      expect(failed.spaceItemId).toBe(env.recorderId);
+      expect(start).not.toHaveBeenCalled();
+      expect(await rowOf(recordingId)).toMatchObject({
+        status: "failed",
+        endReason: "failed",
+        egressId: null,
+      });
+    } finally {
+      releaseRemoval.resolve();
+      for (const resolve of removalTimeouts.splice(0)) resolve();
+      start.mockRestore();
+      remove.mockRestore();
+    }
   });
 
   test("the requester leaving before REC cancels with reason requester_left", async () => {
@@ -473,6 +543,60 @@ describe("recorder (spec/04 §11a)", () => {
       release.resolve();
       start.mockRestore();
       stop.mockRestore();
+    }
+  });
+
+  test("an egress with an unconfirmed stop remains discoverable until its report arrives", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    const entered = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const startOriginal = recorder.startZoneRecording.bind(recorder);
+    const start = spyOn(recorder, "startZoneRecording").mockImplementation(async (request) => {
+      entered.resolve();
+      await release.promise;
+      return startOriginal(request);
+    });
+    const stop = spyOn(recorder, "stop").mockRejectedValue(new Error("fixture-secret"));
+    const errors = spyOn(quiet, "error");
+    try {
+      A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: true });
+      await entered.promise;
+      O.send({ type: "space:leave" });
+      await A.waitFor("avatar:left", (m) => m.userId === env.owner);
+      release.resolve();
+      await A.waitFor("recorder:state", (m) => m.recording === null && m.reason === "requester_left");
+      await until(async () => (await rowOf(recordingId))?.status === "processing");
+      const row = await rowOf(recordingId);
+      if (!row) throw new Error("World did not keep the recording row for egress checks");
+      expect(row).toMatchObject({ status: "processing", endReason: "requester_left" });
+      expect(row.egressId).toBeTruthy();
+      expect(row.startedAt).toBeInstanceOf(Date);
+      expect(errors.mock.calls.flat().map(String).join(" ")).not.toContain("fixture-secret");
+
+      clock.advance(RECORDING_EGRESS_CHECK_AFTER_MS + 1_000);
+      const egressId = row.egressId ?? "";
+      const status = spyOn(recorder, "getEgressStatus").mockResolvedValue({
+        egressId,
+        roomName: `zone-${env.meeting}`,
+        kind: "complete",
+        objectKey: row.objectKey,
+        sizeBytes: 1n,
+        durationNs: 1_000_000_000n,
+      });
+      try {
+        expect(await world.checkRecordingEgress()).toBe(1);
+        expect(status).toHaveBeenCalledWith(egressId);
+        expect(await rowOf(recordingId)).toMatchObject({ status: "ready", endReason: "requester_left" });
+      } finally {
+        status.mockRestore();
+      }
+      expect(publishedOf("recording.started", recordingId)).toHaveLength(0);
+    } finally {
+      release.resolve();
+      errors.mockRestore();
+      stop.mockRestore();
+      start.mockRestore();
     }
   });
 
@@ -584,6 +708,34 @@ describe("recorder (spec/04 §11a)", () => {
     }
     await world.checkRecordingEgress();
     expect(await rowOf(recordingId)).toMatchObject({ status: "ready" });
+  });
+
+  test("a complete report with zero file metrics finishes as failed", async () => {
+    const env = await mkEnv();
+    const { O, A, recordingId } = await startRecording(env);
+    A.send({ type: "recorder:consent", clientMsgId: cid(), recordingId, accept: true });
+    await O.waitFor("recorder:state", (m) => m.recording?.status === "recording");
+    const live = await rowOf(recordingId);
+    O.send({ type: "recorder:stop", clientMsgId: cid(), spaceItemId: env.recorderId });
+    await A.waitFor("recorder:state", (m) => m.recording === null && m.reason === "stopped");
+    await until(async () => (await rowOf(recordingId))?.status === "processing");
+
+    await eventBus.publish({
+      busEventId: Bun.randomUUIDv7(),
+      type: "recording.egress_ended",
+      v: 1,
+      t: clock.now().getTime(),
+      spaceId: env.spaceId,
+      data: {
+        recordingId,
+        egressId: live?.egressId ?? "",
+        outcome: "complete",
+        sizeBytes: 0,
+        durationMs: 0,
+      },
+    });
+    await until(async () => (await rowOf(recordingId))?.status === "failed");
+    expect(await rowOf(recordingId)).toMatchObject({ status: "failed", endReason: "stopped" });
   });
 
   test("the zone emptying stops the recording with reason emptied", async () => {

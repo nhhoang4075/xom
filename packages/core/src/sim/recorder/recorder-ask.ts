@@ -155,6 +155,25 @@ export function onEnterZoneRecording(
   }
 }
 
+export function onResumeRecording(
+  state: Pick<RecorderRunState, "recordings">,
+  av: Pick<Avatar, "userId" | "zoneId">,
+  now: number,
+  r: SimResult,
+): void {
+  for (const rec of state.recordings.values()) {
+    if (rec.phase === "pending" && av.zoneId === rec.zoneId && !rec.answers.has(av.userId)) {
+      const expiresAt = consentExpiresAt(rec);
+      if (now < expiresAt)
+        r.out.push({ to: toUser(av.userId), message: consentRequested(rec, expiresAt, now) });
+      continue;
+    }
+    const expiresAt = rec.offers.get(av.userId);
+    if (expiresAt !== undefined && now < expiresAt)
+      r.out.push({ to: toUser(av.userId), message: consentRequested(rec, expiresAt, now) });
+  }
+}
+
 function consentRequested(rec: RecordingRuntime, expiresAt: number, now: number) {
   return {
     type: "recorder:consent_requested" as const,

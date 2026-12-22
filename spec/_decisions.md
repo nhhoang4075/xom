@@ -1538,6 +1538,12 @@ The owner approved replacing the single general-purpose resident with An at rece
 - **Contract:** `recording_end_reason` gains `requester_left` (migration `0041_recording_requester_left`); `declined` and `expired` stay for older rows. `Avatar.human` is optional. `Recording` gains `status` and its `sizeBytes` becomes nullable, a breaking change, so `PROTOCOL_VERSION` becomes 7.
 - **Reason:** one refusal or one missed popup cancelled the recording, so a person who wanted to keep the meeting for everyone could not. Moving the refuser out keeps their image and voice out of the video. A speaker view shows what is being presented without a second collab connection inside the egress, and an NPC must not hold up or appear in a recording. A recording that only the webhook could finish disappeared when the webhook was not delivered.
 
+## 23/12/2026 — Recorder: confirm refuser removal before Egress
+
+- **Original:** a refusal moved the person outside the zone and World could start Egress as soon as the remaining occupants answered. The LiveKit participant removal was asynchronous, so Egress could begin before the refuser had left the media room.
+- **Decision** (project owner, 23/12/2026: "Ok đồng ý với các bạn đề xuất, cái gì còn thiếu, phải sửa thì bạn làm luôn đi. Để còn merge lên và deploy"): World starts Egress only after LiveKit confirms removal of every decliner from the zone room. The wait is bounded at 10 seconds and uses a named constant. If World cannot confirm every removal in time, it starts no Egress, finishes the recording with the existing reason `failed`, and the requester can try again. No new message, enum value or field.
+- **Reason:** keep every decliner's camera, microphone and screen share out of the recording while ensuring an unavailable media removal cannot leave a recording request stuck.
+
 ## 22/12/2026 — Delegated Radio controls (#485)
 
 The owner approved letting Mây walk to the Radio after a member confirms a specific play, skip or stop request. Requiring the member to stand beside the Radio made delegation redundant. World checks reach using Mây and authorizes the member. Only a successful state change warrants a success message.

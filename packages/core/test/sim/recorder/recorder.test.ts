@@ -528,6 +528,30 @@ describe("recorder:consent (spec/04 §11a Agree)", () => {
     expect(h.consent(OTHER, pendingId, true).facts.map((f) => f.kind)).toEqual(["recording_start_requested"]);
   });
 
+  test("a resumed occupant gets the pending request after the snapshot with its original deadline", () => {
+    const h = new Harness();
+    h.joinIn(OWNER, "owner");
+    h.joinIn(MEMBER);
+    const request = h.request(OWNER);
+    const recordingId = ackRef(request);
+    const initial = ofType(request.out, "recorder:consent_requested").find((out) =>
+      recipients(out as Outgoing).includes(MEMBER),
+    )?.message;
+    if (!initial) throw new Error("the member did not receive the original consent request");
+
+    const resumed = h.joinIn(MEMBER);
+    const snapshotIndex = resumed.out.findIndex((out) => out.message.type === "space:snapshot");
+    const consentIndex = resumed.out.findIndex(
+      (out) => out.message.type === "recorder:consent_requested" && out.message.recordingId === recordingId,
+    );
+    expect(snapshotIndex).toBeGreaterThanOrEqual(0);
+    expect(consentIndex).toBeGreaterThan(snapshotIndex);
+    const resumedMessage = resumed.out[consentIndex]?.message;
+    if (resumedMessage?.type !== "recorder:consent_requested")
+      throw new Error("missing resumed consent request");
+    expect(resumedMessage.expiresAt).toBe(initial.expiresAt);
+  });
+
   test("a person outside the zone cannot answer a pending request", () => {
     const h = new Harness();
     h.joinIn(OWNER, "owner");
@@ -556,6 +580,29 @@ describe("a newcomer during a recording (spec/04 §11a Newcomer)", () => {
     expect(asked.length).toBeGreaterThan(0);
     expect(recipients(asked[0] as Outgoing)).toEqual([NEWCOMER]);
     expect(h.sim.avatarOf(NEWCOMER)?.zoneId).toBeNull();
+  });
+
+  test("a resumed blocked person gets the same unexpired offer after the snapshot", () => {
+    const h = new Harness();
+    const recordingId = h.startedRecording(OWNER, [MEMBER]);
+    h.joinOutside(NEWCOMER);
+    const blocked = h.walk(NEWCOMER, 1, 20);
+    const original = ofType(blocked.out, "recorder:consent_requested")
+      .filter((out) => out.message.recordingId === recordingId)
+      .at(-1)?.message;
+    if (!original) throw new Error("the blocked person did not receive a consent offer");
+
+    const resumed = h.joinOutside(NEWCOMER);
+    const snapshotIndex = resumed.out.findIndex((out) => out.message.type === "space:snapshot");
+    const offerIndex = resumed.out.findIndex(
+      (out) => out.message.type === "recorder:consent_requested" && out.message.recordingId === recordingId,
+    );
+    expect(snapshotIndex).toBeGreaterThanOrEqual(0);
+    expect(offerIndex).toBeGreaterThan(snapshotIndex);
+    const resumedMessage = resumed.out[offerIndex]?.message;
+    if (resumedMessage?.type !== "recorder:consent_requested")
+      throw new Error("missing resumed consent offer");
+    expect(resumedMessage.expiresAt).toBe(original.expiresAt);
   });
 
   test("accept: true lets the newcomer in", () => {

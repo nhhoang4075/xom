@@ -222,6 +222,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
       log,
       now,
       runtimes,
+      removals: mediaRemovals,
       retry: { clock, retrySleep, random },
     });
     const staleRecordings = await zoneRecorder.recoverStale();

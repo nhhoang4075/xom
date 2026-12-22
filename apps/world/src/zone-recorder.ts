@@ -10,9 +10,11 @@ import {
   listLiveRecordings,
   markRecordingStarted,
   markRecordingStopped,
+  markUnannouncedRecordingProcessing,
 } from "@xom/services";
 import type { BusRetryOptions } from "./bus-publish.ts";
 import type { Logger } from "./logger.ts";
+import type { MediaRemovals } from "./media-removals.ts";
 import type { RecordingBusPublisher } from "./recording-bus.ts";
 import { createSerialQueue } from "./serial-queue.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
@@ -20,6 +22,7 @@ import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
 const STOP_ATTEMPTS = 3;
 const STOP_RETRY_BASE_MS = 200;
 const STOP_RETRY_CAP_MS = 1_000;
+export const RECORDER_DECLINER_REMOVAL_TIMEOUT_MS = 10_000;
 
 export interface ZoneRecorderDeps {
   db: Db;
@@ -28,18 +31,28 @@ export interface ZoneRecorderDeps {
   log: Logger;
   now: () => number;
   runtimes: Pick<SpaceRuntimes, "emit">;
+  removals: Pick<MediaRemovals, "confirmRoomRemovals">;
   retry: BusRetryOptions;
 }
 
-export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retry }: ZoneRecorderDeps) {
+export function createZoneRecorder({
+  db,
+  recorder,
+  bus,
+  log,
+  now,
+  runtimes,
+  removals,
+  retry,
+}: ZoneRecorderDeps) {
   const queue = createSerialQueue();
   const abandoned = new Set<string>();
 
-  const stopEgress = async (recordingId: string, egressId: string): Promise<void> => {
+  const stopEgress = async (recordingId: string, egressId: string): Promise<boolean> => {
     for (let attempt = 0; attempt < STOP_ATTEMPTS; attempt++) {
       try {
         await recorder.stop(egressId);
-        return;
+        return true;
       } catch {
         if (attempt + 1 < STOP_ATTEMPTS)
           await retry.retrySleep(
@@ -54,6 +67,7 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     log.error(
       `Recorder.stop failed after ${STOP_ATTEMPTS} attempts for recording ${recordingId}, egress ${egressId}. Check whether egress is still running and inspect the MP4 for partial output.`,
     );
+    return false;
   };
 
   const abandon = (rt: SpaceRuntime, recordingId: string) => {
@@ -104,11 +118,15 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     if (!reason) return false;
     try {
       if (egressId) {
-        await stopEgress(recordingId, egressId);
-        await cancelUnannouncedRecordingStart(
-          { db },
-          { id: recordingId, egressId, reason, endedAt: new Date(now()) },
-        );
+        const endedAt = new Date(now());
+        if (await stopEgress(recordingId, egressId)) {
+          await cancelUnannouncedRecordingStart({ db }, { id: recordingId, egressId, reason, endedAt });
+        } else {
+          await markUnannouncedRecordingProcessing(
+            { db },
+            { id: recordingId, egressId, reason, startedAt: endedAt, endedAt },
+          );
+        }
       } else {
         await cancelPendingRecording({ db }, { id: recordingId, reason });
       }
@@ -128,6 +146,17 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     if (rt.sim.recordingStartCancellation(fact.recordingId)) {
       await cancelStarting(rt, fact.recordingId);
       return;
+    }
+    const decliners = rt.sim.recordingDeclinerUserIds(fact.recordingId);
+    const removed = await removals.confirmRoomRemovals(
+      `zone-${fact.zoneId}`,
+      decliners,
+      RECORDER_DECLINER_REMOVAL_TIMEOUT_MS,
+    );
+    if (await cancelStarting(rt, fact.recordingId)) return;
+    if (!removed) {
+      log.error(`zone media removal was not confirmed for recording ${fact.recordingId}`);
+      return failStart(rt, fact.recordingId);
     }
     let egressId: string;
     try {
@@ -151,7 +180,20 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     } catch (error) {
       if (await cancelStarting(rt, fact.recordingId, egressId)) return;
       log.error(`failed to store the start of recording ${fact.recordingId}`, error);
-      await stopEgress(fact.recordingId, egressId);
+      if (!(await stopEgress(fact.recordingId, egressId))) {
+        const at = new Date(now());
+        try {
+          await markUnannouncedRecordingProcessing(
+            { db },
+            { id: fact.recordingId, egressId, reason: "failed", startedAt: at, endedAt: at },
+          );
+        } catch (markError) {
+          log.error(
+            `failed to preserve unconfirmed egress ${egressId} for recording ${fact.recordingId}`,
+            markError,
+          );
+        }
+      }
       return failStart(rt, fact.recordingId);
     }
     if (rt.sim.recordingStartCancellation(fact.recordingId)) {
@@ -227,7 +269,21 @@ export function createZoneRecorder({ db, recorder, bus, log, now, runtimes, retr
     const live = await listLiveRecordings({ db });
     for (const rec of live) {
       if (rec.status === "pending") {
-        await cancelPendingRecording({ db }, { id: rec.id, reason: "expired" });
+        if (!rec.egressId) {
+          await cancelPendingRecording({ db }, { id: rec.id, reason: "expired" });
+          continue;
+        }
+        const at = new Date(now());
+        if (await stopEgress(rec.id, rec.egressId))
+          await cancelUnannouncedRecordingStart(
+            { db },
+            { id: rec.id, egressId: rec.egressId, reason: "emptied", endedAt: at },
+          );
+        else
+          await markUnannouncedRecordingProcessing(
+            { db },
+            { id: rec.id, egressId: rec.egressId, reason: "emptied", startedAt: at, endedAt: at },
+          );
         continue;
       }
       if (rec.egressId) await stopEgress(rec.id, rec.egressId);
