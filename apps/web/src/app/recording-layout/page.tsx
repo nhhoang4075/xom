@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: "Trang ghi",
   referrer: "no-referrer",
   robots: { index: false, follow: false },
+  other: { google: "notranslate" },
 };
 
 export default async function RecordingLayoutPage({
