@@ -5,6 +5,8 @@ import { hmacSha256Base64Url } from "#src/shared/hash.ts";
 export type CursorKind =
   | "members"
   | "feed"
+  | "userPosts"
+  | "spacePosts"
   | "followers"
   | "following"
   | "spaces"
