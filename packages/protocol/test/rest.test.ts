@@ -50,6 +50,12 @@ describe("endpoint", () => {
     expect(endpointPath({ path: "/.well-known/jwks.json", absolute: true })).toBe("/.well-known/jwks.json");
     expect(apiPath("/me", 3)).toBe("/v3/me");
   });
+  test("startEmailLogin counts 50 distinct emails per hour per IP and keeps the email limit", () => {
+    expect(endpointById("startEmailLogin").rateLimit).toEqual([
+      { limit: 5, window: "hour", scope: "email", onLimit: "continue" },
+      { limit: 50, window: "hour", scope: "ip", distinctBy: "email" },
+    ]);
+  });
   test("defineEndpoint rejects invalid version declarations", () => {
     const base = {
       method: "GET",

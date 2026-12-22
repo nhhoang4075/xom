@@ -26,7 +26,7 @@ Purpose: cross-cutting pieces used by every controller: the contract bridge, aut
 - Error codes map to HTTP codes in `STATUS` (`errors.ts`). An unknown code becomes 400. `rate_limited` also sets `Retry-After` in whole seconds (at least 1).
 - `ErrorFilter` never leaks detail for unexpected errors: they are logged with the request id and answered as `internal` (500).
 - Response checks: a response that breaks its schema throws an `Error` that does not include the data, so it becomes a 500. Endpoints without a response schema (204, 302) and non-JSON content types pass through.
-- Rate limit subjects for `email` and `token` scopes are hashed (SHA-256, first 32 hex characters), so raw emails and feed tokens do not reach Redis keys. The rule is documented on `digestSubject`.
+- Rate limit subjects for `email` and `token` scopes are hashed (SHA-256, first 32 hex characters), so raw emails and feed tokens do not reach Redis limiter keys or rate-limit logs. An IP rule with `distinctBy: "email"` stores each normalized email digest once per window. The `email` rule on `startEmailLogin` sets `onLimit: "continue"`; the service then answers 202 without sending a mail when its per-email cap is reached. The rule is documented on `digestSubject`.
 - Idempotency keys must be 8 to 64 characters. A missing or invalid key is `idempotency_key_missing` (400). A failed handler or response write rolls back the whole operation, including the reserved key.
 - Request ids: 1 to 64 characters of letters, digits, `-` and `_`.
 

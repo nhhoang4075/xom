@@ -79,6 +79,39 @@ export function testRateLimiterContract(
       expect(next.resetSeconds).toBe(60);
     });
 
+    test("distinct subjects count once per hour and reset with the fixed window", async () => {
+      const { limiter, advanceSeconds } = makeLimiter();
+      const req = { key: key("ip-email"), policyName: "ip", limit: 50, windowSeconds: 3600 };
+
+      for (let i = 1; i <= 50; i++) {
+        const result = await limiter.consume({ ...req, distinctSubject: `email-digest-${i}` });
+        expect(result.allowed).toBe(true);
+      }
+
+      const repeated = await limiter.consume({ ...req, distinctSubject: "email-digest-1" });
+      expect(repeated.allowed).toBe(true);
+      expect(repeated.remaining).toBe(0);
+
+      const fiftyFirst = await limiter.consume({ ...req, distinctSubject: "email-digest-51" });
+      expect(fiftyFirst.allowed).toBe(false);
+      expect(fiftyFirst.remaining).toBe(0);
+
+      advanceSeconds(3600);
+      const nextWindow = await limiter.consume({ ...req, distinctSubject: "email-digest-51" });
+      expect(nextWindow.allowed).toBe(true);
+      expect(nextWindow.remaining).toBe(49);
+    });
+
+    test("distinct subject counting is atomic under concurrency", async () => {
+      const { limiter } = makeLimiter();
+      const req = { key: key("ip-email-concurrent"), policyName: "ip", limit: 50, windowSeconds: 3600 };
+      const results = await Promise.all(
+        Array.from({ length: 100 }, (_, i) => limiter.consume({ ...req, distinctSubject: `email-${i}` })),
+      );
+      expect(results.filter((result) => result.allowed)).toHaveLength(50);
+      expect(results.filter((result) => !result.allowed)).toHaveLength(50);
+    });
+
     test("cost takes several units at once; a cost above what is left is blocked", async () => {
       const { limiter } = makeLimiter();
       const req = { key: key("user"), policyName: "user", limit: 10, windowSeconds: 60 };

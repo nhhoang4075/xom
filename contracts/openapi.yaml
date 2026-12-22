@@ -36,8 +36,17 @@ paths:
       tags:
         - auth
       summary: Send a sign-in link (magic link) by email
-      description: "Minimum permission: anyone can call.\n\nRate limit: 5/hour/email; 20/hour/ip.\n\nChecks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email. A missing or wrong token is human_check_failed."
+      description: "Minimum permission: anyone can call.\n\nChecks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email. A missing or wrong token is human_check_failed."
       x-xom-auth: public
+      x-xom-rate-limit:
+        - limit: 5
+          window: hour
+          scope: email
+          onLimit: continue
+        - limit: 50
+          window: hour
+          scope: ip
+          distinctBy: email
       security: []
       requestBody:
         required: true
@@ -68,8 +77,12 @@ paths:
       tags:
         - auth
       summary: Exchange the token in the email link for an AccessToken
-      description: "Minimum permission: anyone can call.\n\nRate limit: 10/minute/ip.\n\nThe token is single use and lives 15 minutes (proposed). Sets the RefreshToken cookie."
+      description: "Minimum permission: anyone can call.\n\nThe token is single use and lives 15 minutes (proposed). Sets the RefreshToken cookie."
       x-xom-auth: public
+      x-xom-rate-limit:
+        - limit: 10
+          window: minute
+          scope: ip
       security: []
       requestBody:
         required: true
@@ -176,8 +189,12 @@ paths:
       tags:
         - auth
       summary: Issue a new AccessToken from the RefreshToken cookie (rotating)
-      description: "Minimum permission: has a valid RefreshToken.\n\nRate limit: 30/minute/ip.\n\nThe RefreshToken rotates on every use; reusing the old token within 30 seconds returns the next token again, after 30 seconds the whole chain is revoked."
+      description: "Minimum permission: has a valid RefreshToken.\n\nThe RefreshToken rotates on every use; reusing the old token within 30 seconds returns the next token again, after 30 seconds the whole chain is revoked."
       x-xom-auth: refresh
+      x-xom-rate-limit:
+        - limit: 30
+          window: minute
+          scope: ip
       security:
         - refreshCookie: []
       responses:
@@ -264,8 +281,12 @@ paths:
       tags:
         - auth
       summary: Request a one-time token to open a WebSocket to world
-      description: "Minimum permission: member/guest of the space.\n\nRate limit: 20/minute/user."
+      description: "Minimum permission: member/guest of the space."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 20
+          window: minute
+          scope: user
       security:
         - bearer: []
       requestBody:
@@ -873,8 +894,12 @@ paths:
       tags:
         - files
       summary: Request a presigned PUT URL to upload a file to R2 (5 minutes)
-      description: "Minimum permission: member; shelf: can enter the zone.\n\nRate limit: 30/hour/user.\n\nThe service checks sizeBytes against MAX_FILE_BYTES (413 file_too_large) and contentType and the name's extension against FILE_CONTENT_TYPES (415 file_type_not_allowed); 409 quota_exceeded."
+      description: "Minimum permission: member; shelf: can enter the zone.\n\nThe service checks sizeBytes against MAX_FILE_BYTES (413 file_too_large) and contentType and the name's extension against FILE_CONTENT_TYPES (415 file_type_not_allowed); 409 quota_exceeded."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 30
+          window: hour
+          scope: user
       security:
         - bearer: []
       parameters:
@@ -2608,8 +2633,12 @@ paths:
       tags:
         - meetups
       summary: .ics content for Google/Apple Calendar
-      description: "Minimum permission: has the secret token in the link.\n\nRate limit: 60/hour/token."
+      description: "Minimum permission: has the secret token in the link."
       x-xom-auth: public
+      x-xom-rate-limit:
+        - limit: 60
+          window: hour
+          scope: token
       security: []
       parameters:
         - name: feedToken
@@ -2905,8 +2934,12 @@ paths:
       tags:
         - activity
       summary: Leave a message
-      description: "Minimum permission: signed in; public space.\n\nRate limit: 1/day/user_in_space."
+      description: "Minimum permission: signed in; public space."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 1
+          window: day
+          scope: user_in_space
       security:
         - bearer: []
       parameters:
@@ -2985,8 +3018,12 @@ paths:
       tags:
         - media
       summary: Sign a MediaToken (fallback; normally world sends media:granted)
-      description: "Minimum permission: member/guest; zone-*: currently in the zone according to world.\n\nRate limit: 30/minute/user."
+      description: "Minimum permission: member/guest; zone-*: currently in the zone according to world."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 30
+          window: minute
+          scope: user
       security:
         - bearer: []
       parameters:
@@ -3898,8 +3935,12 @@ paths:
       tags:
         - social
       summary: Create a post (with recapSource it is posted as a recap)
-      description: "Minimum permission: signed in; with spaceId, must be a member.\n\nRate limit: 10/hour/user."
+      description: "Minimum permission: signed in; with spaceId, must be a member."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 10
+          window: hour
+          scope: user
       security:
         - bearer: []
       requestBody:
@@ -4321,8 +4362,12 @@ paths:
       tags:
         - social
       summary: Comment
-      description: "Minimum permission: can view the target (meetup/file: member).\n\nRate limit: 30/hour/user."
+      description: "Minimum permission: can view the target (meetup/file: member)."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 30
+          window: hour
+          scope: user
       security:
         - bearer: []
       requestBody:
@@ -4657,8 +4702,12 @@ paths:
       tags:
         - social
       summary: "Search users, public spaces, posts"
-      description: "Minimum permission: anyone can call; results are filtered by permission.\n\nRate limit: 30/minute/user."
+      description: "Minimum permission: anyone can call; results are filtered by permission."
       x-xom-auth: optional
+      x-xom-rate-limit:
+        - limit: 30
+          window: minute
+          scope: user
       security:
         - bearer: []
         - {}
@@ -4721,8 +4770,12 @@ paths:
       tags:
         - moderation
       summary: "Report a file, post, comment, message, user, guestbook entry or space"
-      description: "Minimum permission: can view the target.\n\nRate limit: 10/hour/user."
+      description: "Minimum permission: can view the target."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 10
+          window: hour
+          scope: user
       security:
         - bearer: []
       requestBody:
@@ -4957,8 +5010,12 @@ paths:
       tags:
         - spaces
       summary: Tạo space từ mẫu xóm
-      description: "Minimum permission: đã đăng nhập; tối đa 5 space làm owner (đề xuất).\n\nRate limit: 5/day/user."
+      description: "Minimum permission: đã đăng nhập; tối đa 5 space làm owner (đề xuất)."
       x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 5
+          window: day
+          scope: user
       security:
         - bearer: []
       parameters:
@@ -5734,8 +5791,12 @@ paths:
       tags:
         - members
       summary: Xem trước lời mời
-      description: "Minimum permission: có mã.\n\nRate limit: 30/minute/ip."
+      description: "Minimum permission: có mã."
       x-xom-auth: public
+      x-xom-rate-limit:
+        - limit: 30
+          window: minute
+          scope: ip
       security: []
       parameters:
         - name: code

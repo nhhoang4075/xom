@@ -6,7 +6,15 @@ export type RateLimitWindow = keyof typeof RATE_LIMIT_WINDOW_SECONDS;
 export const RATE_LIMIT_SCOPES = ["user", "ip", "email", "token", "user_in_space"] as const;
 export type RateLimitScope = (typeof RATE_LIMIT_SCOPES)[number];
 
-export type RateLimitRule = { limit: number; window: RateLimitWindow; scope: RateLimitScope };
+type RateLimitRuleBase = { limit: number; window: RateLimitWindow };
+export type RateLimitRule =
+  | (RateLimitRuleBase & { scope: "email"; distinctBy?: never; onLimit?: "continue" })
+  | (RateLimitRuleBase & {
+      scope: Exclude<RateLimitScope, "ip" | "email">;
+      distinctBy?: never;
+      onLimit?: never;
+    })
+  | (RateLimitRuleBase & { scope: "ip"; distinctBy?: "email"; onLimit?: never });
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
