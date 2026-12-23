@@ -132,15 +132,13 @@ function openApiOperation(e: Endpoint): Json {
     summary: e.summary,
     description: [
       `Minimum permission: ${e.permission}.`,
-      e.rateLimit
-        ? `Rate limit: ${e.rateLimit.map((r) => `${r.limit}/${r.window}/${r.scope}`).join("; ")}.`
-        : "",
       e.notes ?? "",
       e.deprecated ? `Deprecated: use \`${e.replacedBy}\` instead.` : "",
     ]
       .filter(Boolean)
       .join("\n\n"),
     "x-xom-auth": e.auth,
+    ...(e.rateLimit ? { "x-xom-rate-limit": e.rateLimit } : {}),
   };
   if (e.deprecated) {
     op.deprecated = true;

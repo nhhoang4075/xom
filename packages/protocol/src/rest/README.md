@@ -28,7 +28,7 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 - `absolute: true` keeps the path without a version prefix (for example `/.well-known/jwks.json`). It cannot be combined with `version`.
 - `defineEndpoint` throws on a duplicate `operationId`, a duplicate method plus URL, an invalid version, `absolute` with `version`, or `deprecated` without `replacedBy`. Whether `replacedBy` exists is checked by the tests, because the replacement may be declared later.
 - `response: null` means 204 No Content. `status` defaults to 200 (201 for creates when declared).
-- `rateLimit` can list several rules; a request that exceeds any rule gets 429. Scopes: user, IP, target email, token in a link, or a user inside a space.
+- `rateLimit` can list several structured rules; a request that exceeds a rule gets 429 unless it sets `onLimit: "continue"`. Scopes: user, IP, target email, token in a link, or a user inside a space. An IP rule can set `distinctBy: "email"` to count normalized email digests once per window. OpenAPI exposes these rules as `x-xom-rate-limit`.
 - `contentType` overrides JSON (for example `text/calendar`).
 
 ## Rules in the DTOs

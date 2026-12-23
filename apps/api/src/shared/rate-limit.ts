@@ -17,6 +17,11 @@ function valueAt(source: unknown, key: string): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
+function normalizedEmailFor(req: Request): string | null {
+  const email = valueAt(req.body, "email")?.trim().toLowerCase();
+  return email || null;
+}
+
 export function digestSubject(value: string): string {
   return createHash("sha256").update(value).digest("hex").slice(0, 32);
 }
@@ -33,7 +38,7 @@ export function subjectFor(
     case "ip":
       return `ip:${clientIp}`;
     case "email": {
-      const email = valueAt(req.body, "email")?.trim().toLowerCase();
+      const email = normalizedEmailFor(req);
       return email ? `email:${digestSubject(email)}` : `ip:${clientIp}`;
     }
     case "token": {
@@ -97,15 +102,24 @@ export async function applyRateLimit({
     : [{ limit: userId ? 120 : 60, window: "minute", scope: userId ? "user" : "ip" }];
   const results = await withinTimeout(
     Promise.all(
-      appliedRules.map((rule) =>
-        limiter.consume({
-          key: `endpoint:${operationId}:${rule.scope}:${subjectFor(rule.scope, req, userId, clientIp)}`,
+      appliedRules.map((rule) => {
+        const key = [
+          `endpoint:${operationId}`,
+          rule.scope,
+          ...(rule.distinctBy ? [`distinct:${rule.distinctBy}`] : []),
+          subjectFor(rule.scope, req, userId, clientIp),
+        ].join(":");
+        return limiter.consume({
+          key,
           policyName: rule.scope,
           limit: rule.limit,
           windowSeconds: RATE_LIMIT_WINDOW_SECONDS[rule.window],
           cost,
-        }),
-      ),
+          ...(rule.distinctBy === "email"
+            ? { distinctSubject: digestSubject(normalizedEmailFor(req) ?? `ip:${clientIp}`) }
+            : {}),
+        });
+      }),
     ),
     timeoutMs,
   );
@@ -113,7 +127,9 @@ export async function applyRateLimit({
   res.setHeader("RateLimit-Policy", results.map((result) => result.policyHeader).join(", "));
   res.setHeader("RateLimit", results.map((result) => result.limitHeader).join(", "));
 
-  const denied = results.filter((result) => !result.allowed);
+  const denied = results.filter(
+    (result, index) => !result.allowed && appliedRules[index]?.onLimit !== "continue",
+  );
   if (enforce && denied.length > 0) {
     const retryAfterMs = Math.max(...denied.map((result) => result.retryAfterMs));
     throw new AppError("rate_limited", "Bạn đang thao tác quá nhanh. Hãy thử lại sau.", {

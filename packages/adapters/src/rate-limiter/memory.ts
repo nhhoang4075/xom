@@ -4,6 +4,7 @@ import type { RateLimiter, RateLimitRequest, RateLimitResult } from "@xom/core/p
 type Entry = {
   count: number;
   resetAtMs: number;
+  distinctSubjects?: Set<string>;
 };
 
 export class MemoryRateLimiter implements RateLimiter {
@@ -30,7 +31,6 @@ export class MemoryRateLimiter implements RateLimiter {
     const nowMs = this.nowMs();
     this.cleanup(nowMs);
 
-    const cost = req.cost ?? 1;
     const windowMs = req.windowSeconds * 1000;
     const windowIndex = Math.floor(nowMs / windowMs);
     const windowKey = `${req.key}:${windowIndex}`;
@@ -43,10 +43,24 @@ export class MemoryRateLimiter implements RateLimiter {
       this.entries.set(windowKey, entry);
     }
 
-    entry.count += cost;
+    let count: number;
+    if (req.distinctSubject === undefined) {
+      entry.count += req.cost ?? 1;
+      count = entry.count;
+    } else {
+      entry.distinctSubjects ??= new Set();
+      if (entry.distinctSubjects.has(req.distinctSubject)) {
+        count = entry.distinctSubjects.size;
+      } else if (entry.distinctSubjects.size >= req.limit) {
+        count = req.limit + 1;
+      } else {
+        entry.distinctSubjects.add(req.distinctSubject);
+        count = entry.distinctSubjects.size;
+      }
+    }
 
-    const allowed = entry.count <= req.limit;
-    const remaining = Math.max(0, req.limit - entry.count);
+    const allowed = count <= req.limit;
+    const remaining = Math.max(0, req.limit - count);
     const retryAfterMs = allowed ? 0 : Math.max(1000, resetAtMs - nowMs);
 
     const policyHeader = `"${req.policyName}";q=${req.limit};w=${req.windowSeconds}`;

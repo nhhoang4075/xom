@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { CONTRACTS_DIR, generateContracts } from "#scripts/gen-contracts.ts";
+import { endpointById } from "#src/rest/index.ts";
 
 test("contracts/ matches the schemas (run `bun run contracts` if it is red)", async () => {
   const files = generateContracts();
@@ -34,4 +35,13 @@ test("x-xom-* fields hold only machine values (ASCII codes, numbers, booleans), 
   const files = generateContracts();
   for (const name of ["openapi.yaml", "asyncapi.yaml"]) walk(name, Bun.YAML.parse(files.get(name) as string));
   expect(bad).toEqual([]);
+});
+
+test("OpenAPI exposes structured endpoint rate limits", () => {
+  const openapi = Bun.YAML.parse(generateContracts().get("openapi.yaml") as string) as {
+    paths: Record<string, Record<string, { "x-xom-rate-limit"?: unknown }>>;
+  };
+  expect(openapi.paths["/v1/auth/email/start"]?.post?.["x-xom-rate-limit"]).toEqual(
+    endpointById("startEmailLogin").rateLimit,
+  );
 });

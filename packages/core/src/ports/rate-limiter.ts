@@ -4,6 +4,7 @@ export type RateLimitRequest = {
   limit: number;
   windowSeconds: number;
   cost?: number;
+  distinctSubject?: string;
 };
 
 export type RateLimitResult = {

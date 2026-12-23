@@ -310,8 +310,8 @@ export const usersEndpoints = [
     response: null,
     status: 202,
     rateLimit: [
-      { limit: 5, window: "hour", scope: "email" },
-      { limit: 20, window: "hour", scope: "ip" },
+      { limit: 5, window: "hour", scope: "email", onLimit: "continue" },
+      { limit: 50, window: "hour", scope: "ip", distinctBy: "email" },
     ],
     notes:
       "Checks Turnstile (HumanCheck). Always returns 202, even when the email has no account. At least 60 seconds between requests for the same email. A missing or wrong token is human_check_failed.",
