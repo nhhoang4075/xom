@@ -174,6 +174,22 @@ export const UserItem = named(
 );
 export type UserItem = z.output<typeof UserItem>;
 
+export const ListUserSpacesResponse = named(
+  "ListUserSpacesResponse",
+  page(
+    Profile.shape.sharedSpaces.element
+      .pick({ spaceId: true, name: true })
+      .extend({ photoKey: PhotoKey.nullable() }),
+  ),
+);
+export type ListUserSpacesResponse = z.output<typeof ListUserSpacesResponse>;
+
+export const ListUserItemsResponse = named(
+  "ListUserItemsResponse",
+  z.object({ items: z.array(UserItem.pick({ itemKey: true })) }),
+);
+export type ListUserItemsResponse = z.output<typeof ListUserItemsResponse>;
+
 const ChannelPrefs = z.object({ in_app: z.boolean(), push: z.boolean(), email: z.boolean() });
 
 export const USER_SETTINGS_VERSION = 1;
@@ -550,6 +566,29 @@ export const usersEndpoints = [
         photoKey: PhotoKey.nullable(),
       }),
     ),
+  }),
+  defineEndpoint({
+    operationId: "listUserSpaces",
+    method: "GET",
+    path: "/users/:userId/spaces",
+    tag: tagUsers,
+    summary: "Public and unlisted spaces where the user is a member",
+    auth: "optional",
+    permission: "anyone can view",
+    params: z.object({ userId: Id }),
+    query: CursorQuery,
+    response: ListUserSpacesResponse,
+  }),
+  defineEndpoint({
+    operationId: "listUserItems",
+    method: "GET",
+    path: "/users/:userId/items",
+    tag: tagUsers,
+    summary: "Wearables owned by the user",
+    auth: "optional",
+    permission: "anyone can view",
+    params: z.object({ userId: Id }),
+    response: ListUserItemsResponse,
   }),
   defineEndpoint({
     operationId: "follow",

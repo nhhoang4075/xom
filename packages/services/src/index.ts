@@ -79,6 +79,7 @@ export * from "#src/users/look-update.ts";
 export * from "#src/users/my-items.ts";
 export * from "#src/users/profile.ts";
 export * from "#src/users/settings.ts";
+export * from "#src/users/user-spaces.ts";
 export * from "#src/world/chat-messages.ts";
 export * from "#src/world/coffee-radio.ts";
 export * from "#src/world/connection-token.ts";

@@ -6,6 +6,7 @@ export type CursorKind =
   | "members"
   | "feed"
   | "userPosts"
+  | "userSpaces"
   | "spacePosts"
   | "followers"
   | "following"

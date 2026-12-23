@@ -22,6 +22,21 @@ import {
 } from "#src/rest/index.ts";
 
 describe("endpoint", () => {
+  test("profile tabs allow anonymous reads and only spaces take a cursor", () => {
+    const spaces = endpointById("listUserSpaces");
+    const items = endpointById("listUserItems");
+    for (const endpoint of [spaces, items]) {
+      expect(endpoint.auth).toBe("optional");
+      expect(endpoint.params.safeParse({ userId: "unknown" }).success).toBe(false);
+    }
+    expect(spaces.query.parse({})).toEqual({ limit: 20 });
+    expect(spaces.query.parse({ limit: "100" })).toEqual({ limit: 100 });
+    for (const limit of ["0", "101", "1.5"]) {
+      expect(spaces.query.safeParse({ limit }).success).toBe(false);
+    }
+    expect("query" in items).toBe(false);
+  });
+
   test("path: plural kebab-case nouns, nested at most 2 resource levels", () => {
     for (const e of endpoints) {
       if (e.absolute) continue;

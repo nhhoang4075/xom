@@ -94,6 +94,11 @@ export async function getUserById(deps: Pick<Deps, "db">, userId: string): Promi
   return u && !u.deletedAt ? u : null;
 }
 
+export async function requireProfileUser(deps: Pick<Deps, "db">, userId: string): Promise<void> {
+  const user = await getUserById(deps, userId);
+  if (!user || user.deletionRequestedAt) throw notFound();
+}
+
 /** Lấy hồ sơ của chính người dùng. Ném `not_found` nếu tài khoản không còn. */
 export async function getMe(deps: Pick<Deps, "db">, userId: string): Promise<Me> {
   const u = await getUserById(deps, userId);
