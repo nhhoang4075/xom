@@ -142,7 +142,7 @@ export function PostCard({
             </div>
           </form>
         )}
-        {/* TODO(spec/01 F-SOC-04) */}
+        {/* TODO(spec/01 F-SOC-04) #515 */}
         <div className={styles.actions}>
           {post.reactions.map((entry) => (
             <button
