@@ -1568,3 +1568,9 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
   3. **Profile tabs:** `GET /users/:userId/spaces` lists only xóms that are not `private` where the user is a member; `GET /users/:userId/items` is public by default, with no new setting.
 - **Contract:** new schemas in `packages/protocol` before code (issues #503, #504, #505); `PROTOCOL_VERSION` bumps if the enum change breaks older clients.
 - **Reason:** a members-only post must not leak through a shared photo link (what happens in a xóm stays in the xóm); the home page needs a friends concept the contract lacked; wearables already show on the avatar, so hiding the collection tab adds a setting for no privacy gain.
+
+## 23/12/2026 — Contribution amount on narrow screens (#107)
+
+- **Original:** the "Góp vào quỹ xóm" dialog always picks the amount with a single-row digit wheel, one column per digit of the balance.
+- **Decided** (project owner, 23/12/2026: "Hướng 1 ... Đồng ý", on BienKieu1411's proposal in #107): keep the wheel while it fits; when it does not fit, switch to a numeric input with the numeric keypad and keep the suggested amounts. Balance checks and waiting for the server are unchanged.
+- **Reason:** with five or more digits the wheel is clipped on 320 px and 390 px screens, and shrinking its columns would break the 44 px touch target of `10-ui.md` §5.

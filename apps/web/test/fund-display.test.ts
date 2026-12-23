@@ -3,6 +3,7 @@ import {
   contributionPresets,
   digitAt,
   digitCount,
+  digitWheelFits,
   fundLevelProgress,
   ledgerDeltaText,
   ledgerReasonLabel,
@@ -60,6 +61,14 @@ test("the odometer wheels read, wrap and clamp a digit", () => {
   expect(stepDigit(19, 0, 1, 450)).toBe(10);
   expect(stepDigit(440, 2, 1, 450)).toBe(450);
   expect(stepDigit(5, 0, -5, 450)).toBe(1);
+});
+
+test("the digit wheel uses its full size only when it fits the measured content width", () => {
+  expect(digitWheelFits(238, 238)).toBe(true);
+  expect(digitWheelFits(237, 238)).toBe(false);
+  expect(digitWheelFits(238, 184)).toBe(true);
+  expect(digitWheelFits(238, 248)).toBe(false);
+  expect(digitWheelFits(0, 56)).toBe(false);
 });
 
 test("the quick amounts stay below the wallet and end with all of it", () => {
