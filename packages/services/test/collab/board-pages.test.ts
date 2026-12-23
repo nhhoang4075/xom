@@ -1,19 +1,22 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
 import {
   createBoardPage,
   deleteBoardPage,
+  deleteBoardState,
   duplicateBoardPage,
   listBoardPages,
   openBoard,
+  publishPendingCollabContributions,
   renameBoardPage,
   showBoardPage,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
-const { deps, codeOf, collab } = useServices("collab_board_pages");
+const { deps, clock, codeOf, collab } = useServices("collab_board_pages");
 
 async function seed(role: "member" | "guest" | "admin" = "member") {
   await deps.db
@@ -100,9 +103,63 @@ describe("create, rename, list and delete", () => {
     const b = await board();
     const id = await page();
     await showBoardPage(deps, ownerId, b, { boardPageId: id });
-    await deleteBoardPage(deps, ownerId, id);
+
+    const name = boardDocName(spaceId, id);
+    const sourceBusEventId = deps.ids.uuid();
+    const updatedAt = clock.now();
+    await deps.db.insert(schema.collabDocs).values({
+      name,
+      spaceId,
+      kind: "board",
+      yjsState: Uint8Array.of(1),
+    });
+    await deps.db.insert(schema.collabRewardUpdates).values({
+      collabDocName: name,
+      spaceId,
+      zoneId: null,
+      userId: ownerId,
+      updatedAt,
+      busEventId: sourceBusEventId,
+    });
+
+    const removeDrawing = spyOn(collab, "deleteBoardDocument").mockImplementation(async (input) => {
+      collab.deleted.push(input);
+      await deleteBoardState(deps, input);
+    });
+    try {
+      await deleteBoardPage(deps, ownerId, id);
+    } finally {
+      removeDrawing.mockRestore();
+    }
+
     expect(await shownOn(b)).toBeNull();
     expect(collab.deleted).toEqual([{ spaceId, boardPageId: id }]);
+    expect((await deps.db.select().from(schema.boardPages).where(eq(schema.boardPages.id, id))).length).toBe(
+      0,
+    );
+    expect(
+      (await deps.db.select().from(schema.collabDocs).where(eq(schema.collabDocs.name, name))).length,
+    ).toBe(0);
+    const [evidence] = await deps.db
+      .select()
+      .from(schema.collabRewardUpdates)
+      .where(eq(schema.collabRewardUpdates.collabDocName, name));
+    expect(evidence).toMatchObject({ collabDocName: name, busEventId: sourceBusEventId, publishedAt: null });
+
+    const publish = spyOn(deps.eventBus, "publish");
+    await publishPendingCollabContributions(deps);
+    await publishPendingCollabContributions(deps);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish.mock.calls[0]?.[0]).toMatchObject({
+      busEventId: sourceBusEventId,
+      type: "collab.contributed",
+      data: { collabDocId: id, kind: "board", userId: ownerId, zoneId: null },
+    });
+    const [publishedEvidence] = await deps.db
+      .select()
+      .from(schema.collabRewardUpdates)
+      .where(eq(schema.collabRewardUpdates.collabDocName, name));
+    expect(publishedEvidence?.publishedAt).toEqual(clock.now());
     expect((await listBoardPages(deps, ownerId, spaceId)).items).toEqual([]);
     expect(await codeOf(deleteBoardPage(deps, ownerId, id))).toBe("not_found");
   });
