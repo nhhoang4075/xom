@@ -1,0 +1,61 @@
+.comments,
+.body,
+.bubble {
+  display: flex;
+  flex-direction: column;
+}
+
+.comments {
+  gap: var(--xom-space-3);
+  padding-top: var(--xom-space-3);
+  border-top: 1px solid var(--xom-color-border);
+}
+
+.line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--xom-space-2);
+}
+
+.line[data-pending] {
+  opacity: var(--xom-opacity-disabled);
+}
+
+.body {
+  gap: var(--xom-space-1);
+  min-width: 0;
+}
+
+.bubble {
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-bg-subtle);
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.meta {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+}
+
+.resend {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--xom-color-danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+.form {
+  display: flex;
+  gap: var(--xom-space-2);
+}
+
+.form .input {
+  flex: 1;
+}

@@ -1,0 +1,47 @@
+.composer,
+.entry,
+.bar {
+  display: flex;
+  gap: var(--xom-space-3);
+}
+
+.composer {
+  flex-direction: column;
+}
+
+.entry {
+  align-items: flex-start;
+}
+
+.input {
+  flex: 1;
+  min-height: 56px;
+  padding: var(--xom-space-2) var(--xom-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--xom-radius-md);
+  background: var(--xom-color-bg-subtle);
+  color: var(--xom-color-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 1px;
+}
+
+.bar {
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.upload {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--xom-color-text-muted);
+  opacity: var(--xom-opacity-disabled);
+}

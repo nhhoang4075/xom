@@ -11,6 +11,7 @@ import type {
   CreateFileResponse,
   CreateInviteRequest,
   CreateMeetupRequest,
+  CreatePostRequest,
   CreateRadioTrackRequest,
   CreateSpaceRequest,
   DmThreadV2,
@@ -34,12 +35,14 @@ import type {
   OpenBoardResponse,
   PhotoUploadRequest,
   PhotoUploadResponse,
+  Post,
   Profile,
   Purchase,
   PushSubscriptionRequest,
   RadioPlaylist,
   RadioTrack,
   RadioTrackStream,
+  ReactionRequest,
   RecordingDto,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
@@ -49,6 +52,7 @@ import type {
   UpdateMemberRequest,
   UpdateMemberSettingsRequest,
   UpdateMeRequest,
+  UpdatePostRequest,
   UpdateSpaceRequest,
   UpdateUserSettingsRequest,
   UpdateWhiteboardLibraryRequest,
@@ -333,4 +337,16 @@ export const api = {
     return request<{ items: Comment[]; nextCursor: string | null }>("GET", `/comments?${params.toString()}`);
   },
   createComment: (body: CreateCommentRequest) => request<Comment>("POST", "/comments", body),
+  feed: (cursor?: string) =>
+    request<{ items: Post[]; nextCursor: string | null }>(
+      "GET",
+      `/feed${cursor ? `?cursor=${seg(cursor)}` : ""}`,
+    ),
+  createPost: (body: CreatePostRequest) => request<Post>("POST", "/posts", body),
+  updatePost: (postId: string, body: UpdatePostRequest) =>
+    request<Post>("PATCH", `/posts/${seg(postId)}`, body),
+  deletePost: (postId: string) => request<void>("DELETE", `/posts/${seg(postId)}`),
+  addReaction: (body: ReactionRequest) => request<void>("PUT", "/reactions", body),
+  removeReaction: ({ targetKind, targetId, emoji }: ReactionRequest) =>
+    request<void>("DELETE", `/reactions?${new URLSearchParams({ targetKind, targetId, emoji })}`),
 };
