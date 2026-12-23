@@ -1,0 +1,220 @@
+"use client";
+
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Me, Post } from "@xom/protocol";
+import { Button, Card, ConfirmDialog, Icon, Menu, Popover } from "@xom/ui";
+import { Ellipsis, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { Avatar } from "#src/components/avatar.tsx";
+import { useOptimisticAction } from "#src/hooks/use-optimistic-action.ts";
+import { api } from "#src/lib/api/endpoints.ts";
+import { type FeedData, mapPost, REACTION_CHOICES, removePost, withReaction } from "#src/lib/feed.ts";
+import { formatRelativeDate } from "#src/lib/relative-date.ts";
+import { useToast } from "#src/providers/toast.tsx";
+import styles from "./post-card.module.css";
+import { PostComments } from "./post-comments.tsx";
+
+type Reaction = { emoji: string; mine: boolean };
+
+export function PostCard({
+  post,
+  me,
+  feedKey,
+  spaceName,
+}: {
+  post: Post;
+  me: Me;
+  feedKey: string[];
+  spaceName?: string;
+}) {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [showComments, setShowComments] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [draft, setDraft] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const change = (next: (post: Post) => Post) =>
+    queryClient.setQueryData<FeedData>(feedKey, (data) => data && mapPost(data, post.postId, next));
+  const setMine = (emoji: string, mine: boolean) =>
+    change((current) => ({ ...current, reactions: withReaction(current.reactions, emoji, mine) }));
+  const react = useOptimisticAction<Reaction, true>({
+    queryKey: feedKey,
+    save: ({ emoji, mine }) => {
+      const body = { targetKind: "post" as const, targetId: post.postId, emoji };
+      return mine ? api.addReaction(body) : api.removeReaction(body);
+    },
+    optimistic: ({ emoji, mine }) => {
+      setMine(emoji, mine);
+      return true;
+    },
+    rollback: ({ emoji, mine }) => setMine(emoji, !mine),
+  });
+  const edit = useMutation({
+    mutationFn: (text: string) => api.updatePost(post.postId, { text }),
+    onSuccess: (updated) => {
+      change(() => updated);
+      setDraft(null);
+    },
+    onError: () => toast.error("Không sửa được bài"),
+  });
+  const remove = useMutation({
+    mutationFn: () => api.deletePost(post.postId),
+    onSuccess: () => {
+      queryClient.setQueryData<FeedData>(feedKey, (data) => data && removePost(data, post.postId));
+    },
+    onError: () => toast.error("Không xoá được bài"),
+  });
+  const toggle = (emoji: string) =>
+    react.run({ emoji, mine: !post.reactions.find((entry) => entry.emoji === emoji)?.mine });
+
+  return (
+    <Card padding="md">
+      <article className={styles.post} aria-label={`Bài của ${post.author.displayName}`}>
+        <header className={styles.head}>
+          <Avatar
+            userId={post.author.userId}
+            displayName={post.author.displayName}
+            photoKey={post.author.photoKey}
+            size={40}
+          />
+          <div className={styles.who}>
+            <Link href={`/u/${post.author.handle}`} className={styles.name}>
+              {post.author.displayName}
+            </Link>
+            <span className={styles.meta}>
+              {spaceName ? <span>{spaceName}</span> : null}
+              <time dateTime={post.createdAt}>{formatRelativeDate(post.createdAt)}</time>
+            </span>
+          </div>
+          {post.author.userId === me.userId ? (
+            <Menu
+              align="end"
+              trigger={
+                <button type="button" className={styles.iconButton} aria-label="Thao tác với bài đăng">
+                  <Icon icon={Ellipsis} size={16} />
+                </button>
+              }
+              items={[
+                { key: "edit", label: "Sửa", icon: Pencil, onSelect: () => setDraft(post.text) },
+                {
+                  key: "delete",
+                  label: "Xoá",
+                  icon: Trash2,
+                  danger: true,
+                  onSelect: () => setDeleting(true),
+                },
+              ]}
+            />
+          ) : null}
+        </header>
+        {draft === null ? (
+          <p className={styles.text}>{post.text}</p>
+        ) : (
+          <form
+            className={styles.edit}
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (draft.trim()) edit.mutate(draft.trim());
+            }}
+          >
+            <textarea
+              className={styles.editInput}
+              aria-label="Sửa bài đăng"
+              rows={3}
+              maxLength={5000}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+            />
+            <div className={styles.editActions}>
+              <Button size="sm" onClick={() => setDraft(null)}>
+                Huỷ
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                variant="primary"
+                loading={edit.isPending}
+                disabled={!draft.trim()}
+              >
+                {edit.isPending ? "Đang lưu…" : "Lưu"}
+              </Button>
+            </div>
+          </form>
+        )}
+        {/* TODO(spec/01 F-SOC-04) #515 */}
+        <div className={styles.actions}>
+          {post.reactions.map((entry) => (
+            <button
+              key={entry.emoji}
+              type="button"
+              className={styles.chip}
+              aria-pressed={entry.mine}
+              aria-label={`${entry.emoji} ${entry.count}`}
+              onClick={() => toggle(entry.emoji)}
+            >
+              <span aria-hidden="true">{entry.emoji}</span>
+              {entry.count}
+            </button>
+          ))}
+          <Popover
+            open={picking}
+            onOpenChange={setPicking}
+            label="Chọn cảm xúc"
+            align="start"
+            trigger={
+              <button type="button" className={styles.iconButton} aria-label="Thả cảm xúc">
+                <Icon icon={SmilePlus} size={16} />
+              </button>
+            }
+          >
+            <div className={styles.picker}>
+              {REACTION_CHOICES.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  className={styles.choice}
+                  aria-label={`Thả ${emoji}`}
+                  onClick={() => {
+                    toggle(emoji);
+                    setPicking(false);
+                  }}
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </Popover>
+          <button
+            type="button"
+            className={styles.comments}
+            aria-expanded={showComments}
+            aria-label={`Bình luận (${post.commentCount})`}
+            onClick={() => setShowComments((shown) => !shown)}
+          >
+            <Icon icon={MessageCircle} size={16} />
+            {post.commentCount}
+          </button>
+        </div>
+        {showComments ? (
+          <PostComments
+            postId={post.postId}
+            me={me}
+            onAdded={() => change((current) => ({ ...current, commentCount: current.commentCount + 1 }))}
+          />
+        ) : null}
+      </article>
+      <ConfirmDialog
+        title="Xoá bài đăng?"
+        description="Bài và bình luận sẽ không còn hiển thị."
+        confirmLabel="Xoá"
+        cancelLabel="Huỷ"
+        tone="danger"
+        open={deleting}
+        loading={remove.isPending}
+        onOpenChange={setDeleting}
+        onConfirm={() => remove.mutate()}
+      />
+    </Card>
+  );
+}
