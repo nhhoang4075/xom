@@ -63,6 +63,7 @@ export * from "#src/social/comments.ts";
 export * from "#src/social/feed.ts";
 export * from "#src/social/follows.ts";
 export * from "#src/social/posts.ts";
+export * from "#src/social/reactions.ts";
 export * from "#src/spaces/discovery.ts";
 export * from "#src/spaces/invites.ts";
 export * from "#src/spaces/members.ts";

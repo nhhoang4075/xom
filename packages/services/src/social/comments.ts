@@ -21,14 +21,14 @@ type CommentTarget = {
   ownerId: string | null;
 };
 
-function commentTargetId(row: typeof comments.$inferSelect): string {
+export function commentTargetId(row: typeof comments.$inferSelect): string {
   const targetId =
     row.targetKind === "post" ? row.postId : row.targetKind === "meetup" ? row.meetupId : row.fileId;
   if (!targetId) throw new AppError("internal", "Bình luận không có nội dung đích.");
   return targetId;
 }
 
-async function getCommentTarget(
+export async function getCommentTarget(
   deps: Pick<Deps, "db">,
   actorId: string | null,
   targetKind: CommentKind,
