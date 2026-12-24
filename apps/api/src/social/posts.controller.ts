@@ -2,6 +2,7 @@ import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Req } from "@ne
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
+import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { Db } from "@xom/db";
 import {
   createPost,
@@ -14,7 +15,7 @@ import {
   updatePost,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, EVENT_BUS, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import { CLOCK, DB, EVENT_BUS, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -26,6 +27,7 @@ export class PostsController {
     @Inject(IDS) private ids: IdGenerator,
     @Inject(EVENT_BUS) private eventBus: EventBus,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
+    @Inject(OBJECT_STORE) private objectStore: ObjectStore,
   ) {}
 
   @Get("feed")
@@ -42,7 +44,13 @@ export class PostsController {
     const body = contract("createPost").body(req.body ?? {});
     return contract("createPost").response(
       await createPost(
-        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+        {
+          db: this.db,
+          clock: this.clock,
+          ids: this.ids,
+          eventBus: this.eventBus,
+          objectStore: this.objectStore,
+        },
         authorId,
         body,
       ),
@@ -60,7 +68,12 @@ export class PostsController {
     const { postId } = contract("updatePost").params(req.params);
     const body = contract("updatePost").body(req.body ?? {});
     return contract("updatePost").response(
-      await updatePost({ db: this.db, clock: this.clock }, actorId, postId, body),
+      await updatePost(
+        { db: this.db, clock: this.clock, objectStore: this.objectStore },
+        actorId,
+        postId,
+        body,
+      ),
     );
   }
 

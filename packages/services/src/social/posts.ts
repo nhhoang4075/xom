@@ -6,23 +6,18 @@ import type { z } from "zod";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
-import { feedPage, readablePostCondition } from "#src/social/feed.ts";
+import { feedPage, visiblePostCondition } from "#src/social/feed.ts";
+import { requireUploadedPostPhotos } from "#src/social/post-photos.ts";
 import { findSpace, getRole, requireMember } from "#src/spaces/spaces.ts";
 import { getUserById, toUserSummary } from "#src/users/profile.ts";
 
-const { comments, posts, reactions, spaces, users } = schema;
+const { comments, posts, reactions, users } = schema;
 
 type PostRow = typeof posts.$inferSelect;
 type PageQuery = { cursor?: string; limit?: number };
 type PostPage = { items: Post[]; nextCursor: string | null };
 
 const invalid = (message: string) => new AppError("validation_failed", message);
-
-function visibleTo(viewerId: string | null): SQL | undefined {
-  if (viewerId) return readablePostCondition(viewerId);
-  return sql`(${posts.audience} = 'public' AND (${posts.spaceId} IS NULL OR EXISTS (
-    SELECT 1 FROM ${spaces} sp WHERE sp.id = ${posts.spaceId} AND sp.deleted_at IS NULL AND sp.visibility <> 'private')))`;
-}
 
 async function toPosts(deps: Pick<Deps, "db">, rows: PostRow[], viewerId: string | null): Promise<Post[]> {
   if (rows.length === 0) return [];
@@ -106,22 +101,29 @@ async function audienceFor(
 }
 
 export async function createPost(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore">,
   authorId: string,
   input: z.output<typeof CreatePostRequest>,
 ): Promise<Post> {
-  // TODO(spec/06 §6): accept photos once the contract has an upload for post photos (#498)
-  if (input.photoKeys.length > 0) throw invalid("Chưa đăng được ảnh.");
   // TODO(spec/01 F-SOC-05): recap posts
   if (input.recapSource) throw invalid("Chưa đăng được recap.");
 
   const spaceId = input.spaceId ?? null;
   if (spaceId !== null) await requireWriter(deps, spaceId, authorId);
   const audience = await audienceFor(deps, spaceId, input.audience);
+  await requireUploadedPostPhotos(deps, authorId, input.photoKeys);
   const now = deps.clock.now();
   const [row] = await deps.db
     .insert(posts)
-    .values({ authorId, spaceId, audience, body: input.text, createdAt: now, updatedAt: now })
+    .values({
+      authorId,
+      spaceId,
+      audience,
+      body: input.text,
+      media: input.photoKeys.map((photoKey) => ({ photoKey })),
+      createdAt: now,
+      updatedAt: now,
+    })
     .returning();
   if (!row) throw new AppError("internal", "Không thể đăng bài.");
   await deps.eventBus.publish({
@@ -139,7 +141,7 @@ async function findPost(deps: Pick<Deps, "db">, viewerId: string | null, postId:
   const [row] = await deps.db
     .select()
     .from(posts)
-    .where(and(eq(posts.id, postId), isNull(posts.deletedAt), visibleTo(viewerId)))
+    .where(and(eq(posts.id, postId), isNull(posts.deletedAt), visiblePostCondition(viewerId)))
     .limit(1);
   if (!row) throw notFound("Không tìm thấy bài đăng.");
   return row;
@@ -154,7 +156,7 @@ export async function getPost(
 }
 
 export async function updatePost(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "objectStore">,
   actorId: string,
   postId: string,
   input: z.output<typeof UpdatePostRequest>,
@@ -162,13 +164,13 @@ export async function updatePost(
   const row = await findPost(deps, actorId, postId);
   if (row.authorId !== actorId) throw forbidden("Chỉ người đăng mới sửa được bài.");
   if (row.spaceId !== null) await requireWriter(deps, row.spaceId, actorId);
-  if (input.photoKeys && input.photoKeys.length > 0) throw invalid("Chưa đăng được ảnh.");
+  if (input.photoKeys) await requireUploadedPostPhotos(deps, actorId, input.photoKeys);
   const audience = input.audience ? await audienceFor(deps, row.spaceId, input.audience) : row.audience;
   const [updated] = await deps.db
     .update(posts)
     .set({
       body: input.text ?? row.body,
-      media: input.photoKeys ? [] : row.media,
+      media: input.photoKeys?.map((photoKey) => ({ photoKey })) ?? row.media,
       audience,
       updatedAt: deps.clock.now(),
     })
@@ -219,7 +221,7 @@ async function postList(
       and(
         scope,
         isNull(posts.deletedAt),
-        visibleTo(viewerId),
+        visiblePostCondition(viewerId),
         after
           ? sql`(${posts.createdAt}, ${posts.id}) < (${after.sortKey}::timestamptz, ${after.id}::uuid)`
           : undefined,

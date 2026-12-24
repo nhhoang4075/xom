@@ -22,8 +22,8 @@ Purpose: the REST API (NestJS on Bun). It checks each request against the contra
 | `files/` | The document cabinet: upload, complete, list, quota, file, download, delete, restore (see `files/README.md`). |
 | `me/` | `GET/PATCH /me`, `POST /me/photo-uploads`, `GET/PATCH /me/settings`, `GET /me/items`, `GET /me/spaces`, `POST /connection-tokens`. |
 | `notifications/` | Lists the signed-in user’s notifications, counts unread items, and marks them read. |
-| `photos/` | `GET /photos/*key` redirects public profile photo keys to a signed object-store read URL. |
-| `me/` | `GET/PATCH /me`, `POST /me/photo-uploads`, `GET/PATCH /me/settings`, `POST/DELETE /push-subscriptions`, `GET /me/spaces`, `POST /connection-tokens`. |
+| `photos/` | `GET /photos/*key` redirects profile, space and readable post photo keys to a signed object-store read URL. |
+| `me/` | `GET/PATCH /me`, `POST /me/photo-uploads`, `POST /me/post-photo-uploads`, `GET/PATCH /me/settings`, `POST/DELETE /push-subscriptions`, `GET /me/spaces`, `POST /connection-tokens`. |
 | `spaces/` | Spaces, members, member settings, invites (see `spaces/README.md`). |
 | `social/` | Comments on posts, meetups and files. |
 | `users/` | Public profiles, followers and following, `POST/DELETE /follows`; and the dev-only `dev/objects` store. |

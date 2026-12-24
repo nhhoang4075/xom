@@ -483,15 +483,54 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  /v1/me/post-photo-uploads:
+    post:
+      operationId: createPostPhotoUpload
+      tags:
+        - me
+      summary: Request a URL to upload a post photo
+      description: "Minimum permission: self.\n\nThe URL lasts five minutes. After the PUT finishes, send photoKey in photoKeys of POST or PATCH /posts."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PhotoUploadRequest"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhotoUploadResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/photos/{key}":
     get:
       operationId: getPhoto
       tags:
         - users
-      summary: Redirect to a public profile or space photo
-      description: "Minimum permission: anyone can view a profile or space photo.\n\nAccepts exact user profile photo keys and space photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read or per-space authorization is needed."
-      x-xom-auth: public
-      security: []
+      summary: "Redirect to a profile, space or post photo"
+      description: "Minimum permission: anyone for profile and space photos; a post photo follows the audience of the post that holds it, and only its uploader before that.\n\nAccepts exact user profile, space and post photo keys and returns a 1-hour signed URL. Profile and space photos use Cache-Control: public, max-age=1800 with no database read. Post photos use Cache-Control: private, max-age=1800 and answer 404 when the viewer may not read them."
+      x-xom-auth: optional
+      security:
+        - bearer: []
+        - {}
       parameters:
         - name: key
           in: path

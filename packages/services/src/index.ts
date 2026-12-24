@@ -62,6 +62,7 @@ export * from "#src/shared/latest-migration.ts";
 export * from "#src/social/comments.ts";
 export * from "#src/social/feed.ts";
 export * from "#src/social/follows.ts";
+export * from "#src/social/post-photos.ts";
 export * from "#src/social/posts.ts";
 export * from "#src/social/reactions.ts";
 export * from "#src/spaces/discovery.ts";

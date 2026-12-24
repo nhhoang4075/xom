@@ -1,6 +1,10 @@
 # Photos feature
 
-Purpose: public reads of user profile and space photos from the private object store.
+Purpose: reads of user profile, space and post photos from the private object store.
+
+## Post photos
+
+`users/{userId}/posts/{uuidv7}.webp` and `.jpg` take an optional Bearer token. The controller answers 404 unless the viewer uploaded the photo or can read a post that holds it, and redirects with `Cache-Control: private, max-age=1800`.
 
 ## Files
 

@@ -43,7 +43,8 @@ function sameSignature(expected: string, actual: string): boolean {
   }
 }
 
-const SIGNED_GET_PREFIX = /^(?:spaces\/[^/]+\/(?:files|radio|recordings)|radio-staging|radio-discs)\//i;
+const SIGNED_GET_PREFIX =
+  /^(?:spaces\/[^/]+\/(?:files|radio|recordings)|users\/[^/]+\/posts|radio-staging|radio-discs)\//i;
 
 export function needsSignedGet(key: string): boolean {
   return SIGNED_GET_PREFIX.test(key);

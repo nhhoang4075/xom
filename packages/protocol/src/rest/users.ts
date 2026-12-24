@@ -478,18 +478,33 @@ export const usersEndpoints = [
     notes: "After the PUT finishes, call PATCH /me with photoKey.",
   }),
   defineEndpoint({
+    operationId: "createPostPhotoUpload",
+    method: "POST",
+    path: "/me/post-photo-uploads",
+    tag: tagMe,
+    summary: "Request a URL to upload a post photo",
+    auth: "user",
+    permission: "self",
+    body: PhotoUploadRequest,
+    response: PhotoUploadResponse,
+    status: 201,
+    notes:
+      "The URL lasts five minutes. After the PUT finishes, send photoKey in photoKeys of POST or PATCH /posts.",
+  }),
+  defineEndpoint({
     operationId: "getPhoto",
     method: "GET",
     path: "/photos/*key",
     tag: tagUsers,
-    summary: "Redirect to a public profile or space photo",
-    auth: "public",
-    permission: "anyone can view a profile or space photo",
+    summary: "Redirect to a profile, space or post photo",
+    auth: "optional",
+    permission:
+      "anyone for profile and space photos; a post photo follows the audience of the post that holds it, and only its uploader before that",
     params: z.object({ key: z.string() }),
     response: null,
     status: 302,
     notes:
-      "Accepts exact user profile photo keys and space photo keys. Returns a 1-hour signed URL with Cache-Control: public, max-age=1800; no database read or per-space authorization is needed.",
+      "Accepts exact user profile, space and post photo keys and returns a 1-hour signed URL. Profile and space photos use Cache-Control: public, max-age=1800 with no database read. Post photos use Cache-Control: private, max-age=1800 and answer 404 when the viewer may not read them.",
   }),
   defineEndpoint({
     operationId: "getMySettings",
