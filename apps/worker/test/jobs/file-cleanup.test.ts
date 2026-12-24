@@ -12,6 +12,8 @@ class RecordingJobQueue implements JobQueue {
     this.jobs.push({ queue, data, options });
   }
 
+  async remove(): Promise<void> {}
+
   async process(_queue: string, handler: JobHandler): Promise<JobWorkerHandle> {
     this.handler = handler;
     return { stop: async () => {} };

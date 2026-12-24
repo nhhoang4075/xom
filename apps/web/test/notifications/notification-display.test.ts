@@ -26,6 +26,18 @@ test("every notification kind has display text and an icon", () => {
   }
 });
 
+test("an event reminder names the event, the minutes left when it was sent and the room", () => {
+  const startsAt = 1_800_000_000_000 + 10 * 60_000;
+  expect(
+    notificationText(
+      notification("meetup_starting", { title: "Workshop Git", zoneName: "Sân khấu", startsAt }),
+    ),
+  ).toBe("Workshop Git bắt đầu sau 10 phút · Sân khấu");
+  expect(
+    notificationText(notification("meetup_starting", { title: "Workshop Git", zoneName: null, startsAt })),
+  ).toBe("Workshop Git bắt đầu sau 10 phút");
+});
+
 test("a mention uses its channel for text and its payload ids for the xóm chat target", () => {
   const mention = notification("mention", {
     channel: "zone",

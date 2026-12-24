@@ -54,6 +54,16 @@ export class MemoryJobQueue implements JobQueue {
     else this.waiting.set(queue, [...(this.waiting.get(queue) ?? []), job]);
   }
 
+  async remove(queue: string, jobId: string): Promise<void> {
+    const waiting = this.waiting.get(queue);
+    if (!waiting?.some((job) => job.id === jobId)) return;
+    this.waiting.set(
+      queue,
+      waiting.filter((job) => job.id !== jobId),
+    );
+    this.activeIds.delete(`${queue}\u0000${jobId}`);
+  }
+
   async process(queue: string, handler: JobHandler): Promise<JobWorkerHandle> {
     if (this.handlers.has(queue)) throw new Error(`Queue "${queue}" already has a handler in this process`);
     this.handlers.set(queue, handler);
