@@ -1,9 +1,11 @@
 import { arrivalWindowStart, DAY_MS, meetupPresence, type PresenceInterval } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { MeetupAttendance } from "@xom/protocol";
-import { and, asc, eq, gt, gte, isNull, lt, lte, notExists, or, sql } from "drizzle-orm";
+import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
+import { and, asc, eq, exists, gt, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
 import { getVisibleMeetupRow } from "#src/calendar/meetups.ts";
 import type { Deps } from "#src/shared/deps.ts";
+import { stableBusEventId } from "#src/shared/stable-bus-event-id.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
 const { meetupAttendance, meetupRsvps, meetups, users, zoneVisits } = schema;
@@ -18,43 +20,77 @@ export interface EndedOccurrence {
   endsAt: Date;
 }
 
-export async function listUncountedOccurrences(deps: Pick<Deps, "db" | "clock">): Promise<EndedOccurrence[]> {
+export interface EndedMeetup extends Omit<EndedOccurrence, "zoneId"> {
+  spaceId: string;
+  hostId: string;
+  zoneId: string | null;
+  uncounted: EndedOccurrence | null;
+}
+
+export async function listEndedMeetups(deps: Pick<Deps, "db" | "clock">): Promise<EndedMeetup[]> {
   const now = deps.clock.now().getTime();
   const rows = await deps.db
     .select({
       meetupId: meetups.id,
+      spaceId: meetups.spaceId,
+      hostId: meetups.hostId,
       zoneId: meetups.zoneId,
       startsAt: meetups.startsAt,
       endsAt: meetups.endsAt,
+      reserveZone: meetups.reserveZone,
+      counted: exists(
+        deps.db
+          .select({ one: sql`1` })
+          .from(meetupAttendance)
+          .where(
+            and(
+              eq(meetupAttendance.meetupId, meetups.id),
+              eq(meetupAttendance.occurrenceStartsAt, meetups.startsAt),
+            ),
+          ),
+      ).mapWith(Boolean),
     })
     .from(meetups)
     .where(
       and(
-        eq(meetups.reserveZone, true),
         or(isNull(meetups.cancelledAt), gte(meetups.cancelledAt, meetups.endsAt)),
         lte(meetups.endsAt, new Date(now - SETTLE_MS)),
         gt(meetups.endsAt, new Date(now - LOOKBACK_MS)),
-        notExists(
-          deps.db
-            .select({ one: sql`1` })
-            .from(meetupAttendance)
-            .where(
-              and(
-                eq(meetupAttendance.meetupId, meetups.id),
-                eq(meetupAttendance.occurrenceStartsAt, meetups.startsAt),
-              ),
-            ),
-        ),
       ),
     )
     .orderBy(asc(meetups.endsAt));
-  return rows.flatMap(({ zoneId, ...row }) => (zoneId === null ? [] : [{ ...row, zoneId }]));
+  return rows.map(({ reserveZone, counted, ...row }) => {
+    const { meetupId, zoneId, startsAt, endsAt } = row;
+    const needsCounting = reserveZone && !counted && zoneId !== null;
+    return { ...row, uncounted: needsCounting ? { meetupId, zoneId, startsAt, endsAt } : null };
+  });
 }
 
-export async function recordAttendance(
-  deps: Pick<Deps, "db" | "clock">,
+export async function publishMeetupEnded(
+  deps: Pick<Deps, "clock" | "eventBus">,
+  { meetupId, spaceId, hostId, zoneId, startsAt, endsAt }: EndedMeetup,
+): Promise<void> {
+  const data = { meetupId, hostId, zoneId, startsAt: startsAt.getTime(), endsAt: endsAt.getTime() };
+  await deps.eventBus.publish(
+    {
+      busEventId: await stableBusEventId(
+        meetupId,
+        `meetup.ended:${meetupId}:${data.startsAt}:${data.endsAt}`,
+      ),
+      type: "meetup.ended",
+      v: BUS_EVENT_VERSION,
+      t: deps.clock.now().getTime(),
+      spaceId,
+      data,
+    },
+    { deduplicate: true },
+  );
+}
+
+export async function loadMeetupVisits(
+  deps: Pick<Deps, "db">,
   { meetupId, zoneId, startsAt, endsAt }: EndedOccurrence,
-): Promise<number> {
+): Promise<{ byUser: Map<string, PresenceInterval[]>; saidYes: Set<string> }> {
   const until = sql<Date>`coalesce(${zoneVisits.leftAt}, ${zoneVisits.lastSeenAt})`.mapWith(
     zoneVisits.lastSeenAt,
   );
@@ -82,7 +118,15 @@ export async function recordAttendance(
     stays.push({ enteredAt: visit.enteredAt.getTime(), leftAt: visit.until.getTime() });
     byUser.set(visit.userId, stays);
   }
+  return { byUser, saidYes };
+}
 
+export async function recordAttendance(
+  deps: Pick<Deps, "db" | "clock">,
+  ended: EndedOccurrence,
+): Promise<number> {
+  const { meetupId, startsAt, endsAt } = ended;
+  const { byUser, saidYes } = await loadMeetupVisits(deps, ended);
   const occurrence = { startsAt: startsAt.getTime(), endsAt: endsAt.getTime() };
   const createdAt = deps.clock.now();
   const attendees = [...byUser].flatMap(([userId, stays]) => {

@@ -4,6 +4,7 @@ import { chatMentionNotifier } from "#src/consumers/chat-mention-notifier.ts";
 import { collabRewardsConsumer } from "#src/consumers/collab-rewards.ts";
 import { focusRewardsConsumer } from "#src/consumers/focus-rewards.ts";
 import { gatheringRewardsConsumer } from "#src/consumers/gathering-rewards.ts";
+import { meetupRewardsConsumer } from "#src/consumers/meetup-rewards.ts";
 import { notificationPushNotifier } from "#src/consumers/notification-push-notifier.ts";
 import { socialNotificationsConsumer } from "#src/consumers/social-notifications.ts";
 import { spaceEventNotifier } from "#src/consumers/space-event-notifier.ts";
@@ -12,6 +13,7 @@ export const consumers: readonly AnyConsumer[] = [
   gatheringRewardsConsumer,
   focusRewardsConsumer,
   collabRewardsConsumer,
+  meetupRewardsConsumer,
   chatMentionNotifier,
   socialNotificationsConsumer,
   spaceEventNotifier,

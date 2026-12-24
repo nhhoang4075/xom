@@ -1,5 +1,9 @@
+import { MEETUP_HOSTED_MIN_ATTENDEES } from "./economy.ts";
+import { GATHERING_CHECK_WINDOW_MS } from "./gathering.ts";
 import { MEETUP } from "./limits.ts";
 import { isAttendee, isOnTime } from "./meetup.ts";
+
+export const MEETUP_REWARD_WINDOW_MS = GATHERING_CHECK_WINDOW_MS;
 
 export interface PresenceInterval {
   enteredAt: number;
@@ -16,6 +20,28 @@ export function arrivalWindowStart(startsAt: number): number {
   return startsAt - MEETUP.onTimeEarlyMs;
 }
 
+function visitsDuring(
+  visits: readonly PresenceInterval[],
+  { startsAt, endsAt }: { startsAt: number; endsAt: number },
+): PresenceInterval[] {
+  return visits.filter(
+    ({ enteredAt, leftAt }) => leftAt > arrivalWindowStart(startsAt) && enteredAt < endsAt,
+  );
+}
+
+export function cameOnTime(
+  visits: readonly PresenceInterval[],
+  occurrence: { startsAt: number; endsAt: number },
+  rsvpYes: boolean,
+): boolean {
+  const entries = visitsDuring(visits, occurrence).map(({ enteredAt }) => enteredAt);
+  return entries.length > 0 && isOnTime(Math.min(...entries), occurrence.startsAt, rsvpYes);
+}
+
+export function hostEarnsReward(attendeeIds: readonly string[], hostId: string): boolean {
+  return new Set(attendeeIds.filter((userId) => userId !== hostId)).size >= MEETUP_HOSTED_MIN_ATTENDEES;
+}
+
 export function meetupPresence(
   visits: readonly PresenceInterval[],
   occurrence: { startsAt: number; endsAt: number },
@@ -24,11 +50,10 @@ export function meetupPresence(
   const { startsAt, endsAt } = occurrence;
   let firstEnteredAt = Number.POSITIVE_INFINITY;
   let presentMs = 0;
-  for (const { enteredAt, leftAt } of visits) {
-    if (leftAt <= arrivalWindowStart(startsAt) || enteredAt >= endsAt) continue;
+  for (const { enteredAt, leftAt } of visitsDuring(visits, occurrence)) {
     firstEnteredAt = Math.min(firstEnteredAt, enteredAt);
     presentMs += Math.max(0, Math.min(leftAt, endsAt) - Math.max(enteredAt, startsAt));
   }
   if (!isAttendee(presentMs, startsAt, endsAt)) return null;
-  return { firstEnteredAt, presentMs, onTime: isOnTime(firstEnteredAt, startsAt, rsvpYes) };
+  return { firstEnteredAt, presentMs, onTime: cameOnTime(visits, occurrence, rsvpYes) };
 }

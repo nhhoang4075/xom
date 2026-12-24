@@ -5,7 +5,7 @@ import {
   createMeetup,
   createSpace,
   listAttendance,
-  listUncountedOccurrences,
+  listEndedMeetups,
   recordAttendance,
   setRsvp,
 } from "#src/index.ts";
@@ -66,7 +66,9 @@ async function setup(options: { reserveZone?: boolean; visibility?: "members" | 
   };
   const nowAt = (minutes: number) => ({ ...deps, clock: { now: () => at(minutes) } });
   const uncounted = async (minutes: number) =>
-    (await listUncountedOccurrences(nowAt(minutes))).filter((o) => o.meetupId === meetupId);
+    (await listEndedMeetups(nowAt(minutes))).flatMap(({ uncounted: occurrence }) =>
+      occurrence?.meetupId === meetupId ? [occurrence] : [],
+    );
   const count = async (minutes = 61) => {
     let written = 0;
     for (const occurrence of await uncounted(minutes))

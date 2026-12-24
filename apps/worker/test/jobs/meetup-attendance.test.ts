@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { FakeClock } from "@xom/adapters";
+import { FakeClock, MemoryEventBus } from "@xom/adapters";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
+import type { BusEvent } from "@xom/protocol/bus";
 import { SQL } from "bun";
 import { countEndedMeetups, startMeetupAttendance } from "#src/jobs/meetup-attendance.ts";
 
@@ -10,6 +11,8 @@ const { meetupAttendance, meetupRsvps, meetups, spaceMembers, spaces, users, zon
 const startsAt = new Date("2026-12-12T01:00:00.000Z");
 const endsAt = new Date("2026-12-12T02:00:00.000Z");
 const clock = new FakeClock(new Date("2026-12-12T02:01:00.000Z"));
+const eventBus = new MemoryEventBus();
+const published: BusEvent[] = [];
 let db: Db;
 let close: () => Promise<void>;
 
@@ -24,6 +27,7 @@ beforeAll(async () => {
   const url = ADMIN.replace(/\/[^/]*$/, `/${DB}`);
   await runMigrations(url);
   ({ db, close } = createDb(url));
+  await eventBus.subscribe({ group: "test", consumer: "test" }, async (event) => void published.push(event));
 });
 
 afterAll(async () => {
@@ -36,7 +40,7 @@ function recordingLogger() {
   return { errors, info() {}, warn() {}, error: (message: string) => void errors.push(message) };
 }
 
-async function endedMeetup(name: string) {
+async function endedMeetup(name: string, { reserveZone = true } = {}) {
   const [userId, spaceId, zoneId, meetupId] = Array.from({ length: 4 }, () => Bun.randomUUIDv7()) as [
     string,
     string,
@@ -57,7 +61,7 @@ async function endedMeetup(name: string) {
     title: name,
     startsAt,
     endsAt,
-    reserveZone: true,
+    reserveZone,
   });
   await db.insert(meetupRsvps).values({ meetupId, userId, answer: "yes" });
   await db
@@ -65,7 +69,9 @@ async function endedMeetup(name: string) {
     .values({ spaceId, zoneId, userId, enteredAt: startsAt, lastSeenAt: endsAt, leftAt: endsAt });
   const saved = async () =>
     (await db.select().from(meetupAttendance)).filter((row) => row.meetupId === meetupId);
-  return { meetupId, saved };
+  const ended = () =>
+    published.filter((event) => event.type === "meetup.ended" && event.data.meetupId === meetupId);
+  return { meetupId, spaceId, zoneId, userId, saved, ended };
 }
 
 async function until(done: () => Promise<boolean> | boolean) {
@@ -79,11 +85,27 @@ async function until(done: () => Promise<boolean> | boolean) {
 test("records an ended event at startup, once with several workers", async () => {
   const meetup = await endedMeetup("startup");
   const logger = recordingLogger();
-  const workers = [1, 2].map(() => startMeetupAttendance({ db, clock }, logger, 10));
+  const workers = [1, 2].map(() => startMeetupAttendance({ db, clock, eventBus }, logger, 10));
   await until(async () => (await meetup.saved()).length > 0);
   await Bun.sleep(50);
   await Promise.all(workers.map((worker) => worker.stop()));
   expect(await meetup.saved()).toMatchObject([{ onTime: true, presentSeconds: 3600 }]);
+  expect(meetup.ended()).toEqual([
+    {
+      busEventId: expect.any(String),
+      type: "meetup.ended",
+      v: 1,
+      t: clock.now().getTime(),
+      spaceId: meetup.spaceId,
+      data: {
+        meetupId: meetup.meetupId,
+        hostId: meetup.userId,
+        zoneId: meetup.zoneId,
+        startsAt: startsAt.getTime(),
+        endsAt: endsAt.getTime(),
+      },
+    },
+  ]);
   expect(logger.errors).toEqual([]);
 });
 
@@ -93,12 +115,22 @@ test("one failing event does not stop the others and is retried", async () => {
   await db.$client.unsafe(`ALTER TABLE meetup_attendance ADD CONSTRAINT refuse_one
     CHECK (meetup_id <> '${broken.meetupId}')`);
   const logger = recordingLogger();
-  await countEndedMeetups({ db, clock }, logger);
-  expect(logger.errors).toEqual(["Meetup attendance failed and will be retried"]);
+  await countEndedMeetups({ db, clock, eventBus }, logger);
+  expect(logger.errors).toEqual(["Ended meetup failed and will be retried"]);
   expect(await healthy.saved()).toHaveLength(1);
+  await until(() => healthy.ended().length === 1);
+  expect(broken.ended()).toEqual([]);
   await db.$client.unsafe("ALTER TABLE meetup_attendance DROP CONSTRAINT refuse_one");
-  await countEndedMeetups({ db, clock }, logger);
+  await countEndedMeetups({ db, clock, eventBus }, logger);
   expect(await broken.saved()).toHaveLength(1);
+  await until(() => broken.ended().length === 1);
+});
+
+test("an event without a zone reservation ends without attendance", async () => {
+  const meetup = await endedMeetup("unreserved", { reserveZone: false });
+  await countEndedMeetups({ db, clock, eventBus }, recordingLogger());
+  await until(() => meetup.ended().length === 1);
+  expect(await meetup.saved()).toEqual([]);
 });
 
 test("keeps polling after the ended events cannot be loaded", async () => {
@@ -107,6 +139,7 @@ test("keeps polling after the ended events cannot be loaded", async () => {
   let loads = 0;
   const deps = {
     clock,
+    eventBus,
     get db() {
       if (++loads === 1) throw new Error("PostgreSQL unavailable");
       return db;

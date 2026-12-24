@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { meetupPresence } from "#src/rules/attendance.ts";
+import { cameOnTime, hostEarnsReward, meetupPresence } from "#src/rules/attendance.ts";
 
 const M = 60_000;
 const hour = { startsAt: 100 * M, endsAt: 160 * M };
@@ -56,5 +56,21 @@ describe("punctuality (F-CAL-06)", () => {
       firstEnteredAt: 98 * M,
       onTime: true,
     });
+  });
+});
+
+describe("event rewards (spec/02 §3.1, §4.4)", () => {
+  test("coming on time does not need the attendance threshold", () => {
+    expect(meetupPresence([visit(98, 101)], hour, true)).toBeNull();
+    expect(cameOnTime([visit(98, 101)], hour, true)).toBe(true);
+    expect(cameOnTime([visit(98, 101)], hour, false)).toBe(false);
+    expect(cameOnTime([visit(80, 101), visit(102, 160)], hour, true)).toBe(false);
+    expect(cameOnTime([], hour, true)).toBe(false);
+  });
+
+  test("the host needs 5 attendees besides the host", () => {
+    expect(hostEarnsReward(["a", "b", "c", "d", "e"], "host")).toBe(true);
+    expect(hostEarnsReward(["host", "a", "b", "c", "d"], "host")).toBe(false);
+    expect(hostEarnsReward(["host", "a", "b", "c", "d", "e"], "host")).toBe(true);
   });
 });

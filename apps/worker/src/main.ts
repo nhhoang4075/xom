@@ -51,7 +51,7 @@ const rewardDeps = {
 const handle = await startConsumers(bus, registerConsumers(consumers), rewardDeps, config.consumerName);
 const publication = startFundPublication(rewardDeps, "space.level_changed");
 const gatheringCloseHandle = await startGatheringCloseJob(jobQueue, rewardDeps, consoleLogger);
-const meetupAttendanceHandle = startMeetupAttendance({ db, clock: wallClock }, consoleLogger);
+const meetupAttendanceHandle = startMeetupAttendance(rewardDeps, consoleLogger);
 const rewardCleanupHandle = await startRewardCleanup(jobQueue, rewardDeps, consoleLogger);
 const idempotencyCleanupHandle = await startIdempotencyCleanup(
   jobQueue,

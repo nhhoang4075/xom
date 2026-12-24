@@ -1,19 +1,20 @@
 import type { JobWorkerHandle } from "@xom/core/ports/job-queue";
 import type { Logger } from "@xom/core/ports/logger";
-import { listUncountedOccurrences, recordAttendance } from "@xom/services";
+import { listEndedMeetups, publishMeetupEnded, recordAttendance } from "@xom/services";
 
 const POLL_INTERVAL_MS = 30_000;
 
-type AttendanceDeps = Parameters<typeof recordAttendance>[0];
+type AttendanceDeps = Parameters<typeof recordAttendance>[0] & Parameters<typeof publishMeetupEnded>[0];
 
 export async function countEndedMeetups(deps: AttendanceDeps, logger: Logger): Promise<void> {
-  for (const occurrence of await listUncountedOccurrences(deps)) {
-    const { meetupId } = occurrence;
+  for (const meetup of await listEndedMeetups(deps)) {
+    const { meetupId, uncounted } = meetup;
     try {
-      const attendees = await recordAttendance(deps, occurrence);
+      const attendees = uncounted ? await recordAttendance(deps, uncounted) : 0;
       if (attendees > 0) logger.info("Meetup attendance recorded", { meetupId, attendees });
+      await publishMeetupEnded(deps, meetup);
     } catch (error) {
-      logger.error("Meetup attendance failed and will be retried", { meetupId, error });
+      logger.error("Ended meetup failed and will be retried", { meetupId, error });
     }
   }
 }
