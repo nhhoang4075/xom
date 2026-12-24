@@ -834,6 +834,8 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: z.object({ from: IsoDateTime, to: IsoDateTime }),
     response: z.object({ items: z.array(Meetup) }),
+    notes:
+      "A repeating meetup returns one item per occurrence in the range: the same `meetupId` and `rrule`, with the `startsAt` and `endsAt` of that occurrence. After the series is cancelled only occurrences that had not ended carry `cancelledAt`.",
   }),
   defineEndpoint({
     operationId: "createMeetup",
@@ -848,6 +850,8 @@ export const activityEndpoints = [
     response: Meetup,
     status: 201,
     idempotent: true,
+    notes:
+      "`rrule` accepts `FREQ=DAILY`, `FREQ=WEEKLY` (optional `BYDAY`, which must include the weekday of `startsAt`) or `FREQ=MONTHLY` (months without that day are skipped), with an optional `COUNT` (at most 52) or `UNTIL` (UTC date-time); without them the series has 52 occurrences. Days are computed in the time zone of the xóm at creation. Anything else answers 400 `validation_failed`. A reserved zone is checked for every occurrence.",
   }),
   defineEndpoint({
     operationId: "getMeetup",
@@ -871,6 +875,8 @@ export const activityEndpoints = [
     params: MeetupParams,
     body: UpdateMeetupRequest,
     response: Meetup,
+    notes:
+      "On a repeating meetup this edits the whole series: `startsAt` and `endsAt` are those of the first occurrence, and `rrule: null` stops the repetition.",
   }),
   defineEndpoint({
     operationId: "cancelMeetup",

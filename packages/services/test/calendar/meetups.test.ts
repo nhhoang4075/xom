@@ -8,6 +8,7 @@ import {
   createSpace,
   getMeetup,
   listMeetups,
+  listOccupiedZoneIds,
   listRsvps,
   setRsvp,
   updateMeetup,
@@ -304,17 +305,133 @@ describe("calendar meetups", () => {
     expect(await codeOf(updateMeetup(deps, member, other.meetupId, first))).toBe("conflict");
   });
 
-  test("a repeating rule is rejected until F-CAL-02 exists", async () => {
-    const s = await setup();
-    const member = await s.join("member", "m1");
-    expect(await codeOf(createMeetup(deps, member, s.spaceId, input({ rrule: "FREQ=WEEKLY" })))).toBe(
-      "validation_failed",
-    );
-    const created = await createMeetup(deps, member, s.spaceId, input());
-    expect(created.rrule).toBeNull();
-    expect(await codeOf(updateMeetup(deps, member, created.meetupId, { rrule: "FREQ=DAILY" }))).toBe(
-      "validation_failed",
-    );
+  describe("repeating meetups", () => {
+    const DAY_MS = 24 * HOUR_MS;
+    const at = (days: number, hours = 1) => {
+      const start = deps.clock.now().getTime() + days * DAY_MS + hours * HOUR_MS;
+      return {
+        startsAt: new Date(start).toISOString(),
+        endsAt: new Date(start + HOUR_MS).toISOString(),
+      };
+    };
+    const range = (fromDay: number, toDay: number) => ({
+      from: at(fromDay, 0).startsAt,
+      to: at(toDay, 0).startsAt,
+    });
+    const daily = (count: number) => ({ ...at(0), rrule: `FREQ=DAILY;COUNT=${count}` });
+
+    test("lists the occurrences inside the range only", async () => {
+      const s = await setup();
+      const created = await createMeetup(deps, s.owner, s.spaceId, input({ ...at(0), rrule: "FREQ=DAILY" }));
+      const oneOff = await createMeetup(deps, s.owner, s.spaceId, input(at(3, 5)));
+      expect(created).toMatchObject({ ...at(0), rrule: "FREQ=DAILY" });
+      await setRsvp(deps, s.owner, created.meetupId, { answer: "yes" });
+
+      const { items } = await listMeetups(deps, s.owner, s.spaceId, range(2, 5));
+      expect(items.map((m) => [m.meetupId, m.startsAt])).toEqual([
+        [created.meetupId, at(2).startsAt],
+        [created.meetupId, at(3).startsAt],
+        [oneOff.meetupId, at(3, 5).startsAt],
+        [created.meetupId, at(4).startsAt],
+      ]);
+      expect(items[0]?.rsvpCounts.yes).toBe(1);
+      expect((await listMeetups(deps, s.owner, s.spaceId, range(0, 400))).items).toHaveLength(53);
+      expect((await listMeetups(deps, s.owner, s.spaceId, range(60, 400))).items).toEqual([]);
+    });
+
+    test("unsupported rules are rejected on create and update", async () => {
+      const s = await setup();
+      for (const rrule of ["FREQ=YEARLY", "FREQ=DAILY;COUNT=53"]) {
+        expect(await codeOf(createMeetup(deps, s.owner, s.spaceId, input({ rrule })))).toBe(
+          "validation_failed",
+        );
+      }
+      const created = await createMeetup(deps, s.owner, s.spaceId, input());
+      expect(await codeOf(updateMeetup(deps, s.owner, created.meetupId, { rrule: "FREQ=YEARLY" }))).toBe(
+        "validation_failed",
+      );
+    });
+
+    test("days follow the time zone of the xóm", async () => {
+      const s = await setup();
+      await deps.db.update(spaces).set({ timezone: "Europe/Berlin" }).where(eq(spaces.id, s.spaceId));
+      await createMeetup(
+        deps,
+        s.owner,
+        s.spaceId,
+        input({
+          startsAt: "2027-03-27T08:00:00.000Z",
+          endsAt: "2027-03-27T09:00:00.000Z",
+          rrule: "FREQ=DAILY;COUNT=2",
+        }),
+      );
+      const { items } = await listMeetups(deps, s.owner, s.spaceId, {
+        from: "2027-03-27T00:00:00.000Z",
+        to: "2027-03-30T00:00:00.000Z",
+      });
+      expect(items.map((m) => m.startsAt)).toEqual(["2027-03-27T08:00:00.000Z", "2027-03-28T07:00:00.000Z"]);
+    });
+
+    test("editing the series moves every occurrence, and rrule null stops it", async () => {
+      const s = await setup();
+      const { meetupId } = await createMeetup(deps, s.owner, s.spaceId, input(daily(3)));
+      await updateMeetup(deps, s.owner, meetupId, { title: "Mới", ...at(0, 3) });
+      const moved = await listMeetups(deps, s.owner, s.spaceId, range(0, 9));
+      expect(moved.items.map((m) => [m.title, m.startsAt])).toEqual([
+        ["Mới", at(0, 3).startsAt],
+        ["Mới", at(1, 3).startsAt],
+        ["Mới", at(2, 3).startsAt],
+      ]);
+      await updateMeetup(deps, s.owner, meetupId, { rrule: null });
+      expect((await listMeetups(deps, s.owner, s.spaceId, range(0, 9))).items).toHaveLength(1);
+    });
+
+    test("a reserved zone is checked for every occurrence", async () => {
+      const s = await setup();
+      const reserve = { zoneId: s.zoneId, reserveZone: true };
+      const { meetupId } = await createMeetup(deps, s.owner, s.spaceId, input({ ...reserve, ...daily(5) }));
+      const book = (times: Partial<Parameters<typeof input>[0]>) =>
+        codeOf(createMeetup(deps, s.owner, s.spaceId, input({ ...reserve, ...times })));
+
+      expect(await book(at(4))).toBe("conflict");
+      expect(await book({ ...at(-3), rrule: "FREQ=DAILY;COUNT=4" })).toBe("conflict");
+      const between = await createMeetup(deps, s.owner, s.spaceId, input({ ...reserve, ...at(3, 5) }));
+      await createMeetup(deps, s.owner, s.spaceId, input({ ...reserve, ...at(5) }));
+      expect(await codeOf(updateMeetup(deps, s.owner, meetupId, at(0, 5)))).toBe("conflict");
+      expect(await codeOf(updateMeetup(deps, s.owner, between.meetupId, at(3)))).toBe("conflict");
+      expect(await codeOf(updateMeetup(deps, s.owner, meetupId, { rrule: "FREQ=DAILY;COUNT=6" }))).toBe(
+        "conflict",
+      );
+
+      const zonesAt = (day: number, hour: number) => {
+        const { startsAt, endsAt } = at(day, hour);
+        return listOccupiedZoneIds(deps.db, s.spaceId, new Date(startsAt), new Date(endsAt), {
+          reservedOnly: true,
+        });
+      };
+      expect(await zonesAt(2, 1)).toEqual(new Set([s.zoneId]));
+      expect(await zonesAt(2, 2)).toEqual(new Set());
+
+      await cancelMeetup(deps, s.owner, meetupId);
+      expect(await zonesAt(2, 1)).toEqual(new Set());
+      expect(
+        (await createMeetup(deps, s.owner, s.spaceId, input({ ...reserve, ...at(4) }))).cancelledAt,
+      ).toBe(null);
+    });
+
+    test("cancelling a series leaves past occurrences alone", async () => {
+      const s = await setup();
+      const { meetupId } = await createMeetup(
+        deps,
+        s.owner,
+        s.spaceId,
+        input({ ...at(-2), rrule: "FREQ=DAILY;COUNT=4" }),
+      );
+      await cancelMeetup(deps, s.owner, meetupId);
+      const { items } = await listMeetups(deps, s.owner, s.spaceId, range(-3, 9));
+      expect(items.map((m) => m.cancelledAt !== null)).toEqual([false, false, true, true]);
+      expect((await getMeetup(deps, s.owner, meetupId)).cancelledAt).not.toBeNull();
+    });
   });
 
   test("deferred rhythm and notes options are rejected instead of ignored", async () => {
