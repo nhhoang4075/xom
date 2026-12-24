@@ -50,9 +50,13 @@ export function meetupPresence(
   const { startsAt, endsAt } = occurrence;
   let firstEnteredAt = Number.POSITIVE_INFINITY;
   let presentMs = 0;
-  for (const { enteredAt, leftAt } of visitsDuring(visits, occurrence)) {
+  const during = visitsDuring(visits, occurrence).sort((a, b) => a.enteredAt - b.enteredAt);
+  let coveredUntil = startsAt;
+  for (const { enteredAt, leftAt } of during) {
     firstEnteredAt = Math.min(firstEnteredAt, enteredAt);
-    presentMs += Math.max(0, Math.min(leftAt, endsAt) - Math.max(enteredAt, startsAt));
+    const end = Math.min(leftAt, endsAt);
+    presentMs += Math.max(0, end - Math.max(coveredUntil, enteredAt, startsAt));
+    coveredUntil = Math.max(coveredUntil, end);
   }
   if (!isAttendee(presentMs, startsAt, endsAt)) return null;
   return { firstEnteredAt, presentMs, onTime: cameOnTime(visits, occurrence, rsvpYes) };

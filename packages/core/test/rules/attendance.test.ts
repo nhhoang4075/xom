@@ -23,6 +23,13 @@ describe("attendance (F-CAL-06)", () => {
     expect(meetupPresence([visit(95, 105), visit(155, 200)], hour, true)?.presentMs).toBe(10 * M);
   });
 
+  test("overlapping or repeated visits count only their elapsed union", () => {
+    expect(meetupPresence([visit(102, 108), visit(103, 109)], hour, true)).toBeNull();
+    expect(meetupPresence([visit(108, 115), visit(102, 110), visit(102, 110)], hour, true)?.presentMs).toBe(
+      13 * M,
+    );
+  });
+
   test("nobody there is not attendance", () => {
     expect(meetupPresence([], hour, true)).toBeNull();
   });
