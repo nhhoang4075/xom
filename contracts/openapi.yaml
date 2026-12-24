@@ -767,7 +767,7 @@ paths:
       operationId: listUserSpaces
       tags:
         - users
-      summary: Public and unlisted spaces where the user is a member
+      summary: Public spaces where the user is a member
       description: "Minimum permission: anyone can view."
       x-xom-auth: optional
       security:

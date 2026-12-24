@@ -572,7 +572,7 @@ export const usersEndpoints = [
     method: "GET",
     path: "/users/:userId/spaces",
     tag: tagUsers,
-    summary: "Public and unlisted spaces where the user is a member",
+    summary: "Public spaces where the user is a member",
     auth: "optional",
     permission: "anyone can view",
     params: z.object({ userId: Id }),

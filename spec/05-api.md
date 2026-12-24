@@ -148,7 +148,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/users/:userId/followers` | optional | anyone can view | query | `ListFollowersResponse` | Followers of a user |
 | GET | `/users/:userId/following` | optional | anyone can view | query | `ListFollowingResponse` | Which users/spaces the user follows; each entry has `handle` when `targetKind = user` (to build the link `/u/:handle`), `null` when it is a space |
 | GET | `/me/friends/online` | Bearer | signed in | — | `ListOnlineFriendsResponse` | Friends (mutual follows) who are online and whose `privacy.presenceVisibleTo` lets the viewer see it. Each entry: user summary and `spaceName` (the xóm name only, never the room or who they are with, 02-domain §5.1; `null` when hidden). Presence is read from Redis through a port. |
-| GET | `/users/:userId/spaces` | optional | anyone can view | query | `ListUserSpacesResponse` | Xóms the user is a member of whose visibility is not `private`; nothing else is listed (02-domain §5.1) |
+| GET | `/users/:userId/spaces` | optional | anyone can view | query | `ListUserSpacesResponse` | Only `public` xóms the user is a member of; `unlisted` and `private` xóms are never listed, so a profile does not hand out the link of an unlisted xóm (02-domain §5.1) |
 | GET | `/users/:userId/items` | optional | anyone can view | — | `ListUserItemsResponse` | Owned wearables of the user (the profile tab "Bộ sưu tập"); public by default (owner decision 23/12/2026) |
 | POST | `/follows` | Bearer | signed in; the space must be public/unlisted, or you are a member | `FollowRequest` | — | Follows a user or space. 204; calling again when already following: still 204. |
 | DELETE | `/follows` | Bearer | signed in | query | — | Unfollows. 204 |

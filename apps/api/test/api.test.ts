@@ -2140,7 +2140,7 @@ describe("loadConfig fails closed", () => {
 });
 
 describe("profile tabs", () => {
-  test("only current public and unlisted memberships appear, ordered by join date and space ID", async () => {
+  test("only current public memberships appear, ordered by join date and space ID", async () => {
     const member = await login("profile-member@ex.vn");
     const owner = await login("profile-owner@ex.vn");
     const userId: string = member.auth.user.userId;
@@ -2155,6 +2155,7 @@ describe("profile tabs", () => {
       photoKey: index === 0 ? `spaces/${spaceId}/photo/${Bun.randomUUIDv7()}.webp` : null,
     }));
     const privateId = Bun.randomUUIDv7();
+    const unlistedId = Bun.randomUUIDv7();
     const deletedId = Bun.randomUUIDv7();
     const bannedId = Bun.randomUUIDv7();
     const defaults = { createdBy, templateKey: "team_office" };
@@ -2167,9 +2168,10 @@ describe("profile tabs", () => {
             id: spaceId,
             name,
             photoKey,
-            visibility: index === 0 ? ("unlisted" as const) : ("public" as const),
+            visibility: "public" as const,
           })),
           { ...defaults, id: privateId, name: "Private", visibility: "private" },
+          { ...defaults, id: unlistedId, name: "Unlisted", visibility: "unlisted" },
           { ...defaults, id: deletedId, name: "Deleted", visibility: "public", deletedAt: joined },
           { ...defaults, id: bannedId, name: "Banned", visibility: "public" },
           { ...defaults, name: "Owner only", visibility: "public" },
@@ -2183,6 +2185,7 @@ describe("profile tabs", () => {
           createdAt: index === 0 ? joined : earlier,
         })),
         { spaceId: privateId, userId },
+        { spaceId: unlistedId, userId },
         { spaceId: deletedId, userId },
         { spaceId: bannedId, userId },
       ]);

@@ -17,7 +17,7 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 ## Profile
 
 - `listUserSpaces` and `listUserItems` are public. Both use `requireProfileUser` to return `not_found` for accounts that are unknown, deleted or pending deletion.
-- `listUserSpaces` returns `spaceId`, `name` and `photoKey` for `public` and `unlisted` spaces the user belongs to, excluding deleted spaces and banned memberships. The newest memberships come first, with descending space ID breaking ties. Even the profile owner cannot see `private` spaces through this list.
+- `listUserSpaces` returns `spaceId`, `name` and `photoKey` for `public` spaces the user belongs to, excluding deleted spaces and banned memberships. The newest memberships come first, with descending space ID breaking ties. Even the profile owner cannot see `unlisted` or `private` spaces through this list.
 - `listUserItems` returns only the `itemKey` of each owned wearable. There is no collection privacy setting.
 - `getMe` returns the caller's profile. A missing account gives `not_found`.
 - `toMe`: `lookOf` fills in the look (see Look). `needsOnboarding` is true while the user has not saved any look.

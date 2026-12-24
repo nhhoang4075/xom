@@ -1574,3 +1574,9 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
 - **Original:** the "Góp vào quỹ xóm" dialog always picks the amount with a single-row digit wheel, one column per digit of the balance.
 - **Decided** (project owner, 23/12/2026: "Hướng 1 ... Đồng ý", on BienKieu1411's proposal in #107): keep the wheel while it fits; when it does not fit, switch to a numeric input with the numeric keypad and keep the suggested amounts. Balance checks and waiting for the server are unchanged.
 - **Reason:** with five or more digits the wheel is clipped on 320 px and 390 px screens, and shrinking its columns would break the 44 px touch target of `10-ui.md` §5.
+
+## 24/12/2026 — Profile tab "Xóm" lists public xóms only
+
+- **Original:** `GET /users/:userId/spaces` lists every xóm of the user that is not `private`, so `unlisted` xóms are included (decision of 23/12/2026).
+- **Decided** (project owner nhhoang4075, 24/12/2026: "sửa cho đúng rồi merge đi", on the pr-review proposal for #513): list `public` xóms only.
+- **Reason:** anyone with the link can enter an `unlisted` xóm, so listing it on a profile, also to visitors who are not signed in, hands that link to everyone.

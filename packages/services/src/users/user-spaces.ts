@@ -1,6 +1,6 @@
 import { schema } from "@xom/db";
 import type { CursorQuery, ListUserSpacesResponse } from "@xom/protocol";
-import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
@@ -31,7 +31,7 @@ export async function listUserSpaces(
         eq(spaceMembers.userId, userId),
         isNull(spaceBans.userId),
         isNull(spaces.deletedAt),
-        ne(spaces.visibility, "private"),
+        eq(spaces.visibility, "public"),
         after
           ? sql`(${spaceMembers.createdAt}, ${spaces.id}) < (${after.sortKey}::timestamptz, ${after.id}::uuid)`
           : undefined,

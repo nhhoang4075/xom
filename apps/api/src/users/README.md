@@ -15,7 +15,7 @@ Purpose: public profiles and the follow graph, and the development object store 
 | Route | Auth | Behaviour |
 | --- | --- | --- |
 | `GET /v1/users/:handle` | optional | Public profile by handle. |
-| `GET /v1/users/:userId/spaces` | optional | Current memberships in `public` and `unlisted` spaces. Accepts `cursor` and `limit` (1–100, default 20). |
+| `GET /v1/users/:userId/spaces` | optional | Current memberships in `public` spaces only. Accepts `cursor` and `limit` (1–100, default 20). |
 | `GET /v1/users/:userId/items` | optional | Public collection of owned wearables. Returns only `itemKey` for each wearable, without pagination. |
 | `GET /v1/users/:userId/followers` | optional | Followers list. |
 | `GET /v1/users/:userId/following` | optional | People or spaces that the user follows. |
