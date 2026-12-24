@@ -1,26 +1,16 @@
 "use client";
 
-import type { CreateMeetupRequest, NpcReply, RsvpRequest, UpdateMeetupRequest } from "@xom/protocol";
+import type { CreateMeetupRequest, NpcReply, RsvpRequest } from "@xom/protocol";
 import { Button, Field, Select, Switch, TextareaField } from "@xom/ui";
 import { useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
-import { localDateTime } from "#src/lib/calendar/week.ts";
+import { localClock, localDate, proposalInstant, proposalUpdate } from "#src/lib/calendar/proposal-edit.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { MeetupTime } from "./calendar/meetup-time.tsx";
 import styles from "./npc-proposal-card.module.css";
 
 type Proposal = NonNullable<NpcReply["proposal"]>;
 const NO_ZONE = "none";
-
-function localDate(value: string): string {
-  const date = new Date(value);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-function localClock(value: string): string {
-  const date = new Date(value);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
 
 export function NpcProposalCard({
   proposal,
@@ -70,15 +60,15 @@ export function NpcProposalCard({
         if (!proposal.meetupId) throw new Error("Không tìm thấy sự kiện.");
         await api.cancelMeetup(proposal.meetupId);
       } else {
-        const starts = localDateTime(startDate, startTime).toISOString();
-        const ends = localDateTime(endDate, endTime).toISOString();
+        const starts = proposalInstant(proposal.event.startsAt, startDate, startTime);
+        const ends = proposalInstant(proposal.event.endsAt, endDate, endTime);
         if (!title.trim()) throw new Error("Nhập tên sự kiện.");
         if (!starts || !ends || Date.parse(ends) <= Date.parse(starts))
           throw new Error("Giờ kết thúc phải sau giờ bắt đầu.");
         const zoneId = zoneValue === NO_ZONE ? null : zoneValue;
         const event = {
           title: title.trim(),
-          description: description.trim(),
+          description: description === proposal.event.description ? description : description.trim(),
           kind,
           visibility,
           zoneId,
@@ -102,8 +92,8 @@ export function NpcProposalCard({
           createAttempt.current = null;
         } else {
           if (!proposal.meetupId) throw new Error("Không tìm thấy sự kiện.");
-          const body: UpdateMeetupRequest = event;
-          await api.updateMeetup(proposal.meetupId, body);
+          const body = proposalUpdate(proposal, event);
+          if (Object.keys(body).length > 0) await api.updateMeetup(proposal.meetupId, body);
         }
       }
       setDone(true);
@@ -140,6 +130,9 @@ export function NpcProposalCard({
       </div>
       {(proposal.action === "create" || proposal.action === "update") && (
         <div className={styles.fields}>
+          <p className={styles.detail}>
+            Múi giờ hiển thị: {Intl.DateTimeFormat().resolvedOptions().timeZone}
+          </p>
           <Field
             label="Tên sự kiện"
             value={title}
