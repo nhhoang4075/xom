@@ -8,9 +8,15 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 | --- | --- | --- |
 | `feed.ts` | `feedPage`, `readablePostCondition` | Feed page and the SQL predicate that decides who may read a post. |
 | `follows.ts` | `areFriends`, `follow`, `unfollow`, `listFollowers`, `listFollowing` | Mutual Follow lookup, follow and unfollow, and the follower and following lists. |
-| `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. Photos and recaps are not accepted yet. |
+| `post-photos.ts` | `createPostPhotoUpload`, `parsePostPhotoKey`, `requireUploadedPostPhotos`, `requireReadablePostPhoto` | Upload tickets for post photos, the checks before a post takes a key, and who may read a photo. |
+| `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. A post takes at most 4 photos; recaps are not accepted yet. |
 | `reactions.ts` | `addReaction`, `removeReaction` | Idempotent reactions on posts and comments; whoever can read the target can react. |
 | `comments.ts` | `listComments`, `createComment`, `deleteComment` | Readable comments, creation events and soft deletion. |
+
+## Post photos
+
+- A key is `users/{userId}/posts/{uuidv7}.webp` or `.jpg`, at most 2 MB. A post takes only the author's own uploaded keys, without repeats.
+- The uploader always reads the photo. Anyone else reads it only through a post of the uploader that is not deleted, holds the key and is visible to them (`spec/05` §8).
 
 ## Comments
 

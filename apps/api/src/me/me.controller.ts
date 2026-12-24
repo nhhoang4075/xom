@@ -19,6 +19,7 @@ import type { ObjectStore } from "@xom/core/ports/object-store";
 import type { Db } from "@xom/db";
 import {
   createPhotoUpload,
+  createPostPhotoUpload,
   deletePushSubscription,
   getMe,
   getMyWallets,
@@ -100,6 +101,19 @@ export class MeController {
       body,
     );
     return contract("createPhotoUpload").response(out);
+  }
+
+  @Post("me/post-photo-uploads")
+  @HttpCode(201)
+  async postPhotoUpload(@Req() req: Request, @AuthUserId() userId: string) {
+    const body = contract("createPostPhotoUpload").body(req.body);
+    return contract("createPostPhotoUpload").response(
+      await createPostPhotoUpload(
+        { ids: this.ids, objectStore: this.objectStore, clock: this.clock },
+        userId,
+        body,
+      ),
+    );
   }
 
   /** `GET /me/settings`: cài đặt tài khoản (đã trộn mặc định). */

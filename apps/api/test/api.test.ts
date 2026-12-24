@@ -1086,6 +1086,54 @@ describe("api over HTTP", () => {
     expect(getDeletedJpeg.status).toBe(404);
   });
 
+  test("post photo upload, attach and read follow the post audience", async () => {
+    const author = await login("post-photo-author@ex.vn");
+    const stranger = await login("post-photo-stranger@ex.vn");
+
+    const ticket = await author.http("/me/post-photo-uploads", {
+      method: "POST",
+      json: { contentType: "image/webp", sizeBytes: 10_000 },
+    });
+    expect(ticket.status).toBe(201);
+    const key = ticket.body.photoKey as string;
+    const put = await fetch(ticket.body.uploadUrl, {
+      method: "PUT",
+      headers: ticket.body.uploadHeaders,
+      body: Buffer.from("post-photo-bytes"),
+    });
+    expect(put.status).toBe(200);
+    expect((await fetch(`${base}/dev/objects/${key}`)).status).toBe(403);
+
+    const readAs = (user: typeof author | null) =>
+      fetch(`${base}/v1/photos/${key}`, {
+        redirect: "manual",
+        headers: user ? { Authorization: `Bearer ${user.http.state.accessToken}` } : {},
+      });
+    expect((await readAs(stranger)).status).toBe(404);
+
+    const post = await author.http("/posts", {
+      method: "POST",
+      json: { text: "Ảnh", audience: "followers", photoKeys: [key] },
+    });
+    expect(post.status).toBe(201);
+    expect(post.body.photoKeys).toEqual([key]);
+    expect((await readAs(stranger)).status).toBe(404);
+    expect((await readAs(null)).status).toBe(404);
+    const own = await readAs(author);
+    expect(own.status).toBe(302);
+    expect(own.headers.get("cache-control")).toBe("private, max-age=1800");
+
+    const opened = await author.http(`/posts/${post.body.postId}`, {
+      method: "PATCH",
+      json: { audience: "public" },
+    });
+    expect(opened.status).toBe(200);
+    const anonymous = await readAs(null);
+    expect(anonymous.status).toBe(302);
+    const signed = await fetch(anonymous.headers.get("location") as string);
+    expect(await signed.text()).toBe("post-photo-bytes");
+  });
+
   test("dev/objects routes do NOT exist in production (returns 404)", async () => {
     const prodConfig: ApiConfig = {
       appEnv: "production",

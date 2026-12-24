@@ -18,6 +18,7 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | `PUT /v1/me/look` | Replaces the character look and publishes `look.changed`. |
 | `POST /v1/me/purchases` | Buys a wearable style with personal Xu (`purchaseWearable`); Idempotency-Key required, the ledger key is `createUserPurchase:{userId}:{key}`; 201. |
 | `POST /v1/me/photo-uploads` | Returns a signed upload URL for the avatar in the object store. |
+| `POST /v1/me/post-photo-uploads` | Returns a signed upload URL for a post photo. |
 | `GET /v1/me/settings` | Account settings, with defaults merged in. |
 | `PATCH /v1/me/settings` | Partial edit, deep-merged. |
 | `POST /v1/push-subscriptions` | Registers this browser; an existing endpoint transfers to the signed-in user. |
