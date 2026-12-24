@@ -1580,3 +1580,9 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
 - **Original:** `GET /users/:userId/spaces` lists every xóm of the user that is not `private`, so `unlisted` xóms are included (decision of 23/12/2026).
 - **Decided** (project owner nhhoang4075, 24/12/2026: "sửa cho đúng rồi merge đi", on the pr-review proposal for #513): list `public` xóms only.
 - **Reason:** anyone with the link can enter an `unlisted` xóm, so listing it on a profile, also to visitors who are not signed in, hands that link to everyone.
+
+## 24/12/2026 — Magic link: no RateLimit headers for rules that count by email
+
+- **Original:** every response lists the applied rules in `RateLimit-Policy` and `RateLimit`, including both rules of `POST /auth/email/start`.
+- **Decided** (project owner, 24/12/2026: "bịt header RateLimit đi"): leave out every rule that counts by email, so `POST /auth/email/start` sends neither header. `Retry-After` on 429 is unchanged.
+- **Reason:** the remaining count of the per-email rule, and of the distinct-email IP rule, tells a caller whether an email asked for a sign-in link in the last hour.
