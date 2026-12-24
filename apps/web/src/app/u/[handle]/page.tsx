@@ -20,7 +20,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [dialogType, setDialogType] = useState<"followers" | "following" | null>(null);
+  const [dialogType, setDialogType] = useState<"followers" | "following" | "friends" | null>(null);
   const closeFollowDialog = useCallback(() => setDialogType(null), []);
 
   useEffect(() => {
