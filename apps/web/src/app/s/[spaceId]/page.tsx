@@ -17,7 +17,7 @@ import type {
 import { NPC_PROFILES } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
 import type { EmoteKey } from "@xom/world-view/emote";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
@@ -28,12 +28,13 @@ import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
+import { readGoToRoute } from "#src/lib/go-to-route.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
 import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
 import { mediaWorldSource } from "#src/lib/media/world-source.ts";
 import { cacheNotificationCreated } from "#src/lib/notifications/notification-cache.ts";
-import { notificationText } from "#src/lib/notifications/notification-display.ts";
+import { notificationGoTo, notificationText } from "#src/lib/notifications/notification-display.ts";
 import { type OpenChat, shouldShowNotificationToast } from "#src/lib/notifications/notification-toast.ts";
 import { notificationViewFromCreated } from "#src/lib/notifications/notification-view.ts";
 import {
@@ -150,6 +151,8 @@ export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const searchParams = useSearchParams();
   const chatMessageId = searchParams.get("chatMessageId");
+  const goToParam = searchParams.get("goTo");
+  const router = useRouter();
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
@@ -420,6 +423,12 @@ export default function SpacePage() {
     },
     [model, focusMapSoon],
   );
+  const goToZoneOrTell = useCallback(
+    (zoneId: string) => {
+      if (!goToZone(zoneId)) toastRef.current.error("Không tìm được đường tới phòng này.");
+    },
+    [goToZone],
+  );
   const spectator = useTableTennisSpectator({ send: sendWorld, toast: toastRef, onClosed: focusMapSoon });
   const spectatorRef = useRef(spectator);
   spectatorRef.current = spectator;
@@ -667,7 +676,11 @@ export default function SpacePage() {
         }
         if (msg.type === "meetup:starting") {
           const zoneName = msg.meetup.zoneId ? model.zones.get(msg.meetup.zoneId)?.name : undefined;
-          toastRef.current.info(meetupStartingText(msg.meetup, zoneName ?? null, msg.t));
+          const { zoneId } = msg.meetup;
+          toastRef.current.info(
+            meetupStartingText(msg.meetup, zoneName ?? null, msg.t),
+            zoneId ? { action: { label: "Đi tới", onClick: () => goToZoneOrTell(zoneId) } } : {},
+          );
         }
         if (msg.type === "meetup:rsvp_changed") {
           const revision = ++meetupRsvpRevision.current;
@@ -772,8 +785,13 @@ export default function SpacePage() {
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
           const notification = notificationViewFromCreated(msg.notification);
-          if (shouldShowNotificationToast(notification, openChatRef.current, spaceId))
-            toastRef.current.info(notificationText(notification));
+          if (shouldShowNotificationToast(notification, openChatRef.current, spaceId)) {
+            const goTo = notificationGoTo(notification);
+            toastRef.current.info(
+              notificationText(notification),
+              goTo ? { action: { label: "Đi tới", onClick: () => router.push(goTo) } } : {},
+            );
+          }
         }
         if (msg.type === "message:acked" || msg.type === "message:rejected") {
           setPendingRadio((id) => (id === msg.clientMsgId ? null : id));
@@ -862,6 +880,8 @@ export default function SpacePage() {
       clientRef.current = null;
     };
   }, [
+    goToZoneOrTell,
+    router,
     me,
     spaceId,
     model,
@@ -1025,6 +1045,13 @@ export default function SpacePage() {
     changePositionCooldownUntilMs,
     now,
   );
+  const canGoTo = status === "open" && model.ready && space !== null;
+  useEffect(() => {
+    if (goToParam === null || !canGoTo) return;
+    const { zoneId, cleanHref } = readGoToRoute(window.location.href);
+    window.history.replaceState(window.history.state, "", cleanHref);
+    if (zoneId) goToZoneOrTell(zoneId);
+  }, [goToParam, canGoTo, goToZoneOrTell]);
   useEffect(() => {
     if (chatMessageId) openPanel("chat");
   }, [chatMessageId, openPanel]);

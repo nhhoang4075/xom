@@ -21,6 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
+import { goToHref } from "#src/lib/go-to-route.ts";
 import type { NotificationView } from "#src/lib/notifications/notification-view.ts";
 
 type NotificationKind = NotificationView["kind"];
@@ -93,9 +94,19 @@ export function notificationText(notification: NotificationView): string {
   return NOTIFICATION_META[notification.kind].text(notification);
 }
 
+export function notificationGoTo(notification: NotificationView, now = Date.now()): string | null {
+  if (notification.kind !== "meetup_starting") return null;
+  const spaceId = dataId(notification, "spaceId") ?? notification.spaceId;
+  const zoneId = dataId(notification, "zoneId");
+  const { endsAt } = notification.data;
+  return spaceId && zoneId && typeof endsAt === "number" && now < endsAt ? goToHref(spaceId, zoneId) : null;
+}
+
 export function notificationTarget(notification: NotificationView): string | null {
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId ?? null;
   if (!spaceId) return null;
+  const goTo = notificationGoTo(notification);
+  if (goTo) return goTo;
   const spacePath = `/s/${encodeURIComponent(spaceId)}`;
   if (notification.kind !== "mention") return spacePath;
   const chatMessageId = dataId(notification, "chatMessageId");

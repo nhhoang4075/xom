@@ -1,17 +1,17 @@
 import type { JobQueue, JobWorkerHandle } from "@xom/core/ports/job-queue";
 import type { Logger } from "@xom/core/ports/logger";
 import { reminderAt } from "@xom/core/rules";
-import { type MeetupOccurrence, occurrencesToRemind, remindMeetup } from "@xom/services";
+import { type MeetupReminder, occurrencesToRemind, remindMeetup } from "@xom/services";
 
 export const MEETUP_REMINDER_QUEUE = "meetup-reminder";
 const RECOVERY_INTERVAL_MS = 15_000;
 const RECOVERY_LOOKAHEAD_MS = 60_000;
 
-const reminderJobId = ({ meetupId, startsAt }: MeetupOccurrence) => `meetup-reminder:${meetupId}:${startsAt}`;
+const reminderJobId = ({ meetupId, startsAt }: MeetupReminder) => `meetup-reminder:${meetupId}:${startsAt}`;
 
 export async function enqueueMeetupReminder(
   jobQueue: JobQueue,
-  { meetupId, startsAt }: MeetupOccurrence,
+  { meetupId, startsAt }: MeetupReminder,
   now: number,
 ): Promise<void> {
   await jobQueue.enqueue(
@@ -21,12 +21,12 @@ export async function enqueueMeetupReminder(
   );
 }
 
-export async function removeMeetupReminder(jobQueue: JobQueue, occurrence: MeetupOccurrence): Promise<void> {
-  await jobQueue.remove(MEETUP_REMINDER_QUEUE, reminderJobId(occurrence));
+export async function removeMeetupReminder(jobQueue: JobQueue, reminder: MeetupReminder): Promise<void> {
+  await jobQueue.remove(MEETUP_REMINDER_QUEUE, reminderJobId(reminder));
 }
 
-function parseOccurrence(data: unknown): MeetupOccurrence {
-  const { meetupId, startsAt } = (data ?? {}) as Partial<MeetupOccurrence>;
+function parseReminder(data: unknown): MeetupReminder {
+  const { meetupId, startsAt } = (data ?? {}) as Partial<MeetupReminder>;
   if (typeof meetupId !== "string" || typeof startsAt !== "number")
     throw new Error("Invalid meetup reminder job");
   return { meetupId, startsAt };
@@ -38,11 +38,11 @@ export async function startMeetupReminders(
   logger: Logger,
 ): Promise<JobWorkerHandle> {
   const job = await jobQueue.process(MEETUP_REMINDER_QUEUE, (data) =>
-    remindMeetup(deps, parseOccurrence(data)),
+    remindMeetup(deps, parseReminder(data)),
   );
   const recover = async () => {
-    for (const occurrence of await occurrencesToRemind(deps, RECOVERY_LOOKAHEAD_MS))
-      await enqueueMeetupReminder(jobQueue, occurrence, deps.clock.now().getTime());
+    for (const reminder of await occurrencesToRemind(deps, RECOVERY_LOOKAHEAD_MS))
+      await enqueueMeetupReminder(jobQueue, reminder, deps.clock.now().getTime());
   };
   let running: Promise<void> | undefined;
   const poll = () => {
