@@ -1,7 +1,14 @@
 import { expect, test } from "bun:test";
 import { COFFEE_STATION } from "@xom/core/sim";
 import { DEFAULT_DEVICE_SETTINGS, DeviceSettings } from "@xom/protocol";
-import { radioDrift, radioGain, radioOffset, radioPosition } from "#src/lib/world/radio-playback.ts";
+import {
+  pauseWithoutRadioPlaylist,
+  radioDrift,
+  radioGain,
+  radioOffset,
+  radioPosition,
+  retryRadioPlaylist,
+} from "#src/lib/world/radio-playback.ts";
 import { RADIO_STATIONS, stationTracks } from "#src/lib/world/radio-stations.ts";
 
 test("the radio plays at one volume for everyone in its zone and is silent elsewhere", () => {
@@ -48,4 +55,52 @@ test("every radio track has credits and a real file at its hashed path", async (
   ]);
   expect(stationTracks(COFFEE_STATION)).toEqual([...coffee]);
   expect(stationTracks("missing")).toEqual([]);
+});
+
+test("an unmatched playlist revision pauses old audio until the correct playlist arrives", () => {
+  let pauses = 0;
+  const player = {
+    pause: () => {
+      pauses++;
+    },
+  };
+  expect(pauseWithoutRadioPlaylist(player, "new", false)).toBe(true);
+  expect(pauses).toBe(1);
+  expect(pauseWithoutRadioPlaylist(player, "new", true)).toBe(false);
+  expect(pauseWithoutRadioPlaylist(player, undefined, false)).toBe(false);
+  expect(pauses).toBe(1);
+});
+
+test("playlist loading retries after stale or failed responses and stops on a match", async () => {
+  let requests = 0;
+  const cancel = retryRadioPlaylist(async () => ++requests === 3, [1, 1, 1, 1]);
+  await Bun.sleep(25);
+  cancel();
+  expect(requests).toBe(3);
+});
+
+test("playlist loading stops at the retry budget", async () => {
+  let requests = 0;
+  const cancel = retryRadioPlaylist(async () => {
+    requests++;
+    return false;
+  }, [1, 1]);
+  await Bun.sleep(25);
+  cancel();
+  expect(requests).toBe(3);
+});
+
+test("a context change cancels retries even if the previous request is still in flight", async () => {
+  let requests = 0;
+  let finish: (ready: boolean) => void = () => {};
+  const cancel = retryRadioPlaylist(() => {
+    requests++;
+    return new Promise<boolean>((resolve) => {
+      finish = resolve;
+    });
+  }, [1, 1]);
+  cancel();
+  finish(false);
+  await Bun.sleep(15);
+  expect(requests).toBe(1);
 });
