@@ -33,6 +33,7 @@ export interface ZoneSnapshot {
   name: string;
   privacy: string;
   locked: boolean;
+  eventTitle: string | null;
 }
 
 export interface SpaceItemSnapshot {
@@ -64,6 +65,8 @@ export interface WorldColors {
   zonePrivate: string;
   area: string;
   self: string;
+  event: string;
+  eventText: string;
   presence: PresenceColors;
 }
 

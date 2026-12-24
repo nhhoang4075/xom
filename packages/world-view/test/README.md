@@ -16,6 +16,7 @@ Run: `bun test packages/world-view`.
 | `look/` | `animations`, `layer-plan`, `look-key`, `sheet-files`, `bake`, `grey-default`, `bake-queue`, `texture-registry`, `look-cache`, `catalog-art` tests; `fake-canvas.ts` is the canvas double | Sheet and animation values, body-outfit-hair layer order, row mirroring, bake budget of 2 per frame, texture reference count and 60 s expiry, the catalog against the Sprite Lab sheets (skipped without the private art) |
 | `maps/` | `flat-render-map`, `team-office-render`, `team-office-floor`, `team-office-items`, `team-office-walls`, `wall-sort-lines`, `render-map-over` tests | Flat fallback map; team_office render data built from the design files; floor tiles against the design page's own `floorAt`; item render data; wall sort lines against the design export; the optional over layer |
 | `scene/` | `depth.test.ts` | Depth values (incl. over 100000 and occlusion copy 100001), y-sorting, wall tile depth, item depth, indicator depth |
+| `zone/` | `event-sign.test.ts` | Event sign text and position per zoom level, door and label points of team_office, cutting a long name |
 | `scripts/` | `bake-item-sheet.test.ts`, `bake-avatar-sheets.test.ts`, `door-sheet-frames.test.ts` | Item and avatar sheet baking with synthetic sheets; frame facts of the real sliding glass sheet (skipped without the private art) |
 
 ## Rules

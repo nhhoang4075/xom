@@ -1181,6 +1181,7 @@ export default function SpacePage() {
               />
               <RoomChip
                 zone={zone}
+                eventTitle={zone ? (model.liveMeetupIn(zone.zoneId)?.title ?? null) : null}
                 now={serverNow}
                 userId={model.selfUserId}
                 canStartRhythm={model.role !== "guest" && zone !== undefined}

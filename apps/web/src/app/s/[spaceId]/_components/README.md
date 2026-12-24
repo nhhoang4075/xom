@@ -10,7 +10,7 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `world-map.css` | Map canvas styles. |
 | `loading-cover.tsx` | Cover with the xóm name and a moving bar until the first snapshot and the space are loaded. |
 | `space-error.tsx` | Full-screen errors: not a member, removed, not found, cannot enter, cannot load; always with a way back. |
-| `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms and people present (spec/10-ui.md section 7.2). |
+| `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms (locked, live event) and people present (spec/10-ui.md section 7.2). |
 | `recorder-notices.tsx` | Shows pending and live recorder state across the space. Only a targeted consent request opens the timed dialog. Closing it declines the request. |
 | `recordings-panel.tsx` | Shows finished recordings under Thêm → Bản ghi. Fetches a fresh signed URL on each download and handles guest, denied, loading, empty and error states. |
 | `chat-panel.tsx` | `ChatPanel`: switches between Phòng, Xóm and Trực tiếp. Shows paginated space and zone history, handles message deletion, and formats send errors with `formatChatError`. |

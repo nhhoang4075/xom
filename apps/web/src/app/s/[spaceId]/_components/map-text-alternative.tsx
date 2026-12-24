@@ -10,11 +10,14 @@ export function MapTextAlternative({ model }: { model: WorldModel }) {
     <section className="xom-visually-hidden" aria-label="Nội dung thay thế của bản đồ">
       <h3>Các phòng trong xóm</h3>
       <ul>
-        {[...model.zones.values()].map((z) => (
-          <li key={z.zoneId}>
-            {z.name} {z.locked ? "(đã khoá)" : ""}
-          </li>
-        ))}
+        {[...model.zones.values()].map((z) => {
+          const meetup = model.liveMeetupIn(z.zoneId);
+          return (
+            <li key={z.zoneId}>
+              {z.name} {z.locked ? "(đã khoá)" : ""} {meetup ? `(đang có lịch: ${meetup.title})` : ""}
+            </li>
+          );
+        })}
       </ul>
       {residentNames.length > 0 && <p>Nhân vật trong xóm · {residentNames.join(", ")}</p>}
       <h3>Người đang có mặt</h3>

@@ -57,6 +57,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
         name: z.name,
         privacy: z.privacy,
         locked: z.locked,
+        eventTitle: model.liveMeetupIn(z.zoneId)?.title ?? null,
       })),
   };
 }

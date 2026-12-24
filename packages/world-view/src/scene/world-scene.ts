@@ -14,6 +14,7 @@ import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { floorDepth } from "#src/scene/depth.ts";
 import { drawBandOf } from "#src/scene/draw-band.ts";
 import { loadEmoteArt } from "#src/scene/emote-textures.ts";
+import { EventSigns } from "#src/scene/event-signs.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
 import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
@@ -37,6 +38,7 @@ export interface WorldSceneOptions {
 
 export class WorldScene extends Phaser.Scene {
   private zones!: ZoneOverlay;
+  private eventSigns!: EventSigns;
   private avatars!: AvatarSprites;
   private items!: ItemSprites;
   private spaceItems!: SpaceItemSprites;
@@ -85,6 +87,7 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay.setVisible(this.collisionDebug);
 
     this.zones = new ZoneOverlay(this, map, colors);
+    this.eventSigns = new EventSigns(this, map, collision.doors ?? [], colors);
     this.path = new PathOverlay(this, colors.self, (x, y) => {
       const elevation = walkable.topElevationAt(x, y);
       return floorDepth(y, elevation, band(x, y, elevation));
@@ -206,6 +209,7 @@ export class WorldScene extends Phaser.Scene {
     this.pinchZoom();
     this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam));
     this.zones.update(source.zones(), cam.zoom);
+    this.eventSigns.update(source.zones(), cam.zoom);
     this.path.update(source.path(), cam.zoom, performance.now());
     this.items.update(this.doors);
     this.spaceItems.update(source.spaceItems(), performance.now());
