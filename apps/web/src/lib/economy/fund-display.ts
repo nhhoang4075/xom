@@ -63,6 +63,19 @@ export function parseContribution(text: string, balance: number | null): Contrib
   return { ok: true, amount };
 }
 
+export type ContributionAttempt = { amount: number; key: string };
+
+export function contributionSubmission(
+  pending: ContributionAttempt | null,
+  text: string,
+  balance: number | null,
+  makeKey: () => string,
+): { ok: true; attempt: ContributionAttempt } | { ok: false; message: string } {
+  if (pending) return { ok: true, attempt: pending };
+  const parsed = parseContribution(text, balance);
+  return parsed.ok ? { ok: true, attempt: { amount: parsed.amount, key: makeKey() } } : parsed;
+}
+
 export function digitCount(max: number): number {
   return String(Math.max(Math.floor(max), 1)).length;
 }

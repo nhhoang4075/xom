@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   contributionPresets,
+  contributionSubmission,
   digitAt,
   digitCount,
   digitWheelFits,
@@ -76,4 +77,23 @@ test("the quick amounts stay below the wallet and end with all of it", () => {
   expect(contributionPresets(30)).toEqual([10, 30]);
   expect(contributionPresets(10)).toEqual([10]);
   expect(contributionPresets(0)).toEqual([]);
+});
+
+test("invalid pasted amounts are rejected rather than normalized to different gifts", () => {
+  for (const pasted of ["-10", "1,5", "1.5", "5x", "999999999999999999999"]) {
+    expect(contributionSubmission(null, pasted, 100, () => "unexpected").ok).toBe(false);
+  }
+});
+
+test("uncertain contribution retries keep the original amount and key despite balance changes", () => {
+  const first = contributionSubmission(null, "10", 15, () => "original-key");
+  if (!first.ok) throw new Error("unexpected rejection");
+  expect(first.attempt).toEqual({ amount: 10, key: "original-key" });
+  for (const balance of [5, 0, null]) {
+    expect(contributionSubmission(first.attempt, String(balance), balance, () => "new-key")).toEqual(first);
+  }
+  expect(contributionSubmission(null, "5", 5, () => "new-key")).toEqual({
+    ok: true,
+    attempt: { amount: 5, key: "new-key" },
+  });
 });
