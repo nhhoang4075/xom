@@ -309,6 +309,13 @@
       "when": 1797982491560,
       "tag": "0043_preserve_collab_reward_evidence",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798089442263,
+      "tag": "0044_space_purchase_publications",
+      "breakpoints": true
     }
   ]
 }

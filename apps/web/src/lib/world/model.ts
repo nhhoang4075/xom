@@ -251,6 +251,7 @@ export class WorldModel {
   liveTables: ReadonlySet<string> = new Set();
   coffeeRadio: SpaceItem | null = null;
   recorderSpaceItemId: string | null = null;
+  readonly placedPurchases = new Map<string, SpaceItem>();
   private radioAction: NearbyInteractable | null = null;
   readonly lead = new LeadController();
 
@@ -519,6 +520,10 @@ export class WorldModel {
         this.selfUserId = msg.self.userId;
         this.selfShortId = msg.self.shortId;
         this.role = msg.self.role;
+        this.placedPurchases.clear();
+        for (const item of msg.spaceItems) {
+          if (!item.builtin && !item.stored) this.placedPurchases.set(item.spaceItemId, item);
+        }
         this.coffeeRadio =
           msg.spaceItems.find((item) => item.builtin && item.function === "radio" && !item.stored) ?? null;
         this.recorderSpaceItemId =
@@ -556,6 +561,12 @@ export class WorldModel {
         this.syncAreas();
         const me = this.self;
         if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now, me.elevation);
+        return "state";
+      }
+      case "item:placed": {
+        const { spaceItem } = msg;
+        if (spaceItem.builtin || spaceItem.stored) return "none";
+        this.placedPurchases.set(spaceItem.spaceItemId, spaceItem);
         return "state";
       }
       case "item:state_changed": {

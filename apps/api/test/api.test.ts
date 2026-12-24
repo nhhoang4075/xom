@@ -191,6 +191,91 @@ describe("api over HTTP", () => {
     expect((await owner.http(`/spaces/${spaceId}/purchases?limit=5`)).status).toBe(200);
   });
 
+  test("space purchases replay receipts and reject changed intent permanently", async () => {
+    const owner = await login("space-purchase-http@ex.vn");
+    const other = await login("space-purchase-outsider@ex.vn");
+    const userId = owner.auth.user.userId as string;
+    const createShopSpace = (key: string) =>
+      owner.http("/spaces", {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        json: { name: "Shop test", templateKey: "team_office" },
+      });
+    const space = await createShopSpace("purchase-http-space-one");
+    const another = await createShopSpace("purchase-http-space-two");
+    expect([space.status, another.status]).toEqual([201, 201]);
+    const spaceId = space.body.spaceId as string;
+    const anotherId = another.body.spaceId as string;
+    const path = `/spaces/${spaceId}/purchases`;
+    const key = "purchase-http-key";
+    const request = { method: "POST", headers: { "Idempotency-Key": key }, json: { itemKey: "whiteboard" } };
+    await adjustWallet(deps, {
+      owner: { spaceId },
+      currency: "coin",
+      delta: 500,
+      idempotencyKey: "purchase-http-fund",
+    });
+
+    const missing = await owner.http(path, { method: "POST", json: request.json });
+    expect([missing.status, missing.body.error.code]).toEqual([400, "idempotency_key_missing"]);
+    expect((await other.http(path, request)).status).toBe(403);
+    try {
+      await deps.db.$client`UPDATE items SET price = 501 WHERE item_key = 'whiteboard'`;
+      const voting = await owner.http(path, request);
+      expect([voting.status, voting.body.error.code]).toEqual([409, "vote_required"]);
+      expect((await owner.http(`/spaces/${spaceId}/fund`)).body.balance).toBe(500);
+
+      await deps.db.$client`UPDATE items SET price = 500, min_space_level = 2 WHERE item_key = 'whiteboard'`;
+      const locked = await owner.http(path, request);
+      expect([locked.status, locked.body.error.code]).toEqual([409, "level_required"]);
+
+      await deps.db.$client`UPDATE items SET min_space_level = 1 WHERE item_key = 'whiteboard'`;
+      const withPlacement = {
+        ...request,
+        json: { ...request.json, placement: { tx: 4, ty: 5, dir: "down" } },
+      };
+      const blocked = await owner.http(path, withPlacement);
+      expect([blocked.status, blocked.body.error.code]).toEqual([503, "unavailable"]);
+      expect((await owner.http(`/spaces/${spaceId}/fund`)).body.balance).toBe(500);
+      const history = await owner.http(path);
+      expect([history.status, history.body.items]).toEqual([200, []]);
+      expect(await deps.db.select().from(schema.itemPurchasePublications)).toHaveLength(0);
+
+      const [bought, replay] = await Promise.all([owner.http(path, request), owner.http(path, request)]);
+      expect([bought.status, replay.status]).toEqual([201, 201]);
+      expect(replay.body).toEqual(bought.body);
+      const item = await owner.http("/items/whiteboard");
+      expect([item.status, item.body.itemKey]).toEqual([200, "whiteboard"]);
+      const stored = await owner.http(`/spaces/${spaceId}/items?stored=true`);
+      expect(stored.status).toBe(200);
+      expect(stored.body.items).toEqual([bought.body.spaceItem]);
+      const recorded = await owner.http(`${path}?limit=1`);
+      expect([recorded.status, recorded.body.items]).toEqual([200, [bought.body.purchase]]);
+      expect(bought.body).toMatchObject({
+        outcome: "completed",
+        purchase: { price: 500 },
+        spaceItem: { tx: null, ty: null, stored: true, placedBy: userId },
+      });
+      expect((await owner.http(`/spaces/${spaceId}/fund`)).body.balance).toBe(0);
+      const pending = await deps.db.select().from(schema.itemPurchasePublications);
+      expect(
+        pending.filter(({ ledgerEntryId }) => ledgerEntryId === bought.body.purchase.purchaseId),
+      ).toHaveLength(1);
+      const otherPath = `/spaces/${anotherId}/purchases`;
+      expect((await owner.http(otherPath, request)).body.error.code).toBe("idempotency_conflict");
+
+      await deps.db.$client`UPDATE idempotency_keys SET created_at = now() - interval '2 days'
+        WHERE user_id = ${userId} AND key = ${key}`;
+      await deleteExpiredIdempotencyKeys(deps);
+      const lateConflict = await owner.http(otherPath, request);
+      expect([lateConflict.status, lateConflict.body.error.code]).toEqual([409, "idempotency_conflict"]);
+      const lateReplay = await owner.http(path, request);
+      expect([lateReplay.status, lateReplay.body]).toEqual([201, bought.body]);
+    } finally {
+      await deps.db.$client`UPDATE items SET price = 100, min_space_level = 1 WHERE item_key = 'whiteboard'`;
+    }
+  });
+
   test("focus checks from push notifications require the session owner and publish a confirmation", async () => {
     const owner = await login("focus-confirm-owner@ex.vn");
     const other = await login("focus-confirm-other@ex.vn");

@@ -6621,12 +6621,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PurchaseResult"
-        "202":
-          description: "vote_required: creates a vote"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PurchaseResult"
         "400":
           $ref: "#/components/responses/E400"
         "401":
@@ -6647,7 +6641,7 @@ paths:
       tags:
         - items
       summary: Mua món cho space bằng quỹ xóm
-      description: "Minimum permission: owner/admin; member đề xuất qua bình chọn (theo 02-domain).\n\n202 + vote_required nếu giá > 500 Xu (đề xuất). 409 insufficient_funds, slot_limit_reached, level_required."
+      description: "Minimum permission: Owner/Admin.\n\n409 vote_required for prices above 500 Xu until voting ships. 409 insufficient_funds, slot_limit_reached or level_required."
       x-xom-auth: user
       security:
         - bearer: []
@@ -6676,12 +6670,6 @@ paths:
       responses:
         "201":
           description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PurchaseResult"
-        "202":
-          description: "vote_required: creates a vote"
           content:
             application/json:
               schema:
@@ -14437,33 +14425,21 @@ components:
         - discId
         - alreadyOwned
     PurchaseResult:
-      oneOf:
-        - type: object
-          properties:
-            outcome:
-              type: string
-              const: completed
-            purchase:
-              $ref: "#/components/schemas/Purchase"
-            spaceItem:
-              anyOf:
-                - $ref: "#/components/schemas/SpaceItem"
-                - type: "null"
-          required:
-            - outcome
-            - purchase
-            - spaceItem
-        - type: object
-          properties:
-            outcome:
-              type: string
-              const: vote_required
-            vote:
-              $ref: "#/components/schemas/Vote"
-          required:
-            - outcome
-            - vote
-      description: "Món lớn hơn ngưỡng (500 Xu, đề xuất) thì tạo bình chọn thay vì mua ngay (202)."
+      type: object
+      properties:
+        outcome:
+          type: string
+          const: completed
+        purchase:
+          $ref: "#/components/schemas/Purchase"
+        spaceItem:
+          anyOf:
+            - $ref: "#/components/schemas/SpaceItem"
+            - type: "null"
+      required:
+        - outcome
+        - purchase
+        - spaceItem
     PushSubscriptionRequest:
       type: object
       properties:
