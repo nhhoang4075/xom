@@ -5,9 +5,12 @@ import { Button, Dialog, Field } from "@xom/ui";
 import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
+import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import {
+  type ContributionAttempt,
   contributionPresets,
+  contributionSubmission,
   digitAt,
   digitCount,
   digitWheelFits,
@@ -40,25 +43,23 @@ export function ContributeDialog({
   const [busy, setBusy] = useState(false);
   const [wheelFits, setWheelFits] = useState<boolean | null>(null);
   const showLoading = useDelayedLoading(busy);
-  const attempt = useRef<{ amount: number; key: string } | null>(null);
+  const attempt = useRef<ContributionAttempt | null>(null);
+  const [pending, setPending] = useState<ContributionAttempt | null>(null);
   const [picker, setPicker] = useState<HTMLFormElement | null>(null);
   const [wheels, setWheels] = useState<HTMLDivElement | null>(null);
   const max = balance ?? 0;
-  const numericWanted = Number(wanted);
-  const amount = Math.min(
-    Math.max(Number.isSafeInteger(numericWanted) ? numericWanted : 1, 1),
-    Math.max(max, 1),
-  );
+  const parsedWanted = parseContribution(wanted, balance);
+  const amount = pending?.amount ?? (parsedWanted.ok ? parsedWanted.amount : null);
   const places = Array.from({ length: digitCount(max) }, (_, index) => digitCount(max) - 1 - index);
   const empty = max < 1;
-  const showWheel = wheelFits === true;
+  const showWheel = wheelFits === true && parsedWanted.ok && pending === null;
 
   useEffect(() => {
-    if (open) return;
-    setWanted(String(DEFAULT_AMOUNT));
+    if (open || pending) return;
+    setWanted(String(Math.min(DEFAULT_AMOUNT, Math.max(balance ?? DEFAULT_AMOUNT, 1))));
     setError(null);
     attempt.current = null;
-  }, [open]);
+  }, [open, pending, balance]);
 
   useLayoutEffect(() => {
     if (!picker || !wheels) return;
@@ -66,14 +67,6 @@ export function ContributeDialog({
     const measure = () => {
       const nextFits = digitWheelFits(picker.clientWidth, wheels.offsetWidth);
       setWheelFits(nextFits);
-      if (!nextFits) {
-        setWanted((current) => {
-          if (!/^\d+$/.test(current)) return current;
-          const parsed = Number(current);
-          if (!Number.isSafeInteger(parsed) || parsed < 1) return current;
-          return String(Math.min(parsed, Math.max(max, 1)));
-        });
-      }
     };
 
     measure();
@@ -81,21 +74,24 @@ export function ContributeDialog({
     observer.observe(picker);
     observer.observe(wheels);
     return () => observer.disconnect();
-  }, [max, picker, wheels]);
+  }, [picker, wheels]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const parsed = parseContribution(showWheel ? String(amount) : wanted, balance);
-    if (!parsed.ok) return setError(parsed.message);
-    if (attempt.current?.amount !== parsed.amount) {
-      attempt.current = { amount: parsed.amount, key: crypto.randomUUID() };
-    }
+    const previous = attempt.current;
+    const submission = contributionSubmission(previous, wanted, balance, () => crypto.randomUUID());
+    if (!submission.ok) return setError(submission.message);
+    const current = submission.attempt;
+    attempt.current = current;
+    setPending(current);
     setBusy(true);
     setError(null);
     try {
-      await api.contributeToFund(spaceId, { amount: parsed.amount }, attempt.current.key);
-      toast.success(`Đã góp ${formatCoins(parsed.amount)} Xu vào quỹ xóm.`);
+      await api.contributeToFund(spaceId, { amount: current.amount }, current.key);
+      toast.success(`Đã góp ${formatCoins(current.amount)} Xu vào quỹ xóm.`);
+      attempt.current = null;
+      setPending(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: walletQueryKeys.mine }),
         queryClient.invalidateQueries({ queryKey: walletQueryKeys.fund(spaceId) }),
@@ -104,7 +100,19 @@ export function ContributeDialog({
       ]);
       onOpenChange(false);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Chưa góp được. Hãy thử lại.");
+      if (
+        !previous &&
+        reason instanceof ApiError &&
+        reason.status >= 400 &&
+        reason.status < 500 &&
+        reason.status !== 408
+      ) {
+        attempt.current = null;
+        setPending(null);
+      }
+      setError(
+        reason instanceof Error ? reason.message : "Chưa xác nhận được kết quả. Hãy thử lại cùng khoản góp.",
+      );
     } finally {
       setBusy(false);
     }
@@ -126,7 +134,7 @@ export function ContributeDialog({
       >
         <output className={styles.readout} aria-live="polite">
           <XuCoin size={32} />
-          {empty ? 0 : formatCoins(amount)} Xu
+          {amount === null ? "—" : formatCoins(amount)} Xu
         </output>
         <div
           className={styles.wheels}
@@ -138,11 +146,11 @@ export function ContributeDialog({
           {places.map((place) => (
             <DigitWheel
               key={`place-${place}`}
-              digit={digitAt(amount, place)}
+              digit={digitAt(amount ?? 1, place)}
               label={`Chữ số hàng ${10 ** place}`}
-              disabled={empty || busy || !showWheel}
+              disabled={empty || busy || !showWheel || pending !== null}
               onStep={(step) => {
-                setWanted(String(stepDigit(amount, place, step, max)));
+                setWanted(String(stepDigit(amount ?? 1, place, step, max)));
                 setError(null);
               }}
             />
@@ -153,17 +161,10 @@ export function ContributeDialog({
             label="Số Xu muốn góp"
             type="text"
             inputMode="numeric"
-            pattern="[0-9]*"
-            value={empty ? "" : wanted}
-            disabled={empty || busy}
+            value={pending ? String(pending.amount) : wanted}
+            disabled={busy || pending !== null}
             onChange={(event) => {
-              const digits = event.currentTarget.value.replace(/[^0-9]/g, "");
-              if (digits) {
-                const next = Number(digits);
-                setWanted(!Number.isSafeInteger(next) || next > max ? String(Math.max(max, 1)) : digits);
-              } else {
-                setWanted("");
-              }
+              setWanted(event.currentTarget.value);
               setError(null);
             }}
           />
@@ -177,7 +178,7 @@ export function ContributeDialog({
                 variant="secondary"
                 size="sm"
                 aria-pressed={preset === amount}
-                disabled={busy}
+                disabled={busy || pending !== null}
                 onClick={() => {
                   setWanted(String(preset));
                   setError(null);
@@ -189,11 +190,15 @@ export function ContributeDialog({
           </div>
         )}
         <p className={styles.note}>
-          {balance === null
-            ? "Đang tải ví…"
-            : empty
-              ? "Ví của bạn chưa có Xu để góp."
-              : `Ví còn ${formatCoins(max - amount)} Xu sau khi góp.`}
+          {pending
+            ? "Thử lại đúng khoản góp này để xác nhận kết quả, không tạo khoản góp mới."
+            : balance === null
+              ? "Đang tải ví…"
+              : empty
+                ? "Ví của bạn chưa có Xu để góp."
+                : amount === null
+                  ? "Nhập số Xu hợp lệ trong số dư ví."
+                  : `Ví còn ${formatCoins(max - amount)} Xu sau khi góp.`}
         </p>
         {error ? (
           <p className={styles.error} role="alert">
@@ -201,8 +206,13 @@ export function ContributeDialog({
           </p>
         ) : null}
         <div className={styles.submit}>
-          <Button type="submit" loading={showLoading} aria-disabled={busy || empty} disabled={empty}>
-            Góp Xu
+          <Button
+            type="submit"
+            loading={showLoading}
+            aria-disabled={busy || (empty && !pending)}
+            disabled={busy || (empty && !pending)}
+          >
+            {pending ? "Thử lại" : "Góp Xu"}
           </Button>
         </div>
       </form>
