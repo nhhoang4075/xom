@@ -9,11 +9,12 @@ import { fileWithRole } from "#src/files/file-access.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
-import { readablePostCondition } from "#src/social/feed.ts";
-import { findSpace, requireMember } from "#src/spaces/spaces.ts";
+import { visiblePostCondition } from "#src/social/feed.ts";
+import { emptyReactions, type ReactionData, reactionsByTarget } from "#src/social/reaction-summaries.ts";
+import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { comments, posts, reactions, users } = schema;
+const { comments, posts, users } = schema;
 type CommentKind = CreateCommentRequest["targetKind"];
 
 type CommentTarget = {
@@ -36,23 +37,13 @@ export async function getCommentTarget(
   intent: "view" | "comment",
 ): Promise<CommentTarget> {
   if (targetKind === "post") {
-    const [post] = await deps.db.select().from(posts).where(eq(posts.id, targetId)).limit(1);
-    if (!post || post.deletedAt) throw notFound("Không tìm thấy nội dung.");
-    if (actorId) {
-      const [visible] = await deps.db
-        .select({ id: posts.id })
-        .from(posts)
-        .where(and(eq(posts.id, targetId), isNull(posts.deletedAt), readablePostCondition(actorId)))
-        .limit(1);
-      if (!visible) throw notFound("Không tìm thấy nội dung.");
-    } else {
-      if (post.audience !== "public") throw notFound("Không tìm thấy nội dung.");
-      if (post.spaceId) {
-        const space = await findSpace(deps, post.spaceId);
-        if (!space || space.visibility === "private") throw notFound("Không tìm thấy nội dung.");
-      }
-    }
-    return { spaceId: post.spaceId, ownerId: post.authorId };
+    const [post] = await deps.db
+      .select({ spaceId: posts.spaceId, ownerId: posts.authorId })
+      .from(posts)
+      .where(and(eq(posts.id, targetId), isNull(posts.deletedAt), visiblePostCondition(actorId)))
+      .limit(1);
+    if (!post) throw notFound("Không tìm thấy nội dung.");
+    return post;
   }
 
   if (!actorId) throw notFound("Không tìm thấy nội dung.");
@@ -77,30 +68,18 @@ export async function getCommentTarget(
   return { spaceId: file.spaceId, ownerId: file.uploadedBy };
 }
 
-async function toComment(
-  deps: Pick<Deps, "db">,
+function toComment(
   row: typeof comments.$inferSelect,
   author: typeof users.$inferSelect,
-  viewerId: string | null,
-): Promise<Comment> {
-  const reactionRows = await deps.db
-    .select({ emoji: reactions.emoji, userId: reactions.userId })
-    .from(reactions)
-    .where(eq(reactions.commentId, row.id));
-  const counts = new Map<string, { count: number; mine: boolean }>();
-  for (const reaction of reactionRows) {
-    const count = counts.get(reaction.emoji) ?? { count: 0, mine: false };
-    count.count += 1;
-    count.mine ||= reaction.userId === viewerId;
-    counts.set(reaction.emoji, count);
-  }
+  data: ReactionData = emptyReactions(),
+): Comment {
   return {
     commentId: row.id,
     targetKind: row.targetKind,
     targetId: commentTargetId(row),
     author: toUserSummary(author),
     text: row.body,
-    reactions: [...counts].map(([emoji, count]) => ({ emoji, ...count })),
+    ...data,
     createdAt: row.createdAt.toISOString(),
     editedAt: null,
   };
@@ -138,8 +117,14 @@ export async function listComments(
     .limit(limit + 1);
   const page = rows.slice(0, limit);
   const last = page.at(-1);
+  const reactions = await reactionsByTarget(
+    deps,
+    "comment",
+    page.map((row) => row.comment.id),
+    viewerId,
+  );
   return {
-    items: await Promise.all(page.map((row) => toComment(deps, row.comment, row.author, viewerId))),
+    items: page.map((row) => toComment(row.comment, row.author, reactions.get(row.comment.id))),
     nextCursor:
       rows.length > limit && last
         ? await encodeCursor(deps.config.cursorSecret, "comments", {
@@ -181,7 +166,7 @@ export async function createComment(
     spaceId: target.spaceId,
     data: { commentId: row.id, authorId, targetKind: input.targetKind, targetId: input.targetId },
   });
-  return toComment(deps, row, author, authorId);
+  return toComment(row, author);
 }
 
 export async function deleteComment(

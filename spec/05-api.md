@@ -250,6 +250,8 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 #### social
 
+Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` counts distinct users across all emoji on that target. Its `displayNames` contains up to two of their display names. Two users with the same name still count separately. With no reactions the summary is `{ "displayNames": [], "total": 0 }`. The existing `reactions` array retains the count and `mine` flag per emoji. The server checks access to the target before returning a summary. Two-way block filtering is deferred to F-SOC-10 (see `_decisions.md`).
+
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/feed` | Bearer | signed in | query | `GetFeedResponse` | Feed: posts from followed users/spaces, newest first |
@@ -468,3 +470,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 15/12/2026 | §8 files: `DELETE /files/:fileId/permanent` (owner/admin) deletes a trashed file for good; `GET /files/:fileId/chat-image` also serves a trashed chat image to owner/admin (project owner approved, see `_decisions.md`) |
 | 21/12/2026 | Recordings: the list also shows processing and failed recordings (`Recording.status`, `sizeBytes` only when ready), and `GET /recordings/:recordingId/playback` plays a recording in the app (project owner decided on #482, see `_decisions.md`) |
 | 23/12/2026 | `POST /auth/email/start`: implement the approved 50 different emails/hour/IP limit as `distinctBy: email` and keep the per-email cap silent (`onLimit: continue`) |
+| 24/12/2026 | Add `reactionSummary` to posts and comments for grouped reactions (F-SOC-04, owner decision on #515). |

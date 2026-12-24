@@ -13,6 +13,7 @@ import {
   endpoints,
   Profile,
   PurchaseResult,
+  ReactionSummary,
   RecordingDto,
   RenameBoardPageRequest,
   ShowBoardPageRequest,
@@ -22,6 +23,16 @@ import {
 } from "#src/rest/index.ts";
 
 describe("endpoint", () => {
+  test("a reaction summary exposes at most two valid names and a nonnegative integer total", () => {
+    const summary = { displayNames: ["An", "Kim"], total: 5 };
+    expect(ReactionSummary.parse(summary)).toEqual(summary);
+    expect(ReactionSummary.safeParse({ ...summary, displayNames: ["An", "Kim", "Sam"] }).success).toBe(false);
+    expect(ReactionSummary.safeParse({ ...summary, displayNames: [" "] }).success).toBe(false);
+    for (const total of [-1, 1.5]) {
+      expect(ReactionSummary.safeParse({ displayNames: [], total }).success).toBe(false);
+    }
+  });
+
   test("profile tabs allow anonymous reads and only spaces take a cursor", () => {
     const spaces = endpointById("listUserSpaces");
     const items = endpointById("listUserItems");
