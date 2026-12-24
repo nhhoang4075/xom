@@ -39,6 +39,19 @@ export function meetupStatus(meetup: Meetup, now: number): MeetupStatus {
   return "ended";
 }
 
+export function occurrenceKey(meetup: Pick<Meetup, "meetupId" | "startsAt">): string {
+  return `${meetup.meetupId}:${meetup.startsAt}`;
+}
+
+export function replaceMeetup(items: readonly Meetup[], updated: Meetup): Meetup[] {
+  return items.map((item) => {
+    if (item.meetupId !== updated.meetupId) return item;
+    if (item.rrule === null || updated.rrule !== item.rrule) return updated;
+    const { startsAt, endsAt, cancelledAt } = item;
+    return { ...updated, startsAt, endsAt, cancelledAt };
+  });
+}
+
 export function dayKey(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;

@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
+import { occurrenceKey, replaceMeetup } from "#src/lib/calendar/week.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { MeetupForm } from "./_components/meetup-form.tsx";
 import { RsvpControls } from "./_components/rsvp-controls.tsx";
@@ -120,7 +121,7 @@ export default function SpaceMeetupsPage() {
                 Date.now(),
               );
               return (
-                <Card key={m.meetupId}>
+                <Card key={occurrenceKey(m)}>
                   <div className={styles.list}>
                     <div className={styles.row}>
                       <Link href={`/s/${spaceId}/meetups/${m.meetupId}`}>
@@ -141,9 +142,7 @@ export default function SpaceMeetupsPage() {
                     </div>
                     <RsvpControls
                       meetup={m}
-                      onChange={(updated) =>
-                        setMeetups((prev) => prev.map((x) => (x.meetupId === updated.meetupId ? updated : x)))
-                      }
+                      onChange={(updated) => setMeetups((prev) => replaceMeetup(prev, updated))}
                     />
                   </div>
                 </Card>

@@ -2360,7 +2360,7 @@ paths:
       tags:
         - meetups
       summary: Meetups within a time range (recurrences expanded)
-      description: "Minimum permission: member/guest (invited meetups: the invitees)."
+      description: "Minimum permission: member/guest (invited meetups: the invitees).\n\nA repeating meetup returns one item per occurrence in the range: the same `meetupId` and `rrule`, with the `startsAt` and `endsAt` of that occurrence. After the series is cancelled only occurrences that had not ended carry `cancelledAt`."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2412,7 +2412,7 @@ paths:
       tags:
         - meetups
       summary: Create a meetup
-      description: "Minimum permission: member (reserving a zone also needs permission to enter it, per 02-domain)."
+      description: "Minimum permission: member (reserving a zone also needs permission to enter it, per 02-domain).\n\n`rrule` accepts `FREQ=DAILY`, `FREQ=WEEKLY` (optional `BYDAY`, which must include the weekday of `startsAt`) or `FREQ=MONTHLY` (months without that day are skipped), with an optional `COUNT` (at most 52) or `UNTIL` (UTC date-time); without them the series has 52 occurrences. Days are computed in the time zone of the xóm at creation. Anything else answers 400 `validation_failed`. A reserved zone is checked for every occurrence."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2503,7 +2503,7 @@ paths:
       tags:
         - meetups
       summary: Edit a meetup
-      description: "Minimum permission: host or owner/admin."
+      description: "Minimum permission: host or owner/admin.\n\nOn a repeating meetup this edits the whole series: `startsAt` and `endsAt` are those of the first occurrence, and `rrule: null` stops the repetition."
       x-xom-auth: user
       security:
         - bearer: []
