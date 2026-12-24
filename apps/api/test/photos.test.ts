@@ -62,18 +62,18 @@ describe("GET /photos/*key", () => {
     expect(profilePhotoContentType(SPACE_PHOTO_KEY)).toBeNull();
   });
 
-  test("is public and uses the default anonymous rate limit", () => {
+  test("accepts an optional token and uses the default anonymous rate limit", () => {
     const endpoint: Endpoint = endpointById("getPhoto");
-    expect(endpoint.auth).toBe("public");
+    expect(endpoint.auth).toBe("optional");
     expect(endpoint.rateLimit).toBeUndefined();
   });
 
   test("redirects to a 1-hour signed disk read with the public cache header", async () => {
     objectStore.saveObject(PHOTO_KEY, Buffer.from("photo bytes"), "image/webp");
 
-    const controller = new PhotosController(objectStore);
+    const controller = new PhotosController(objectStore, null as never);
     const { state, response } = responseForRedirect();
-    await controller.getPhoto(requestFor(PHOTO_KEY), response);
+    await controller.getPhoto(requestFor(PHOTO_KEY), response, null);
     expect(state.status).toBe(302);
     expect(state.headers.get("cache-control")).toBe("public, max-age=1800");
 
@@ -98,14 +98,14 @@ describe("GET /photos/*key", () => {
   });
 
   test("redirects public space photos with the content type matched to the extension", async () => {
-    const controller = new PhotosController(objectStore);
+    const controller = new PhotosController(objectStore, null as never);
     for (const [key, contentType] of [
       [SPACE_PHOTO_KEY, "image/webp"],
       [SPACE_JPEG_PHOTO_KEY, "image/jpeg"],
     ] as const) {
       objectStore.saveObject(key, Buffer.from("space photo bytes"), contentType);
       const { state, response } = responseForRedirect();
-      await controller.getPhoto(requestFor(key), response);
+      await controller.getPhoto(requestFor(key), response, null);
 
       expect(state.status).toBe(302);
       expect(state.headers.get("cache-control")).toBe("public, max-age=1800");
@@ -117,7 +117,7 @@ describe("GET /photos/*key", () => {
   });
 
   test("returns 404 for invalid photo keys", async () => {
-    const controller = new PhotosController(objectStore);
+    const controller = new PhotosController(objectStore, null as never);
     const invalidKeys = [
       `users/not-a-uuid/photo/${PHOTO_ID}.webp`,
       `other/${USER_ID}/photo/${PHOTO_ID}.webp`,
@@ -126,7 +126,7 @@ describe("GET /photos/*key", () => {
     ];
     for (const key of invalidKeys) {
       const { response } = responseForRedirect();
-      await expect(controller.getPhoto(requestFor(key), response)).rejects.toMatchObject({
+      await expect(controller.getPhoto(requestFor(key), response, null)).rejects.toMatchObject({
         code: "not_found",
       });
     }

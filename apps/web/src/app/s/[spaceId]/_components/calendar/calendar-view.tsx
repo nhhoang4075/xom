@@ -11,6 +11,7 @@ import {
   groupByDay,
   meetupStatus,
   monthRange,
+  occurrenceKey,
   repeatLabel,
   shiftMonth,
   timeRange,
@@ -47,6 +48,7 @@ export function CalendarView({
   const [mode, setMode] = useState<"week" | "month">("week");
   const [cursor, setCursor] = useState<Date | null>(null);
   const [creating, setCreating] = useState(false);
+  const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
   const [now, setNow] = useState(() => new Date());
   const date = cursor ?? now;
   const monthly = mode === "month";
@@ -94,7 +96,9 @@ export function CalendarView({
   }, [visible]);
 
   const zoneName = (id: string | null) => (id ? model.zones.get(id)?.name : undefined);
-  const selected = meetups.find((meetup) => meetup.meetupId === selectedId);
+  const occurrences = meetups.filter((meetup) => meetup.meetupId === selectedId);
+  const selected =
+    occurrences.find((meetup) => occurrenceKey(meetup) === selectedOccurrence) ?? occurrences[0];
   const days = groupByDay(meetups);
   const groups = monthly ? days.filter((group) => group.key === dayKey(date)) : days;
   const canCreate = role === "owner" || role === "admin" || role === "member";
@@ -193,12 +197,15 @@ export function CalendarView({
                   const repeat = repeatLabel(meetup.rrule);
                   return (
                     <button
-                      key={meetup.meetupId}
+                      key={occurrenceKey(meetup)}
                       type="button"
                       className={styles.event}
                       data-kind={meetup.kind}
                       data-status={status}
-                      onClick={() => setSelectedId(meetup.meetupId)}
+                      onClick={() => {
+                        setSelectedOccurrence(occurrenceKey(meetup));
+                        setSelectedId(meetup.meetupId);
+                      }}
                     >
                       <span className={styles.stripe} aria-hidden="true" />
                       <span className={styles.text}>

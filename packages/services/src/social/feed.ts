@@ -20,6 +20,12 @@ export function readablePostCondition(userId: string) {
   );
 }
 
+export function visiblePostCondition(viewerId: string | null) {
+  if (viewerId) return readablePostCondition(viewerId);
+  return sql`(${posts.audience} = 'public' AND (${posts.spaceId} IS NULL OR EXISTS (
+    SELECT 1 FROM ${spaces} sp WHERE sp.id = ${posts.spaceId} AND sp.deleted_at IS NULL AND sp.visibility <> 'private')))`;
+}
+
 export async function feedPage(
   deps: { db: DbOrTx; config: Pick<ServiceConfig, "cursorSecret"> },
   userId: string,

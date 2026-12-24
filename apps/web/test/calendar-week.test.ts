@@ -7,7 +7,9 @@ import {
   localDateTime,
   meetupStatus,
   monthRange,
+  occurrenceKey,
   repeatLabel,
+  replaceMeetup,
   rruleOf,
   shiftMonth,
   timeRange,
@@ -69,4 +71,22 @@ test("calendar months use local boundaries and clamp the selected day across mon
   expect(dayKey(shiftMonth(december, 1))).toBe("2027-01-31");
   expect(dayKey(shiftMonth(new Date(2028, 2, 31), -1))).toBe("2028-02-29");
   expect(dayKey(shiftMonth(new Date(2027, 0, 31), 1))).toBe("2027-02-28");
+});
+
+test("an answer to a series keeps the time of each occurrence", () => {
+  const day = (n: number) =>
+    ({
+      meetupId: "m",
+      rrule: "FREQ=DAILY",
+      myRsvp: null,
+      startsAt: `2026-12-${n}T02:00:00.000Z`,
+      endsAt: `2026-12-${n}T03:00:00.000Z`,
+      cancelledAt: null,
+    }) as Meetup;
+  const items = replaceMeetup([day(16), day(17)], { ...day(10), myRsvp: "yes" });
+  expect(items.map((m) => [m.startsAt, m.myRsvp])).toEqual([
+    ["2026-12-16T02:00:00.000Z", "yes"],
+    ["2026-12-17T02:00:00.000Z", "yes"],
+  ]);
+  expect(new Set(items.map(occurrenceKey)).size).toBe(2);
 });

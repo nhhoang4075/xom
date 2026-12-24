@@ -3,6 +3,7 @@
 import type { Meetup } from "@xom/protocol";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { replaceMeetup } from "#src/lib/calendar/week.ts";
 
 export type MeetupsState = {
   meetups: Meetup[];
@@ -73,7 +74,7 @@ export function useMeetups(spaceId: string, from: Date, to: Date, visible: boole
       if (meetup.spaceId !== spaceId) return;
       update((items) =>
         items.some((item) => item.meetupId === meetup.meetupId)
-          ? items.map((item) => (item.meetupId === meetup.meetupId ? meetup : item))
+          ? replaceMeetup(items, meetup)
           : [...items, meetup],
       );
     },

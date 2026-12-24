@@ -74,3 +74,36 @@ export function splitByDay(from: number, to: number, tz: string): DaySlice[] {
   }
   return out;
 }
+
+const wallFormatters = new Map<string, Intl.DateTimeFormat>();
+
+export function wallTime(t: number, tz: string): number {
+  let f = wallFormatters.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      calendar: "gregory",
+      numberingSystem: "latn",
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    });
+    wallFormatters.set(tz, f);
+  }
+  const parts = new Map(f.formatToParts(t).map((p) => [p.type, Number(p.value)]));
+  const at = (type: Intl.DateTimeFormatPartTypes) => parts.get(type) ?? 0;
+  const seconds = Date.UTC(at("year"), at("month") - 1, at("day"), at("hour"), at("minute"), at("second"));
+  return seconds + (t - Math.floor(t / 1000) * 1000);
+}
+
+export function fromWallTime(wall: number, tz: string): number {
+  const offsetAt = (t: number) => wallTime(t, tz) - t;
+  const before = wall - offsetAt(wall - DAY_MS);
+  if (wallTime(before, tz) === wall) return before;
+  const after = wall - offsetAt(wall + DAY_MS);
+  return wallTime(after, tz) === wall ? after : before;
+}
