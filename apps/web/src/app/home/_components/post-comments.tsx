@@ -7,6 +7,7 @@ import { type FormEvent, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError } from "#src/components/form-message.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
+import { reactionSummaryLabel } from "#src/lib/feed.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import styles from "./post-comments.module.css";
 
@@ -62,6 +63,9 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
       {loaded.map((comment) => (
         <Line key={comment.commentId} author={comment.author} text={comment.text}>
           {formatRelativeDate(comment.createdAt)}
+          {reactionSummaryLabel(comment.reactionSummary) ? (
+            <span> · {reactionSummaryLabel(comment.reactionSummary)}</span>
+          ) : null}
         </Line>
       ))}
       {comments.hasNextPage ? (
@@ -82,7 +86,12 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
                 Chưa gửi được · Gửi lại
               </button>
             ) : item.saved ? (
-              formatRelativeDate(item.saved.createdAt)
+              <>
+                {formatRelativeDate(item.saved.createdAt)}
+                {reactionSummaryLabel(item.saved.reactionSummary) ? (
+                  <span> · {reactionSummaryLabel(item.saved.reactionSummary)}</span>
+                ) : null}
+              </>
             ) : (
               "Đang gửi"
             )}

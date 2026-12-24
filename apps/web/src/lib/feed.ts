@@ -46,3 +46,12 @@ export function countNewPosts(shown: readonly Post[], latest: readonly Post[]): 
   const newestShown = shown.reduce((max, post) => (post.createdAt > max ? post.createdAt : max), "");
   return latest.filter((post) => !known.has(post.postId) && post.createdAt > newestShown).length;
 }
+
+export function reactionSummaryLabel(summary: Post["reactionSummary"] | null | undefined): string | null {
+  if (!summary || summary.total === 0) return null;
+  const { displayNames, total } = summary;
+  const others = Math.max(0, total - displayNames.length);
+  if (!displayNames.length) return `${total} người`;
+  if (!others) return displayNames.join(", ");
+  return `${displayNames.join(", ")} và ${others} người khác`;
+}

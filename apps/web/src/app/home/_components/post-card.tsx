@@ -9,7 +9,14 @@ import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { useOptimisticAction } from "#src/hooks/use-optimistic-action.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { type FeedData, mapPost, REACTION_CHOICES, removePost, withReaction } from "#src/lib/feed.ts";
+import {
+  type FeedData,
+  mapPost,
+  REACTION_CHOICES,
+  reactionSummaryLabel,
+  removePost,
+  withReaction,
+} from "#src/lib/feed.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-card.module.css";
@@ -49,6 +56,14 @@ export function PostCard({
       return true;
     },
     rollback: ({ emoji, mine }) => setMine(emoji, !mine),
+    onSettled: async () => {
+      try {
+        const updated = await api.getPost(post.postId);
+        change((current) => ({ ...current, reactionSummary: updated.reactionSummary }));
+      } catch {
+        void queryClient.invalidateQueries({ queryKey: feedKey });
+      }
+    },
   });
   const edit = useMutation({
     mutationFn: (text: string) => api.updatePost(post.postId, { text }),
@@ -142,7 +157,9 @@ export function PostCard({
             </div>
           </form>
         )}
-        {/* TODO(spec/01 F-SOC-04) #515 */}
+        {reactionSummaryLabel(post.reactionSummary) ? (
+          <p className={styles.meta}>{reactionSummaryLabel(post.reactionSummary)}</p>
+        ) : null}
         <div className={styles.actions}>
           {post.reactions.map((entry) => (
             <button

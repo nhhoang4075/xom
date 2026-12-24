@@ -342,6 +342,7 @@ export const api = {
       "GET",
       `/feed${cursor ? `?cursor=${seg(cursor)}` : ""}`,
     ),
+  getPost: (postId: string) => request<Post>("GET", `/posts/${seg(postId)}`),
   createPost: (body: CreatePostRequest) => request<Post>("POST", "/posts", body),
   updatePost: (postId: string, body: UpdatePostRequest) =>
     request<Post>("PATCH", `/posts/${seg(postId)}`, body),
