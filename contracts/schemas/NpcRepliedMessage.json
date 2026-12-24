@@ -116,6 +116,22 @@
                 "no"
               ]
             },
+            "changedFields": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "title",
+                  "description",
+                  "kind",
+                  "visibility",
+                  "zoneId",
+                  "reserveZone",
+                  "startsAt",
+                  "endsAt"
+                ]
+              }
+            },
             "event": {
               "type": "object",
               "properties": {
