@@ -198,6 +198,7 @@ test("reminds yes, maybe and unanswered invitees exactly 10 minutes before", asy
       zoneId: s.zoneId,
       zoneName: "Sân khấu",
       startsAt: START,
+      endsAt: START + 60 * M,
       answer: "yes",
     },
   });
@@ -315,5 +316,62 @@ test("an event created less than 10 minutes ahead is not scheduled, and nothing 
   clock.set(new Date(START));
   await deps.jobQueue.handler!({ meetupId: s.meetupId, startsAt: START }, { id: "late", attempt: 1 });
   expect(await notified()).toEqual([]);
+  await handle.stop();
+});
+
+const DAY = 24 * 60 * M;
+const daily = {
+  rrule: "FREQ=DAILY;COUNT=3",
+  seriesEndsAt: new Date(START + 2 * DAY + 60 * M),
+  timezone: "Asia/Ho_Chi_Minh",
+};
+
+test("a repeating event reminds before every occurrence, once each", async () => {
+  const s = await setup();
+  const yes = await s.attend("yes", "yes");
+  await s.update(daily);
+  const handle = await start();
+  await s.emit("meetup.created");
+  await s.emit("meetup.updated");
+  expect([...deps.jobQueue.jobs.values()].map((job) => job.dueAt)).toEqual(
+    [0, 1, 2].map((day) => START + day * DAY - 10 * M),
+  );
+  for (const day of [0, 1, 2, 3]) await at(START + day * DAY - 10 * M);
+  const rows = await deps.db.select().from(notifications);
+  expect(rows.map((row) => row.dedupeKey).sort()).toEqual(
+    [0, 1, 2].map((day) => `meetup_starting:${s.meetupId}:${START + day * DAY}:${yes}`),
+  );
+  expect(rows.map((row) => (row.payload as { endsAt: number }).endsAt).sort()).toEqual(
+    [0, 1, 2].map((day) => START + day * DAY + 60 * M),
+  );
+  expect(published.filter((event) => event.type === "meetup.reminded")).toHaveLength(3);
+  await handle.stop();
+});
+
+test("startup schedules a later occurrence whose job was lost", async () => {
+  const s = await setup();
+  await s.update(daily);
+  clock.set(new Date(START + DAY - 10 * M - 40_000));
+  const handle = await start();
+  await settle();
+  expect([...deps.jobQueue.jobs.values()].map((job) => job.dueAt)).toEqual([START + DAY - 10 * M]);
+  await handle.stop();
+});
+
+test("cancelling a series removes its jobs, and an occurrence edited away sends nothing", async () => {
+  const s = await setup();
+  await s.attend("yes", "yes");
+  await s.update(daily);
+  const handle = await start();
+  await s.emit("meetup.created");
+  await s.update({ rrule: null, seriesEndsAt: null });
+  await at(START + DAY - 10 * M);
+  expect(await notified()).toEqual([]);
+  await s.update(daily);
+  await s.emit("meetup.updated");
+  expect(deps.jobQueue.jobs.size).toBe(2);
+  await s.update({ cancelledAt: clock.now() });
+  await s.emit("meetup.cancelled");
+  expect(deps.jobQueue.jobs.size).toBe(0);
   await handle.stop();
 });

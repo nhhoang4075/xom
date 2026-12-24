@@ -81,6 +81,13 @@
   font-size: var(--xom-text-xs);
 }
 
+.goTo {
+  flex: none;
+  color: var(--xom-color-accent-soft-text);
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+}
+
 .compact {
   gap: var(--xom-space-2);
   padding: var(--xom-space-2);

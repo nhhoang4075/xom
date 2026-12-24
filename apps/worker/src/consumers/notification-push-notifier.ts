@@ -158,12 +158,15 @@ export function notificationPushPayload(event: PushEvent, actorDisplayName?: str
   const spaceId = stringData(data, "spaceId") ?? event.spaceId;
   const spacePath = spaceId ? `/s/${encodeURIComponent(spaceId)}` : null;
   const chatMessageId = stringData(data, "chatMessageId");
+  const zoneId = stringData(data, "zoneId");
   const url =
     spacePath === null
       ? "/notifications"
       : kind === "mention" && chatMessageId
         ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}`
-        : spacePath;
+        : kind === "meetup_starting" && zoneId
+          ? `${spacePath}?goTo=${encodeURIComponent(zoneId)}`
+          : spacePath;
 
   return { title: "Xóm", body, url, pushDeliveryId, kind, data };
 }

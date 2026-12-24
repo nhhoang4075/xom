@@ -109,6 +109,27 @@ test("sends meetup:starting once, only to joined tabs of the listed users", asyn
   ]);
 });
 
+test("sends the times of the occurrence that is about to start", async () => {
+  const day = 24 * 60 * M;
+  const first = { startsAt: new Date(NOW + 10 * M - day), endsAt: new Date(NOW + 70 * M - day) };
+  await db
+    .update(meetups)
+    .set({ ...first, rrule: "FREQ=DAILY;COUNT=3", seriesEndsAt: new Date(NOW + 70 * M + day) })
+    .where(eq(meetups.id, meetupId));
+  const s = setup();
+  await s.handle(reminded());
+  expect(s.messages).toMatchObject([{ meetup: { startsAt: NOW + 10 * M, endsAt: NOW + 70 * M } }]);
+  await db
+    .update(meetups)
+    .set({
+      endsAt: new Date(NOW + 70 * M),
+      rrule: null,
+      seriesEndsAt: null,
+      startsAt: new Date(NOW + 10 * M),
+    })
+    .where(eq(meetups.id, meetupId));
+});
+
 test("ignores replayed events and events that were moved or cancelled", async () => {
   const s = setup();
   await s.handle(reminded(NOW - 61_000));

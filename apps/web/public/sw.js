@@ -27,6 +27,7 @@ self.addEventListener("push", (event) => {
   if (typeof pushDeliveryId !== "string" || typeof payload.title !== "string") return;
 
   const checkIn = focusData(payload);
+  const canGoTo = payload.kind === "meetup_starting" && typeof payload.data?.zoneId === "string";
   const data = {
     url: notificationUrl(payload.url),
     pushDeliveryId,
@@ -39,6 +40,7 @@ self.addEventListener("push", (event) => {
       tag: pushDeliveryId,
       data,
       ...(checkIn ? { actions: [{ action: "confirm-focus", title: "Có" }] } : {}),
+      ...(canGoTo ? { actions: [{ action: "go-to", title: "Đi tới" }] } : {}),
     }),
   );
 });

@@ -10,8 +10,9 @@ import { schema } from "@xom/db";
 import type { Notification } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import type { MeetupBrief } from "@xom/protocol/realtime";
-import { and, asc, eq, gte, isNull, lte } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
+import { meetupOccurrences, seriesTouches } from "#src/calendar/meetup-occurrences.ts";
 import { writeNotification } from "#src/notifications/write-notification.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError } from "#src/shared/errors.ts";
@@ -23,31 +24,33 @@ const { meetups, meetupRsvps, zones } = schema;
 type MeetupRow = typeof meetups.$inferSelect;
 type ReminderDeps = Pick<Deps, "db" | "clock" | "ids" | "eventBus">;
 
-export type MeetupOccurrence = { meetupId: string; startsAt: number };
+export type MeetupReminder = { meetupId: string; startsAt: number };
 
-export async function loadMeetupOccurrence(
+const remindersOf = (row: MeetupRow): MeetupReminder[] =>
+  meetupOccurrences(row).map(({ startsAt }) => ({ meetupId: row.id, startsAt }));
+
+export async function loadMeetupReminders(
   deps: Pick<Deps, "db">,
   meetupId: string,
-): Promise<(MeetupOccurrence & { cancelled: boolean }) | null> {
+): Promise<{ reminders: MeetupReminder[]; cancelled: boolean } | null> {
   const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, meetupId)).limit(1);
-  return row ? { meetupId, startsAt: row.startsAt.getTime(), cancelled: row.cancelledAt !== null } : null;
+  return row ? { reminders: remindersOf(row), cancelled: row.cancelledAt !== null } : null;
 }
 
 export async function occurrencesToRemind(
   deps: Pick<Deps, "db" | "clock">,
   lookaheadMs: number,
-): Promise<MeetupOccurrence[]> {
+): Promise<MeetupReminder[]> {
   const now = deps.clock.now().getTime();
-  const from = new Date(now + MEETUP.reminderBeforeMs - MEETUP.reminderToleranceMs);
-  const to = new Date(now + MEETUP.reminderBeforeMs + lookaheadMs);
+  const to = now + MEETUP.reminderBeforeMs + lookaheadMs;
   const rows = await deps.db
-    .select({ meetupId: meetups.id, startsAt: meetups.startsAt })
+    .select()
     .from(meetups)
-    .where(and(isNull(meetups.cancelledAt), gte(meetups.startsAt, from), lte(meetups.startsAt, to)))
-    .orderBy(asc(meetups.startsAt));
+    .where(and(isNull(meetups.cancelledAt), seriesTouches(new Date(now), new Date(to))));
   return rows
-    .map((row) => ({ meetupId: row.meetupId, startsAt: row.startsAt.getTime() }))
-    .filter((occurrence) => canScheduleReminder(occurrence.startsAt, now));
+    .flatMap(remindersOf)
+    .filter(({ startsAt }) => canScheduleReminder(startsAt, now) && startsAt <= to)
+    .sort((a, b) => a.startsAt - b.startsAt);
 }
 
 export async function loadStartingMeetup(
@@ -60,14 +63,17 @@ export async function loadStartingMeetup(
     .from(meetups)
     .where(and(eq(meetups.id, meetupId), eq(meetups.spaceId, spaceId), isNull(meetups.cancelledAt)))
     .limit(1);
-  if (!row || !isReminderDue(row.startsAt.getTime(), deps.clock.now().getTime())) return null;
+  if (!row) return null;
+  const now = deps.clock.now().getTime();
+  const occurrence = meetupOccurrences(row).find(({ startsAt }) => isReminderDue(startsAt, now));
+  if (!occurrence) return null;
   return {
     meetupId: row.id,
     title: row.title,
     zoneId: row.zoneId,
     hostId: row.hostId,
-    startsAt: row.startsAt.getTime(),
-    endsAt: row.endsAt.getTime(),
+    startsAt: occurrence.startsAt,
+    endsAt: occurrence.endsAt,
   };
 }
 
@@ -110,11 +116,12 @@ async function reminderRecipients(deps: Pick<Deps, "db">, row: MeetupRow) {
   return recipients;
 }
 
-export async function remindMeetup(deps: ReminderDeps, occurrence: MeetupOccurrence): Promise<void> {
-  const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, occurrence.meetupId)).limit(1);
+export async function remindMeetup(deps: ReminderDeps, reminder: MeetupReminder): Promise<void> {
+  const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, reminder.meetupId)).limit(1);
   const now = deps.clock.now().getTime();
-  if (!row || row.cancelledAt !== null || row.startsAt.getTime() !== occurrence.startsAt) return;
-  if (!isReminderDue(occurrence.startsAt, now)) return;
+  if (!row || row.cancelledAt !== null) return;
+  const occurrence = meetupOccurrences(row).find(({ startsAt }) => startsAt === reminder.startsAt);
+  if (!occurrence || !isReminderDue(occurrence.startsAt, now)) return;
 
   const recipients = await reminderRecipients(deps, row);
   if (recipients.length === 0) return;
@@ -133,6 +140,7 @@ export async function remindMeetup(deps: ReminderDeps, occurrence: MeetupOccurre
       zoneId: row.zoneId,
       zoneName: zone?.name ?? null,
       startsAt: occurrence.startsAt,
+      endsAt: occurrence.endsAt,
       answer,
     };
     if (inApp) {
