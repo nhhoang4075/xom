@@ -6,7 +6,7 @@ Purpose: public profiles and the follow graph, and the development object store 
 
 | File | Responsibility |
 | --- | --- |
-| `users.controller.ts` | Public profile, followers, following, and follow / unfollow. |
+| `users.controller.ts` | Public profile, spaces, owned wearables, followers, following, and follow / unfollow. |
 | `dev-objects.controller.ts` | `PUT` and `GET` on `dev/objects/*`: a local file store for uploads signed by the disk store (spec/06 §6). |
 | `users.module.ts` | Lists `UsersController`. `DevObjectsController` is registered in `app.ts`, and only when `APP_ENV` is not `production`. |
 
@@ -15,6 +15,8 @@ Purpose: public profiles and the follow graph, and the development object store 
 | Route | Auth | Behaviour |
 | --- | --- | --- |
 | `GET /v1/users/:handle` | optional | Public profile by handle. |
+| `GET /v1/users/:userId/spaces` | optional | Current memberships in `public` spaces only. Accepts `cursor` and `limit` (1–100, default 20). |
+| `GET /v1/users/:userId/items` | optional | Public collection of owned wearables. Returns only `itemKey` for each wearable, without pagination. |
 | `GET /v1/users/:userId/followers` | optional | Followers list. |
 | `GET /v1/users/:userId/following` | optional | People or spaces that the user follows. |
 | `POST /v1/follows` | user | Follow a user or a space. |
@@ -30,4 +32,4 @@ Purpose: public profiles and the follow graph, and the development object store 
 
 ## Testing
 
-`test/api.test.ts` covers profiles, follower counts, the settings merge, the photo upload lifecycle, and the production 404.
+`test/api.test.ts` covers profiles, space visibility and pagination, public wearable collections, follower counts, the settings merge, the photo upload lifecycle, and the production 404.

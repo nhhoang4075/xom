@@ -8,13 +8,17 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 | --- | --- | --- |
 | `look.ts` | `lookOf`, `loadUserLook`, `checkUserLook` | The stored look as a valid `Look`, and the check of a look against the user's owned items. |
 | `look-update.ts` | `updateMyLook` | Saves the user's look and publishes `look.changed`. |
-| `my-items.ts` | `listMyItems` | Read only, for `GET /me/items` (F-ECO-07): the wearables the user owns (`user_items`), newest first on `(created_at, id)`, retired styles included. |
-| `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
+| `my-items.ts` | `listMyItems`, `listUserItems` | Owned wearables, newest first on `(created_at, id)`, retired styles included. Only `GET /me/items` (F-ECO-07) includes ownership IDs and acquisition times. |
+| `user-spaces.ts` | `listUserSpaces` | Cursor pagination over current memberships for the public profile. |
+| `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `requireProfileUser`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
 | `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. A stored `timeZone` is read with `matchTimeZone` (letter case ignored, alias to canonical name, otherwise `Asia/Ho_Chi_Minh`); `isValidTimeZone` only accepts canonical names from `TIMEZONES`. |
 | `reward-time-zone.ts` | `effectiveRewardTimeZone`, `scheduleRewardTimeZone` | Keeps the effective time zone history in the existing settings JSON for rewards. Changes take effect at the previous zone's next midnight. Reward decisions use the recipient's zone at the activity timestamp. The settings form reads the chosen value. |
 
 ## Profile
 
+- `listUserSpaces` and `listUserItems` are public. Both use `requireProfileUser` to return `not_found` for accounts that are unknown, deleted or pending deletion.
+- `listUserSpaces` returns `spaceId`, `name` and `photoKey` for `public` spaces the user belongs to, excluding deleted spaces and banned memberships. The newest memberships come first, with descending space ID breaking ties. Even the profile owner cannot see `unlisted` or `private` spaces through this list.
+- `listUserItems` returns only the `itemKey` of each owned wearable. There is no collection privacy setting.
 - `getMe` returns the caller's profile. A missing account gives `not_found`.
 - `toMe`: `lookOf` fills in the look (see Look). `needsOnboarding` is true while the user has not saved any look.
 - `toUserSummary` is the public summary (`userId`, `handle`, `displayName`, `photoKey`). It never includes the email.

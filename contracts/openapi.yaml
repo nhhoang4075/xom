@@ -762,6 +762,101 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/users/{userId}/spaces":
+    get:
+      operationId: listUserSpaces
+      tags:
+        - users
+      summary: Public spaces where the user is a member
+      description: "Minimum permission: anyone can view."
+      x-xom-auth: optional
+      security:
+        - bearer: []
+        - {}
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListUserSpacesResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
+  "/v1/users/{userId}/items":
+    get:
+      operationId: listUserItems
+      tags:
+        - users
+      summary: Wearables owned by the user
+      description: "Minimum permission: anyone can view."
+      x-xom-auth: optional
+      security:
+        - bearer: []
+        - {}
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListUserItemsResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   /v1/follows:
     post:
       operationId: follow
@@ -11852,6 +11947,22 @@ components:
       required:
         - items
         - nextCursor
+    ListUserItemsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              itemKey:
+                type: string
+                maxLength: 64
+                pattern: "^[a-z][a-z0-9_]*$"
+            required:
+              - itemKey
+      required:
+        - items
     ListUserPostsResponse:
       type: object
       properties:
@@ -11859,6 +11970,41 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Post"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+    ListUserSpacesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              spaceId:
+                type: string
+                format: uuid
+                pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              name:
+                type: string
+                minLength: 1
+                maxLength: 60
+              photoKey:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 256
+                  - type: "null"
+            required:
+              - spaceId
+              - name
+              - photoKey
         nextCursor:
           anyOf:
             - type: string

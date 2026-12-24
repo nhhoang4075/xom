@@ -5,6 +5,8 @@ import {
   getProfile,
   listFollowers,
   listFollowing,
+  listUserItems,
+  listUserSpaces,
   type ServiceConfig,
   unfollow,
 } from "@xom/services";
@@ -47,6 +49,21 @@ export class UsersController {
         limit: query.limit ?? 20,
       }),
     );
+  }
+
+  @Get("users/:userId/spaces")
+  async spaces(@Param("userId") userId: string, @Query() rawQuery: Record<string, string>) {
+    const { userId: validUserId } = contract("listUserSpaces").params({ userId });
+    const query = contract("listUserSpaces").query(rawQuery);
+    return contract("listUserSpaces").response(
+      await listUserSpaces({ db: this.db, config: this.serviceConfig }, validUserId, query),
+    );
+  }
+
+  @Get("users/:userId/items")
+  async items(@Param("userId") userId: string) {
+    const { userId: validUserId } = contract("listUserItems").params({ userId });
+    return contract("listUserItems").response(await listUserItems({ db: this.db }, validUserId));
   }
 
   @Post("follows")

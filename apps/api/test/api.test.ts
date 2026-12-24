@@ -17,7 +17,7 @@ import {
   randomIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
-import type { BusEvent } from "@xom/protocol";
+import { type BusEvent, ListUserItemsResponse, ListUserSpacesResponse } from "@xom/protocol";
 import {
   adjustWallet,
   completeIdempotency,
@@ -2136,6 +2136,141 @@ describe("loadConfig fails closed", () => {
     expect(email).not.toContain("lan@example.vn");
     expect(token).not.toContain("feed-secret-token");
     expect(digestSubject("a")).not.toBe(digestSubject("b"));
+  });
+});
+
+describe("profile tabs", () => {
+  test("only current public memberships appear, ordered by join date and space ID", async () => {
+    const member = await login("profile-member@ex.vn");
+    const owner = await login("profile-owner@ex.vn");
+    const userId: string = member.auth.user.userId;
+    const createdBy: string = owner.auth.user.userId;
+    const path = `/users/${userId}/spaces`;
+    const joined = new Date("2026-10-17T08:30:00Z");
+    const earlier = new Date("2026-10-16T08:30:00Z");
+    const ids = Array.from({ length: 21 }, () => Bun.randomUUIDv7()).sort();
+    const visible = [ids[0]!, ...ids.slice(1).reverse()].map((spaceId, index) => ({
+      spaceId,
+      name: `Space ${index}`,
+      photoKey: index === 0 ? `spaces/${spaceId}/photo/${Bun.randomUUIDv7()}.webp` : null,
+    }));
+    const privateId = Bun.randomUUIDv7();
+    const unlistedId = Bun.randomUUIDv7();
+    const deletedId = Bun.randomUUIDv7();
+    const bannedId = Bun.randomUUIDv7();
+    const defaults = { createdBy, templateKey: "team_office" };
+    await deps.db.transaction(async (tx) => {
+      const spaces = await tx
+        .insert(schema.spaces)
+        .values([
+          ...visible.map(({ spaceId, name, photoKey }, index) => ({
+            ...defaults,
+            id: spaceId,
+            name,
+            photoKey,
+            visibility: "public" as const,
+          })),
+          { ...defaults, id: privateId, name: "Private", visibility: "private" },
+          { ...defaults, id: unlistedId, name: "Unlisted", visibility: "unlisted" },
+          { ...defaults, id: deletedId, name: "Deleted", visibility: "public", deletedAt: joined },
+          { ...defaults, id: bannedId, name: "Banned", visibility: "public" },
+          { ...defaults, name: "Owner only", visibility: "public" },
+        ])
+        .returning({ spaceId: schema.spaces.id });
+      await tx.insert(schema.spaceMembers).values([
+        ...spaces.map(({ spaceId }) => ({ spaceId, userId: createdBy, role: "owner" as const })),
+        ...visible.map(({ spaceId }, index) => ({
+          spaceId,
+          userId,
+          createdAt: index === 0 ? joined : earlier,
+        })),
+        { spaceId: privateId, userId },
+        { spaceId: unlistedId, userId },
+        { spaceId: deletedId, userId },
+        { spaceId: bannedId, userId },
+      ]);
+      await tx.insert(schema.spaceBans).values({ spaceId: bannedId, userId, bannedBy: createdBy });
+    });
+    for (const http of [client(), member.http, owner.http]) {
+      const response = await http(`${path}?limit=100`);
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ items: visible, nextCursor: null });
+      expect(ListUserSpacesResponse.parse(response.body)).toEqual(response.body);
+    }
+    const http = client();
+    const first = await http(path);
+    expect(first.body.items).toEqual(visible.slice(0, 20));
+    expect(first.body.nextCursor).toBeString();
+    const cursor = encodeURIComponent(first.body.nextCursor);
+    const last = await http(`${path}?limit=1&cursor=${cursor}`);
+    expect(last.body).toEqual({ items: visible.slice(20), nextCursor: null });
+    for (const query of ["limit=0", "limit=101", "cursor=invalid", `cursor=${cursor}x`]) {
+      const invalid = await http(`${path}?${query}`);
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.error.code).toBe("validation_failed");
+    }
+  });
+
+  test("the public collection exposes only the target user's owned wearable keys", async () => {
+    const target = await login("profile-items@ex.vn");
+    const viewer = await login("profile-viewer@ex.vn");
+    const userId: string = target.auth.user.userId;
+    await deps.db.insert(schema.items).values([
+      { itemKey: "profile_hair", name: "Hair", kind: "wearable", layer: "hair" },
+      { itemKey: "profile_outfit", name: "Outfit", kind: "wearable", layer: "outfit" },
+      { itemKey: "profile_chair", name: "Chair", kind: "furniture", footprintW: 1, footprintH: 1 },
+    ]);
+    await deps.db.insert(schema.userItems).values([
+      { userId, itemKey: "profile_hair" },
+      { userId, itemKey: "profile_chair" },
+      { userId: viewer.auth.user.userId, itemKey: "profile_outfit" },
+    ]);
+    for (const http of [client(), target.http, viewer.http]) {
+      const response = await http(`/users/${userId}/items`);
+      expect(response.status).toBe(200);
+      expect(response.body).toEqual({ items: [{ itemKey: "profile_hair" }] });
+      expect(ListUserItemsResponse.parse(response.body)).toEqual(response.body);
+    }
+  });
+
+  test("empty tabs accept anonymous requests and reject invalid credentials and user IDs", async () => {
+    const target = await login("profile-empty@ex.vn");
+    const http = client();
+    for (const tab of ["spaces", "items"]) {
+      const path = `/users/${target.auth.user.userId}/${tab}`;
+      const empty = await http(path);
+      expect(empty.status).toBe(200);
+      expect(empty.body).toEqual(tab === "spaces" ? { items: [], nextCursor: null } : { items: [] });
+      const unauthorized = await http(path, { headers: { authorization: "Bearer garbage" } });
+      expect(unauthorized.status).toBe(401);
+      expect(unauthorized.body.error.code).toBe("unauthenticated");
+      const invalid = await http(`/users/not-an-id/${tab}`);
+      expect(invalid.status).toBe(400);
+      expect(invalid.body.error.code).toBe("validation_failed");
+    }
+  });
+
+  test("both tabs return not_found for unknown, deleted and pending deletion profiles", async () => {
+    const hidden = await deps.db
+      .insert(schema.users)
+      .values([
+        { handle: "profile_deleted", displayName: "Deleted", deletedAt: new Date() },
+        {
+          handle: "profile_pending",
+          displayName: "Pending",
+          email: "profile-pending@ex.vn",
+          deletionRequestedAt: new Date(),
+        },
+      ])
+      .returning({ id: schema.users.id });
+    const http = client();
+    for (const { id } of [...hidden, { id: Bun.randomUUIDv7() }]) {
+      for (const tab of ["spaces", "items"]) {
+        const response = await http(`/users/${id}/${tab}`);
+        expect(response.status).toBe(404);
+        expect(response.body.error.code).toBe("not_found");
+      }
+    }
   });
 });
 
