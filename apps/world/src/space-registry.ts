@@ -11,6 +11,7 @@ import {
   loadBuiltInRecorders,
   loadSpaceMap,
   loadZoneHistory,
+  loadZoneReservations,
   type QueuedFact,
   readSpaceLevel,
   refreshCoffeeRadioPlaylist,
@@ -226,11 +227,12 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
   };
 
   const createRuntime = async (spaceId: string): Promise<SpaceRuntime> => {
-    const [{ data, persistedZoneIds }, coffeeRadio, recorders, spaceLevel] = await Promise.all([
+    const [{ data, persistedZoneIds }, coffeeRadio, recorders, spaceLevel, reservations] = await Promise.all([
       loadSpaceMap({ db }, spaceId),
       refreshCoffeeRadioPlaylist({ db }, spaceId, now).then((value) => value?.radio),
       loadBuiltInRecorders({ db }, spaceId),
       readSpaceLevel({ db }, spaceId),
+      loadZoneReservations({ db }, spaceId, new Date(now())),
     ]);
     const spaceItems = [coffeeRadio, ...recorders].filter((item) => item !== undefined);
     const sim = new SpaceSim({
@@ -242,6 +244,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       spaceLevel,
     });
     const t = now();
+    sim.setReservations(reservations, t);
     if (zoneRhythmStore) {
       try {
         const savedRhythms = await zoneRhythmStore.load([...persistedZoneIds]);

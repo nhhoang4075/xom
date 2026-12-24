@@ -8,6 +8,7 @@ import type { Avatar, EntryVia, SimResult, SimState } from "#src/sim/space/sim-t
 import { type ChatHistoryState, zoneHistory } from "./zone-chat.ts";
 import { entryDecision, hasPass, type ZoneEntryState } from "./zone-entry.ts";
 import { cancelKnocksOf, type KnockResolveState, pendingKnockUserIds } from "./zone-knock.ts";
+import { liveReservation } from "./zone-meetup.ts";
 import { onEnterZoneRhythm, onExitZoneRhythm, type ZoneRhythmState, zoneRhythmDto } from "./zone-rhythm.ts";
 
 export type OccupancyState = ZoneEntryState &
@@ -44,7 +45,8 @@ export function exitZone(state: OccupancyState, av: Avatar, now: number, r: SimR
 function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: number, r: SimResult): void {
   const z = state.zones.get(zoneId);
   if (!z) return;
-  const via: EntryVia = !z.locked ? "walk" : hasPass(av, zoneId, now) ? "knock" : "walk";
+  const invitee = liveReservation(state, zoneId, now)?.allowedUserIds.has(av.userId) ?? false;
+  const via: EntryVia = invitee ? "meetup_guest" : z.locked && hasPass(av, zoneId, now) ? "knock" : "walk";
   if (!av.npc) state.occupants.get(zoneId)?.add(av.userId);
   av.zoneId = zoneId;
   if (!av.npc) onEnterZoneRhythm(state, zoneId, now, r);

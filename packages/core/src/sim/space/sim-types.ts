@@ -74,6 +74,12 @@ export interface SimResult {
   facts: SimFact[];
 }
 
+export interface ZoneReservation {
+  meetup: Msg<"space:snapshot">["activeMeetups"][number];
+  inviteOnly: boolean;
+  allowedUserIds: ReadonlySet<string>;
+}
+
 export interface SpaceSimOptions {
   spaceId: string;
   map: MapData;
@@ -183,6 +189,7 @@ export interface SimState {
   spaceLevel: 1 | 2 | 3 | 4;
   readonly spaceItems: Msg<"space:snapshot">["spaceItems"];
   readonly activeMeetups: Msg<"space:snapshot">["activeMeetups"];
+  reservations: readonly ZoneReservation[];
   tickNo: number;
   lastTickAt: number | null;
   readonly avatars: Map<string, Avatar>;

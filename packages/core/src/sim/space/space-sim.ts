@@ -27,6 +27,7 @@ import { removeChat, seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.t
 import { entryVerdict } from "#src/sim/zone/zone-entry.ts";
 import { answerKnock, cancelKnock, knock, pendingKnockUserIds } from "#src/sim/zone/zone-knock.ts";
 import { lockZone, unlockZone } from "#src/sim/zone/zone-lock.ts";
+import { advanceMeetups } from "#src/sim/zone/zone-meetup.ts";
 import { occupantsOf } from "#src/sim/zone/zone-occupants.ts";
 import {
   joinZoneRhythm,
@@ -52,6 +53,7 @@ import {
   type SimResult,
   type SimState,
   type SpaceSimOptions,
+  type ZoneReservation,
   type ZoneRuntime,
 } from "./sim-types.ts";
 import { buildSnapshot, toAvatarDto } from "./space-snapshot.ts";
@@ -76,6 +78,7 @@ export {
   type SpaceSimOptions,
   type Target,
   ZONE_BLOCKED_INTERVAL_MS,
+  type ZoneReservation,
   type ZoneRuntime,
 } from "./sim-types.ts";
 
@@ -111,6 +114,7 @@ export class SpaceSim {
       spaceLevel: opts.spaceLevel ?? 1,
       spaceItems: opts.spaceItems ?? [],
       activeMeetups: opts.activeMeetups ?? [],
+      reservations: [],
       tickNo: 0,
       lastTickAt: null,
       avatars: new Map(),
@@ -195,6 +199,16 @@ export class SpaceSim {
     for (const o of this.state.avatars.values())
       if (o !== me && Math.hypot(o.x - me.x, o.y - me.y) <= r) ids.push(o.userId);
     return ids;
+  }
+
+  setReservations(reservations: readonly ZoneReservation[], now: number): SimResult {
+    this.state.reservations = reservations;
+    return advanceMeetups(this.state, now);
+  }
+
+  canEnterZone(userId: string, zoneId: string, now: number) {
+    const av = this.state.avatars.get(userId);
+    return av ? entryVerdict(this.state, av, zoneId, now) : undefined;
   }
 
   join(p: JoinParams, now: number): SimResult {
