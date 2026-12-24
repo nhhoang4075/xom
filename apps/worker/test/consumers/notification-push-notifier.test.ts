@@ -137,13 +137,14 @@ describe("notification push delivery", () => {
     const reminder = notificationEvent("meetup_starting", {
       spaceId,
       title: "Workshop Git",
+      meetupId: notificationId,
       zoneId: "01a250b9-29a1-7614-b563-86c6d84afca5",
       zoneName: "Sân khấu",
     });
     reminder.data.data.startsAt = reminder.t + 10 * 60_000;
     expect(notificationPushPayload(reminder)).toMatchObject({
       body: "Workshop Git bắt đầu sau 10 phút · Sân khấu",
-      url: `/s/${spaceId}?goTo=01a250b9-29a1-7614-b563-86c6d84afca5`,
+      url: `/s/${spaceId}?goToMeetup=${notificationId}&occurrence=${reminder.t + 10 * 60_000}`,
     });
     const focusCheck = FocusCheck.parse({
       type: "focus:check",
