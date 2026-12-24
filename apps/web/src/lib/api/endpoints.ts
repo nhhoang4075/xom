@@ -24,6 +24,8 @@ import type {
   Invite,
   InvitePreview,
   LedgerEntry,
+  ListUserItemsResponse,
+  ListUserSpacesResponse,
   MarkNotificationsReadRequest,
   Me,
   Meetup,
@@ -233,6 +235,18 @@ export const api = {
   connectionToken: (spaceId: string) =>
     request<ConnectionTokenResponse>("POST", "/connection-tokens", { spaceId }),
   profile: (handle: string) => request<Profile>("GET", `/users/${seg(handle)}`),
+  userPosts: (userId: string, cursor?: string) =>
+    request<{ items: Post[]; nextCursor: string | null }>(
+      "GET",
+      `/users/${seg(userId)}/posts${cursor ? `?cursor=${seg(cursor)}` : ""}`,
+    ),
+  userSpaces: (userId: string, cursor?: string) =>
+    request<ListUserSpacesResponse>(
+      "GET",
+      `/users/${seg(userId)}/spaces${cursor ? `?cursor=${seg(cursor)}` : ""}`,
+    ),
+  userItems: (userId: string) => request<ListUserItemsResponse>("GET", `/users/${seg(userId)}/items`),
+
   settings: () => request<UserSettings>("GET", "/me/settings"),
   updateSettings: (patch: UpdateUserSettingsRequest) => request<UserSettings>("PATCH", "/me/settings", patch),
   listNotifications: (opts?: { unreadOnly?: boolean; cursor?: string; limit?: number }) => {
