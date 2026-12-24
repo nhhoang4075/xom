@@ -35,6 +35,7 @@ export function CalendarView({
   setSelectedId,
   rsvpUpdates,
   meetupRevision,
+  onGoTo,
 }: {
   spaceId: string;
   model: WorldModel;
@@ -44,6 +45,7 @@ export function CalendarView({
   setSelectedId: (id: string | null) => void;
   rsvpUpdates: ReadonlyMap<string, { counts: MeetupRsvpCounts; revision: number }>;
   meetupRevision: number;
+  onGoTo: (zoneId: string) => boolean;
 }) {
   const [mode, setMode] = useState<"week" | "month">("week");
   const [cursor, setCursor] = useState<Date | null>(null);
@@ -114,6 +116,7 @@ export function CalendarView({
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
           onChange={replace}
+          {...(selected.zoneId ? { onGoTo: () => onGoTo(selected.zoneId as string) } : {})}
           onCancelled={(id) => {
             remove(id);
             setSelectedId(null);
