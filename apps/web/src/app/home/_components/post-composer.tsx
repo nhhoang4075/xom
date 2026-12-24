@@ -4,12 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Space } from "@xom/protocol";
 import { Button, Card, Icon, Select } from "@xom/ui";
 import { Upload } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
-import { Soon } from "#src/components/soon.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { type FeedData, prependPost } from "#src/lib/feed.ts";
+import { compressPostPhoto, uploadPostPhoto } from "#src/lib/photo.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-composer.module.css";
 
@@ -20,11 +20,67 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
   const { toast } = useToast();
   const [text, setText] = useState("");
   const [target, setTarget] = useState(PERSONAL);
+  const [photos, setPhotos] = useState<Awaited<ReturnType<typeof compressPostPhoto>>[]>([]);
+  const [processing, setProcessing] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const urls = useRef(new Set<string>());
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      for (const url of urls.current) URL.revokeObjectURL(url);
+      urls.current.clear();
+    };
+  }, []);
+
+  function removePhoto(index: number) {
+    const photo = photos[index];
+    if (!photo) return;
+    URL.revokeObjectURL(photo.previewUrl);
+    urls.current.delete(photo.previewUrl);
+    setPhotos((current) => current.filter((_, i) => i !== index));
+  }
+
+  async function pickPhotos(event: ChangeEvent<HTMLInputElement>) {
+    if (processing || create.isPending) return;
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (photos.length + files.length > 4) {
+      toast.error("Mỗi bài đăng tối đa 4 ảnh.");
+      return;
+    }
+    setProcessing(true);
+    try {
+      for (const file of files) {
+        const photo = await compressPostPhoto(file);
+        if (!mounted.current) {
+          URL.revokeObjectURL(photo.previewUrl);
+          return;
+        }
+        urls.current.add(photo.previewUrl);
+        setPhotos((current) => [...current, photo]);
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Không thể xử lý ảnh.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   const create = useMutation({
-    mutationFn: api.createPost,
+    mutationFn: async (body: { text: string; spaceId?: string }) => {
+      const photoKeys = await Promise.all(
+        photos.map((photo) => uploadPostPhoto(photo.blob, photo.contentType)),
+      );
+      return api.createPost({ ...body, photoKeys });
+    },
     onSuccess: (post) => {
       queryClient.setQueryData<FeedData>(feedKey, (data) => data && prependPost(data, post));
       setText("");
+      for (const url of urls.current) URL.revokeObjectURL(url);
+      urls.current.clear();
+      setPhotos([]);
     },
     onError: (error) => toast.error(error instanceof ApiError ? error.message : "Không đăng được bài"),
   });
@@ -32,7 +88,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = text.trim();
-    if (!body || create.isPending) return;
+    if (!body || create.isPending || processing) return;
     create.mutate({ text: body, ...(target === PERSONAL ? {} : { spaceId: target }) });
   }
 
@@ -52,6 +108,22 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             onChange={(event) => setText(event.target.value)}
           />
         </div>
+        {photos.length > 0 ? (
+          <div className={styles.photos}>
+            {photos.map((photo, index) => (
+              <div key={photo.previewUrl}>
+                <img src={photo.previewUrl} alt={`Ảnh đã chọn ${index + 1}`} />
+                <Button
+                  size="sm"
+                  disabled={create.isPending || processing}
+                  onClick={() => removePhoto(index)}
+                >
+                  Gỡ ảnh
+                </Button>
+              </div>
+            ))}
+          </div>
+        ) : null}
         <div className={styles.bar}>
           <Select
             label="Đăng vào"
@@ -63,18 +135,29 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
               ...spaces.map((space) => ({ value: space.spaceId, label: space.name })),
             ]}
           />
-          {/* TODO(spec/01 F-SOC-03) */}
-          <Soon>
-            <button type="button" className={styles.upload} disabled aria-label="Tải ảnh lên">
-              <Icon icon={Upload} size={16} />
-            </button>
-          </Soon>
+          <input
+            ref={input}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            onChange={(event) => void pickPhotos(event)}
+          />
+          <button
+            type="button"
+            className={styles.upload}
+            disabled={photos.length >= 4 || create.isPending || processing}
+            aria-label="Tải ảnh lên"
+            onClick={() => input.current?.click()}
+          >
+            <Icon icon={Upload} size={16} />
+          </button>
           <Button
             type="submit"
             variant="primary"
             size="sm"
             loading={create.isPending}
-            disabled={!text.trim()}
+            disabled={!text.trim() || processing}
           >
             {create.isPending ? "Đang lưu…" : "Đăng"}
           </Button>

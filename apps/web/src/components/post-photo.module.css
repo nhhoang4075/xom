@@ -1,0 +1,11 @@
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: var(--xom-radius-md);
+}
+.placeholder {
+  padding: var(--xom-space-3);
+  color: var(--xom-color-text-muted);
+}
