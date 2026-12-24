@@ -17,6 +17,7 @@ import { consumers } from "#src/consumers/index.ts";
 import { startFileCleanup } from "#src/jobs/file-cleanup.ts";
 import { startGatheringCloseJob } from "#src/jobs/gathering-close.ts";
 import { repeatsCleanup, startIdempotencyCleanup } from "#src/jobs/idempotency-cleanup.ts";
+import { startMeetupAttendance } from "#src/jobs/meetup-attendance.ts";
 import { startRecordingCleanup } from "#src/jobs/recording-cleanup.ts";
 import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
 import { consoleLogger } from "#src/logger.ts";
@@ -50,6 +51,7 @@ const rewardDeps = {
 const handle = await startConsumers(bus, registerConsumers(consumers), rewardDeps, config.consumerName);
 const publication = startFundPublication(rewardDeps, "space.level_changed");
 const gatheringCloseHandle = await startGatheringCloseJob(jobQueue, rewardDeps, consoleLogger);
+const meetupAttendanceHandle = startMeetupAttendance({ db, clock: wallClock }, consoleLogger);
 const rewardCleanupHandle = await startRewardCleanup(jobQueue, rewardDeps, consoleLogger);
 const idempotencyCleanupHandle = await startIdempotencyCleanup(
   jobQueue,
@@ -92,6 +94,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
       fileCleanupHandle.stop(),
       recordingCleanupHandle.stop(),
       rewardCleanupHandle.stop(),
+      meetupAttendanceHandle.stop(),
     ]);
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
     await jobQueue.close?.();

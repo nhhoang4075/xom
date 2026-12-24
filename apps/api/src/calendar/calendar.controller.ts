@@ -7,6 +7,7 @@ import {
   cancelMeetup,
   createMeetup,
   getMeetup,
+  listAttendance,
   listMeetups,
   listRsvps,
   setRsvp,
@@ -97,5 +98,11 @@ export class CalendarController {
   async rsvps(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("listRsvps").params(req.params);
     return contract("listRsvps").response(await listRsvps({ db: this.db }, actor, meetupId));
+  }
+
+  @Get("meetups/:meetupId/attendance")
+  async attendance(@Req() req: Request, @AuthUserId() actor: string) {
+    const { meetupId } = contract("listAttendance").params(req.params);
+    return contract("listAttendance").response(await listAttendance({ db: this.db }, actor, meetupId));
   }
 }
