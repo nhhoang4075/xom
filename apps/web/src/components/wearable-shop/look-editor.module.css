@@ -50,3 +50,25 @@
     height: 70dvh;
   }
 }
+
+.layout[data-embedded] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow-y: auto;
+}
+.layout[data-embedded] .panel {
+  flex: 1 0 auto;
+  min-height: 0;
+  height: auto;
+  padding: var(--xom-space-3);
+}
+.layout[data-embedded] .tabs {
+  flex: none;
+}
+.layout[data-embedded] .actions {
+  flex-wrap: wrap;
+}

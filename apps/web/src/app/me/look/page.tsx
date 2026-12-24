@@ -1,8 +1,8 @@
 "use client";
 
 import page from "#src/components/page.module.css";
+import { LookEditor } from "#src/components/wearable-shop/look-editor.tsx";
 import { useRequireMe } from "#src/providers/auth.tsx";
-import { LookEditor } from "./_components/look-editor.tsx";
 import { LookHeader } from "./_components/look-header.tsx";
 
 export default function LookPage() {
