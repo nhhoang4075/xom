@@ -220,6 +220,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
 | `meetup:starting` | `meetup` | people who answered yes/maybe and are online | 1 time, 10 minutes before |
 | `meetup:started` / `meetup:ended` | `meetup` / `meetupId, zoneId` | whole space | |
+| `meetup:changed` | no payload | whole space | once per saved create, update or cancellation; reload the authorized list over REST |
 | `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space (not sent for invited-only meetups) | once per saved RSVP |
 | `thanks:given` | `thanksId, fromUserId, toUserId, fileId` | the two people + people in the same zone | |
 | `notification:created` | `notification, unreadCount` | every tab of the user | |
@@ -365,6 +366,7 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 | Wallet | Worker/api emit `wallet.changed` → `wallet:changed`. Worker emits `space.level_changed` → `space:level_changed` for fund level increases. |
 | Documents | `file.added` / `file.removed` → `files:changed {zoneId, fileId, change}`; the client reloads the list over REST |
 | Events | Reminder job → `meetup.reminded` → `meetup:starting` ("Đi tới" (Go to) button: the client finds the path itself and sends `avatar:move`). At start time: `meetup.started` → `meetup:started` (sign on the map); at end time: `meetup:ended` |
+| Calendar changes | REST create, update or cancel → `meetup.created`, `meetup.updated` or `meetup.cancelled` → world sends the detail-free `meetup:changed` signal. Clients reload their authorized list over REST; no meetup identifier, title, room or invitation is included in the signal. |
 | RSVP counts | `PUT /v1/meetups/:meetupId/rsvp` saves the answer → api emits `meetup.rsvp_changed` with `meetupId` and the new counts → world sends `meetup:rsvp_changed {meetupId, counts}` to the whole space within 2 seconds. The list of people who answered still reloads over REST. |
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
 | Notifications | When in-app is enabled, worker writes `notifications` and emits `notification.created` → `notification:created`; when push is enabled and in-app is disabled, worker emits `notification.push_requested` without a `Notification` row |
@@ -504,3 +506,4 @@ After the snapshot and on availability changes World sends one `npc:state` per r
 | 43 | 21/12/2026 | §11a: a refusal moves the person just outside the zone instead of cancelling, no answer within 60 seconds counts as consent, only real people count (optional `Avatar.human`), a new end reason `requester_left`, the speaker-view recording layout page and the egress check. `Recording.sizeBytes` becomes nullable, a breaking change, so `PROTOCOL_VERSION` becomes 7 (project owner decided on #482, see `_decisions.md`) |
 | 44 | 23/12/2026 | §11a: resend still-valid consent requests and newcomer offers after a reconnect snapshot; confirm each decliner's removal from the LiveKit zone room within 10 seconds before starting Egress, otherwise finish with `failed`; keep an Egress whose stop is unconfirmed discoverable as `processing`; treat a complete or limit-reached result without positive file metrics as `failed`. No contract change, so `PROTOCOL_VERSION` stays 7 (project owner decided, see `_decisions.md`) |
 | 45 | 23/12/2026 | §11a: the recording layout holds its current speaker for 1.5 seconds before switching to a new loudest speaker (project owner approved with the speaker view demo, see `_decisions.md`) |
+| 46 | 24/12/2026 | §6 and §11 document the detail-free `meetup:changed` invalidation for F-CAL-01; clients reload authorized meetup data over REST. Additive under §14, so `PROTOCOL_VERSION` stays 7. |

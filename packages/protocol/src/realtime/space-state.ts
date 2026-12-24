@@ -159,6 +159,16 @@ export const MeetupStarted = defineMessage(
   },
 );
 
+export const MeetupChanged = defineMessage(
+  "meetup:changed",
+  {},
+  {
+    direction: "s2c",
+    summary: "Reload the authorized meetup list over REST after a create, update or cancellation.",
+    audience: "the whole space; no meetup identifiers or details",
+  },
+);
+
 export const MeetupRsvpChanged = defineMessage(
   "meetup:rsvp_changed",
   { meetupId: Id, counts: MeetupRsvpCounts },

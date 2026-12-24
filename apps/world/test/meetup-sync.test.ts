@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { ServerMessage } from "@xom/protocol";
 import type { BusEvent } from "@xom/protocol/bus";
 import type { Conn } from "#src/connection.ts";
-import { createMeetupRsvpSync } from "#src/meetup-rsvp-sync.ts";
+import { createMeetupSync } from "#src/meetup-sync.ts";
 import type { SpaceRuntimes } from "#src/space-registry.ts";
 
 const spaceId = "0198a000-0000-7000-8000-0000000000c3";
@@ -24,7 +24,7 @@ describe("meetup RSVP sync", () => {
     const sent: Array<{ conn: Conn; bytes: Uint8Array }> = [];
     const messages: ServerMessage[] = [];
     const bytes = new Uint8Array([1]);
-    const handle = createMeetupRsvpSync({
+    const handle = createMeetupSync({
       runtimes,
       now: () => 100,
       encode: (message) => {
@@ -50,4 +50,46 @@ describe("meetup RSVP sync", () => {
     ]);
     expect(sent).toEqual([{ conn: joined, bytes }]);
   });
+});
+
+test("calendar change signals contain no identifiers or private meetup details", async () => {
+  const joined = { state: "joined", closing: false } as Conn;
+  const runtime = { conns: new Map([["joined", joined]]) };
+  const runtimes = {
+    existing: async (id: string) => (id === spaceId ? runtime : undefined),
+  } as unknown as Pick<SpaceRuntimes, "existing">;
+  const messages: ServerMessage[] = [];
+  const recipients: Conn[] = [];
+  const handle = createMeetupSync({
+    runtimes,
+    now: () => 100,
+    encode: (message) => {
+      messages.push(message);
+      return new Uint8Array([1]);
+    },
+    sendBytes: (conn) => recipients.push(conn),
+  });
+  const base = { v: 1 as const, t: 100, spaceId };
+  const created = {
+    ...base,
+    busEventId: "0198a000-0000-7000-8000-0000000000e6",
+    type: "meetup.created" as const,
+    data: { meetupId, hostId: meetupId, zoneId: null, startsAt: 200, endsAt: 300 },
+  };
+  await handle(created);
+  await handle(created);
+  await handle({
+    ...base,
+    busEventId: "0198a000-0000-7000-8000-0000000000e7",
+    type: "meetup.updated",
+    data: { meetupId, zoneId: null, startsAt: 400, endsAt: 500 },
+  });
+  await handle({
+    ...base,
+    busEventId: "0198a000-0000-7000-8000-0000000000e8",
+    type: "meetup.cancelled",
+    data: { meetupId },
+  });
+  expect(messages).toEqual(Array.from({ length: 3 }, () => ({ type: "meetup:changed" })));
+  expect(recipients).toEqual([joined, joined, joined]);
 });

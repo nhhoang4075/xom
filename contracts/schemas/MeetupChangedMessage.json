@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "MeetupChangedMessage.json",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "const": "meetup:changed"
+    }
+  },
+  "required": [
+    "type"
+  ],
+  "description": "Reload the authorized meetup list over REST after a create, update or cancellation."
+}

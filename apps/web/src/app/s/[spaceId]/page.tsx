@@ -582,6 +582,8 @@ export default function SpacePage() {
             ? npcChannel.fail(msg.clientMsgId, "Cậu thử lại sau một chút nhé.")
             : npcChannel.reset("Cậu thử lại sau một chút nhé.");
         if (msg.type === "space:snapshot") {
+          setMeetupRsvpUpdates(new Map());
+          setNpcMeetupRevision((revision) => revision + 1);
           updateFocusSession(msg.self.focusSession);
           setFocusCheck((current) =>
             current?.focusSessionId === msg.self.focusSession?.focusSessionId ? current : null,
@@ -662,6 +664,10 @@ export default function SpacePage() {
         }
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
+        }
+        if (msg.type === "meetup:changed") {
+          setMeetupRsvpUpdates(new Map());
+          setNpcMeetupRevision((revision) => revision + 1);
         }
         if (msg.type === "meetup:rsvp_changed") {
           const revision = ++meetupRsvpRevision.current;

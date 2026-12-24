@@ -13,18 +13,24 @@ export type MeetupsState = {
   remove: (meetupId: string) => void;
 };
 
-type CalendarData = { spaceId: string; from: number; to: number; items: Meetup[] };
+type CalendarData = { spaceId: string; from: number; to: number; revision: number; items: Meetup[] };
 
-export function useMeetups(spaceId: string, from: Date, to: Date, visible: boolean): MeetupsState {
+export function useMeetups(
+  spaceId: string,
+  from: Date,
+  to: Date,
+  visible: boolean,
+  revision: number,
+): MeetupsState {
   const [data, setData] = useState<CalendarData | null>(null);
   const [failure, setFailure] = useState<{ key: string; message: string } | null>(null);
   const requestId = useRef(0);
   const active = useRef<string | null>(null);
-  const cached = data?.spaceId === spaceId ? data : null;
+  const cached = data?.spaceId === spaceId && data.revision === revision ? data : null;
   const covered = cached && cached.from <= from.getTime() && cached.to >= to.getTime();
   const start = covered ? cached.from : from.getTime();
   const end = covered ? cached.to : to.getTime();
-  const key = `${spaceId}:${start}:${end}`;
+  const key = `${spaceId}:${start}:${end}:${revision}`;
   const error = failure?.key === key ? failure.message : null;
 
   const reload = useCallback(async () => {
@@ -37,13 +43,13 @@ export function useMeetups(spaceId: string, from: Date, to: Date, visible: boole
         new Date(start).toISOString(),
         new Date(end).toISOString(),
       );
-      if (requestId.current === id) setData({ spaceId, from: start, to: end, items: result.items });
+      if (requestId.current === id) setData({ spaceId, from: start, to: end, revision, items: result.items });
     } catch (e) {
       if (requestId.current === id) {
         setFailure({ key, message: e instanceof Error ? e.message : "Không tải được lịch." });
       }
     }
-  }, [key, spaceId, start, end]);
+  }, [key, spaceId, start, end, revision]);
 
   useEffect(() => {
     if (!visible) return;
@@ -61,11 +67,13 @@ export function useMeetups(spaceId: string, from: Date, to: Date, visible: boole
       if (active.current !== key) return;
       requestId.current++;
       setData((current) =>
-        current?.spaceId === spaceId ? { ...current, items: change(current.items) } : current,
+        current?.spaceId === spaceId && current.revision === revision
+          ? { ...current, items: change(current.items) }
+          : current,
       );
       if (!covered) void reload();
     },
-    [key, spaceId, covered, reload],
+    [key, spaceId, covered, reload, revision],
   );
 
   const replace = useCallback(
