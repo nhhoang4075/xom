@@ -21,7 +21,7 @@ export default function HomePage() {
             <SpaceList userId={me.userId} />
           </div>
           <Feed me={me} />
-          <SidePanels />
+          <SidePanels userId={me.userId} />
         </div>
       </main>
     </OutsideFrame>
