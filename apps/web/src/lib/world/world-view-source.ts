@@ -44,6 +44,7 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
           look: a.look,
           walking: moving,
           presence: a.presence.state,
+          activity: a.presence.activity,
           zoneId: a.zoneId,
           recording: a.zoneId !== null && !npcUserIds.has(a.userId) && recordingZoneIds.has(a.zoneId),
           bubble: bubbleOf(model.bubbles.get(a.userId)),
