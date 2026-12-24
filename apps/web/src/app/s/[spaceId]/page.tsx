@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import type { Rhythm } from "@xom/core/rules/focus";
+import { can } from "@xom/core/rules/permissions";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type {
   FocusSessionBrief,
@@ -52,6 +53,7 @@ import {
   type FocusSummary,
   focusRewardNotice,
   isFocusCoinReward,
+  joinedRhythmBreak,
 } from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
@@ -1052,6 +1054,27 @@ export default function SpacePage() {
   const focusZoneRhythm =
     (focusSession?.zoneRhythmZoneId ? model.zones.get(focusSession.zoneRhythmZoneId)?.zoneRhythm : null) ??
     null;
+  const rhythmStarter = zone?.zoneRhythm?.startedBy;
+  const canStopRhythm =
+    rhythmStarter !== undefined &&
+    space?.myRole != null &&
+    can(space.myRole, "zone.rhythm_stop", {
+      inZone: true,
+      isRhythmStarter: rhythmStarter === model.selfUserId,
+      rhythmStarterInZone: model.byUser(rhythmStarter)?.zoneId === zoneId,
+    });
+  const rhythmBreak = accountSettings?.focus.unmuteOnBreak
+    ? joinedRhythmBreak(zone?.zoneRhythm, model.selfUserId, serverNow)
+    : null;
+  const rhythmBreakZoneId = rhythmBreak?.zoneId ?? null;
+  const rhythmBreakEndsAt = rhythmBreak?.endsAt ?? null;
+  useEffect(() => {
+    void mediaSession.setRhythmBreak(
+      rhythmBreakZoneId !== null && rhythmBreakEndsAt !== null
+        ? { zoneId: rhythmBreakZoneId, endsAt: rhythmBreakEndsAt }
+        : null,
+    );
+  }, [mediaSession, rhythmBreakZoneId, rhythmBreakEndsAt]);
   const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > serverNow - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;
@@ -1192,6 +1215,7 @@ export default function SpacePage() {
                 now={serverNow}
                 userId={model.selfUserId}
                 canStartRhythm={model.role !== "guest" && zone !== undefined}
+                canStopRhythm={canStopRhythm}
                 rhythmWaiting={rhythmWaiting || status !== "open"}
                 onStartRhythm={startRhythm}
                 onStopRhythm={stopRhythm}
