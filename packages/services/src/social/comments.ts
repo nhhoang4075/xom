@@ -2,7 +2,7 @@ import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { Comment, CreateCommentRequest } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { getVisibleMeetupRow } from "#src/calendar/meetups.ts";
 import { fileWithRole } from "#src/files/file-access.ts";
@@ -10,6 +10,7 @@ import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { readablePostCondition } from "#src/social/feed.ts";
+import { summarizeReactions } from "#src/social/reaction-summary.ts";
 import { findSpace, requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
@@ -84,23 +85,18 @@ async function toComment(
   viewerId: string | null,
 ): Promise<Comment> {
   const reactionRows = await deps.db
-    .select({ emoji: reactions.emoji, userId: reactions.userId })
+    .select({ emoji: reactions.emoji, userId: reactions.userId, displayName: users.displayName })
     .from(reactions)
-    .where(eq(reactions.commentId, row.id));
-  const counts = new Map<string, { count: number; mine: boolean }>();
-  for (const reaction of reactionRows) {
-    const count = counts.get(reaction.emoji) ?? { count: 0, mine: false };
-    count.count += 1;
-    count.mine ||= reaction.userId === viewerId;
-    counts.set(reaction.emoji, count);
-  }
+    .innerJoin(users, eq(users.id, reactions.userId))
+    .where(eq(reactions.commentId, row.id))
+    .orderBy(asc(reactions.createdAt), asc(reactions.id));
   return {
     commentId: row.id,
     targetKind: row.targetKind,
     targetId: commentTargetId(row),
     author: toUserSummary(author),
     text: row.body,
-    reactions: [...counts].map(([emoji, count]) => ({ emoji, ...count })),
+    ...summarizeReactions(reactionRows, viewerId),
     createdAt: row.createdAt.toISOString(),
     editedAt: null,
   };

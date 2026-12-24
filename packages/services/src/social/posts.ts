@@ -1,13 +1,14 @@
 import { schema } from "@xom/db";
 import type { CreatePostRequest, Post, UpdatePostRequest } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
-import { and, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { feedPage, visiblePostCondition } from "#src/social/feed.ts";
 import { requireUploadedPostPhotos } from "#src/social/post-photos.ts";
+import { summarizeReactions } from "#src/social/reaction-summary.ts";
 import { findSpace, getRole, requireMember } from "#src/spaces/spaces.ts";
 import { getUserById, toUserSummary } from "#src/users/profile.ts";
 
@@ -32,23 +33,22 @@ async function toPosts(deps: Pick<Deps, "db">, rows: PostRow[], viewerId: string
     .where(and(inArray(comments.postId, postIds), isNull(comments.deletedAt)))
     .groupBy(comments.postId);
   const reactionRows = await deps.db
-    .select({ postId: reactions.postId, emoji: reactions.emoji, userId: reactions.userId })
+    .select({
+      postId: reactions.postId,
+      emoji: reactions.emoji,
+      userId: reactions.userId,
+      displayName: users.displayName,
+    })
     .from(reactions)
-    .where(inArray(reactions.postId, postIds));
+    .innerJoin(users, eq(users.id, reactions.userId))
+    .where(inArray(reactions.postId, postIds))
+    .orderBy(asc(reactions.createdAt), asc(reactions.id));
 
   const authorById = new Map(authors.map((author) => [author.id, author]));
   const commentsByPost = new Map(commentCounts.map((row) => [row.postId, row.total]));
   return rows.map((row) => {
     const author = authorById.get(row.authorId);
     if (!author) throw new AppError("internal", "Bài đăng không có tác giả.");
-    const counts = new Map<string, { count: number; mine: boolean }>();
-    for (const reaction of reactionRows) {
-      if (reaction.postId !== row.id) continue;
-      const entry = counts.get(reaction.emoji) ?? { count: 0, mine: false };
-      entry.count += 1;
-      entry.mine ||= reaction.userId === viewerId;
-      counts.set(reaction.emoji, entry);
-    }
     return {
       postId: row.id,
       kind: row.kind,
@@ -62,7 +62,10 @@ async function toPosts(deps: Pick<Deps, "db">, rows: PostRow[], viewerId: string
           ? { kind: row.recapRefKind as "gathering" | "meetup" | "focus_session", id: row.recapRefId }
           : null,
       commentCount: commentsByPost.get(row.id) ?? 0,
-      reactions: [...counts].map(([emoji, entry]) => ({ emoji, ...entry })),
+      ...summarizeReactions(
+        reactionRows.filter((reaction) => reaction.postId === row.id),
+        viewerId,
+      ),
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
     };

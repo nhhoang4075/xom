@@ -12,6 +12,7 @@ import {
 } from "#src/enums.ts";
 import {
   CursorQuery,
+  DisplayName,
   Id,
   IsoDateTime,
   PhotoKey,
@@ -30,6 +31,10 @@ export const RecapSource = named(
 export type RecapSource = z.output<typeof RecapSource>;
 
 const ReactionCount = z.object({ emoji: ReactionEmoji, count: z.int().nonnegative(), mine: z.boolean() });
+const ReactionSummary = z.object({
+  displayNames: z.array(DisplayName).max(2),
+  total: z.int().nonnegative(),
+});
 
 export const Post = named(
   "Post",
@@ -44,6 +49,7 @@ export const Post = named(
     recapSource: RecapSource.nullable(),
     commentCount: z.int().nonnegative(),
     reactions: z.array(ReactionCount),
+    reactionSummary: ReactionSummary,
     createdAt: IsoDateTime,
     updatedAt: IsoDateTime,
   }),
@@ -96,6 +102,7 @@ export const Comment = named(
     author: UserSummary,
     text: z.string().max(2000),
     reactions: z.array(ReactionCount),
+    reactionSummary: ReactionSummary,
     createdAt: IsoDateTime,
     editedAt: IsoDateTime.nullable(),
   }),

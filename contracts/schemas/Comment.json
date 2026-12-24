@@ -54,6 +54,29 @@
         ]
       }
     },
+    "reactionSummary": {
+      "type": "object",
+      "properties": {
+        "displayNames": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "displayNames",
+        "total"
+      ]
+    },
     "createdAt": {
       "type": "string",
       "format": "date-time",
@@ -79,6 +102,7 @@
     "author",
     "text",
     "reactions",
+    "reactionSummary",
     "createdAt",
     "editedAt"
   ]

@@ -1580,3 +1580,9 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
 - **Original:** `GET /users/:userId/spaces` lists every xóm of the user that is not `private`, so `unlisted` xóms are included (decision of 23/12/2026).
 - **Decided** (project owner nhhoang4075, 24/12/2026: "sửa cho đúng rồi merge đi", on the pr-review proposal for #513): list `public` xóms only.
 - **Reason:** anyone with the link can enter an `unlisted` xóm, so listing it on a profile, also to visitors who are not signed in, hands that link to everyone.
+
+## 24/12/2026 — Reactor names before user blocks (#515)
+
+- **Original:** F-SOC-04 groups reactions by name, and #515 asked the names to respect two-way blocks, which have no table until F-SOC-10.
+- **Decided** (project owner nhhoang4075, 24/12/2026, on HiepLee1509's proposal in #515): `Post` and `Comment` carry `reactionSummary` with up to two display names and the number of distinct reactors across all emoji. Only the reader's access to the target is enforced now; block filtering waits for F-SOC-10.
+- **Reason:** the feed needs the names now, and blocks are a separate P1 feature.
