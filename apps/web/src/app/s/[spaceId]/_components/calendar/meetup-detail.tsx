@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
 import { meetupStatus, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 import { RsvpButtons } from "./rsvp-buttons.tsx";
@@ -43,6 +44,7 @@ export function MeetupDetail({
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [noPath, setNoPath] = useState(false);
   const showLoading = useDelayedLoading(cancelling);
@@ -100,6 +102,22 @@ export function MeetupDetail({
           ) : null}
         </div>
       </div>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          if (!navigator.clipboard) {
+            setError("Không sao chép được liên kết.");
+            return;
+          }
+          void navigator.clipboard
+            .writeText(new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href)
+            .then(() => setCopied(true))
+            .catch(() => setError("Không sao chép được liên kết."));
+        }}
+      >
+        {copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
+      </Button>
       <ul className={styles.facts}>
         <li className={styles.fact}>
           <Icon icon={Clock} size={16} />

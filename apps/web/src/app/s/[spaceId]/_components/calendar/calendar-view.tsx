@@ -4,6 +4,7 @@ import type { Meetup, MeetupRsvpCounts, Space } from "@xom/protocol";
 import { Button, EmptyState, Icon, SegmentedControl, Skeleton } from "@xom/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useLinkedMeetup } from "#src/hooks/use-linked-meetup.ts";
 import { useMeetups } from "#src/hooks/use-meetups.ts";
 import {
   dayKey,
@@ -32,6 +33,8 @@ export function CalendarView({
   visible,
   selectedId,
   setSelectedId,
+  linkedMeetupId,
+  viewerId,
   rsvpUpdates,
   meetupRevision,
   onGoTo,
@@ -41,6 +44,8 @@ export function CalendarView({
   role: Space["myRole"];
   visible: boolean;
   selectedId: string | null;
+  linkedMeetupId: string | null;
+  viewerId: string;
   setSelectedId: (id: string | null) => void;
   rsvpUpdates: ReadonlyMap<string, { counts: MeetupRsvpCounts; revision: number }>;
   meetupRevision: number;
@@ -83,8 +88,18 @@ export function CalendarView({
     return () => window.clearInterval(timer);
   }, [visible]);
 
+  const isLinked = linkedMeetupId !== null && selectedId === linkedMeetupId;
+  const linked = useLinkedMeetup(spaceId, linkedMeetupId, viewerId, meetupRevision, visible && isLinked);
   const zoneName = (id: string | null) => (id ? model.zones.get(id)?.name : undefined);
-  const selected = meetups.find((meetup) => meetup.meetupId === selectedId);
+  const selected = isLinked ? linked.meetup : meetups.find((meetup) => meetup.meetupId === selectedId);
+  const linkedCounts = selected && isLinked ? rsvpUpdates.get(selected.meetupId)?.counts : undefined;
+  if (isLinked && (linked.loading || linked.unavailable)) {
+    return (
+      <div className={styles.view}>
+        {linked.loading ? <Skeleton variant="card" /> : <p role="status">Không mở được sự kiện này</p>}
+      </div>
+    );
+  }
   const days = groupByDay(meetups);
   const groups = monthly ? days.filter((group) => group.key === dayKey(date)) : days;
   const canCreate = role === "owner" || role === "admin" || role === "member";
@@ -95,15 +110,20 @@ export function CalendarView({
     return (
       <div className={styles.view}>
         <MeetupDetail
-          meetup={selected}
+          key={selected.meetupId}
+          meetup={linkedCounts ? { ...selected, rsvpCounts: linkedCounts } : selected}
           rsvpRevision={rsvpUpdates.get(selected.meetupId)?.revision ?? 0}
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
-          onChange={replace}
+          onChange={(updated) => {
+            replace(updated);
+            if (isLinked) linked.replace(updated);
+          }}
           {...(selected.zoneId ? { onGoTo: () => onGoTo(selected.zoneId as string) } : {})}
           onCancelled={(id) => {
             remove(id);
-            setSelectedId(null);
+            if (isLinked) linked.reload();
+            else setSelectedId(null);
             void reload();
           }}
         />
