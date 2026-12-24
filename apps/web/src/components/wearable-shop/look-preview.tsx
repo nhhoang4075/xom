@@ -9,11 +9,19 @@ import { LookFigure } from "#src/components/look-figure.tsx";
 import page from "#src/components/page.module.css";
 import styles from "./look-preview.module.css";
 
-export function LookPreview({ look, onRandom }: { look: Look; onRandom: () => void }) {
+export function LookPreview({
+  look,
+  onRandom,
+  compact = false,
+}: {
+  look: Look;
+  onRandom: () => void;
+  compact?: boolean;
+}) {
   const [direction, setDirection] = useState<Direction>("down");
 
   return (
-    <section className={styles.preview} aria-label="Xem trước">
+    <section className={styles.preview} data-compact={compact || undefined} aria-label="Xem trước">
       <h2 className={page.eyebrow}>Xem trước</h2>
       <div className={styles.stage}>
         <LookFigure look={look} direction={direction} animated className={styles.figure} />
@@ -29,10 +37,12 @@ export function LookPreview({ look, onRandom }: { look: Look; onRandom: () => vo
           { value: "left", label: "Trái" },
         ]}
       />
-      <Button variant="ghost" onClick={onRandom}>
-        <Icon icon={Shuffle} size={16} />
-        Ngẫu nhiên
-      </Button>
+      {!compact ? (
+        <Button variant="ghost" onClick={onRandom}>
+          <Icon icon={Shuffle} size={16} />
+          Ngẫu nhiên
+        </Button>
+      ) : null}
     </section>
   );
 }
