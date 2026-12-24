@@ -62,9 +62,11 @@ test("an event reminder walks to its room until the event has ended", () => {
   const data = {
     spaceId: "0194ef12-9a6b-7b39-ae29-31e62581c26d",
     zoneId: "0194ef12-9a6b-7b39-ae29-31e62581c26e",
+    meetupId: "0194ef12-9a6b-7b39-ae29-31e62581c26f",
+    startsAt: Date.now(),
     endsAt: Date.now() + 60_000,
   };
-  const goTo = `/s/${data.spaceId}?goTo=${data.zoneId}`;
+  const goTo = `/s/${data.spaceId}?goToMeetup=${data.meetupId}&occurrence=${data.startsAt}`;
   const reminder = notification("meetup_starting", data);
   expect(notificationTarget(reminder)).toBe(goTo);
   expect(notificationGoTo(reminder, data.endsAt - 1)).toBe(goTo);
