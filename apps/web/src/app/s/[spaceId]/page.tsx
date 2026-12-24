@@ -408,6 +408,14 @@ export default function SpacePage() {
   );
   const npcChannel = useMemo(() => new NpcChannel(sendWorld), [sendWorld]);
   const focusMapSoon = useCallback(() => requestAnimationFrame(focusMap), [focusMap]);
+  const goToZone = useCallback(
+    (zoneId: string) => {
+      const found = model.walkToZone(zoneId);
+      if (found) focusMapSoon();
+      return found;
+    },
+    [model, focusMapSoon],
+  );
   const spectator = useTableTennisSpectator({ send: sendWorld, toast: toastRef, onClosed: focusMapSoon });
   const spectatorRef = useRef(spectator);
   spectatorRef.current = spectator;
@@ -1455,6 +1463,7 @@ export default function SpacePage() {
                   visible={panel === "calendar"}
                   rsvpUpdates={meetupRsvpUpdates}
                   meetupRevision={npcMeetupRevision}
+                  onGoTo={goToZone}
                 />
               }
               fund={<FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />}

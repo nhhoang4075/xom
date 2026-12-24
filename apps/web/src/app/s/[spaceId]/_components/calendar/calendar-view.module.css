@@ -277,6 +277,11 @@
   overflow-wrap: anywhere;
 }
 
+.zoneName {
+  flex: 1;
+  min-width: 0;
+}
+
 .fact svg {
   flex: none;
   margin-top: var(--xom-space-0_5);
