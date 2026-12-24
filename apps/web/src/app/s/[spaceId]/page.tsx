@@ -52,6 +52,7 @@ import {
   type FocusSummary,
   focusRewardNotice,
   isFocusCoinReward,
+  PendingFocusSummary,
 } from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
@@ -172,7 +173,7 @@ export default function SpacePage() {
   const focusCommandRef = useRef<FocusCommand | null>(null);
   const rhythmCommandRef = useRef<string | null>(null);
   const [rhythmWaiting, setRhythmWaiting] = useState(false);
-  const summaryRef = useRef<{ minutes: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const summaryRef = useRef(new PendingFocusSummary());
   const focusSummaryRef = useRef<FocusSummary | null>(null);
   const [focusSummary, setFocusSummary] = useState<FocusSummary | null>(null);
   const showFocusSummary = useCallback((summary: FocusSummary | null) => {
@@ -586,11 +587,9 @@ export default function SpacePage() {
           setFocusCheck((current) => focusCheckAfterRefresh(current, previous, msg.focusSession, msg.t));
         }
         if (msg.type === "wallet:changed" && isFocusCoinReward(msg)) {
-          const waiting = summaryRef.current;
-          if (waiting) {
-            clearTimeout(waiting.timer);
-            summaryRef.current = null;
-            showFocusSummary({ minutes: waiting.minutes, xu: msg.delta });
+          const minutes = summaryRef.current.take();
+          if (minutes !== null) {
+            showFocusSummary({ minutes, xu: msg.delta });
           } else if (focusSummaryRef.current) {
             const current = focusSummaryRef.current;
             showFocusSummary({ ...current, xu: (current.xu ?? 0) + msg.delta });
@@ -611,12 +610,7 @@ export default function SpacePage() {
           setFocusCheck(null);
           if (msg.reason === "check_missed")
             toastRef.current.info("Phiên đã kết thúc vì chưa xác nhận hỏi thăm.");
-          const minutes = msg.focusedMinutes;
-          const timer = setTimeout(() => {
-            summaryRef.current = null;
-            showFocusSummary({ minutes, xu: null });
-          }, SUMMARY_WAIT_MS);
-          summaryRef.current = { minutes, timer };
+          summaryRef.current.start(msg.focusedMinutes, SUMMARY_WAIT_MS, showFocusSummary);
         }
         if (
           (msg.type === "message:acked" || msg.type === "message:rejected") &&
@@ -842,6 +836,7 @@ export default function SpacePage() {
     }
     return () => {
       unbindLifecycle();
+      summaryRef.current.cancel();
       client.stop();
       clientRef.current = null;
     };

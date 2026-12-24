@@ -5,6 +5,7 @@ import {
   focusRewardNotice,
   formatFocusElapsed,
   isFocusCoinReward,
+  PendingFocusSummary,
   zoneRhythmNotice,
 } from "#src/lib/world/focus-session-display.ts";
 
@@ -108,5 +109,38 @@ describe("isFocusCoinReward", () => {
     expect(isFocusCoinReward({ ...coin, owner: "space" })).toBe(false);
     expect(isFocusCoinReward({ ...coin, reason: "purchase" })).toBe(false);
     expect(isFocusCoinReward({ ...coin, delta: -1 })).toBe(false);
+  });
+});
+
+describe("pending focus summary", () => {
+  test("ending another session supersedes the older timer", async () => {
+    const pending = new PendingFocusSummary();
+    const shown: unknown[] = [];
+    pending.start(25, 1, (summary) => shown.push(summary));
+    pending.start(0, 15, (summary) => shown.push(summary));
+    await Bun.sleep(25);
+    expect(shown).toEqual([{ minutes: 0, xu: null }]);
+    expect(pending.take()).toBeNull();
+  });
+
+  test("reward takes the latest pending minutes, including zero, and cancels its timer", async () => {
+    const pending = new PendingFocusSummary();
+    const shown: unknown[] = [];
+    pending.start(25, 1, (summary) => shown.push(summary));
+    pending.start(0, 5, (summary) => shown.push(summary));
+    expect(pending.take()).toBe(0);
+    await Bun.sleep(15);
+    expect(shown).toEqual([]);
+    expect(pending.take()).toBeNull();
+  });
+
+  test("cleanup cancels any pending summary", async () => {
+    const pending = new PendingFocusSummary();
+    const shown: unknown[] = [];
+    pending.start(30, 1, (summary) => shown.push(summary));
+    pending.cancel();
+    await Bun.sleep(10);
+    expect(shown).toEqual([]);
+    expect(pending.take()).toBeNull();
   });
 });
