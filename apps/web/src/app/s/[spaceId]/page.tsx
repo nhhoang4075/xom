@@ -24,6 +24,7 @@ import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
@@ -664,6 +665,10 @@ export default function SpacePage() {
         if (msg.type === "files:changed" && msg.zoneId === null) {
           setCabinetRefreshKey((current) => current + 1);
         }
+        if (msg.type === "meetup:starting") {
+          const zoneName = msg.meetup.zoneId ? model.zones.get(msg.meetup.zoneId)?.name : undefined;
+          toastRef.current.info(meetupStartingText(msg.meetup, zoneName ?? null, msg.t));
+        }
         if (msg.type === "meetup:rsvp_changed") {
           const revision = ++meetupRsvpRevision.current;
           setMeetupRsvpUpdates((current) =>
@@ -767,7 +772,7 @@ export default function SpacePage() {
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
           const notification = notificationViewFromCreated(msg.notification);
-          if (shouldShowNotificationToast(notification, openChatRef.current))
+          if (shouldShowNotificationToast(notification, openChatRef.current, spaceId))
             toastRef.current.info(notificationText(notification));
         }
         if (msg.type === "message:acked" || msg.type === "message:rejected") {
