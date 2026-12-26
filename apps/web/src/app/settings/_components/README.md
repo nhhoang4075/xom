@@ -18,6 +18,7 @@ Parts of the settings screens (S18). Account sections save through the optimisti
 | `notifications-section.tsx` | `NotificationsSection`: the kind x channel table of switches, including browser Web Push setup. |
 | `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, "đang tập trung" and recaps ("Sắp có"). |
 | `focus-section.tsx` | `FocusSection`: default rhythm, replies by push, microphone at break, joining a shared rhythm ("Sắp có"). |
+| `focus-board.tsx` | `FocusBoard`: the user's own focus time by day or week from `GET /me/focus-stats` (F-FOC-05); no ranking and no other people. |
 | `display-section.tsx` | `DisplaySection`: chat bubbles and character names on the map. |
 | `space-section.tsx` | `SpaceSection`: every xóm of the user with mute, mute chat and pin switches (the Xóm của tôi page). |
 | `device-section.tsx` | `DeviceSection`: camera, micro, speaker and receive quality, kept in the browser with no toast. |

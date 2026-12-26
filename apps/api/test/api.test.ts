@@ -274,6 +274,46 @@ describe("api over HTTP", () => {
     }
   });
 
+  test("the focus board returns only the caller's own sessions and minutes", async () => {
+    const owner = await login("focus-board-owner@ex.vn");
+    const other = await login("focus-board-other@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "focus-board-space" },
+      json: { name: "Xóm tập trung", templateKey: "team_office", visibility: "private" },
+    });
+    expect(created.status).toBe(201);
+    const focusSessionId = deps.ids.uuid();
+    const endedAt = deps.clock.now();
+    const startedAt = new Date(endedAt.getTime() - 30 * 60_000);
+    await deps.db.insert(schema.focusSessions).values({
+      id: focusSessionId,
+      userId: owner.auth.user.userId as string,
+      spaceId: created.body.spaceId,
+      startedAt,
+      lastConfirmedAt: startedAt,
+      endedAt,
+      endReason: "stopped",
+      focusedSeconds: 1800,
+    });
+    const minutes = (body: { daily: { minutes: number }[] }) =>
+      body.daily.reduce((total, day) => total + day.minutes, 0);
+
+    expect((await client()("/me/focus-stats")).status).toBe(401);
+    expect((await client()("/me/focus-sessions")).status).toBe(401);
+    expect((await owner.http("/me/focus-stats?days=0")).status).toBe(400);
+    const stats = await owner.http("/me/focus-stats");
+    expect(stats.status).toBe(200);
+    expect(stats.body.daily).toHaveLength(7);
+    expect(minutes(stats.body)).toBe(30);
+    expect(minutes((await other.http("/me/focus-stats")).body)).toBe(0);
+    expect((await owner.http("/me/focus-sessions")).body).toMatchObject({
+      items: [{ focusSessionId, focusedMinutes: 30, endReason: "stopped" }],
+      nextCursor: null,
+    });
+    expect((await other.http("/me/focus-sessions")).body).toEqual({ items: [], nextCursor: null });
+  });
+
   test("push subscription endpoint ownership transfers and deletion is scoped to the current user", async () => {
     const firstOwner = await login("push-first-owner@ex.vn");
     const nextOwner = await login("push-next-owner@ex.vn");

@@ -11,6 +11,8 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 | `my-items.ts` | `listMyItems`, `listUserItems` | Owned wearables, newest first on `(created_at, id)`, retired styles included. Only `GET /me/items` (F-ECO-07) includes ownership IDs and acquisition times. |
 | `user-spaces.ts` | `listUserSpaces` | Cursor pagination over current memberships for the public profile. |
 | `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `requireProfileUser`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
+| `focus-board.ts` | `getMyFocusStats`, `listMyFocusSessions` | The caller's focus minutes per day and this week, and their session history (F-FOC-05). Reads `focus_sessions` only. |
+| `focus-session-work.ts` | `focusSessionWork` | Splits one stored session into counted minutes per local day. Shared by the board and the focus reward. |
 | `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. A stored `timeZone` is read with `matchTimeZone` (letter case ignored, alias to canonical name, otherwise `Asia/Ho_Chi_Minh`); `isValidTimeZone` only accepts canonical names from `TIMEZONES`. |
 | `reward-time-zone.ts` | `effectiveRewardTimeZone`, `scheduleRewardTimeZone` | Keeps the effective time zone history in the existing settings JSON for rewards. Changes take effect at the previous zone's next midnight. Reward decisions use the recipient's zone at the activity timestamp. The settings form reads the chosen value. |
 
@@ -41,6 +43,13 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 - `privacy.changed` (`spaceId` null) is published after the row is written whenever the patch carries `privacy.showFocusing`, so World can update a live avatar; if publishing fails the request fails, and saving the value again publishes it again.
 - `loadUserLook` returns the current look of an account, or `null` if it no longer exists; the world uses it when it receives `look.changed`.
 - `getMe`, `getProfile` and `loadMemberProfile` (`../world/members.ts`) read the look through `lookOf`; the world never sends an invalid look.
+
+## Focus board
+
+- Both reads return only the caller's own sessions. There is no ranking and no way to read another person's time.
+- A day is a day in the user's effective time zone at the time of each part of a session, the same split as the focus reward, so a session across midnight counts in both days.
+- `getMyFocusStats` counts ended sessions only: the counted end of an open session is not known yet. `daily` ends today, oldest first, and includes days with 0 minutes. Seconds are added up within a day before rounding down to whole minutes; `weekMinutes` is the sum of those days since Monday.
+- `listMyFocusSessions` is newest first with the signed cursor kind `focus_sessions`. An open session has `endedAt: null` and 0 minutes. `label` is always null because sessions store no label.
 
 ## Photos
 

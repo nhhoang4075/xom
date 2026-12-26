@@ -46,7 +46,7 @@ export function dayStart(day: number, tz: string): number {
 }
 
 export function dayKey(t: number, tz: string): string {
-  return new Date(dayIndex(t, tz) * DAY_MS).toISOString().slice(0, 10);
+  return dayKeyOfDay(dayIndex(t, tz));
 }
 
 export function weekIndexOfDay(day: number): number {
@@ -55,6 +55,14 @@ export function weekIndexOfDay(day: number): number {
 
 export function weekIndex(t: number, tz: string): number {
   return weekIndexOfDay(dayIndex(t, tz));
+}
+
+export function weekStartDay(day: number): number {
+  return weekIndexOfDay(day) * 7 - 3;
+}
+
+export function dayKeyOfDay(day: number): string {
+  return new Date(day * DAY_MS).toISOString().slice(0, 10);
 }
 
 export interface DaySlice {

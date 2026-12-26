@@ -23,9 +23,11 @@ import {
   createPostPhotoUpload,
   deletePushSubscription,
   getMe,
+  getMyFocusStats,
   getMyWallets,
   getUserSettings,
   issueConnectionToken,
+  listMyFocusSessions,
   listMyItems,
   listMyLedger,
   listMySpaces,
@@ -156,6 +158,22 @@ export class MeController {
   @Get("me/wallets")
   async myWallets(@AuthUserId() userId: string) {
     return contract("getMyWallets").response(await getMyWallets({ db: this.db, clock: this.clock }, userId));
+  }
+
+  @Get("me/focus-sessions")
+  async myFocusSessions(@Req() req: Request, @AuthUserId() userId: string) {
+    const query = contract("listMyFocusSessions").query(req.query);
+    return contract("listMyFocusSessions").response(
+      await listMyFocusSessions({ db: this.db, config: this.serviceConfig }, userId, query),
+    );
+  }
+
+  @Get("me/focus-stats")
+  async myFocusStats(@Req() req: Request, @AuthUserId() userId: string) {
+    const query = contract("getMyFocusStats").query(req.query);
+    return contract("getMyFocusStats").response(
+      await getMyFocusStats({ db: this.db, clock: this.clock }, userId, query),
+    );
   }
 
   @Post("me/focus-confirmations")
