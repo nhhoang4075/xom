@@ -380,6 +380,22 @@ describe("RoomChip", () => {
     expect(inside).not.toContain("Nhập nhịp");
   });
 
+  test("offers to stop the rhythm only to a person who may stop it", () => {
+    const chip = (canStopRhythm: boolean) =>
+      renderToStaticMarkup(
+        <RoomChip
+          zone={{ ...zone, zoneRhythm }}
+          onLock={noop}
+          onUnlock={noop}
+          now={27 * 60_000}
+          userId="u2"
+          canStopRhythm={canStopRhythm}
+        />,
+      );
+    expect(chip(false)).not.toContain("Tắt nhịp");
+    expect(chip(true)).toContain("Tắt nhịp");
+  });
+
   test("names the lobby outside any room", () => {
     const html = renderToStaticMarkup(<RoomChip zone={undefined} onLock={noop} onUnlock={noop} />);
     expect(html).toContain("Sảnh");
