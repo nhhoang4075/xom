@@ -7,7 +7,12 @@ import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { supportsDiscAac } from "#src/lib/media/play-disc.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
-import { radioDrift, radioGain } from "#src/lib/world/radio-playback.ts";
+import {
+  pauseWithoutRadioPlaylist,
+  radioDrift,
+  radioGain,
+  retryRadioPlaylist,
+} from "#src/lib/world/radio-playback.ts";
 import { stationTracks } from "#src/lib/world/radio-stations.ts";
 import styles from "./coffee-radio.module.css";
 import { RadioPlaylistControls } from "./radio-playlist-controls.tsx";
@@ -108,7 +113,7 @@ export function CoffeeRadio({
   );
   const refresh = useCallback(async () => {
     const requested = context.current;
-    if (!requested.canRead || !requested.itemId) return;
+    if (!requested.canRead || !requested.itemId) return false;
     const request = ++sequence.current;
     try {
       const data = await api.radioPlaylist(requested.spaceId);
@@ -133,6 +138,9 @@ export function CoffeeRadio({
           !hasCurrentSnapshot
         )
           setPlaylistError(true);
+        return (
+          current.revision === undefined || data.playlistRevision === current.revision || hasCurrentSnapshot
+        );
       }
     } catch {
       const current = context.current;
@@ -145,19 +153,21 @@ export function CoffeeRadio({
       )
         setPlaylistError(true);
     }
+    return false;
   }, [acceptPlaylist]);
 
   useEffect(() => {
-    if (!canRead || !itemId || (revision === undefined && !open) || hasCurrentPlaylist) return;
+    if (!connected || !canRead || !itemId || (revision === undefined && !open) || hasCurrentPlaylist) return;
     const key = `${spaceId}:${itemId}:${revision ?? "none"}:${open}`;
     if (autoRefreshKey.current === key) return;
     autoRefreshKey.current = key;
-    void refresh();
+    const cancelRetry = retryRadioPlaylist(refresh);
     return () => {
+      cancelRetry();
       sequence.current++;
       if (autoRefreshKey.current === key) autoRefreshKey.current = null;
     };
-  }, [canRead, hasCurrentPlaylist, itemId, open, refresh, revision, spaceId]);
+  }, [connected, canRead, hasCurrentPlaylist, itemId, open, refresh, revision, spaceId]);
 
   const tracks = useMemo<PlaybackTrack[]>(() => {
     const bundled = stationKey === null ? [] : stationTracks(stationKey);
@@ -257,7 +267,10 @@ export function CoffeeRadio({
     player.muted = volume === 0;
     player.volume = volume;
     if (volume === 0) player.pause();
-    if (revision !== undefined && playbackPlaylist === null) return;
+    if (pauseWithoutRadioPlaylist(player, revision, playbackPlaylist !== null)) {
+      setAudible(false);
+      return;
+    }
     if (tracks.length === 0) {
       player.pause();
       return;

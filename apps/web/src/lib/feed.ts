@@ -1,6 +1,13 @@
 import type { Post } from "@xom/protocol";
 
-export const REACTION_CHOICES = ["❤️", "👍", "😂", "😮", "😢", "🎉"] as const;
+export const REACTION_CHOICES = [
+  { emoji: "👋", key: "wave" },
+  { emoji: "❤️", key: "heart" },
+  { emoji: "😂", key: "laugh" },
+  { emoji: "👍", key: "thumbs_up" },
+  { emoji: "👎", key: "thumbs_down" },
+  { emoji: "🎉", key: "party" },
+] as const;
 
 export type FeedPage = { items: Post[]; nextCursor: string | null };
 export type FeedData = { pages: FeedPage[]; pageParams: unknown[] };

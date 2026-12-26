@@ -11,14 +11,17 @@ import { startCollab } from "#src/server.ts";
 
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
-const bus = createEventBus(process.env);
+const bus = createEventBus(process.env, undefined, { sleepWhenIdle: true });
 if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "memory")
   console.warn(
     "[collab] EVENT_BUS=memory: member.left published by the api (another process) will not arrive",
   );
 const signer = new JwksTokenVerifier(config.jwksUrl, wallClock);
+const contributions = startCollabContributionPublisher({ db, clock: wallClock, eventBus: bus });
 const hooks = {
-  ...boardStorage(boardStoreOf({ db, clock: wallClock })),
+  ...boardStorage(boardStoreOf({ db, clock: wallClock }), undefined, {
+    onContributionsSaved: contributions.notify,
+  }),
   ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
 };
 let collabServer: ReturnType<typeof startCollab> | undefined;
@@ -37,7 +40,6 @@ const internal = internalRoutes(config.internalSecret, {
 const collab = startCollab({ port: config.port, hooks, internal });
 collabServer = collab;
 const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
-const contributions = startCollabContributionPublisher({ db, clock: wallClock, eventBus: bus });
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);
 
 process.on("unhandledRejection", (err) => console.error("[collab] unhandled rejection", err));

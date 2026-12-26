@@ -1,7 +1,7 @@
 "use client";
 
 import { type Member, NPC_PROFILES, type NpcKey, type Presence, type UserSummary } from "@xom/protocol";
-import { Badge, Button, Field, Icon, List, ListRow, PRESENCE_LABELS } from "@xom/ui";
+import { Badge, Button, Field, FOCUSING_LABEL, Icon, List, ListRow, PRESENCE_LABELS } from "@xom/ui";
 import { MapPin, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -14,6 +14,9 @@ const ROLE_BADGES = {
   admin: { label: "Quản lý", tone: "admin" },
   guest: { label: "Khách", tone: "guest" },
 } as const;
+
+const statusLabel = ({ state, activity }: Presence) =>
+  activity === "focusing" && state !== "offline" ? FOCUSING_LABEL : PRESENCE_LABELS[state];
 
 type Row = { member: Member; presence: Presence; group: string };
 
@@ -139,7 +142,7 @@ export function MemberPanel({
                 <ListRow
                   key={member.user.userId}
                   title={member.user.displayName}
-                  description={PRESENCE_LABELS[presence.state]}
+                  description={statusLabel(presence)}
                   leading={
                     <Avatar
                       photoKey={member.user.photoKey}
