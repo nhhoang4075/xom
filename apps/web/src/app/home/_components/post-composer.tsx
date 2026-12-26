@@ -125,7 +125,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
       <div className={styles.entry}>
         <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={40} />
         <Button shape="pill" className={styles.prompt} onClick={() => setOpen(true)}>
-          {text.trim() || "Bạn muốn chia sẻ gì với nhóm"}
+          {text.trim() || "Bạn muốn chia sẻ điều gì"}
         </Button>
         <Button
           variant="icon"
@@ -163,7 +163,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             label="Bài đăng"
             hideLabel
             rows={5}
-            placeholder="Bạn muốn chia sẻ gì với nhóm"
+            placeholder="Bạn muốn chia sẻ điều gì"
             maxLength={5000}
             value={text}
             disabled={create.isPending}
