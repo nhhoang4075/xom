@@ -1586,3 +1586,9 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
 - **Original:** every response lists the applied rules in `RateLimit-Policy` and `RateLimit`, including both rules of `POST /auth/email/start`.
 - **Decided** (project owner, 24/12/2026: "bịt header RateLimit đi"): leave out every rule that counts by email, so `POST /auth/email/start` sends neither header. `Retry-After` on 429 is unchanged.
 - **Reason:** the remaining count of the per-email rule, and of the distinct-email IP rule, tells a caller whether an email asked for a sign-in link in the last hour.
+
+## Grouped reactions on posts and comments (24/12/2026)
+
+The project owner [approved the proposal on #515](https://github.com/nhhoang4075/xom/issues/515#issuecomment-8016782163). The original per-emoji counts and `mine` flags cannot tell the client how many distinct people reacted or whose names to show for F-SOC-04. Keep those fields and add `reactionSummary` with up to two display names and the total number of distinct users per target.
+
+Enforce the reader's access to the target now. The owner deferred two-way block filtering to F-SOC-10 because the user-block data model is still pending (`06-data.md`).
