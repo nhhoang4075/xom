@@ -4,7 +4,7 @@ import type { Meetup } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { Check, Link } from "lucide-react";
 import { useState } from "react";
-import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
+import { linkedOccurrenceOf, meetupHref } from "#src/lib/calendar/meetup-route.ts";
 
 export function CopyMeetupLinkButton({
   meetup,
@@ -20,7 +20,12 @@ export function CopyMeetupLinkButton({
     const failed = () => onError("Không sao chép được liên kết.");
     if (!navigator.clipboard) return failed();
     void navigator.clipboard
-      .writeText(new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href)
+      .writeText(
+        new URL(
+          meetupHref(meetup.spaceId, meetup.meetupId, linkedOccurrenceOf(meetup)),
+          window.location.origin,
+        ).href,
+      )
       .then(() => setCopied(true))
       .catch(failed);
   }

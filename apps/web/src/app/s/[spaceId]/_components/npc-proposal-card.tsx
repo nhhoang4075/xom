@@ -4,7 +4,8 @@ import type { CreateMeetupRequest, NpcReply, RsvpRequest } from "@xom/protocol";
 import { Button, Field, Select, Switch, TextareaField } from "@xom/ui";
 import { useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
-import { localClock, localDate, proposalInstant, proposalUpdate } from "#src/lib/calendar/proposal-edit.ts";
+import { proposalInstant, proposalUpdate } from "#src/lib/calendar/proposal-edit.ts";
+import { zonedParts } from "#src/lib/calendar/zoned-time.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { MeetupTime } from "./calendar/meetup-time.tsx";
 import styles from "./npc-proposal-card.module.css";
@@ -15,11 +16,13 @@ const NO_ZONE = "none";
 export function NpcProposalCard({
   proposal,
   spaceId,
+  timeZone,
   model,
   onApplied,
 }: {
   proposal: Proposal;
   spaceId: string;
+  timeZone: string;
   model: WorldModel;
   onApplied: () => void;
 }) {
@@ -29,10 +32,12 @@ export function NpcProposalCard({
   const [visibility, setVisibility] = useState(proposal.event.visibility);
   const [zoneValue, setZoneValue] = useState(proposal.event.zoneId ?? NO_ZONE);
   const [reserveZone, setReserveZone] = useState(proposal.event.reserveZone);
-  const [startDate, setStartDate] = useState(localDate(proposal.event.startsAt));
-  const [endDate, setEndDate] = useState(localDate(proposal.event.endsAt));
-  const [startTime, setStartTime] = useState(localClock(proposal.event.startsAt));
-  const [endTime, setEndTime] = useState(localClock(proposal.event.endsAt));
+  const starting = zonedParts(Date.parse(proposal.event.startsAt), timeZone);
+  const ending = zonedParts(Date.parse(proposal.event.endsAt), timeZone);
+  const [startDate, setStartDate] = useState(starting.date);
+  const [endDate, setEndDate] = useState(ending.date);
+  const [startTime, setStartTime] = useState(starting.time);
+  const [endTime, setEndTime] = useState(ending.time);
   const [answer, setAnswer] = useState<RsvpRequest["answer"]>(proposal.answer ?? "yes");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
@@ -60,8 +65,8 @@ export function NpcProposalCard({
         if (!proposal.meetupId) throw new Error("Không tìm thấy sự kiện.");
         await api.cancelMeetup(proposal.meetupId);
       } else {
-        const starts = proposalInstant(proposal.event.startsAt, startDate, startTime);
-        const ends = proposalInstant(proposal.event.endsAt, endDate, endTime);
+        const starts = proposalInstant(proposal.event.startsAt, startDate, startTime, timeZone);
+        const ends = proposalInstant(proposal.event.endsAt, endDate, endTime, timeZone);
         if (!title.trim()) throw new Error("Nhập tên sự kiện.");
         if (!starts || !ends || Date.parse(ends) <= Date.parse(starts))
           throw new Error("Giờ kết thúc phải sau giờ bắt đầu.");

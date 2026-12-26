@@ -24,7 +24,12 @@ import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { clearMeetupHref, MEETUP_LINK_PARAM } from "#src/lib/calendar/meetup-route.ts";
+import {
+  clearMeetupHref,
+  MEETUP_LINK_PARAM,
+  MEETUP_OCCURRENCE_PARAM,
+} from "#src/lib/calendar/meetup-route.ts";
+import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
@@ -151,6 +156,7 @@ export default function SpacePage() {
   const searchParams = useSearchParams();
   const chatMessageId = searchParams.get("chatMessageId");
   const linkedMeetupId = searchParams.get(MEETUP_LINK_PARAM);
+  const linkedOccurrence = searchParams.get(MEETUP_OCCURRENCE_PARAM);
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
@@ -348,6 +354,7 @@ export default function SpacePage() {
       clientRef.current?.send({ type: "table_tennis:swing", matchId, spin }) ?? false,
     [],
   );
+  const timeZone = calendarTimeZone(space, accountSettings);
   const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
   const [activeNpcKey, setActiveNpcKey] = useState<NpcKey | null>(null);
   const [npcMeetupRevision, setNpcMeetupRevision] = useState(0);
@@ -356,17 +363,19 @@ export default function SpacePage() {
   >(() => new Map());
   const meetupRsvpRevision = useRef(0);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
-  const previousMeetupLink = useRef<string | null>(null);
+  const previousMeetupLink = useRef<{ meetupId: string; occurrence: string | null } | null>(null);
   useEffect(() => {
     const previous = previousMeetupLink.current;
-    previousMeetupLink.current = linkedMeetupId;
+    previousMeetupLink.current =
+      linkedMeetupId === null ? null : { meetupId: linkedMeetupId, occurrence: linkedOccurrence };
     if (linkedMeetupId === null) {
-      if (previous !== null) setSelectedMeetupId((current) => (current === previous ? null : current));
+      if (previous !== null)
+        setSelectedMeetupId((current) => (current === previous.meetupId ? null : current));
       return;
     }
     setSelectedMeetupId(linkedMeetupId);
     openPanel("calendar");
-  }, [linkedMeetupId, openPanel]);
+  }, [linkedMeetupId, linkedOccurrence, openPanel]);
 
   const selectMeetup = useCallback((id: string | null) => {
     if (new URL(window.location.href).searchParams.has(MEETUP_LINK_PARAM)) {
@@ -1169,6 +1178,7 @@ export default function SpacePage() {
                   canvasRef={canvasRef}
                   focusMap={focusMapSoon}
                   spaceId={spaceId}
+                  timeZone={timeZone}
                   onMeetupApplied={() => setNpcMeetupRevision((revision) => revision + 1)}
                 />
               );
@@ -1504,8 +1514,10 @@ export default function SpacePage() {
                   selectedId={selectedMeetupId}
                   setSelectedId={selectMeetup}
                   linkedMeetupId={linkedMeetupId}
+                  linkedOccurrence={linkedOccurrence}
                   me={me}
                   spaceId={spaceId}
+                  timeZone={timeZone}
                   model={model}
                   role={space?.myRole ?? null}
                   visible={panel === "calendar"}

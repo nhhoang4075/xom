@@ -18,12 +18,27 @@ test("only canonical same-origin meetup links are clickable and unrelated route 
   expect(sharedMeetupHref(origin + link + "&goTo=old", origin)).toBeNull();
   expect(sharedMeetupHref(origin + link + "&meetupId=" + second, origin)).toBeNull();
   expect(sharedMeetupHref(origin + link.replace(first, "invalid"), origin)).toBeNull();
+  const third = meetupHref(spaceId, first, "2026-12-30");
+  expect(sharedMeetupHref(origin + third, origin)).toBe(third);
+  expect(sharedMeetupHref(origin + link + "&occurrence=mai", origin)).toBeNull();
+  expect(clearMeetupHref(origin + third + "&board=keep")).toBe(`/s/${spaceId}?board=keep`);
   expect(clearMeetupHref(origin + link + "&board=keep#map")).toBe(`/s/${spaceId}?board=keep#map`);
 });
 
-function Linked({ id, revision }: { id: string; revision: number }) {
-  const { meetup, loading, unavailable } = useLinkedMeetup(spaceId, id, "viewer", revision, true);
-  return <div>{loading ? "Loading" : unavailable ? "Unavailable" : meetup?.title}</div>;
+let answer: (meetup: Meetup) => void = () => {};
+
+function Linked({
+  id,
+  revision,
+  occurrence = null,
+}: {
+  id: string;
+  revision: number;
+  occurrence?: string | null;
+}) {
+  const linked = useLinkedMeetup(spaceId, id, occurrence, "viewer", revision, true);
+  answer = linked.replace;
+  return <div>{linked.loading ? "Loading" : linked.unavailable ? "Unavailable" : linked.meetup?.title}</div>;
 }
 
 test("linked meetup rejects cross-space data and superseded authorization results", async () => {
@@ -44,7 +59,11 @@ test("linked meetup rejects cross-space data and superseded authorization result
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   const original = api.getMeetup;
   const requests: Array<{ resolve: (meetup: Meetup) => void; reject: () => void }> = [];
-  api.getMeetup = () => new Promise((resolve, reject) => requests.push({ resolve, reject }));
+  const asked: Array<string | undefined> = [];
+  api.getMeetup = (_, occurrence) => {
+    asked.push(occurrence);
+    return new Promise((resolve, reject) => requests.push({ resolve, reject }));
+  };
   const { createRoot } = await import("react-dom/client");
   const host = browser.document.createElement("div");
   browser.document.body.appendChild(host);
@@ -64,6 +83,12 @@ test("linked meetup rejects cross-space data and superseded authorization result
     expect(host.textContent).toBe("Loading");
     await act(async () => requests[3]?.reject());
     expect(host.textContent).toBe("Unavailable");
+    const later = { meetupId: first, spaceId, title: "Later", rrule: "FREQ=DAILY" } as Meetup;
+    await act(async () => root.render(<Linked id={first} revision={2} occurrence="2026-12-30" />));
+    await act(async () => requests[4]?.resolve(later));
+    await act(async () => answer({ ...later, title: "First" }));
+    expect(host.textContent).toBe("Later");
+    expect(asked).toEqual([undefined, undefined, undefined, undefined, "2026-12-30"]);
   } finally {
     await act(async () => root.unmount());
     api.getMeetup = original;

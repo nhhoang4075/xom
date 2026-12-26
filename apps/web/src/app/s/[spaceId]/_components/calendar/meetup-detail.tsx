@@ -1,34 +1,41 @@
 "use client";
 
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
+import { Pencil } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
+import type { MeetupEditScope } from "#src/lib/calendar/meetup-changes.ts";
 import { meetupStatus } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 import { CancelMeetupButton } from "./cancel-meetup-button.tsx";
 import { CopyMeetupLinkButton } from "./copy-meetup-link-button.tsx";
 import { MeetupFacts } from "./meetup-facts.tsx";
 import { MeetupReplies } from "./meetup-replies.tsx";
+import { MeetupScopeButton } from "./meetup-scope-button.tsx";
 import { RsvpButtons } from "./rsvp-buttons.tsx";
 
 export function MeetupDetail({
   meetup,
+  timeZone,
   rsvpRevision,
   zoneName,
   canManage,
   onChange,
   onCancelled,
   onGoTo,
+  onEdit,
   comments,
 }: {
   meetup: Meetup;
+  timeZone: string;
   rsvpRevision: number;
   zoneName: string | undefined;
   canManage: boolean;
   onChange: (meetup: Meetup) => void;
-  onCancelled: (meetupId: string) => void;
+  onCancelled: (meetupId: string, scope: MeetupEditScope) => void;
   onGoTo?: () => boolean;
+  onEdit?: (meetup: Meetup, scope: MeetupEditScope) => Promise<void>;
   comments?: (composer: HTMLElement | null) => ReactNode;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
@@ -54,11 +61,20 @@ export function MeetupDetail({
     void loadRsvps();
   }, [loadRsvps]);
 
-  async function cancel() {
+  async function edit(scope: MeetupEditScope) {
     setError(null);
     try {
-      await api.cancelMeetup(meetup.meetupId);
-      onCancelled(meetup.meetupId);
+      await onEdit?.(meetup, scope);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không mở được sự kiện để sửa.");
+    }
+  }
+
+  async function cancel(scope: MeetupEditScope) {
+    setError(null);
+    try {
+      await api.cancelMeetup(meetup.meetupId, scope === "occurrence" ? meetup.occurrence : undefined);
+      onCancelled(meetup.meetupId, scope);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không huỷ được sự kiện.");
     }
@@ -72,7 +88,17 @@ export function MeetupDetail({
             <h3 className={styles.heading}>{meetup.title}</h3>
             <CopyMeetupLinkButton meetup={meetup} onError={setError} />
             {canManage && status !== "cancelled" && status !== "ended" ? (
-              <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
+              <>
+                {onEdit ? (
+                  <MeetupScopeButton
+                    icon={Pencil}
+                    action="Sửa"
+                    repeating={meetup.rrule !== null}
+                    onSelect={(scope) => void edit(scope)}
+                  />
+                ) : null}
+                <CancelMeetupButton meetup={meetup} onConfirm={cancel} />
+              </>
             ) : null}
           </div>
           <div className={styles.labels}>
@@ -88,6 +114,7 @@ export function MeetupDetail({
         </div>
         <MeetupFacts
           meetup={meetup}
+          timeZone={timeZone}
           zoneName={zoneName}
           onGoTo={
             onGoTo && status !== "cancelled" && status !== "ended" ? () => setNoPath(!onGoTo()) : undefined

@@ -5,14 +5,18 @@ import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";
+import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { meetupPageHref } from "#src/lib/calendar/meetup-route.ts";
 import { upcomingEvents } from "#src/lib/calendar/upcoming-events.ts";
-import { dateLabel, timeRange } from "#src/lib/calendar/week.ts";
+import { dateLabel, occurrenceKey, timeRange } from "#src/lib/calendar/week.ts";
+import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import styles from "./side-panels.module.css";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function UpcomingEvents({ userId }: { userId: string }) {
+  const { settings } = useAccountSettings();
   const query = useQuery({
     queryKey: ["upcoming-events", userId],
     queryFn: async () => {
@@ -23,6 +27,7 @@ export function UpcomingEvents({ userId }: { userId: string }) {
       const responses = await Promise.allSettled(
         items.map(async ({ space }) => ({
           spaceName: space.name,
+          timezone: space.timezone,
           items: (await api.listMeetups(space.spaceId, from, to)).items,
         })),
       );
@@ -48,18 +53,21 @@ export function UpcomingEvents({ userId }: { userId: string }) {
       {!query.data.incomplete && !query.data.events.length ? (
         <EmptyState illustration={<Icon icon={CalendarDays} size={24} />} message="Chưa có sự kiện sắp tới" />
       ) : null}
-      {query.data.events.map(({ meetup, spaceName }) => (
-        <div key={`${meetup.meetupId}:${meetup.startsAt}`} className={styles.event}>
-          <Link className={styles.eventTitle} href={`/s/${meetup.spaceId}/meetups/${meetup.meetupId}`}>
-            {meetup.title}
-          </Link>
-          <time className={styles.eventMeta} dateTime={meetup.startsAt}>
-            {dateLabel(meetup.startsAt)} · {timeRange(meetup)}
-          </time>
-          <span className={styles.eventMeta}>{spaceName}</span>
-          <RsvpButtons compact meetup={meetup} onChange={() => void query.refetch()} />
-        </div>
-      ))}
+      {query.data.events.map(({ meetup, spaceName, timezone }) => {
+        const timeZone = calendarTimeZone({ timezone }, settings);
+        return (
+          <div key={occurrenceKey(meetup)} className={styles.event}>
+            <Link className={styles.eventTitle} href={meetupPageHref(meetup)}>
+              {meetup.title}
+            </Link>
+            <time className={styles.eventMeta} dateTime={meetup.startsAt}>
+              {dateLabel(meetup.startsAt, timeZone)} · {timeRange(meetup, timeZone)}
+            </time>
+            <span className={styles.eventMeta}>{spaceName}</span>
+            <RsvpButtons compact meetup={meetup} onChange={() => void query.refetch()} />
+          </div>
+        );
+      })}
     </div>
   );
 }

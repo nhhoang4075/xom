@@ -1,26 +1,16 @@
 import type { NpcProposal, UpdateMeetupRequest } from "@xom/protocol";
-import { localDateTime } from "./week.ts";
+import { zonedInstant, zonedParts } from "./zoned-time.ts";
 
 type ProposalEvent = NpcProposal["event"];
 
-export function localDate(value: string): string {
-  const date = new Date(value);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
-
-export function localClock(value: string): string {
-  const date = new Date(value);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
-
-export function proposalInstant(original: string, date: string, time: string): string {
-  if (date === localDate(original) && time === localClock(original)) return original;
-  const parsed = localDateTime(date, time);
-  if (!date || !time || !Number.isFinite(parsed.getTime())) throw new Error("Kiểm tra lại ngày giờ sự kiện.");
-  const iso = parsed.toISOString();
-  if (date !== localDate(iso) || time !== localClock(iso))
-    throw new Error("Ngày giờ không hợp lệ ở múi giờ hiện tại.");
-  return iso;
+export function proposalInstant(original: string, date: string, time: string, timeZone: string): string {
+  const shown = zonedParts(Date.parse(original), timeZone);
+  if (date === shown.date && time === shown.time) return original;
+  const parsed = zonedInstant(date, time, timeZone);
+  if (!parsed) throw new Error("Kiểm tra lại ngày giờ sự kiện.");
+  const kept = zonedParts(parsed.getTime(), timeZone);
+  if (date !== kept.date || time !== kept.time) throw new Error("Ngày giờ không hợp lệ ở múi giờ của xóm.");
+  return parsed.toISOString();
 }
 
 export function proposalUpdate(proposal: NpcProposal, event: ProposalEvent): UpdateMeetupRequest {
