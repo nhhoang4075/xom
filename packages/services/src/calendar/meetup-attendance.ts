@@ -2,9 +2,11 @@ import { arrivalWindowStart, DAY_MS, meetupPresence, type PresenceInterval } fro
 import { schema } from "@xom/db";
 import type { MeetupAttendance } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
-import { and, asc, eq, exists, gt, gte, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { meetupOccurrences, seriesTouches } from "#src/calendar/meetup-occurrences.ts";
 import { getVisibleMeetupRow } from "#src/calendar/meetups.ts";
 import type { Deps } from "#src/shared/deps.ts";
+import { notFound } from "#src/shared/errors.ts";
 import { stableBusEventId } from "#src/shared/stable-bus-event-id.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
@@ -27,43 +29,56 @@ export interface EndedMeetup extends Omit<EndedOccurrence, "zoneId"> {
   uncounted: EndedOccurrence | null;
 }
 
+export function heldOccurrences(row: typeof meetups.$inferSelect) {
+  const cancelledAt = row.cancelledAt?.getTime() ?? null;
+  return meetupOccurrences(row).filter(
+    (occurrence) =>
+      occurrence.cancelledAt === null && (cancelledAt === null || cancelledAt >= occurrence.endsAt),
+  );
+}
+
 export async function listEndedMeetups(deps: Pick<Deps, "db" | "clock">): Promise<EndedMeetup[]> {
   const now = deps.clock.now().getTime();
+  const latestEnd = now - SETTLE_MS;
+  const earliestEnd = now - LOOKBACK_MS;
   const rows = await deps.db
-    .select({
-      meetupId: meetups.id,
-      spaceId: meetups.spaceId,
-      hostId: meetups.hostId,
-      zoneId: meetups.zoneId,
-      startsAt: meetups.startsAt,
-      endsAt: meetups.endsAt,
-      reserveZone: meetups.reserveZone,
-      counted: exists(
-        deps.db
-          .select({ one: sql`1` })
-          .from(meetupAttendance)
-          .where(
-            and(
-              eq(meetupAttendance.meetupId, meetups.id),
-              eq(meetupAttendance.occurrenceStartsAt, meetups.startsAt),
-            ),
-          ),
-      ).mapWith(Boolean),
-    })
+    .select()
     .from(meetups)
+    .where(seriesTouches(new Date(earliestEnd), new Date(latestEnd)));
+  const ended = rows.flatMap((row) =>
+    heldOccurrences(row)
+      .filter((occurrence) => occurrence.endsAt <= latestEnd && occurrence.endsAt > earliestEnd)
+      .map((occurrence) => ({ row, occurrence })),
+  );
+  if (ended.length === 0) return [];
+  const countedRows = await deps.db
+    .selectDistinct({ meetupId: meetupAttendance.meetupId, startsAt: meetupAttendance.occurrenceStartsAt })
+    .from(meetupAttendance)
     .where(
-      and(
-        or(isNull(meetups.cancelledAt), gte(meetups.cancelledAt, meetups.endsAt)),
-        lte(meetups.endsAt, new Date(now - SETTLE_MS)),
-        gt(meetups.endsAt, new Date(now - LOOKBACK_MS)),
+      inArray(
+        meetupAttendance.meetupId,
+        ended.map(({ row }) => row.id),
       ),
-    )
-    .orderBy(asc(meetups.endsAt));
-  return rows.map(({ reserveZone, counted, ...row }) => {
-    const { meetupId, zoneId, startsAt, endsAt } = row;
-    const needsCounting = reserveZone && !counted && zoneId !== null;
-    return { ...row, uncounted: needsCounting ? { meetupId, zoneId, startsAt, endsAt } : null };
-  });
+    );
+  const counted = new Set(countedRows.map((row) => `${row.meetupId}:${row.startsAt.getTime()}`));
+  return ended
+    .sort((a, b) => a.occurrence.endsAt - b.occurrence.endsAt)
+    .map(({ row, occurrence }) => {
+      const meetupId = row.id;
+      const { zoneId } = occurrence;
+      const startsAt = new Date(occurrence.startsAt);
+      const endsAt = new Date(occurrence.endsAt);
+      const needsCounting = occurrence.reserveZone && !counted.has(`${meetupId}:${occurrence.startsAt}`);
+      return {
+        meetupId,
+        spaceId: row.spaceId,
+        hostId: row.hostId,
+        zoneId,
+        startsAt,
+        endsAt,
+        uncounted: needsCounting && zoneId !== null ? { meetupId, zoneId, startsAt, endsAt } : null,
+      };
+    });
 }
 
 export async function publishMeetupEnded(
@@ -153,19 +168,33 @@ export async function recordAttendance(
   return inserted.length;
 }
 
+function attendanceStart(row: typeof meetups.$inferSelect, key: string | undefined, now: number): Date {
+  const occurrences = meetupOccurrences(row);
+  if (key !== undefined) {
+    const named = occurrences.find((occurrence) => occurrence.occurrence === key);
+    if (!named) throw notFound("Không tìm thấy buổi này.");
+    return new Date(named.startsAt);
+  }
+  if (row.rrule === null) return row.startsAt;
+  const started = heldOccurrences(row)
+    .map((occurrence) => occurrence.startsAt)
+    .filter((startsAt) => startsAt <= now);
+  return started.length > 0 ? new Date(Math.max(...started)) : row.startsAt;
+}
+
 export async function listAttendance(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   actorId: string,
   meetupId: string,
+  occurrence?: string,
 ): Promise<{ items: MeetupAttendance[] }> {
   const { row } = await getVisibleMeetupRow(deps, actorId, meetupId);
+  const startsAt = attendanceStart(row, occurrence, deps.clock.now().getTime());
   const rows = await deps.db
     .select({ attendance: meetupAttendance, user: users })
     .from(meetupAttendance)
     .innerJoin(users, eq(users.id, meetupAttendance.userId))
-    .where(
-      and(eq(meetupAttendance.meetupId, meetupId), eq(meetupAttendance.occurrenceStartsAt, row.startsAt)),
-    )
+    .where(and(eq(meetupAttendance.meetupId, meetupId), eq(meetupAttendance.occurrenceStartsAt, startsAt)))
     .orderBy(asc(meetupAttendance.firstEnteredAt), asc(meetupAttendance.userId));
   return {
     items: rows.map(({ attendance, user }) => ({

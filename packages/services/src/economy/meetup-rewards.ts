@@ -9,7 +9,7 @@ import {
 import { schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { and, eq, inArray } from "drizzle-orm";
-import { loadMeetupVisits } from "#src/calendar/meetup-attendance.ts";
+import { heldOccurrences, loadMeetupVisits } from "#src/calendar/meetup-attendance.ts";
 import { applyCappedReward, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
 
 const { meetupAttendance, meetups, spaceMembers } = schema;
@@ -22,20 +22,17 @@ export async function rewardMeetup(deps: RewardEngineDeps, event: MeetupEnded): 
   const startsAt = new Date(occurrence.startsAt);
   const endsAt = new Date(occurrence.endsAt);
   if (zoneId === null) return;
-  const [meetup] = await deps.db
-    .select({ spaceId: meetups.spaceId, timezone: meetups.timezone })
-    .from(meetups)
-    .where(
-      and(
-        eq(meetups.id, meetupId),
-        eq(meetups.zoneId, zoneId),
-        eq(meetups.reserveZone, true),
-        eq(meetups.startsAt, startsAt),
-        eq(meetups.endsAt, endsAt),
-      ),
-    )
-    .limit(1);
-  if (!meetup) return;
+  const [meetup] = await deps.db.select().from(meetups).where(eq(meetups.id, meetupId)).limit(1);
+  const held =
+    meetup &&
+    heldOccurrences(meetup).some(
+      (item) =>
+        item.zoneId === zoneId &&
+        item.reserveZone &&
+        item.startsAt === occurrence.startsAt &&
+        item.endsAt === occurrence.endsAt,
+    );
+  if (!held) return;
 
   const [{ byUser, saidYes }, attendees] = await Promise.all([
     loadMeetupVisits(deps, { meetupId, zoneId, startsAt, endsAt }),

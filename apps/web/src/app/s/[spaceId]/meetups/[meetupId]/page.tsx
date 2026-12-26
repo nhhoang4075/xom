@@ -132,7 +132,7 @@ export default function MeetupDetailPage() {
           </Link>
           {canManage && meetup && !meetup.cancelledAt && (
             <Button variant="ghost" size="sm" disabled={busy} onClick={() => void handleCancel()}>
-              Huỷ sự kiện
+              {meetup.rrule === null ? "Huỷ sự kiện" : "Huỷ cả chuỗi"}
             </Button>
           )}
         </div>

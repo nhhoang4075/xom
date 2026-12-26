@@ -21,6 +21,7 @@ import {
   page,
   Rhythm,
   SpaceItem,
+  TimeZone,
   Url,
   UserSummary,
 } from "#src/primitives.ts";
@@ -288,6 +289,8 @@ export const Meetup = named(
     startsAt: IsoDateTime,
     endsAt: IsoDateTime,
     rrule: z.string().max(500).nullable(),
+    occurrence: IsoDate,
+    timezone: TimeZone,
     autoRhythm: z.enum(["25_5", "50_10"]).nullable(),
     notesCollabDocId: Id.nullable(),
     rsvpCounts: MeetupRsvpCounts,
@@ -297,25 +300,35 @@ export const Meetup = named(
   }),
 );
 export type Meetup = z.output<typeof Meetup>;
+const MeetupFields = z.object({
+  title: z.string().trim().min(1).max(120),
+  description: z.string().max(5000),
+  kind: z.enum(MEETUP_KINDS),
+  visibility: z.enum(MEETUP_VISIBILITIES),
+  zoneId: Id.nullable(),
+  reserveZone: z.boolean(),
+  startsAt: IsoDateTime,
+  endsAt: IsoDateTime,
+  rrule: z.string().max(500).nullable(),
+  autoRhythm: z.enum(["25_5", "50_10"]).nullable(),
+  createNotes: z.boolean(),
+  inviteeIds: z.array(Id).max(500),
+});
 export const CreateMeetupRequest = named(
   "CreateMeetupRequest",
-  z.object({
-    title: z.string().trim().min(1).max(120),
-    description: z.string().max(5000).default(""),
-    kind: z.enum(MEETUP_KINDS),
-    visibility: z.enum(MEETUP_VISIBILITIES).default("members"),
-    zoneId: Id.nullable().default(null),
-    reserveZone: z.boolean().default(false),
-    startsAt: IsoDateTime,
-    endsAt: IsoDateTime,
-    rrule: z.string().max(500).nullable().default(null),
-    autoRhythm: z.enum(["25_5", "50_10"]).nullable().default(null),
-    createNotes: z.boolean().default(false),
-    inviteeIds: z.array(Id).max(500).default([]),
+  MeetupFields.extend({
+    description: MeetupFields.shape.description.default(""),
+    visibility: MeetupFields.shape.visibility.default("members"),
+    zoneId: MeetupFields.shape.zoneId.default(null),
+    reserveZone: MeetupFields.shape.reserveZone.default(false),
+    rrule: MeetupFields.shape.rrule.default(null),
+    autoRhythm: MeetupFields.shape.autoRhythm.default(null),
+    createNotes: MeetupFields.shape.createNotes.default(false),
+    inviteeIds: MeetupFields.shape.inviteeIds.default([]),
   }),
 );
 export type CreateMeetupRequest = z.input<typeof CreateMeetupRequest>;
-export const UpdateMeetupRequest = named("UpdateMeetupRequest", CreateMeetupRequest.partial());
+export const UpdateMeetupRequest = named("UpdateMeetupRequest", MeetupFields.partial());
 export type UpdateMeetupRequest = z.input<typeof UpdateMeetupRequest>;
 export const RsvpRequest = named("RsvpRequest", z.object({ answer: z.enum(RSVP_ANSWERS) }));
 export type RsvpRequest = z.input<typeof RsvpRequest>;
@@ -436,6 +449,7 @@ const tagC = "chat";
 const tagD = "collab";
 const tagE = "meetups";
 const MeetupParams = z.object({ meetupId: Id });
+const MeetupOccurrenceQuery = z.object({ occurrence: IsoDate.optional() });
 const tagA = "activity";
 const tagMedia = "media";
 const tagR = "recordings";
@@ -834,6 +848,8 @@ export const activityEndpoints = [
     params: SpaceParams,
     query: z.object({ from: IsoDateTime, to: IsoDateTime }),
     response: z.object({ items: z.array(Meetup) }),
+    notes:
+      "A repeating meetup returns one item per occurrence in the range: the same `meetupId`, `rrule` and RSVPs, with the `startsAt` and `endsAt` of that occurrence and the changes made to it alone. `occurrence` is its start date in `timezone` before any change, and names it in `updateMeetup` and `cancelMeetup`. An occurrence cancelled on its own carries `cancelledAt`; after the series is cancelled only occurrences that had not ended carry it.",
   }),
   defineEndpoint({
     operationId: "createMeetup",
@@ -848,6 +864,8 @@ export const activityEndpoints = [
     response: Meetup,
     status: 201,
     idempotent: true,
+    notes:
+      "`rrule` accepts `FREQ=DAILY`, `FREQ=WEEKLY` (optional `BYDAY`, which must include the weekday of `startsAt`) or `FREQ=MONTHLY` (months without that day are skipped), with an optional `COUNT` (at most 52) or `UNTIL` (UTC date-time); without them the series has 52 occurrences. Days are computed in the time zone of the xóm at creation. Anything else answers 400 `validation_failed`. A reserved zone is checked for every occurrence.",
   }),
   defineEndpoint({
     operationId: "getMeetup",
@@ -869,8 +887,11 @@ export const activityEndpoints = [
     auth: "user",
     permission: "host or owner/admin",
     params: MeetupParams,
+    query: MeetupOccurrenceQuery,
     body: UpdateMeetupRequest,
     response: Meetup,
+    notes:
+      "Without `occurrence` this edits the whole series: `startsAt` and `endsAt` are those of the first occurrence, and `rrule: null` stops the repetition. Changes made to one occurrence stay as long as its date is still in the series. With `?occurrence=` only that occurrence of a repeating meetup changes and is returned; it accepts `title`, `description`, `kind`, `zoneId`, `reserveZone`, `startsAt` and `endsAt`, anything else answers 400 `validation_failed`. An unknown occurrence answers 404 `not_found`; one that is over, is cancelled or would overlap another occurrence answers 409 `conflict`.",
   }),
   defineEndpoint({
     operationId: "cancelMeetup",
@@ -881,8 +902,11 @@ export const activityEndpoints = [
     auth: "user",
     permission: "host or owner/admin",
     params: MeetupParams,
+    query: MeetupOccurrenceQuery,
     response: null,
     status: 204,
+    notes:
+      "Without `occurrence` the whole series is cancelled. With `?occurrence=` only that occurrence of a repeating meetup is; 404 `not_found` when it is unknown, 409 `conflict` when it is over.",
   }),
   defineEndpoint({
     operationId: "setRsvp",
@@ -916,7 +940,10 @@ export const activityEndpoints = [
     auth: "user",
     permission: "member",
     params: MeetupParams,
+    query: MeetupOccurrenceQuery,
     response: z.object({ items: z.array(MeetupAttendance) }),
+    description:
+      "For a repeating meetup, `?occurrence=` names the occurrence; without it the latest occurrence that has started is returned. An unknown occurrence answers 404 `not_found`.",
   }),
   defineEndpoint({
     operationId: "getCalendarFeed",

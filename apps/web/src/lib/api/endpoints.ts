@@ -67,6 +67,9 @@ import type {
 import { apiPath } from "@xom/protocol";
 import { API_URL, accessTokens, request, seg } from "#src/lib/api/client.ts";
 
+const occurrenceQuery = (occurrence?: string) =>
+  occurrence === undefined ? "" : `?occurrence=${encodeURIComponent(occurrence)}`;
+
 export const api = {
   createChatImage: (body: CreateChatImageRequest) =>
     request<{ chatImageId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
@@ -327,9 +330,10 @@ export const api = {
       headers: { "Idempotency-Key": idempotencyKey },
     }),
   getMeetup: (meetupId: string) => request<Meetup>("GET", `/meetups/${seg(meetupId)}`),
-  updateMeetup: (meetupId: string, body: UpdateMeetupRequest) =>
-    request<Meetup>("PATCH", `/meetups/${seg(meetupId)}`, body),
-  cancelMeetup: (meetupId: string) => request<void>("DELETE", `/meetups/${seg(meetupId)}`),
+  updateMeetup: (meetupId: string, body: UpdateMeetupRequest, occurrence?: string) =>
+    request<Meetup>("PATCH", `/meetups/${seg(meetupId)}${occurrenceQuery(occurrence)}`, body),
+  cancelMeetup: (meetupId: string, occurrence?: string) =>
+    request<void>("DELETE", `/meetups/${seg(meetupId)}${occurrenceQuery(occurrence)}`),
   setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
     request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
   listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),

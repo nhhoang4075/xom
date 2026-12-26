@@ -1,27 +1,16 @@
 import { dayIndex, dayStart } from "@xom/core/rules/time";
-import { type Db, schema } from "@xom/db";
-import { and, eq, gt, isNotNull, isNull, lte } from "drizzle-orm";
+import type { Db } from "@xom/db";
+import { listOccupiedZoneIds } from "#src/calendar/meetup-occurrences.ts";
 import { listMeetups } from "#src/calendar/meetups.ts";
 import { forbidden } from "#src/shared/errors.ts";
 import { effectiveSpaceTimezone } from "#src/spaces/space-timezone.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 
 export async function listNpcBusyZones(db: Db, spaceId: string, now: number): Promise<string[]> {
-  const { meetups } = schema;
-  const at = new Date(now);
-  const rows = await db
-    .selectDistinct({ zoneId: meetups.zoneId })
-    .from(meetups)
-    .where(
-      and(
-        eq(meetups.spaceId, spaceId),
-        isNotNull(meetups.zoneId),
-        isNull(meetups.cancelledAt),
-        lte(meetups.startsAt, at),
-        gt(meetups.endsAt, at),
-      ),
-    );
-  return rows.map((row) => row.zoneId).filter((id) => id !== null);
+  const zones = await listOccupiedZoneIds(db, spaceId, new Date(now), new Date(now + 1), {
+    reservedOnly: false,
+  });
+  return [...zones];
 }
 
 export async function getNpcSchedule(db: Db, spaceId: string, userId: string, now: number): Promise<string> {

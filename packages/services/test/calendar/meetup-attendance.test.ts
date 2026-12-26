@@ -172,3 +172,21 @@ describe("meetup attendance (F-CAL-06)", () => {
     expect(row).toMatchObject({ occurrenceStartsAt: s.at(0), presentSeconds: 3600 });
   });
 });
+
+describe("attendance of a repeating event", () => {
+  test("every occurrence is counted and listed on its own", async () => {
+    const { owner, meetupId, join, visit, nowAt, count } = await setup();
+    const userId = await join("repeat", "yes");
+    await deps.db.update(meetups).set({ rrule: "FREQ=DAILY;COUNT=3" }).where(eq(meetups.id, meetupId));
+    const day = 24 * 60;
+    await visit(userId, 0, 30);
+    await visit(userId, day, day + 30);
+    expect(await count(61)).toBe(1);
+    expect(await count(day + 61)).toBe(1);
+    const { items } = await listAttendance(nowAt(day + 61), owner, meetupId);
+    expect(items.map((item) => item.minutes)).toEqual([30]);
+    expect(await codeOf(listAttendance(nowAt(day + 61), owner, meetupId, "1999-01-01"))).toBe("not_found");
+    const rows = await deps.db.select().from(meetupAttendance).where(eq(meetupAttendance.meetupId, meetupId));
+    expect(rows).toHaveLength(2);
+  });
+});
