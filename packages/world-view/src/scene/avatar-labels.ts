@@ -27,6 +27,7 @@ export interface LabelInput {
   sameZone: boolean;
   hovered: boolean;
   recording: boolean;
+  focusing: boolean;
   bubble: BubbleSource | null;
   now: number;
 }
@@ -55,6 +56,7 @@ export class AvatarLabel {
     const color = input.isSelf ? SELF_NAME_TEXT : NAME_TEXT;
     this.name.set(input.displayName, color, x, y - FRAME_HEIGHT + HEAD_TOP_OFFSET * scale);
     this.name.setSelf(input.isSelf, SELF_NAME_FILL);
+    this.name.setIcon(input.focusing);
   }
 
   private updateRec(input: LabelInput): void {
