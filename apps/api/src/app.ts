@@ -178,6 +178,7 @@ export function buildFromEnv(env: Env = process.env) {
     signer: adapters.signer,
     objectStore: adapters.objectStore,
     rateLimiter: adapters.rateLimiter,
+    presenceStore: adapters.presenceStore,
     collab: adapters.collab,
     eventBus: adapters.eventBus,
     config: {

@@ -652,6 +652,37 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  /v1/me/friends/online:
+    get:
+      operationId: listOnlineFriends
+      tags:
+        - me
+      summary: Friends who are online now
+      description: "Minimum permission: signed in."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListOnlineFriendsResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/users/{handle}":
     get:
       operationId: getProfile
@@ -11809,6 +11840,28 @@ components:
       required:
         - items
         - nextCursor
+    ListOnlineFriendsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              user:
+                $ref: "#/components/schemas/UserSummary"
+              spaceName:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 60
+                  - type: "null"
+            required:
+              - user
+              - spaceName
+      required:
+        - items
+      description: "Friends (mutual follows) who are online and let the caller see it. `spaceName` is null when it is hidden from the caller."
     ListRsvpsResponse:
       type: object
       properties:
@@ -17520,6 +17573,7 @@ components:
               type: string
               enum:
                 - everyone
+                - friends
                 - shared_spaces
                 - nobody
             showFocusing:
@@ -17726,6 +17780,7 @@ components:
               type: string
               enum:
                 - everyone
+                - friends
                 - shared_spaces
                 - nobody
             showFocusing:

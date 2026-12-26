@@ -77,6 +77,7 @@ beforeAll(async () => {
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore,
     rateLimiter: new MemoryRateLimiter(clock),
+    presenceStore: new MemoryPresenceStore(clock),
     collab: new FakeCollabGateway(),
     eventBus,
     config: {

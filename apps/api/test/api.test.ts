@@ -13,11 +13,17 @@ import {
   FakeMediaProvider,
   liveKitWebhook,
   MemoryEventBus,
+  MemoryPresenceStore,
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
-import { type BusEvent, ListUserItemsResponse, ListUserSpacesResponse } from "@xom/protocol";
+import {
+  type BusEvent,
+  ListOnlineFriendsResponse,
+  ListUserItemsResponse,
+  ListUserSpacesResponse,
+} from "@xom/protocol";
 import {
   adjustWallet,
   completeIdempotency,
@@ -73,6 +79,7 @@ beforeAll(async () => {
     signer: EddsaTokenSigner.ephemeral(clock),
     objectStore: diskStore,
     rateLimiter: new MemoryRateLimiter(clock),
+    presenceStore: new MemoryPresenceStore(clock),
     collab: new FakeCollabGateway(),
     eventBus: new MemoryEventBus(),
     config: {
@@ -899,6 +906,51 @@ describe("api over HTTP", () => {
     expect(afterUnfollow.body.followerCount).toBe(0);
   });
 
+  test("online friends need a session and return only the user summary and the space name", async () => {
+    expect((await client()("/me/friends/online")).status).toBe(401);
+    const viewer = await login("online_viewer@ex.vn");
+    const friend = await login("online_friend@ex.vn");
+    const viewerId: string = viewer.auth.user.userId;
+    const friendId: string = friend.auth.user.userId;
+    for (const [from, targetId] of [
+      [viewer, friendId],
+      [friend, viewerId],
+    ] as const) {
+      const followed = await from.http("/follows", {
+        method: "POST",
+        json: { targetKind: "user", targetId },
+      });
+      expect(followed.status).toBe(204);
+    }
+    const spaceId = Bun.randomUUIDv7();
+    await deps.db.transaction(async (tx) => {
+      await tx.insert(schema.spaces).values({
+        id: spaceId,
+        name: "Nhóm CTDL",
+        templateKey: "team_office",
+        visibility: "public",
+        createdBy: friendId,
+      });
+      await tx.insert(schema.spaceMembers).values({ spaceId, userId: friendId, role: "owner" });
+    });
+    expect((await viewer.http("/me/friends/online")).body).toEqual({ items: [] });
+
+    await deps.presenceStore.set(spaceId, friendId, {
+      state: "online",
+      activity: "focusing",
+      zoneId: "room-a",
+      connectedAt: Date.now(),
+    });
+    const online = await viewer.http("/me/friends/online");
+    expect(online.status).toBe(200);
+    expect(ListOnlineFriendsResponse.parse(online.body)).toEqual(online.body);
+    expect(online.body.items).toEqual([
+      { user: expect.objectContaining({ userId: friendId }), spaceName: "Nhóm CTDL" },
+    ]);
+    expect(JSON.stringify(online.body)).not.toContain("room-a");
+    expect(JSON.stringify(online.body)).not.toContain("focusing");
+  });
+
   test("settings: get defaults, patch deep merge, optimistic lock conflict 409", async () => {
     const user = await login("settings_user@ex.vn");
 
@@ -913,7 +965,7 @@ describe("api over HTTP", () => {
       timeZone: "Asia/Ho_Chi_Minh",
       privacy: {
         dmFrom: "shared_spaces",
-        presenceVisibleTo: "shared_spaces",
+        presenceVisibleTo: "friends",
         showFocusing: true,
       },
       focus: {
@@ -942,7 +994,7 @@ describe("api over HTTP", () => {
     expect(patch1.body.revision).toBe(1);
     expect(patch1.body.privacy).toEqual({
       dmFrom: "everyone",
-      presenceVisibleTo: "shared_spaces",
+      presenceVisibleTo: "friends",
       showFocusing: true,
     });
 
@@ -956,7 +1008,7 @@ describe("api over HTTP", () => {
     expect(patch2.body.theme).toBe("dark");
     expect(patch2.body.privacy).toEqual({
       dmFrom: "everyone",
-      presenceVisibleTo: "shared_spaces",
+      presenceVisibleTo: "friends",
       showFocusing: false,
     });
 

@@ -32,6 +32,15 @@ export class MemoryPresenceStore implements PresenceStore {
     return structuredClone(entry.presence);
   }
 
+  async getMany(spaceId: string, userIds: readonly string[]): Promise<Map<string, PresenceRecord>> {
+    const found = new Map<string, PresenceRecord>();
+    for (const userId of userIds) {
+      const presence = await this.get(spaceId, userId);
+      if (presence) found.set(userId, presence);
+    }
+    return found;
+  }
+
   async delete(spaceId: string, userId: string): Promise<void> {
     const users = this.spaces.get(spaceId);
     users?.delete(userId);

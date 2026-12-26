@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ListOnlineFriendsResponse.json",
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "UserSummary.json"
+          },
+          "spaceName": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "user",
+          "spaceName"
+        ]
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "description": "Friends (mutual follows) who are online and let the caller see it. `spaceName` is null when it is hidden from the caller."
+}

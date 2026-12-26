@@ -16,6 +16,7 @@ import {
   MAILER,
   MEDIA,
   OBJECT_STORE,
+  PRESENCE_STORE,
   RATE_LIMITER,
   SERVICE_CONFIG,
   TOKEN_SIGNER,
@@ -45,6 +46,7 @@ export function portsModule(config: ApiConfig, deps: ApiDeps) {
     { provide: TOKEN_SIGNER, useValue: deps.signer },
     { provide: OBJECT_STORE, useValue: deps.objectStore },
     { provide: RATE_LIMITER, useValue: deps.rateLimiter },
+    { provide: PRESENCE_STORE, useValue: deps.presenceStore },
     { provide: EVENT_BUS, useValue: deps.eventBus },
   ];
   @Global()

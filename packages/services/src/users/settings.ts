@@ -1,3 +1,4 @@
+import { DEFAULT_PRESENCE_AUDIENCE } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import {
   canonicalTimeZone,
@@ -48,7 +49,7 @@ export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt">
   notifications: defaultNotifications,
   privacy: {
     dmFrom: "shared_spaces",
-    presenceVisibleTo: "shared_spaces",
+    presenceVisibleTo: DEFAULT_PRESENCE_AUDIENCE,
     showFocusing: true,
   },
   focus: {

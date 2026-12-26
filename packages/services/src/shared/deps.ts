@@ -7,6 +7,7 @@ import type { IdentityProvider } from "@xom/core/ports/identity";
 import type { Mailer } from "@xom/core/ports/mailer";
 import type { MediaProvider } from "@xom/core/ports/media";
 import type { ObjectStore } from "@xom/core/ports/object-store";
+import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { RateLimiter } from "@xom/core/ports/rate-limiter";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
@@ -81,6 +82,7 @@ export interface Deps {
   signer: TokenSigner;
   objectStore: ObjectStore;
   rateLimiter: RateLimiter;
+  presenceStore: PresenceStore;
   collab: CollabGateway;
   eventBus: EventBus;
   config: ServiceConfig;

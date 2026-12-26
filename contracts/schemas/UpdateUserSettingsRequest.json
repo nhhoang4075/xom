@@ -87,6 +87,7 @@
           "type": "string",
           "enum": [
             "everyone",
+            "friends",
             "shared_spaces",
             "nobody"
           ]

@@ -22,6 +22,18 @@ export class RedisPresenceStore implements PresenceStore {
     return parsePresenceRecord(raw);
   }
 
+  async getMany(spaceId: string, userIds: readonly string[]): Promise<Map<string, PresenceRecord>> {
+    const found = new Map<string, PresenceRecord>();
+    if (userIds.length === 0) return found;
+    const values = await this.redis.client.hmget(`presence:${spaceId}`, ...userIds);
+    for (const [index, userId] of userIds.entries()) {
+      const raw = values[index];
+      const presence = raw ? parsePresenceRecord(raw) : null;
+      if (presence) found.set(userId, presence);
+    }
+    return found;
+  }
+
   async delete(spaceId: string, userId: string): Promise<void> {
     await this.redis.client.hdel(`presence:${spaceId}`, userId);
   }

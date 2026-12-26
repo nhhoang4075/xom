@@ -6,7 +6,7 @@ Purpose: implement `PresenceStore` for temporary per-space status.
 
 | File | Adapter | Behavior |
 | --- | --- | --- |
-| `redis.ts` | `RedisPresenceStore` | Stores the user record in the `presence:{spaceId}` hash, refreshes the hash expiry to 90 seconds, and reads or deletes a user field. |
+| `redis.ts` | `RedisPresenceStore` | Stores the user record in the `presence:{spaceId}` hash, refreshes the hash expiry to 90 seconds, and reads one user field (`HGET`) or several (`HMGET`), and deletes a user field. |
 | `memory.ts` | `MemoryPresenceStore` | Mirrors per-space fields and 90-second expiry in memory for dev and test. |
 
 ## Testing

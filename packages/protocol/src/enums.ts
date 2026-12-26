@@ -461,10 +461,11 @@ export const DM_AUDIENCES = ["everyone", "shared_spaces", "following", "nobody"]
 /**
  * Hằng số: ai thấy user đang online (UserSettings).
  * - `everyone`: mọi người
+ * - `friends`: bạn bè (theo dõi lẫn nhau)
  * - `shared_spaces`: người chung xóm
  * - `nobody`: không ai
  */
-export const PRESENCE_AUDIENCES = ["everyone", "shared_spaces", "nobody"] as const;
+export const PRESENCE_AUDIENCES = ["everyone", "friends", "shared_spaces", "nobody"] as const;
 
 /** Hằng số: chất lượng video gửi đi (DeviceSettings.videoSend, chỉ lưu trong trình duyệt): `auto`, `saver` (tiết kiệm), `standard`, `high`. */
 export const VIDEO_SEND_QUALITIES = ["auto", "saver", "standard", "high"] as const;

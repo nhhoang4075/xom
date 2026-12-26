@@ -25,6 +25,7 @@ export const TOKEN_SIGNER = Symbol("TOKEN_SIGNER");
 export const OBJECT_STORE = Symbol("OBJECT_STORE");
 /** Token của port `RateLimiter`. */
 export const RATE_LIMITER = Symbol("RATE_LIMITER");
+export const PRESENCE_STORE = Symbol("PRESENCE_STORE");
 /** Token của `ServiceConfig` (TTL, giới hạn, URL) mà use case trong `@xom/services` nhận. */
 export const SERVICE_CONFIG = Symbol("SERVICE_CONFIG");
 /** Token của {@link ApiConfig} đã kiểm tra (origin web, cookie secure...). */
