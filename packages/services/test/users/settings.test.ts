@@ -65,6 +65,28 @@ describe("stored timeZone on read", () => {
   });
 });
 
+describe("stored focus.autoJoinZoneRhythm on read", () => {
+  const read = (focus: unknown) =>
+    mergeUserSettingsWithDefaults({ focus }, 1, new Date("2026-12-26T00:00:00.000Z")).focus;
+
+  test("rows saved before the key existed read as ask and keep their other values", () => {
+    expect(read(undefined).autoJoinZoneRhythm).toBe("ask");
+    expect(read({ defaultRhythm: "50_10", unmuteOnBreak: true })).toEqual({
+      defaultRhythm: "50_10",
+      checkViaPush: true,
+      unmuteOnBreak: true,
+      autoJoinZoneRhythm: "ask",
+    });
+  });
+
+  test("keeps a stored choice and reads an unknown value as ask", () => {
+    expect(read({ autoJoinZoneRhythm: "always" }).autoJoinZoneRhythm).toBe("always");
+    expect(read({ autoJoinZoneRhythm: "never" }).autoJoinZoneRhythm).toBe("never");
+    expect(read({ autoJoinZoneRhythm: "sometimes" }).autoJoinZoneRhythm).toBe("ask");
+    expect(read({ autoJoinZoneRhythm: true }).autoJoinZoneRhythm).toBe("ask");
+  });
+});
+
 describe("reward time zone", () => {
   test("a change takes effect at the old local midnight and respects the daily change limit", () => {
     const oldZone = "Asia/Ho_Chi_Minh";

@@ -11,7 +11,7 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 | `my-items.ts` | `listMyItems`, `listUserItems` | Owned wearables, newest first on `(created_at, id)`, retired styles included. Only `GET /me/items` (F-ECO-07) includes ownership IDs and acquisition times. |
 | `user-spaces.ts` | `listUserSpaces` | Cursor pagination over current memberships for the public profile. |
 | `profile.ts` | `getMe`, `updateMe`, `getProfile`, `getUserById`, `getUserByHandle`, `requireProfileUser`, `createPhotoUpload`, `toMe`, `toUserSummary`, `isOwnPhotoKey`, `PHOTO_MAX_BYTES`, `PHOTO_UPLOAD_TTL_SECONDS`, `UserRow` | Profile reads and writes, and profile photos. |
-| `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. A stored `timeZone` is read with `matchTimeZone` (letter case ignored, alias to canonical name, otherwise `Asia/Ho_Chi_Minh`); `isValidTimeZone` only accepts canonical names from `TIMEZONES`. |
+| `settings.ts` | `getUserSettings`, `updateUserSettings`, `mergeUserSettingsWithDefaults`, `isValidTimeZone`, `DEFAULT_USER_SETTINGS` | Account settings, merged with the defaults in code. A stored `timeZone` is read with `matchTimeZone` (letter case ignored, alias to canonical name, otherwise `Asia/Ho_Chi_Minh`); `isValidTimeZone` only accepts canonical names from `TIMEZONES`. A missing or unknown `focus.autoJoinZoneRhythm` reads as `ask`. |
 | `reward-time-zone.ts` | `effectiveRewardTimeZone`, `scheduleRewardTimeZone` | Keeps the effective time zone history in the existing settings JSON for rewards. Changes take effect at the previous zone's next midnight. Reward decisions use the recipient's zone at the activity timestamp. The settings form reads the chosen value. |
 
 ## Profile
@@ -57,4 +57,4 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 
 - `test/users/profile.test.ts`: profile reads and writes, photo key rules (other extensions refused, another user's key refused).
 - `test/users/look.test.ts`: the default look of `{}`, a stored valid look, a wrong part replaced by its layer default, the ownership check, and `updateMyLook` (saved and published, or rejected with nothing written).
-- `test/users/settings.test.ts`: every notification kind follows the matrix in `spec/02` §6.4.
+- `test/users/settings.test.ts`: every notification kind follows the matrix in `spec/02` §6.4; rows without `focus.autoJoinZoneRhythm` read as `ask`.

@@ -7,6 +7,7 @@ import {
   type UpdateUserSettingsRequest,
   USER_SETTINGS_VERSION,
   type UserSettings,
+  ZONE_RHYTHM_JOIN_MODES,
 } from "@xom/protocol";
 import { and, eq } from "drizzle-orm";
 import type { z } from "zod";
@@ -55,6 +56,7 @@ export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt">
     defaultRhythm: "free",
     checkViaPush: true,
     unmuteOnBreak: false,
+    autoJoinZoneRhythm: "ask",
   },
   display: {
     showChatBubbles: true,
@@ -125,6 +127,9 @@ export function mergeUserSettingsWithDefaults(
         typeof sFocus.unmuteOnBreak === "boolean"
           ? sFocus.unmuteOnBreak
           : DEFAULT_USER_SETTINGS.focus.unmuteOnBreak,
+      autoJoinZoneRhythm:
+        ZONE_RHYTHM_JOIN_MODES.find((mode) => mode === sFocus.autoJoinZoneRhythm) ??
+        DEFAULT_USER_SETTINGS.focus.autoJoinZoneRhythm,
     },
     display: {
       showChatBubbles:

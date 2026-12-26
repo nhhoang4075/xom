@@ -899,6 +899,33 @@ describe("api over HTTP", () => {
     expect(afterUnfollow.body.followerCount).toBe(0);
   });
 
+  test("settings: autoJoinZoneRhythm is saved for the account and refuses unknown values", async () => {
+    const user = await login("rhythm_setting@ex.vn");
+    await user.http("/me/settings", { method: "PATCH", json: { focus: { unmuteOnBreak: true } } });
+
+    const saved = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { focus: { autoJoinZoneRhythm: "always" } },
+    });
+    expect(saved.status).toBe(200);
+    expect(saved.body.focus).toEqual({
+      defaultRhythm: "free",
+      checkViaPush: true,
+      unmuteOnBreak: true,
+      autoJoinZoneRhythm: "always",
+    });
+
+    const refused = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { focus: { autoJoinZoneRhythm: "sometimes" } },
+    });
+    expect(refused.status).toBe(400);
+    expect(refused.body.error.code).toBe("validation_failed");
+
+    const read = await user.http("/me/settings");
+    expect(read.body.focus.autoJoinZoneRhythm).toBe("always");
+  });
+
   test("settings: get defaults, patch deep merge, optimistic lock conflict 409", async () => {
     const user = await login("settings_user@ex.vn");
 
@@ -920,6 +947,7 @@ describe("api over HTTP", () => {
         defaultRhythm: "free",
         checkViaPush: true,
         unmuteOnBreak: false,
+        autoJoinZoneRhythm: "ask",
       },
       display: {
         showChatBubbles: true,

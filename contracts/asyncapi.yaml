@@ -10737,6 +10737,12 @@ components:
               type: boolean
             unmuteOnBreak:
               type: boolean
+            autoJoinZoneRhythm:
+              type: string
+              enum:
+                - ask
+                - always
+                - never
         display:
           type: object
           properties:
@@ -10947,10 +10953,17 @@ components:
               type: boolean
             unmuteOnBreak:
               type: boolean
+            autoJoinZoneRhythm:
+              type: string
+              enum:
+                - ask
+                - always
+                - never
           required:
             - defaultRhythm
             - checkViaPush
             - unmuteOnBreak
+            - autoJoinZoneRhythm
         display:
           type: object
           properties:

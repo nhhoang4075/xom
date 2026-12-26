@@ -1607,3 +1607,10 @@ Decided by the project owner (26/12/2026: "Ok tôi đồng ý với các đề x
 - **Change signal** (#542): `meetup:changed` goes to the whole space and carries no event data; clients reload over REST, which filters by permission. A non-invitee can tell that some event changed, and this is accepted.
 - **Event links** (#543): the event view can copy a direct link to the event, and the link opens from chat. Opening it still needs permission to view the event.
 - **Repeating events** (#519): editing or cancelling a single occurrence (F-CAL-02) is in scope, with the columns it needs to record the exception.
+
+## 26/12/2026 — `focus.autoJoinZoneRhythm` enters the contract (#369)
+
+- **Original:** `02-domain.md` §6.1 listed `focus.autoJoinZoneRhythm` (`ask` · `always` · `never`, default `ask`) among the keys not yet in the contract, to be added when building the shared rhythm. S18 already showed the control, disabled.
+- **Basis:** the project owner decided on 20/10/2026 that the key is added when shared rhythms are built (settings section above), and on 12/12/2026 that this setting decides whether the web sends `rhythm:join` ("Joining a shared rhythm starts a focus session"). Shared rhythms are now on `main`, so the condition is met. Names, values and default are unchanged.
+- **Contract:** `UserSettings.focus` and its PATCH gain the key. A row without it, or with an unknown value, reads as `ask`. No migration: only values that differ from the defaults are stored. This adds a field, so `PROTOCOL_VERSION` stays.
+- **Not in this change:** the settings control and the behaviour on entering a zone (#368) are web work.

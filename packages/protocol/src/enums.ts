@@ -465,6 +465,8 @@ export const DM_AUDIENCES = ["everyone", "shared_spaces", "following", "nobody"]
  * - `nobody`: không ai
  */
 export const PRESENCE_AUDIENCES = ["everyone", "shared_spaces", "nobody"] as const;
+export const ZONE_RHYTHM_JOIN_MODES = ["ask", "always", "never"] as const;
+export type ZoneRhythmJoinMode = (typeof ZONE_RHYTHM_JOIN_MODES)[number];
 
 /** Hằng số: chất lượng video gửi đi (DeviceSettings.videoSend, chỉ lưu trong trình duyệt): `auto`, `saver` (tiết kiệm), `standard`, `high`. */
 export const VIDEO_SEND_QUALITIES = ["auto", "saver", "standard", "high"] as const;

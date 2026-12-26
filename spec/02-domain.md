@@ -506,6 +506,7 @@ Keys and values exactly follow the contract `UserSettings` in `packages/protocol
 | Focus | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
 | | `focus.checkViaPush` | bool | `true` |
 | | `focus.unmuteOnBreak` | bool | `false` |
+| | `focus.autoJoinZoneRhythm` | `ask` · `always` · `never`: whether the web joins a zone's shared rhythm by itself (F-FOC-03); the server never joins anyone by itself | `ask` |
 | Notifications | `notifications[kind][channel]` | bool; `kind` belongs to `NOTIFICATION_KINDS`, `channel` is `in_app` · `push` · `email` | table 6.4 |
 
 There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (increments on every save, is column `user_settings.version` in the DB) and `updatedAt`.
@@ -515,7 +516,6 @@ There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (
 | Proposed key | Values | Default | When built |
 |---|---|---|---|
 | `privacy.appearInRecaps` | bool | `true` | recap (F-SOC-05, F-ACC-06) |
-| `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` | shared rhythm (F-FOC-03) |
 
 ### 6.2 Settings within a xóm (`MemberSettings`, column `space_members.settings`)
 
@@ -682,3 +682,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.12 | 15/12/2026 | §2.1 and §4.9: `file.purge` permanently deletes a file in the trash (Owner/Admin); trashed chat images keep a thumbnail for Owner/Admin (project owner approved, see `_decisions.md`) |
 | 1.13 | 15/12/2026 | §4.2: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |
 | 1.14 | 21/12/2026 | §2.1 and §5: the recorder goes ahead when someone asks; anyone who refuses is moved out of the zone, no answer counts as consent and only real people count; the video is a speaker view (project owner decided on #482, see `_decisions.md`) |
+| 1.15 | 26/12/2026 | §6.1: `focus.autoJoinZoneRhythm` moves from the proposed keys into the contract (F-FOC-03, see `_decisions.md`) |

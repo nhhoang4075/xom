@@ -9,6 +9,7 @@ import {
   THEMES,
   VIDEO_RECEIVE_QUALITIES,
   VIDEO_SEND_QUALITIES,
+  ZONE_RHYTHM_JOIN_MODES,
   ZOOM_LEVELS,
 } from "#src/enums.ts";
 import {
@@ -212,6 +213,7 @@ export const UserSettings = named(
       defaultRhythm: Rhythm,
       checkViaPush: z.boolean(),
       unmuteOnBreak: z.boolean(),
+      autoJoinZoneRhythm: z.enum(ZONE_RHYTHM_JOIN_MODES),
     }),
     display: z.object({ showChatBubbles: z.boolean(), showNamesAtMidZoom: z.boolean() }),
     reducedMotion: z.enum(["system", "on", "off"]),

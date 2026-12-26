@@ -103,7 +103,7 @@ Each endpoint's own rules are in the contract as structured data `rateLimit: [{ 
 | PATCH | Send a part, the server **deep merges** (for example `{ "notifications": { "chat_dm": { "email": false } } }`). Returns the new full version |
 | `version` | Version of the settings schema (currently 1). A new field always comes with a default so old data still reads; changing a field's meaning bumps `version` and the server converts on read |
 | `revision` | A number that increments on every save. A PATCH with a `revision` that differs from the current one → 409 `conflict`, `details.current` is the latest version (prevents two tabs overwriting each other). Not sending `revision` = overwrite the fields sent |
-| `UserSettings` | `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (each of `NOTIFICATION_KINDS` × channel `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo`, `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `unmuteOnBreak`), `display` (`showChatBubbles`, `showNamesAtMidZoom`), `reducedMotion` |
+| `UserSettings` | `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (each of `NOTIFICATION_KINDS` × channel `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo`, `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `unmuteOnBreak`, `autoJoinZoneRhythm`), `display` (`showChatBubbles`, `showNamesAtMidZoom`), `reducedMotion` |
 | `MemberSettings` | `muteSpace` (mute xóm notifications), `muteSpaceChat` (mute space chat notifications), `pinned` (pin the xóm) |
 | `DeviceSettings` | selected camera/mic/speaker, `mirrorSelf`, `backgroundBlur`, `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `meetingVolume`, `masterVolume`, `lastZoomLevel`, `panels` |
 
@@ -471,3 +471,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 21/12/2026 | Recordings: the list also shows processing and failed recordings (`Recording.status`, `sizeBytes` only when ready), and `GET /recordings/:recordingId/playback` plays a recording in the app (project owner decided on #482, see `_decisions.md`) |
 | 23/12/2026 | `POST /auth/email/start`: implement the approved 50 different emails/hour/IP limit as `distinctBy: email` and keep the per-email cap silent (`onLimit: continue`) |
 | 24/12/2026 | Add `reactionSummary` to posts and comments for grouped reactions (F-SOC-04, owner decision on #515). |
+| 26/12/2026 | `UserSettings.focus` gains `autoJoinZoneRhythm` (`ask` · `always` · `never`, default `ask`; F-FOC-03, see `_decisions.md`) |
