@@ -46,8 +46,8 @@ export function RsvpButtons({
   }
 
   return (
-    <div>
-      <div className={styles.answers} data-compact={compact || undefined}>
+    <div className={styles.answersBox}>
+      <div className={styles.answers}>
         {ANSWERS.map(({ value, label, icon }) => (
           <Button
             key={value}
@@ -62,6 +62,7 @@ export function RsvpButtons({
             onClick={() => void pick(value)}
           >
             <Icon icon={icon} size={compact ? 16 : 20} />
+            <span className={styles.answerLabel}>{label}</span>
             {counts ? meetup.rsvpCounts[value] : null}
           </Button>
         ))}

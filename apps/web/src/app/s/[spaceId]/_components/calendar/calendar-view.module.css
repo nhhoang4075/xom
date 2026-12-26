@@ -331,23 +331,26 @@
   font-weight: var(--xom-font-weight-semibold);
 }
 
+.answersBox {
+  container-type: inline-size;
+}
+
 .answers {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--xom-space-2);
 }
 
-.answers [data-answer] {
+.answers [data-answer]:global(.xom-btn) {
   min-width: 0;
   padding-inline: var(--xom-space-1);
+  color: var(--answer-color);
 }
 
-.answers[data-compact] {
-  display: flex;
-}
-
-.answers[data-compact] [data-answer] {
-  min-width: var(--xom-size-control-lg);
+@container (max-width: 299px) {
+  .answerLabel {
+    display: none;
+  }
 }
 
 .answers [data-answer="yes"],
@@ -368,8 +371,7 @@
   --answer-bg: var(--xom-color-danger-soft);
 }
 
-.answers [data-answer][aria-pressed="true"] {
-  color: var(--answer-color);
+.answers [data-answer][aria-pressed="true"]:global(.xom-btn) {
   border-color: currentColor;
   background: var(--answer-bg);
 }
