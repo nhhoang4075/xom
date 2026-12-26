@@ -3,6 +3,7 @@ import type { EventBus } from "@xom/core/ports/event-bus";
 import { UpdateMeetupRequest } from "@xom/protocol";
 import type { BusEvent } from "@xom/protocol/bus";
 import { and, eq } from "drizzle-orm";
+import { keepStartedOccurrences, meetupOccurrences } from "#src/calendar/meetup-occurrences.ts";
 import {
   cancelMeetup,
   cancelMeetupOccurrence,
@@ -605,6 +606,28 @@ describe("calendar meetups", () => {
       const once = await createMeetup(deps, s.owner, s.spaceId, input(at(-1)));
       await updateMeetup(deps, s.owner, once.meetupId, at(-1, 3));
       expect(await list(once.meetupId)).toEqual([["Sự kiện", at(-1, 3).startsAt, at(-1, 3).endsAt]]);
+    });
+
+    test("a started occurrence kept through a series edit still counts as not cancelled", () => {
+      const now = deps.clock.now().getTime();
+      const series = {
+        title: "Sự kiện",
+        description: "",
+        kind: "fun" as const,
+        zoneId: null,
+        reserveZone: false,
+        startsAt: new Date(now - HOUR_MS / 2),
+        endsAt: new Date(now + HOUR_MS / 2),
+        rrule: "FREQ=DAILY;COUNT=3",
+        timezone: "Asia/Ho_Chi_Minh",
+        exceptions: [],
+      };
+      const edited = keepStartedOccurrences(series, { ...series, title: "Mới" }, now);
+      expect(meetupOccurrences(edited).map((occurrence) => occurrence.cancelledAt)).toEqual([
+        null,
+        null,
+        null,
+      ]);
     });
 
     test("an occurrence that is live keeps its room through a series edit", async () => {
