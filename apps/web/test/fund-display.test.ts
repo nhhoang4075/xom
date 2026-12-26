@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import {
   contributionPresets,
+  contributionRefused,
   contributionSubmission,
   digitAt,
   digitCount,
@@ -96,4 +97,9 @@ test("uncertain contribution retries keep the original amount and key despite ba
     ok: true,
     attempt: { amount: 5, key: "new-key" },
   });
+});
+
+test("only a definitive refusal releases a pending contribution", () => {
+  for (const status of [400, 401, 403, 404, 422]) expect(contributionRefused(status)).toBe(true);
+  for (const status of [408, 409, 429, 500, 503]) expect(contributionRefused(status)).toBe(false);
 });
