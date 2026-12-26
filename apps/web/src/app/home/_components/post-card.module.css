@@ -61,3 +61,12 @@
 .pickerPopover:global(.xom-popover) {
   width: max-content;
 }
+
+.pickerPopover .picker {
+  gap: 0;
+}
+
+.picker > :global(.xom-btn) {
+  width: var(--xom-size-control-sm);
+  padding: 0;
+}
