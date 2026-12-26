@@ -65,6 +65,7 @@ beforeAll(async () => {
       clock,
     }),
     rateLimiter: new MemoryRateLimiter(clock),
+    presenceStore: new MemoryPresenceStore(clock),
     collab: new FakeCollabGateway(),
     eventBus: bus,
     config: {

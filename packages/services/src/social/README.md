@@ -8,6 +8,7 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 | --- | --- | --- |
 | `feed.ts` | `feedPage`, `readablePostCondition` | Feed page and the SQL predicate that decides who may read a post. |
 | `follows.ts` | `areFriends`, `follow`, `unfollow`, `listFollowers`, `listFollowing` | Mutual Follow lookup, follow and unfollow, and the follower and following lists. |
+| `online-friends.ts` | `listOnlineFriends` | Mutual follows with a presence record, filtered by `privacy.presenceVisibleTo`. |
 | `post-photos.ts` | `createPostPhotoUpload`, `parsePostPhotoKey`, `requireUploadedPostPhotos`, `requireReadablePostPhoto` | Upload tickets for post photos, the checks before a post takes a key, and who may read a photo. |
 | `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. A post takes at most 4 photos; recaps are not accepted yet. |
 | `reactions.ts` | `addReaction`, `removeReaction` | Idempotent reactions on posts and comments; whoever can read the target can react. |
@@ -48,7 +49,16 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 - `unfollow` (`DELETE /follows`): target kind `space` gives `validation_failed` "Chưa hỗ trợ."; a row is deleted if present; not following still succeeds (204).
 - `listFollowers` (`GET /users/:userId/followers`) and `listFollowing` (`GET /users/:userId/following`) list newest first with a cursor. Soft-deleted users do not appear. `listFollowing` includes `handle` for target kind `user` (decision #84).
 
+## Online friends
+
+- `listOnlineFriends` (`GET /me/friends/online`) reads presence through `PresenceStore`; world is its only writer. It asks only about friends who already pass `canSeePresence`, in the xóms where they are current members.
+- `online`, `away` and `busy` all count, because each of them has a world connection (`spec/02` §4.11). The state itself is not returned.
+- One entry per friend. With connections in several xóms, the latest `connectedAt` gives the name.
+- `spaceName` is null when that xóm is `private` and the caller is not a member. Room, activity and companions are never returned (`spec/02` §5.1).
+
 ## Testing
+
+- `test/social/online-friends.test.ts`: the audience of each setting, stored and default values, hidden names, several xóms and expiry.
 
 - `test/social/feed.test.ts`: the read matrix of the predicate, with the core rule as the reference.
 - `test/social/follows.test.ts`: the cases above, mutual-Follow friend lookup, paging, and a tampered cursor.

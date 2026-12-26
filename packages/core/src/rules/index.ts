@@ -15,6 +15,7 @@ export * from "./media.ts";
 export * from "./meetup.ts";
 export * from "./permissions.ts";
 export * from "./posts.ts";
+export * from "./presence.ts";
 export * from "./progression.ts";
 export * from "./proximity.ts";
 export * from "./purchase.ts";

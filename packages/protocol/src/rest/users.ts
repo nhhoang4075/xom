@@ -190,6 +190,15 @@ export const ListUserItemsResponse = named(
 );
 export type ListUserItemsResponse = z.output<typeof ListUserItemsResponse>;
 
+export const ListOnlineFriendsResponse = named(
+  "ListOnlineFriendsResponse",
+  z.object({
+    items: z.array(z.object({ user: UserSummary, spaceName: z.string().min(1).max(60).nullable() })),
+  }),
+  "Friends (mutual follows) who are online and let the caller see it. `spaceName` is null when it is hidden from the caller.",
+);
+export type ListOnlineFriendsResponse = z.output<typeof ListOnlineFriendsResponse>;
+
 const ChannelPrefs = z.object({ in_app: z.boolean(), push: z.boolean(), email: z.boolean() });
 
 export const USER_SETTINGS_VERSION = 1;
@@ -537,6 +546,16 @@ export const usersEndpoints = [
     auth: "user",
     permission: "self",
     response: z.object({ items: z.array(UserItem) }),
+  }),
+  defineEndpoint({
+    operationId: "listOnlineFriends",
+    method: "GET",
+    path: "/me/friends/online",
+    tag: tagMe,
+    summary: "Friends who are online now",
+    auth: "user",
+    permission: "signed in",
+    response: ListOnlineFriendsResponse,
   }),
 
   defineEndpoint({

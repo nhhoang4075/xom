@@ -36,6 +36,17 @@ describe("DEFAULT_USER_SETTINGS", () => {
   });
 });
 
+describe("presenceVisibleTo on read", () => {
+  const read = (privacy: Record<string, unknown>) =>
+    mergeUserSettingsWithDefaults({ privacy }, 1, new Date("2026-12-23T00:00:00.000Z")).privacy
+      .presenceVisibleTo;
+
+  test("defaults to friends and keeps a stored shared_spaces", () => {
+    expect(read({})).toBe("friends");
+    expect(read({ presenceVisibleTo: "shared_spaces" })).toBe("shared_spaces");
+  });
+});
+
 describe("stored timeZone on read", () => {
   const read = (timeZone: unknown) =>
     mergeUserSettingsWithDefaults({ timeZone }, 1, new Date("2026-12-08T00:00:00.000Z")).timeZone;

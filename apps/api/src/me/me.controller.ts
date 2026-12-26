@@ -16,6 +16,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { ObjectStore } from "@xom/core/ports/object-store";
+import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { Db } from "@xom/db";
 import {
   createPhotoUpload,
@@ -28,6 +29,7 @@ import {
   listMyItems,
   listMyLedger,
   listMySpaces,
+  listOnlineFriends,
   purchaseWearable,
   registerPushSubscription,
   type ServiceConfig,
@@ -37,7 +39,15 @@ import {
   updateUserSettings,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, EVENT_BUS, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import {
+  CLOCK,
+  DB,
+  EVENT_BUS,
+  IDS,
+  OBJECT_STORE,
+  PRESENCE_STORE,
+  SERVICE_CONFIG,
+} from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -53,6 +63,7 @@ export class MeController {
     @Inject(OBJECT_STORE) private objectStore: ObjectStore,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
     @Inject(EVENT_BUS) private eventBus: EventBus,
+    @Inject(PRESENCE_STORE) private presenceStore: PresenceStore,
   ) {}
 
   /** `GET /me`: hồ sơ của người đang đăng nhập. */
@@ -157,6 +168,13 @@ export class MeController {
   @Get("me/items")
   async myItems(@AuthUserId() userId: string) {
     return contract("listMyItems").response(await listMyItems({ db: this.db }, userId));
+  }
+
+  @Get("me/friends/online")
+  async onlineFriends(@AuthUserId() userId: string) {
+    return contract("listOnlineFriends").response(
+      await listOnlineFriends({ db: this.db, presenceStore: this.presenceStore }, userId),
+    );
   }
 
   @Get("me/ledger")

@@ -5016,6 +5016,28 @@ components:
       required:
         - items
         - nextCursor
+    ListOnlineFriendsResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              user:
+                $ref: "#/components/schemas/UserSummary"
+              spaceName:
+                anyOf:
+                  - type: string
+                    minLength: 1
+                    maxLength: 60
+                  - type: "null"
+            required:
+              - user
+              - spaceName
+      required:
+        - items
+      description: "Friends (mutual follows) who are online and let the caller see it. `spaceName` is null when it is hidden from the caller."
     ListRsvpsResponse:
       type: object
       properties:
@@ -10733,6 +10755,7 @@ components:
               type: string
               enum:
                 - everyone
+                - friends
                 - shared_spaces
                 - nobody
             showFocusing:
@@ -10939,6 +10962,7 @@ components:
               type: string
               enum:
                 - everyone
+                - friends
                 - shared_spaces
                 - nobody
             showFocusing:
