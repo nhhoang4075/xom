@@ -98,9 +98,9 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
       <form className={styles.form} onSubmit={submit}>
         <Field
           className={styles.input}
-          label="Viết bình luận"
+          label="Hãy bình luận gì đó"
           hideLabel
-          placeholder="Viết bình luận"
+          placeholder="Hãy bình luận gì đó"
           maxLength={2000}
           value={text}
           onChange={(event) => setText(event.target.value)}
