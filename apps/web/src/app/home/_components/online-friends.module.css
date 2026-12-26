@@ -1,0 +1,34 @@
+.list {
+  display: flex;
+  overflow-y: auto;
+  flex-direction: column;
+  gap: var(--xom-space-1);
+  max-height: 320px;
+  margin: var(--xom-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.friend {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
+  min-height: 44px;
+  color: var(--xom-color-text);
+  text-decoration: none;
+}
+
+.friend:hover strong {
+  text-decoration: underline;
+}
+
+.text {
+  display: grid;
+  min-width: 0;
+}
+
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

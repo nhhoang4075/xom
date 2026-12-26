@@ -1,0 +1,51 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { Users } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Avatar } from "#src/components/avatar.tsx";
+import page from "#src/components/page.module.css";
+import { api } from "#src/lib/api/endpoints.ts";
+import styles from "./online-friends.module.css";
+
+export const ONLINE_FRIENDS_POLL_MS = 4000;
+
+export function OnlineFriends({ userId }: { userId: string }) {
+  const router = useRouter();
+  const query = useQuery({
+    queryKey: ["online-friends", userId],
+    queryFn: () => api.onlineFriends(),
+    refetchInterval: ONLINE_FRIENDS_POLL_MS,
+  });
+
+  if (query.isPending) return <Skeleton />;
+  if (query.isError)
+    return <Button onClick={() => void query.refetch()}>Không tải được danh sách online. Thử lại</Button>;
+  if (query.data.items.length === 0)
+    return (
+      <EmptyState
+        illustration={<Icon icon={Users} size={24} />}
+        message="Chưa có bạn bè nào online"
+        action={{ label: "Khám phá xóm", onClick: () => router.push("/spaces") }}
+      />
+    );
+  return (
+    <ul className={styles.list}>
+      {query.data.items.map(({ user, spaceName }) => (
+        <li key={user.userId}>
+          <Link href={`/u/${user.handle}`} className={styles.friend}>
+            <Avatar userId={user.userId} photoKey={user.photoKey} displayName={user.displayName} size={32} />
+            <span className={styles.text}>
+              <strong className={styles.line}>{user.displayName}</strong>
+              {spaceName ? (
+                <span className={`${styles.line} ${page.small} ${page.muted}`}>Đang ở {spaceName}</span>
+              ) : null}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}

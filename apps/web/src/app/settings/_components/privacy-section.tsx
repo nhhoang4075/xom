@@ -39,6 +39,7 @@ export function PrivacySection({
           onValueChange={(presenceVisibleTo) => saveSettingChange({ privacy: { presenceVisibleTo } })}
           options={[
             { value: "everyone", label: "Mọi người" },
+            { value: "friends", label: "Bạn bè" },
             { value: "shared_spaces", label: "Người chung xóm" },
             { value: "nobody", label: "Không ai" },
           ]}
