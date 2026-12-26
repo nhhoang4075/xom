@@ -943,7 +943,10 @@ export const activityEndpoints = [
     auth: "user",
     permission: "member",
     params: MeetupParams,
+    query: MeetupOccurrenceQuery,
     response: z.object({ items: z.array(MeetupAttendance) }),
+    description:
+      "For a repeating meetup, `?occurrence=` names the occurrence; without it the latest occurrence that has started is returned. An unknown occurrence answers 404 `not_found`.",
   }),
   defineEndpoint({
     operationId: "getCalendarFeed",

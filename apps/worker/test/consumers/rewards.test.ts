@@ -15,6 +15,7 @@ import { SQL } from "bun";
 import { registerConsumers, startConsumers, type WorkerDeps } from "#src/consumer.ts";
 import { consumers } from "#src/consumers/index.ts";
 import { startGatheringCloseJob } from "#src/jobs/gathering-close.ts";
+import { countEndedMeetups } from "#src/jobs/meetup-attendance.ts";
 
 const DB = `${process.env.TEST_DB_NAME ?? "xom_worker_test"}_rewards`;
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
@@ -474,6 +475,97 @@ describe("daily Focus accounting across spaces", () => {
         await client`DELETE FROM space_members WHERE space_id = ${spaceId} AND user_id = ${userId}`;
       }
       startedAt = endedAt;
+    }
+  });
+});
+
+describe("meetup reward consumer", () => {
+  test("an ended event pays punctuality and the host once, also when delivered twice", async () => {
+    const startsAt = new Date("2026-12-16T02:00:00Z");
+    const endsAt = new Date("2026-12-16T03:00:00Z");
+    const clock = new FakeClock(new Date("2026-12-16T03:01:00Z"));
+    const bus = new MemoryEventBus();
+    const people = Array.from({ length: 6 }, () => Bun.randomUUIDv7());
+    const [hostId] = people as [string];
+    const [spaceId, zoneId, meetupId] = [Bun.randomUUIDv7(), Bun.randomUUIDv7(), Bun.randomUUIDv7()];
+    await db.insert(schema.users).values(
+      people.map((id, index) => ({
+        id,
+        handle: `meetup_${index}`,
+        email: `meetup_${index}@ex.vn`,
+        displayName: "Meetup",
+        createdAt: new Date("2026-12-01T00:00:00Z"),
+      })),
+    );
+    await db.transaction(async (tx) => {
+      await tx
+        .insert(schema.spaces)
+        .values({ id: spaceId, name: "Meetup", templateKey: "team_office", createdBy: hostId });
+      await tx.insert(schema.spaceMembers).values(
+        people.map((userId) => ({
+          spaceId,
+          userId,
+          role: userId === hostId ? ("owner" as const) : ("member" as const),
+        })),
+      );
+    });
+    await db.insert(schema.zones).values({ id: zoneId, spaceId, zoneKey: "meetup", name: "Phòng" });
+    await db.insert(schema.meetups).values({
+      id: meetupId,
+      spaceId,
+      zoneId,
+      hostId,
+      title: "Họp",
+      startsAt,
+      endsAt,
+      reserveZone: true,
+    });
+    await db.insert(schema.meetupRsvps).values({ meetupId, userId: people[1]!, answer: "yes" });
+    await db.insert(schema.zoneVisits).values(
+      people.map((userId) => ({
+        spaceId,
+        zoneId,
+        userId,
+        enteredAt: startsAt,
+        lastSeenAt: endsAt,
+        leftAt: endsAt,
+      })),
+    );
+    const deps: WorkerDeps = {
+      db,
+      clock,
+      ids: randomIds,
+      eventBus: bus,
+      capStore: new MemoryRewardCapStore(clock),
+      notifier: new FakeNotifier(),
+      presenceStore: new MemoryPresenceStore(clock),
+      logger: quiet,
+    };
+    const ended: BusEvent[] = [];
+    const listener = await bus.subscribe(
+      { group: "test", consumer: "test", types: ["meetup.ended"] },
+      async (event) => void ended.push(event),
+    );
+    const consumer = await startConsumers(bus, registerConsumers(consumers), deps, "worker-meetup-test");
+    const xp = async () =>
+      (await db.select().from(schema.wallets))
+        .filter((wallet) => wallet.currency === "xp" && people.includes(wallet.userId ?? ""))
+        .map(({ userId, balance }) => [userId, balance])
+        .toSorted();
+    try {
+      await countEndedMeetups(deps, quiet);
+      await waitFor(async () => (await xp()).length === 2);
+      await bus.publish(ended[0]!);
+      await waitFor(() => ended.length === 2);
+      await Bun.sleep(50);
+      expect(await xp()).toEqual(
+        [
+          [hostId, 30],
+          [people[1]!, 5],
+        ].toSorted(),
+      );
+    } finally {
+      await Promise.all([consumer.stop(), listener.stop()]);
     }
   });
 });

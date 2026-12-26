@@ -208,7 +208,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | DELETE | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | — | — | Cancels an event, or the whole series. `?occurrence=YYYY-MM-DD` cancels only that occurrence (unknown: 404 `not_found`; over: 409 `conflict`). 204 |
 | PUT | `/meetups/:meetupId/rsvp` | Bearer | member/guest (per 02-domain) | `RsvpRequest` | `Meetup` | Answers attending / maybe / no |
 | GET | `/meetups/:meetupId/rsvps` | Bearer | member/guest (per 02-domain) | — | `ListRsvpsResponse` | Who answered what |
-| GET | `/meetups/:meetupId/attendance` | Bearer | member (per 02-domain) | — | `ListAttendanceResponse` | Real attendance list (from zone_visits) |
+| GET | `/meetups/:meetupId/attendance` | Bearer | member (per 02-domain) | `?occurrence=` | `ListAttendanceResponse` | Real attendance list (from zone_visits). For a repeating event, of the named occurrence, or of the latest one that has started |
 | GET | `/me/calendar-feed` | Bearer | oneself | — | `CalendarFeed` | My .ics link |
 | POST | `/me/calendar-feed/rotate` | Bearer | oneself | — | `CalendarFeed` | Changes the .ics link (the old link stops working) |
 | GET | `/calendar-feeds/:feedToken` | public | has the secret token in the link | — | `text/calendar` | .ics content for Google/Apple Calendar. 60/hour/token |
