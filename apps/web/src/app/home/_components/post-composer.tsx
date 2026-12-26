@@ -126,6 +126,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
         ) : null}
         <div className={styles.bar}>
           <Select
+            className={styles.target}
             label="Đăng vào"
             hideLabel
             value={target}

@@ -22,6 +22,10 @@
   padding-left: calc(32px + var(--xom-space-3));
 }
 
+.bar .target {
+  flex: 0 1 var(--xom-size-select-width);
+}
+
 .upload:global(.xom-btn) {
   margin-right: auto;
   border-color: var(--xom-color-border-control);
