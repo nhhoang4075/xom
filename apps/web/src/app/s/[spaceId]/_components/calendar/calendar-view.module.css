@@ -240,7 +240,7 @@
   display: none;
 }
 
-.cancelIcon > button {
+.cancelIcon > button:global(.xom-btn) {
   color: var(--xom-color-danger-text);
 }
 
