@@ -5,6 +5,8 @@ import {
 } from "@xom/services";
 
 const PUBLISH_RETRY_DELAY_MS = 1000;
+const MIN_CLEANUP_DELAY_MS = 1000;
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
 
 export interface CollabContributionPublisherTasks {
   publishPending: () => Promise<void>;
@@ -35,7 +37,7 @@ export function startCollabContributionPublisher(
     const nextExpiry = await tasks.nextExpiry();
     if (stopping || !nextExpiry) return;
     const now = tasks.now?.() ?? Date.now();
-    const delay = Math.max(1, nextExpiry.getTime() - now);
+    const delay = Math.min(MAX_TIMER_DELAY_MS, Math.max(MIN_CLEANUP_DELAY_MS, nextExpiry.getTime() - now));
     cleanupTimer = setTimeout(clean, delay);
   }
 

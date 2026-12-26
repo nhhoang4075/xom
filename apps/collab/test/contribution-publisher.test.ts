@@ -34,4 +34,27 @@ describe("collab contribution publisher", () => {
     expect([publishes, cleanups]).toEqual([2, 1]);
     await publisher.stop();
   });
+
+  test("does not busy-loop when the next expiry is further away than a timer can wait", async () => {
+    const now = Date.now();
+    let cleanups = 0;
+    const publisher = startCollabContributionPublisher(
+      { db: {} as never, clock: { now: () => new Date() }, eventBus: {} as never },
+      {
+        async publishPending() {},
+        async deleteExpired() {
+          cleanups++;
+          return 0;
+        },
+        async nextExpiry() {
+          return new Date(now + 30 * 24 * 60 * 60 * 1000);
+        },
+        now: () => now,
+      },
+    );
+
+    await wait(100);
+    expect(cleanups).toBe(1);
+    await publisher.stop();
+  });
 });
