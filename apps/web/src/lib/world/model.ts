@@ -654,6 +654,8 @@ export class WorldModel {
         if (msg.userId === this.selfUserId) {
           this.clearMapPings();
           this.blocked = null;
+          const zone = this.zones.get(msg.zoneId);
+          if (zone && msg.context) zone.zoneRhythm = msg.context.zoneRhythm;
           if (this.recordingPrompt?.zoneId === msg.zoneId) this.recordingPrompt = null;
           if (this.myKnock?.zoneId === msg.zoneId) this.myKnock = null;
           const pending = msg.context?.pendingKnockUserIds ?? [];

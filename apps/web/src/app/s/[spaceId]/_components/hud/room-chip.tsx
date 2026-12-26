@@ -18,6 +18,7 @@ export function RoomChip({
   userId = null,
   canStartRhythm = false,
   canStopRhythm = false,
+  offerRhythmJoin = true,
   rhythmWaiting = false,
   onStartRhythm,
   onStopRhythm,
@@ -33,6 +34,7 @@ export function RoomChip({
   userId?: string | null;
   canStartRhythm?: boolean;
   canStopRhythm?: boolean;
+  offerRhythmJoin?: boolean;
   rhythmWaiting?: boolean;
   onStartRhythm?: ((rhythm: "25_5" | "50_10") => void) | undefined;
   onStopRhythm?: (() => void) | undefined;
@@ -99,7 +101,7 @@ export function RoomChip({
               >
                 <Icon icon={LogOut} size={16} />
               </Button>
-            ) : (
+            ) : offerRhythmJoin ? (
               <Button
                 variant="icon"
                 size="sm"
@@ -112,7 +114,7 @@ export function RoomChip({
               >
                 <Icon icon={LogIn} size={16} />
               </Button>
-            )}
+            ) : null}
             {canStopRhythm ? (
               <Button
                 variant="icon"

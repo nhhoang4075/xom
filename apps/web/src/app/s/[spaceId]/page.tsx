@@ -62,6 +62,7 @@ import {
   focusRewardNotice,
   isFocusCoinReward,
   joinedRhythmBreak,
+  joinsRhythmOnEntry,
   PendingFocusSummary,
 } from "#src/lib/world/focus-session-display.ts";
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
@@ -193,6 +194,7 @@ export default function SpacePage() {
   );
   const rhythmCommandRef = useRef<string | null>(null);
   const [rhythmWaiting, setRhythmWaiting] = useState(false);
+  const [enteredRhythmZoneId, setEnteredRhythmZoneId] = useState<string | null>(null);
   const summaryRef = useRef(new PendingFocusSummary());
   const focusSummaryRef = useRef<FocusSummary | null>(null);
   const [focusSummary, setFocusSummary] = useState<FocusSummary | null>(null);
@@ -664,6 +666,8 @@ export default function SpacePage() {
           setRhythmWaiting(false);
           if (msg.type === "message:rejected") toastRef.current.error(rhythmCommandError(msg.code));
         }
+        if (msg.type === "zone:entered" && msg.context)
+          setEnteredRhythmZoneId(msg.context.zoneRhythm ? msg.zoneId : null);
         if (msg.type === "focus:ended" && focusSessionRef.current?.focusSessionId === msg.focusSessionId) {
           updateFocusSession(null);
           setFocusCheck(null);
@@ -1156,6 +1160,22 @@ export default function SpacePage() {
       isRhythmStarter: rhythmStarter === model.selfUserId,
       rhythmStarterInZone: model.byUser(rhythmStarter)?.zoneId === zoneId,
     });
+  const autoJoinZoneRhythm = accountSettings?.focus.autoJoinZoneRhythm ?? "ask";
+  const joinsOnEntry =
+    enteredRhythmZoneId === zoneId &&
+    space?.myRole != null &&
+    joinsRhythmOnEntry(autoJoinZoneRhythm, zone?.zoneRhythm, model.selfUserId);
+  const entryReady =
+    enteredRhythmZoneId !== null &&
+    accountSettings !== undefined &&
+    space !== null &&
+    status === "open" &&
+    !rhythmWaiting;
+  useEffect(() => {
+    if (!entryReady) return;
+    setEnteredRhythmZoneId(null);
+    if (joinsOnEntry) joinRhythm();
+  }, [entryReady, joinsOnEntry, joinRhythm]);
   const rhythmBreak = accountSettings?.focus.unmuteOnBreak
     ? joinedRhythmBreak(zone?.zoneRhythm, model.selfUserId, serverNow)
     : null;
@@ -1313,6 +1333,7 @@ export default function SpacePage() {
                   userId={model.selfUserId}
                   canStartRhythm={model.role !== "guest" && zone !== undefined}
                   canStopRhythm={canStopRhythm}
+                  offerRhythmJoin={autoJoinZoneRhythm !== "never"}
                   rhythmWaiting={rhythmWaiting || status !== "open"}
                   onStartRhythm={startRhythm}
                   onStopRhythm={stopRhythm}

@@ -1125,6 +1125,14 @@ Issue #297 (F-COL-07).
 - **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
 - **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.
 
+## Setting `focus.autoJoinZoneRhythm` (PROPOSED 26/12/2026, awaiting the project owner's approval, #369)
+
+- **Status:** the project owner has not approved this key yet. It must not be merged before they do; replace this line with who approved it and when.
+- **Original:** `02-domain.md` §6.1 listed the key under "Not yet in the contract", to be added with shared rhythms (F-FOC-03). `11-screens.md` S18 already shows its three choices.
+- **Proposed:** `UserSettings.focus.autoJoinZoneRhythm` is `ask`, `always` or `never`, default `ask`; settings saved without the key read as `ask`. Only the web reads it, as decided on 12/12/2026: the server never joins anyone by itself.
+- **Behaviour on entering a zone with a running rhythm:** `ask` shows "Nhập nhịp"; `always` sends `rhythm:join` once for that entry; `never` shows the rhythm without "Nhập nhịp". A rhythm that starts while the person is already in the zone is not joined by itself, and leaving a rhythm by hand is not undone until the next entry (implementer's choice).
+- **Reason:** without the key the web cannot know whether to join, and the settings page shows a control that does nothing.
+
 ## Joining a shared rhythm starts a focus session (project owner decided 12/12/2026)
 
 - **Original:** `04-realtime.md` §10 said the shared rhythm and the focus session are independent, so joining a rhythm does not start a session. `02-domain.md` §4.2 ("Joining midway ... starts a session with the zone's rhythm"), `11-screens.md` L7 step 2 and the setting "joining a shared rhythm: ask every time / always join / never join" all say joining starts a session.

@@ -1,5 +1,5 @@
 import { type Rhythm, type RhythmPhase, rhythmPhaseAt } from "@xom/core/rules/focus";
-import type { FocusSessionBrief, ServerMessage, ZoneRhythm } from "@xom/protocol";
+import type { FocusSessionBrief, ServerMessage, UserSettings, ZoneRhythm } from "@xom/protocol";
 import { focusTotalText } from "#src/lib/focus-board.ts";
 import type { RhythmBreak } from "#src/lib/media/types.ts";
 
@@ -50,6 +50,16 @@ export function zoneRhythmNotice(zoneRhythm: ZoneRhythm, now: number): string {
   return info.phase === "work"
     ? `Nhịp ${RHYTHM_LABELS[zoneRhythm.rhythm]} · còn ${minutes} phút`
     : `Nghỉ · còn ${minutes} phút`;
+}
+
+export function joinsRhythmOnEntry(
+  setting: UserSettings["focus"]["autoJoinZoneRhythm"],
+  zoneRhythm: ZoneRhythm | null | undefined,
+  userId: string | null,
+): boolean {
+  return (
+    setting === "always" && !!zoneRhythm && userId !== null && !zoneRhythm.participantIds.includes(userId)
+  );
 }
 
 export function joinedRhythmBreak(

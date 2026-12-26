@@ -1016,6 +1016,7 @@ describe("api over HTTP", () => {
         defaultRhythm: "free",
         checkViaPush: true,
         unmuteOnBreak: false,
+        autoJoinZoneRhythm: "ask",
       },
       display: {
         showChatBubbles: true,
@@ -1041,6 +1042,12 @@ describe("api over HTTP", () => {
       presenceVisibleTo: "friends",
       showFocusing: true,
     });
+
+    const badJoin = await user.http("/me/settings", {
+      method: "PATCH",
+      json: { focus: { autoJoinZoneRhythm: "sometimes" } },
+    });
+    expect(badJoin.status).toBe(400);
 
     // PATCH /me/settings updating another field with revision matching
     const patch2 = await user.http("/me/settings", {

@@ -153,12 +153,21 @@
         },
         "unmuteOnBreak": {
           "type": "boolean"
+        },
+        "autoJoinZoneRhythm": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ]
         }
       },
       "required": [
         "defaultRhythm",
         "checkViaPush",
-        "unmuteOnBreak"
+        "unmuteOnBreak",
+        "autoJoinZoneRhythm"
       ]
     },
     "display": {
