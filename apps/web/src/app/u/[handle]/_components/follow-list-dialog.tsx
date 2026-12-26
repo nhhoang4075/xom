@@ -4,6 +4,7 @@ import type { UserSummary } from "@xom/protocol";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+import { mutualFriends } from "#src/lib/mutual-friends.ts";
 
 export interface FollowListItem {
   id: string;
@@ -13,7 +14,7 @@ export interface FollowListItem {
 }
 
 interface FollowListDialogProps {
-  type: "followers" | "following";
+  type: "followers" | "following" | "friends";
   userId: string;
   onClose: () => void;
 }
@@ -81,25 +82,37 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
     setError(null);
 
     const promise =
-      type === "followers"
-        ? api.followers(userId).then((res) => ({
-            items: res.items.map((u: UserSummary) => ({
-              id: u.userId,
-              name: u.displayName,
-              handle: u.handle,
-              photoKey: u.photoKey,
-            })),
-            nextCursor: res.nextCursor,
-          }))
-        : api.following(userId).then((res) => ({
-            items: res.items.map((f) => ({
-              id: f.targetId,
-              name: f.name,
-              handle: f.handle,
-              photoKey: f.photoKey,
-            })),
-            nextCursor: res.nextCursor,
-          }));
+      type === "friends"
+        ? mutualFriends(
+            (cursor) => api.followers(userId, cursor),
+            (cursor) => api.following(userId, cursor),
+            (found) => {
+              if (active && found.length > 0) {
+                setItems(found);
+                setLoading(false);
+              }
+              return active;
+            },
+          ).then((items) => ({ items, nextCursor: null }))
+        : type === "followers"
+          ? api.followers(userId).then((res) => ({
+              items: res.items.map((u: UserSummary) => ({
+                id: u.userId,
+                name: u.displayName,
+                handle: u.handle,
+                photoKey: u.photoKey,
+              })),
+              nextCursor: res.nextCursor,
+            }))
+          : api.following(userId).then((res) => ({
+              items: res.items.map((f) => ({
+                id: f.targetId,
+                name: f.name,
+                handle: f.handle,
+                photoKey: f.photoKey,
+              })),
+              nextCursor: res.nextCursor,
+            }));
 
     promise
       .then((data) => {
@@ -120,7 +133,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
   }, [type, userId]);
 
   async function handleLoadMore() {
-    if (!cursor || loadingMore) return;
+    if (!cursor || loadingMore || type === "friends") return;
     setLoadingMore(true);
     try {
       if (type === "followers") {
@@ -155,7 +168,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
     }
   }
 
-  const title = type === "followers" ? "Người theo dõi" : "Đang theo dõi";
+  const title = type === "friends" ? "Bạn bè" : type === "followers" ? "Người theo dõi" : "Đang theo dõi";
 
   return (
     <div
@@ -205,7 +218,13 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
         {loading ? (
           <p className="muted">Đang tải…</p>
         ) : items.length === 0 ? (
-          <p className="muted">{type === "followers" ? "Chưa có ai theo dõi." : "Chưa theo dõi ai."}</p>
+          <p className="muted">
+            {type === "friends"
+              ? "Chưa có bạn bè."
+              : type === "followers"
+                ? "Chưa có ai theo dõi."
+                : "Chưa theo dõi ai."}
+          </p>
         ) : (
           <ul className="list" style={{ gap: "var(--xom-space-2)" }}>
             {items.map((item) => {

@@ -25,7 +25,7 @@ export function ProfileHeader({
   canMessage: boolean;
   followerCount: number;
   onFollowChange: (followed: boolean) => void;
-  onOpenFollowList: (type: "followers" | "following") => void;
+  onOpenFollowList: (type: "followers" | "following" | "friends") => void;
 }) {
   return (
     <section className={styles.header}>
@@ -51,6 +51,9 @@ export function ProfileHeader({
           </button>
           <button type="button" className={styles.stat} onClick={() => onOpenFollowList("following")}>
             <strong>{profile.followingCount}</strong> đang theo dõi
+          </button>
+          <button type="button" className={styles.stat} onClick={() => onOpenFollowList("friends")}>
+            Bạn bè
           </button>
         </div>
         {isMe ? null : (
