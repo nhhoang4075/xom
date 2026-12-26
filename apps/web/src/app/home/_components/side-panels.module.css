@@ -20,8 +20,20 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.event :global(button) {
-  min-width: 0;
+.eventTitle {
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-semibold);
+  text-decoration: none;
+}
+
+.eventTitle:hover {
+  text-decoration: underline;
+}
+
+.eventMeta {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
 }
 
 @media (max-width: 1023px) {

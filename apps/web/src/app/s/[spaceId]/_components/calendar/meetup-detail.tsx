@@ -2,28 +2,17 @@
 
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { Check, Clock, Link, MapPin, Repeat, UserRound } from "lucide-react";
+import { Check, Link } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Avatar } from "#src/components/avatar.tsx";
-import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
 import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
-import { meetupStatus, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
+import { meetupStatus } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
+import { CancelMeetupButton } from "./cancel-meetup-button.tsx";
+import { MeetupFacts } from "./meetup-facts.tsx";
+import { MeetupReplies } from "./meetup-replies.tsx";
 import { RsvpButtons } from "./rsvp-buttons.tsx";
-
-const KIND_LABELS: Record<Meetup["kind"], string> = {
-  meeting: "Cuộc họp",
-  work: "Làm việc",
-  fun: "Giải trí",
-  other: "Khác",
-};
-
-const ANSWER_LABELS: Record<MeetupRsvp["answer"], string> = {
-  yes: "Tham gia",
-  maybe: "Có thể",
-  no: "Không",
-};
 
 export function MeetupDetail({
   meetup,
@@ -45,17 +34,8 @@ export function MeetupDetail({
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
   const [noPath, setNoPath] = useState(false);
-  const showLoading = useDelayedLoading(cancelling);
   const status = meetupStatus(meetup, Date.now());
-  const repeat = repeatLabel(meetup.rrule);
-  const when = new Date(meetup.startsAt).toLocaleDateString("vi-VN", {
-    weekday: "long",
-    day: "numeric",
-    month: "numeric",
-  });
-
   const latestRequest = useRef(0);
   const latestRsvpRevision = useRef(rsvpRevision);
   latestRsvpRevision.current = rsvpRevision;
@@ -75,15 +55,12 @@ export function MeetupDetail({
   }, [loadRsvps]);
 
   async function cancel() {
-    if (cancelling) return;
-    setCancelling(true);
     setError(null);
     try {
       await api.cancelMeetup(meetup.meetupId);
       onCancelled(meetup.meetupId);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không huỷ được sự kiện.");
-      setCancelling(false);
     }
   }
 
@@ -122,33 +99,13 @@ export function MeetupDetail({
           ) : null}
         </div>
       </div>
-      <ul className={styles.facts}>
-        <li className={styles.fact}>
-          <Icon icon={Clock} size={16} />
-          {when} · {timeRange(meetup)}
-        </li>
-        {repeat ? (
-          <li className={styles.fact}>
-            <Icon icon={Repeat} size={16} />
-            {repeat}
-          </li>
-        ) : null}
-        {zoneName ? (
-          <li className={styles.fact}>
-            <Icon icon={MapPin} size={16} />
-            <span className={styles.zoneName}>{zoneName}</span>
-            {onGoTo && status !== "cancelled" && status !== "ended" ? (
-              <Button variant="secondary" size="sm" onClick={() => setNoPath(!onGoTo())}>
-                Đi tới
-              </Button>
-            ) : null}
-          </li>
-        ) : null}
-        <li className={styles.fact}>
-          <Icon icon={UserRound} size={16} />
-          Chủ trì: {meetup.host.displayName}
-        </li>
-      </ul>
+      <MeetupFacts
+        meetup={meetup}
+        zoneName={zoneName}
+        onGoTo={
+          onGoTo && status !== "cancelled" && status !== "ended" ? () => setNoPath(!onGoTo()) : undefined
+        }
+      />
       {meetup.description ? <p className={styles.description}>{meetup.description}</p> : null}
       {status === "cancelled" ? null : (
         <div className={styles.detailSection}>
@@ -162,41 +119,11 @@ export function MeetupDetail({
           />
         </div>
       )}
-      {rsvps.length > 0 ? (
-        <div className={styles.detailSection}>
-          <span className={styles.section}>Người đã trả lời · {rsvps.length}</span>
-          <ul className={styles.people}>
-            {rsvps.map((rsvp) => (
-              <li key={rsvp.user.userId} className={styles.person}>
-                <Avatar
-                  userId={rsvp.user.userId}
-                  photoKey={rsvp.user.photoKey}
-                  displayName={rsvp.user.displayName}
-                  size={24}
-                />
-                <span className={styles.personName}>{rsvp.user.displayName}</span>
-                <span className={styles.reply} data-answer={rsvp.answer}>
-                  {ANSWER_LABELS[rsvp.answer]}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
+      <MeetupReplies rsvps={rsvps} />
       {noPath ? <p className={styles.error}>Không tìm được đường tới phòng này.</p> : null}
       {error ? <p className={styles.error}>{error}</p> : null}
       {canManage && status !== "cancelled" && status !== "ended" ? (
-        <div className={styles.actions}>
-          <Button
-            variant="ghost"
-            size="sm"
-            loading={showLoading}
-            aria-disabled={cancelling}
-            onClick={() => void cancel()}
-          >
-            Huỷ sự kiện
-          </Button>
-        </div>
+        <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
       ) : null}
     </div>
   );

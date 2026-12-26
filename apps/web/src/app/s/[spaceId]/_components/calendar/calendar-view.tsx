@@ -246,7 +246,11 @@ export function CalendarView({
         key={dayKey(date)}
         initialDate={dayKey(date)}
         spaceId={spaceId}
-        model={model}
+        zones={Array.from(model.zones.values(), (zone) => ({
+          zoneId: zone.zoneId,
+          name: zone.name,
+          closed: !model.isZoneAreaOpen(zone.zoneId),
+        }))}
         open={creating}
         onOpenChange={setCreating}
         onCreated={(meetup) => {

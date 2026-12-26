@@ -1,42 +1,32 @@
 "use client";
 
-import { meetupStatus } from "@xom/core/rules";
 import type { Meetup, Space, Zone } from "@xom/protocol";
-import { Badge, Button, Card, CardTray, EmptyState, Icon } from "@xom/ui";
-import { Calendar, Plus } from "lucide-react";
+import { Button, Card, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { ArrowLeft, Calendar, Plus } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { MeetupDialog } from "#src/app/s/[spaceId]/_components/calendar/meetup-dialog.tsx";
+import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
+import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
+import { dateLabel, dayKey, meetupStatus, timeRange } from "#src/lib/calendar/week.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
-import { MeetupForm } from "./_components/meetup-form.tsx";
-import { RsvpControls } from "./_components/rsvp-controls.tsx";
 import styles from "./page.module.css";
 
-const KIND_LABELS: Record<Meetup["kind"], string> = {
-  meeting: "Họp",
-  work: "Làm việc",
-  fun: "Giải trí",
-  other: "Khác",
-};
-
-const STATUS_LABELS = {
-  upcoming: "Sắp diễn ra",
-  live: "Đang diễn ra",
-  ended: "Đã xong",
-  cancelled: "Đã huỷ",
-} as const;
+const STATUS_LABELS = { live: "Đang diễn ra", ended: "Đã xong", cancelled: "Đã huỷ" } as const;
 
 export default function SpaceMeetupsPage() {
   const me = useRequireMe();
+  const router = useRouter();
   const { spaceId } = useParams<{ spaceId: string }>();
   const [meetups, setMeetups] = useState<Meetup[]>([]);
   const [space, setSpace] = useState<Space | null>(null);
   const [zones, setZones] = useState<Zone[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,99 +47,92 @@ export default function SpaceMeetupsPage() {
   if (!me) return <main className={page.loading}>Đang tải…</main>;
 
   const zoneNames = new Map(zones.map((z) => [z.zoneId, z.name]));
-  const canCreateMeetup =
-    space?.myRole === "owner" || space?.myRole === "admin" || space?.myRole === "member";
+  const canCreate = space?.myRole === "owner" || space?.myRole === "admin" || space?.myRole === "member";
 
   return (
     <OutsideFrame>
       <main className={`${page.page} ${styles.narrow}`}>
-        <div className={page.between}>
-          <h1 className={page.title3xl}>Lịch sự kiện</h1>
-          <div className={styles.rsvpRow}>
-            <Link href={`/s/${spaceId}`}>
-              <Button variant="ghost" size="sm">
-                Về xóm
-              </Button>
-            </Link>
-            {canCreateMeetup && (
-              <Button size="sm" onClick={() => setShowForm((v) => !v)}>
-                <Icon icon={Plus} size={16} />
-                Tạo sự kiện
-              </Button>
-            )}
-          </div>
+        <div className={styles.header}>
+          <Button variant="icon" aria-label="Về xóm" onClick={() => router.push(`/s/${spaceId}`)}>
+            <Icon icon={ArrowLeft} size={20} />
+          </Button>
+          <h1 className={`${page.title2xl} ${styles.pageTitle}`}>Lịch sự kiện</h1>
+          {canCreate ? (
+            <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
+              <Icon icon={Plus} size={16} />
+              Tạo
+            </Button>
+          ) : null}
         </div>
 
-        {showForm && (
-          <MeetupForm
+        {canCreate ? (
+          <MeetupDialog
+            key={creating ? "open" : "closed"}
             spaceId={spaceId}
-            zones={zones}
-            onCreated={(created) => {
-              setMeetups((prev) => [...prev, created].sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
-              setShowForm(false);
-            }}
-            onCancel={() => setShowForm(false)}
+            initialDate={dayKey(new Date())}
+            zones={zones.map((zone) => ({ zoneId: zone.zoneId, name: zone.name, closed: false }))}
+            open={creating}
+            onOpenChange={setCreating}
+            onCreated={(created) =>
+              setMeetups((prev) => [...prev, created].sort((a, b) => a.startsAt.localeCompare(b.startsAt)))
+            }
           />
-        )}
+        ) : null}
 
-        {error && <p className={styles.error}>{error}</p>}
+        {error ? <p className={styles.error}>{error}</p> : null}
 
         {loading ? (
-          <p>Đang tải…</p>
+          <Skeleton variant="card" />
         ) : meetups.length === 0 ? (
-          <CardTray>
-            <Card>
-              <EmptyState
-                illustration={<Icon icon={Calendar} size={24} />}
-                message="Chưa có sự kiện nào tuần này"
-                action={
-                  canCreateMeetup ? { label: "Tạo sự kiện", onClick: () => setShowForm(true) } : undefined
-                }
-              />
-            </Card>
-          </CardTray>
+          <Card>
+            <EmptyState
+              illustration={<Icon icon={Calendar} size={24} />}
+              message="Chưa có sự kiện nào"
+              action={canCreate ? { label: "Tạo sự kiện", onClick: () => setCreating(true) } : undefined}
+            />
+          </Card>
         ) : (
-          <div className={styles.list}>
-            {meetups.map((m) => {
-              const status = meetupStatus(
-                {
-                  startsAt: new Date(m.startsAt).getTime(),
-                  endsAt: new Date(m.endsAt).getTime(),
-                  cancelledAt: m.cancelledAt ? new Date(m.cancelledAt).getTime() : null,
-                },
-                Date.now(),
-              );
+          <ul className={styles.list}>
+            {meetups.map((meetup) => {
+              const status = meetupStatus(meetup, Date.now());
+              const zoneName = meetup.zoneId ? zoneNames.get(meetup.zoneId) : undefined;
               return (
-                <Card key={m.meetupId}>
-                  <div className={styles.list}>
-                    <div className={styles.row}>
-                      <Link href={`/s/${spaceId}/meetups/${m.meetupId}`}>
-                        <strong>{m.title}</strong>
+                <li key={meetup.meetupId}>
+                  <Card className={styles.item}>
+                    <div className={styles.itemText} data-status={status}>
+                      <Link className={styles.itemTitle} href={`/s/${spaceId}/meetups/${meetup.meetupId}`}>
+                        {meetup.title}
                       </Link>
-                      <div className={styles.rsvpRow}>
-                        <Badge>{KIND_LABELS[m.kind]}</Badge>
-                        <Badge>{STATUS_LABELS[status]}</Badge>
-                      </div>
-                    </div>
-                    <div className={styles.meta}>
-                      <span>
-                        {new Date(m.startsAt).toLocaleString("vi-VN")} –{" "}
-                        {new Date(m.endsAt).toLocaleTimeString("vi-VN")}
+                      <span className={styles.meta}>
+                        {dateLabel(meetup.startsAt)} · {timeRange(meetup)}
                       </span>
-                      {m.zoneId && <span>· Phòng: {zoneNames.get(m.zoneId) ?? m.zoneId}</span>}
-                      <span>· Chủ trì: {m.host.displayName}</span>
+                      <span className={styles.meta}>
+                        {[
+                          KIND_LABELS[meetup.kind],
+                          zoneName,
+                          status === "upcoming" ? null : STATUS_LABELS[status],
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </span>
                     </div>
-                    <RsvpControls
-                      meetup={m}
-                      onChange={(updated) =>
-                        setMeetups((prev) => prev.map((x) => (x.meetupId === updated.meetupId ? updated : x)))
-                      }
-                    />
-                  </div>
-                </Card>
+                    {status === "cancelled" || status === "ended" ? null : (
+                      <RsvpButtons
+                        compact
+                        counts
+                        meetup={meetup}
+                        onChange={(updated) =>
+                          setMeetups((prev) =>
+                            prev.map((item) => (item.meetupId === updated.meetupId ? updated : item)),
+                          )
+                        }
+                      />
+                    )}
+                  </Card>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </main>
     </OutsideFrame>

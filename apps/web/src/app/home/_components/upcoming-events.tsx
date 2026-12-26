@@ -7,6 +7,7 @@ import Link from "next/link";
 import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { upcomingEvents } from "#src/lib/calendar/upcoming-events.ts";
+import { dateLabel, timeRange } from "#src/lib/calendar/week.ts";
 import styles from "./side-panels.module.css";
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -49,20 +50,14 @@ export function UpcomingEvents({ userId }: { userId: string }) {
       ) : null}
       {query.data.events.map(({ meetup, spaceName }) => (
         <div key={`${meetup.meetupId}:${meetup.startsAt}`} className={styles.event}>
-          <Link href={`/s/${meetup.spaceId}/meetups/${meetup.meetupId}`}>
-            <strong>{meetup.title}</strong>
+          <Link className={styles.eventTitle} href={`/s/${meetup.spaceId}/meetups/${meetup.meetupId}`}>
+            {meetup.title}
           </Link>
-          <span>{spaceName}</span>
-          <time dateTime={meetup.startsAt}>
-            {new Date(meetup.startsAt).toLocaleString("vi-VN", {
-              weekday: "short",
-              hour: "2-digit",
-              minute: "2-digit",
-              day: "2-digit",
-              month: "2-digit",
-            })}
+          <time className={styles.eventMeta} dateTime={meetup.startsAt}>
+            {dateLabel(meetup.startsAt)} · {timeRange(meetup)}
           </time>
-          <RsvpButtons meetup={meetup} onChange={() => void query.refetch()} />
+          <span className={styles.eventMeta}>{spaceName}</span>
+          <RsvpButtons compact meetup={meetup} onChange={() => void query.refetch()} />
         </div>
       ))}
     </div>

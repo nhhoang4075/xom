@@ -326,17 +326,28 @@
   padding-inline: var(--xom-space-1);
 }
 
-.view [data-answer="yes"] {
+.answers[data-compact] {
+  display: flex;
+}
+
+.answers[data-compact] [data-answer] {
+  min-width: var(--xom-size-control-lg);
+}
+
+.answers [data-answer="yes"],
+.reply[data-answer="yes"] {
   --answer-color: var(--xom-color-success-text);
   --answer-bg: var(--xom-color-success-soft);
 }
 
-.view [data-answer="maybe"] {
+.answers [data-answer="maybe"],
+.reply[data-answer="maybe"] {
   --answer-color: var(--xom-color-warning-text);
   --answer-bg: var(--xom-color-warning-soft);
 }
 
-.view [data-answer="no"] {
+.answers [data-answer="no"],
+.reply[data-answer="no"] {
   --answer-color: var(--xom-color-danger-text);
   --answer-bg: var(--xom-color-danger-soft);
 }
@@ -384,7 +395,7 @@
   margin-top: auto;
 }
 
-.actions button {
+.actions > button {
   color: var(--xom-color-danger-text);
 }
 

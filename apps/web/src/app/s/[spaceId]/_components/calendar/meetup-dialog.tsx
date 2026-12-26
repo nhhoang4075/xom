@@ -6,7 +6,6 @@ import { type FormEvent, useRef, useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
-import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 import { MeetupTime } from "./meetup-time.tsx";
 
@@ -26,14 +25,14 @@ function defaultSlot(): { start: Date; end: Date } {
 export function MeetupDialog({
   spaceId,
   initialDate,
-  model,
+  zones,
   open,
   onOpenChange,
   onCreated,
 }: {
   spaceId: string;
   initialDate: string;
-  model: WorldModel;
+  zones: readonly { zoneId: string; name: string; closed: boolean }[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (meetup: Meetup) => void;
@@ -46,7 +45,7 @@ export function MeetupDialog({
   const [to, setTo] = useState(clockOf(end));
   const [repeat, setRepeat] = useState<Repeat>("none");
   const [selectedZone, setZoneId] = useState(NO_ZONE);
-  const zoneId = model.isZoneAreaOpen(selectedZone) ? selectedZone : NO_ZONE;
+  const zoneId = zones.some((zone) => zone.zoneId === selectedZone && !zone.closed) ? selectedZone : NO_ZONE;
   const [reserveZone, setReserveZone] = useState(false);
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -101,8 +100,14 @@ export function MeetupDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Huỷ
           </Button>
-          <Button type="submit" form="meetup-form" loading={showLoading} aria-disabled={busy}>
-            Tạo sự kiện
+          <Button
+            type="submit"
+            form="meetup-form"
+            variant="primary"
+            loading={showLoading}
+            aria-disabled={busy}
+          >
+            Tạo
           </Button>
         </>
       }
@@ -141,10 +146,11 @@ export function MeetupDialog({
           onValueChange={setZoneId}
           options={[
             { value: NO_ZONE, label: "Không chọn phòng" },
-            ...Array.from(model.zones.values(), (zone) => {
-              const disabled = !model.isZoneAreaOpen(zone.zoneId);
-              return { value: zone.zoneId, label: disabled ? `${zone.name} · Chưa mở` : zone.name, disabled };
-            }),
+            ...zones.map((zone) => ({
+              value: zone.zoneId,
+              label: zone.closed ? `${zone.name} · Chưa mở` : zone.name,
+              disabled: zone.closed,
+            })),
           ]}
         />
         <Switch

@@ -30,3 +30,4 @@ Shared UI components of the web app that are not tied to one route.
 ## Testing
 
 No tests in this folder. The fallback letter, colours and presence marks are tested in `packages/ui/test/profile-photo/`.
+| `comment-thread.tsx` | `CommentThread`: paged comments of a post or an event; a new comment shows at once and can be resent. |
