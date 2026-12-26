@@ -23,3 +23,28 @@
 .event :global(button) {
   min-width: 0;
 }
+
+@media (max-width: 1023px) {
+  .aside {
+    flex-flow: row wrap;
+    gap: var(--xom-space-3);
+  }
+
+  .panel.panel {
+    flex: 1 1 220px;
+    min-width: 0;
+    padding: var(--xom-space-3);
+  }
+
+  .panel :global(.xom-empty) {
+    align-items: flex-start;
+    gap: var(--xom-space-1);
+    padding: 0;
+    text-align: left;
+  }
+
+  .panel :global(.xom-empty-illustration),
+  .panel :global(.xom-empty .xom-btn) {
+    display: none;
+  }
+}

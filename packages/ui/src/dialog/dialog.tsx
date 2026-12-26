@@ -56,6 +56,7 @@ export type DialogProps = {
   actions?: ReactNode;
   headerAction?: ReactNode;
   scrim?: "blur" | "plain";
+  placement?: "center" | "left";
   closeLabel?: string;
   closeButtonSize?: ButtonSize;
   children?: ReactNode;
@@ -72,6 +73,7 @@ export function Dialog({
   actions,
   headerAction,
   scrim = "blur",
+  placement = "center",
   closeLabel = "Đóng",
   closeButtonSize = "sm",
   children,
@@ -83,7 +85,7 @@ export function Dialog({
     <DialogPrimitive.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
       {trigger ? <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger> : null}
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="xom-dialog-scrim" data-scrim={scrim}>
+        <DialogPrimitive.Overlay className="xom-dialog-scrim" data-scrim={scrim} data-placement={placement}>
           <DialogPrimitive.Content
             {...returnFocus}
             onOpenAutoFocus={(event) => {
@@ -100,6 +102,7 @@ export function Dialog({
             {...(description ? {} : { "aria-describedby": undefined })}
             className="xom-dialog"
             data-size={size}
+            data-placement={placement}
             data-scrolls={body.overflowing || undefined}
           >
             <DialogLayerContext.Provider value={true}>

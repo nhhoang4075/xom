@@ -1593,6 +1593,12 @@ The project owner [approved the proposal on #515](https://github.com/nhhoang4075
 
 Enforce the reader's access to the target now. The owner deferred two-way block filtering to F-SOC-10 because the user-block data model is still pending (`06-data.md`).
 
+## 24/12/2026 — Reactions use the in-xóm emote set
+
+- **Decided by the project owner (24/12/2026).** Post and comment reactions are the six emotes used inside a xóm, in the same order and with the same images: 👋 ❤️ 😂 👍 👎 🎉.
+- **Original:** system emoji for reactions (10-ui).
+- **Reason:** one icon set across the feed and the xóm.
+
 ## 26/12/2026 — Calendar: shared edits, change signal, event links, single occurrences
 
 Decided by the project owner (26/12/2026: "Ok tôi đồng ý với các đề xuất của bạn", on the pr-review proposals for #519, #540, #542 and #543).
@@ -1601,4 +1607,3 @@ Decided by the project owner (26/12/2026: "Ok tôi đồng ý với các đề x
 - **Change signal** (#542): `meetup:changed` goes to the whole space and carries no event data; clients reload over REST, which filters by permission. A non-invitee can tell that some event changed, and this is accepted.
 - **Event links** (#543): the event view can copy a direct link to the event, and the link opens from chat. Opening it still needs permission to view the event.
 - **Repeating events** (#519): editing or cancelling a single occurrence (F-CAL-02) is in scope, with the columns it needs to record the exception.
-

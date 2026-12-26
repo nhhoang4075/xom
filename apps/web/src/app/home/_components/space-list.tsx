@@ -12,7 +12,7 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { InviteEntry } from "./invite-entry.tsx";
 import styles from "./space-list.module.css";
 
-export function SpaceList({ userId }: { userId: string }) {
+export function SpaceList({ userId, heading = true }: { userId: string; heading?: boolean }) {
   const spaces = useQuery({
     queryKey: ["me", "spaces", userId],
     queryFn: () => api.mySpaces(),
@@ -25,7 +25,7 @@ export function SpaceList({ userId }: { userId: string }) {
 
   return (
     <nav className={styles.nav} aria-label="Xóm của tôi" aria-busy={spaces.isPending}>
-      <span className={`${page.eyebrow} ${styles.heading}`}>Xóm của tôi</span>
+      {heading ? <span className={`${page.eyebrow} ${styles.heading}`}>Xóm của tôi</span> : null}
       {spaces.isPending ? (
         <>
           <Skeleton />

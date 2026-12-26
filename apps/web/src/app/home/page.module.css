@@ -17,19 +17,33 @@
     grid-template-columns: 200px minmax(0, 1fr);
   }
 
+  .left {
+    grid-row: 1 / span 2;
+  }
+
+  .columns > section {
+    grid-column: 2;
+    order: 2;
+  }
+
   .columns > aside {
     grid-column: 2;
-    flex-direction: row;
+    order: 1;
   }
 }
 
 @media (max-width: 767px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--xom-space-3);
   }
 
+  .columns > section,
   .columns > aside {
     grid-column: auto;
-    flex-direction: column;
   }
+}
+
+.drawerTrigger {
+  justify-self: stretch;
 }

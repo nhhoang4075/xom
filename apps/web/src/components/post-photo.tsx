@@ -1,5 +1,6 @@
 "use client";
 
+import { Lightbox } from "@xom/ui";
 import { useEffect, useState } from "react";
 import { fetchPostPhoto } from "#src/lib/photo.ts";
 import { useAuth } from "#src/providers/auth.tsx";
@@ -10,6 +11,7 @@ export function PostPhoto({ photoKey, alt }: { photoKey: string; alt: string }) 
   const [result, setResult] = useState<{ key: string; viewer: string | null; url: string | null } | null>(
     null,
   );
+  const [zoomed, setZoomed] = useState(false);
   const viewer = me?.userId ?? null;
   const ready = me !== undefined;
   useEffect(() => {
@@ -32,7 +34,12 @@ export function PostPhoto({ photoKey, alt }: { photoKey: string; alt: string }) 
   }, [photoKey, viewer, ready]);
   const current = ready && result?.key === photoKey && result.viewer === viewer ? result : null;
   return current?.url ? (
-    <img className={styles.photo} src={current.url} alt={alt} />
+    <>
+      <button type="button" className={styles.open} onClick={() => setZoomed(true)}>
+        <img className={styles.photo} src={current.url} alt={alt} />
+      </button>
+      <Lightbox src={current.url} alt={alt} open={zoomed} onOpenChange={setZoomed} />
+    </>
   ) : (
     <div className={styles.placeholder} role="status">
       {current ? "Không tải được ảnh" : "Đang tải ảnh…"}

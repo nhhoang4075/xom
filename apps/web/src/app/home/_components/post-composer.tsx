@@ -2,10 +2,11 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Space } from "@xom/protocol";
-import { Button, Card, Icon, Select } from "@xom/ui";
-import { Upload } from "lucide-react";
+import { Button, Card, Dialog, Icon, Menu, TextareaField } from "@xom/ui";
+import { ArrowUp, ChevronDown, ImagePlus, X } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { type FeedData, prependPost } from "#src/lib/feed.ts";
@@ -22,6 +23,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
   const [target, setTarget] = useState(PERSONAL);
   const [photos, setPhotos] = useState<Awaited<ReturnType<typeof compressPostPhoto>>[]>([]);
   const [processing, setProcessing] = useState(false);
+  const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const urls = useRef(new Set<string>());
   const mounted = useRef(false);
@@ -81,6 +83,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
       for (const url of urls.current) URL.revokeObjectURL(url);
       urls.current.clear();
       setPhotos([]);
+      setOpen(false);
     },
     onError: (error) => toast.error(error instanceof ApiError ? error.message : "Không đăng được bài"),
   });
@@ -92,77 +95,114 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
     create.mutate({ text: body, ...(target === PERSONAL ? {} : { spaceId: target }) });
   }
 
+  const targets = [
+    { value: PERSONAL, label: "Trang cá nhân" },
+    ...spaces.map((space) => ({ value: space.spaceId, label: space.name })),
+  ];
+  const full = photos.length >= 4 || create.isPending || processing;
+  const addPhoto = (
+    <Button
+      variant="icon"
+      size="sm"
+      aria-label="Thêm ảnh"
+      disabled={full}
+      onClick={() => input.current?.click()}
+    >
+      <Icon icon={ImagePlus} size={16} />
+    </Button>
+  );
+
   return (
     <Card padding="md">
-      <form className={styles.composer} onSubmit={submit}>
-        <div className={styles.entry}>
-          <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={32} />
-          <textarea
-            className={styles.input}
-            aria-label="Bài đăng"
-            placeholder="Bạn muốn chia sẻ gì với nhóm"
-            rows={2}
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(event) => void pickPhotos(event)}
+      />
+      <div className={styles.entry}>
+        <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={40} />
+        <Button shape="pill" className={styles.prompt} onClick={() => setOpen(true)}>
+          <span className={styles.promptText}>{text.trim() || "Bạn muốn chia sẻ điều gì"}</span>
+        </Button>
+        <Button
+          variant="icon"
+          aria-label="Đăng ảnh"
+          disabled={full}
+          onClick={() => {
+            setOpen(true);
+            input.current?.click();
+          }}
+        >
+          <Icon icon={ImagePlus} size={20} />
+        </Button>
+      </div>
+      <Dialog title="Tạo bài đăng" open={open} onOpenChange={setOpen}>
+        <form className={styles.composer} onSubmit={submit}>
+          <div className={styles.author}>
+            <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={40} />
+            <strong>{me.displayName}</strong>
+          </div>
+          <Menu
+            trigger={
+              <Button size="sm" className={styles.target} aria-label="Đăng vào">
+                {targets.find((entry) => entry.value === target)?.label}
+                <Icon icon={ChevronDown} size={16} />
+              </Button>
+            }
+            items={targets.map((entry) => ({
+              key: entry.value,
+              label: entry.label,
+              checked: entry.value === target,
+              onSelect: () => setTarget(entry.value),
+            }))}
+          />
+          <TextareaField
+            label="Bài đăng"
+            hideLabel
+            rows={5}
+            placeholder="Bạn muốn chia sẻ điều gì"
             maxLength={5000}
             value={text}
             disabled={create.isPending}
             onChange={(event) => setText(event.target.value)}
           />
-        </div>
-        {photos.length > 0 ? (
-          <div className={styles.photos}>
-            {photos.map((photo, index) => (
-              <div key={photo.previewUrl}>
-                <img src={photo.previewUrl} alt={`Ảnh đã chọn ${index + 1}`} />
-                <Button
-                  size="sm"
-                  disabled={create.isPending || processing}
-                  onClick={() => removePhoto(index)}
-                >
-                  Gỡ ảnh
-                </Button>
-              </div>
-            ))}
+          {photos.length > 0 ? (
+            <PhotoGrid count={photos.length}>
+              {photos.map((photo, index) => (
+                <div key={photo.previewUrl} className={styles.photo}>
+                  <img src={photo.previewUrl} alt={`Ảnh đã chọn ${index + 1}`} />
+                  <Button
+                    variant="icon"
+                    size="sm"
+                    className={styles.remove}
+                    aria-label={`Gỡ ảnh ${index + 1}`}
+                    disabled={create.isPending || processing}
+                    onClick={() => removePhoto(index)}
+                  >
+                    <Icon icon={X} size={16} />
+                  </Button>
+                </div>
+              ))}
+            </PhotoGrid>
+          ) : null}
+          <div className={styles.bar}>
+            {addPhoto}
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              className={styles.send}
+              aria-label="Đăng"
+              disabled={!text.trim() || processing || create.isPending}
+            >
+              {create.isPending ? "Đang lưu…" : <Icon icon={ArrowUp} size={16} />}
+            </Button>
           </div>
-        ) : null}
-        <div className={styles.bar}>
-          <Select
-            label="Đăng vào"
-            hideLabel
-            value={target}
-            onValueChange={setTarget}
-            options={[
-              { value: PERSONAL, label: "Trang cá nhân" },
-              ...spaces.map((space) => ({ value: space.spaceId, label: space.name })),
-            ]}
-          />
-          <input
-            ref={input}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={(event) => void pickPhotos(event)}
-          />
-          <button
-            type="button"
-            className={styles.upload}
-            disabled={photos.length >= 4 || create.isPending || processing}
-            aria-label="Tải ảnh lên"
-            onClick={() => input.current?.click()}
-          >
-            <Icon icon={Upload} size={16} />
-          </button>
-          <Button
-            type="submit"
-            variant="primary"
-            size="sm"
-            loading={create.isPending}
-            disabled={!text.trim() || processing}
-          >
-            {create.isPending ? "Đang lưu…" : "Đăng"}
-          </Button>
-        </div>
-      </form>
+        </form>
+      </Dialog>
     </Card>
   );
 }
