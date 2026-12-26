@@ -6,6 +6,7 @@ import { Backpack, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { useMyCoins, useOwnedWearables } from "#src/hooks/use-wearable-shop.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { formatCoins } from "#src/lib/look/coins.ts";
 import {
   collectionStyles,
   randomLook,
@@ -28,12 +29,12 @@ const OUTFIT = { value: "outfit", label: "Trang phục" } as const;
 const ALL_LAYERS = [{ value: "body", label: "Tông da" }, HAIR, OUTFIT] as const;
 const PAID_LAYERS = [HAIR, OUTFIT] as const;
 
-export function LookEditor({ saved }: { saved: Look }) {
+export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?: boolean }) {
   const { setMe } = useAuth();
   const { toast } = useToast();
   const coins = useMyCoins();
   const { owned, loaded } = useOwnedWearables();
-  const [tab, setTab] = useState<EditorTab>("look");
+  const [tab, setTab] = useState<EditorTab>(embedded ? "shop" : "look");
   const [look, setLook] = useState(saved);
   const [saving, setSaving] = useState(false);
   const changed = !sameLook(look, saved);
@@ -52,8 +53,9 @@ export function LookEditor({ saved }: { saved: Look }) {
   }
 
   return (
-    <div className={styles.layout}>
-      <LookPreview look={look} onRandom={() => setLook(randomLook())} />
+    <div className={styles.layout} data-embedded={embedded || undefined}>
+      {embedded ? <p>Ví của bạn: {coins === null ? "Đang tải…" : `${formatCoins(coins)} Xu`}</p> : null}
+      <LookPreview look={look} onRandom={() => setLook(randomLook())} compact={embedded} />
       <div className={styles.panel}>
         <Tabs<EditorTab>
           className={styles.tabs}
@@ -121,12 +123,12 @@ export function LookEditor({ saved }: { saved: Look }) {
           {missing ? null : (
             <Button
               variant="accent"
-              disabled={!changed}
+              disabled={!changed || !loaded}
               loading={saving}
               loadingLabel="Đang lưu…"
               onClick={() => void save()}
             >
-              Lưu diện mạo
+              {embedded ? "Mặc ngay" : "Lưu diện mạo"}
             </Button>
           )}
           {missing ? <BuyAction key={missing.itemKey} item={missing} coins={coins} /> : null}

@@ -29,3 +29,12 @@
   height: 320px;
   image-rendering: pixelated;
 }
+
+.preview[data-compact] {
+  padding: var(--xom-space-3);
+  gap: var(--xom-space-2);
+}
+.preview[data-compact] .figure {
+  width: 80px;
+  height: 160px;
+}

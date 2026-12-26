@@ -6,12 +6,14 @@ import { Button, Dialog, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
 import { RefreshCw, Volume2 } from "lucide-react";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import { VolumeSlider } from "#src/components/volume-slider.tsx";
+import { LookEditor } from "#src/components/wearable-shop/look-editor.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { request, seg } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { playDisc } from "#src/lib/media/play-disc.ts";
 import { effectiveRadioVolume } from "#src/lib/world/effective-volume.ts";
+import { useAuth } from "#src/providers/auth.tsx";
 import { RadioDiscList } from "./radio-disc-list.tsx";
 import styles from "./radio-disc-shop.module.css";
 
@@ -31,6 +33,7 @@ type ShopProps = {
 
 export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const { me } = useAuth();
   if (!visible) return null;
   const discs = <ShopContent {...props} catalog={catalog} setCatalog={setCatalog} />;
   if (props.embedded) return discs;
@@ -42,7 +45,12 @@ export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
       items={[
         { value: "discs", label: "Đĩa nhạc", content: discs },
         { value: "items", label: "Đồ trong xóm", disabled: true, content: null },
-        { value: "wearables", label: "Đồ mặc", disabled: true, content: null },
+        {
+          value: "wearables",
+          label: "Đồ mặc",
+          disabled: !me,
+          content: me ? <LookEditor saved={me.look} embedded /> : null,
+        },
       ]}
     />
   );
