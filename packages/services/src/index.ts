@@ -9,6 +9,7 @@ export * from "#src/auth/refresh-tokens.ts";
 export * from "#src/calendar/meetup-exceptions.ts";
 export * from "#src/calendar/meetup-occurrences.ts";
 export * from "#src/calendar/meetups.ts";
+export * from "#src/calendar/zone-reservations.ts";
 export * from "#src/chat/chat-history.ts";
 export * from "#src/chat/npc-history.ts";
 export * from "#src/chat/npc-schedule.ts";

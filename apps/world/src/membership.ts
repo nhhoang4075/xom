@@ -46,7 +46,7 @@ export function createMembershipCheck({
             revokeMemberMedia({ runtimes, revokeMedia }, rt.spaceId, userId);
           } else if (role !== conn.role) {
             conn.role = role;
-            runtimes.emit(rt, rt.sim.setRole(userId, role), t);
+            runtimes.emit(rt, rt.sim.setRole(userId, role, t), t);
           }
         }
       }

@@ -59,7 +59,7 @@ export function join(state: LifecycleState, p: JoinParams, now: number): SimResu
     return r;
   }
 
-  const pos = joinPosition(state, p);
+  const pos = joinPosition(state, p, now);
   const av: Avatar = {
     userId: p.userId,
     shortId: allocShortId(state),

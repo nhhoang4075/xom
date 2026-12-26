@@ -77,6 +77,17 @@ export const MeetupBrief = named(
     endsAt: EpochMs,
   }),
 );
+export type MeetupBrief = z.infer<typeof MeetupBrief>;
+
+export const ActiveMeetup = named(
+  "ActiveMeetup",
+  MeetupBrief.extend({
+    title: MeetupBrief.shape.title.nullable(),
+    hostId: Id.nullable(),
+  }),
+  'A live meetup as the recipient may see it. `title` and `hostId` are both null when the recipient may not view the meetup (`meetup.view`); the client then shows "Sự kiện riêng" and the time.',
+);
+export type ActiveMeetup = z.infer<typeof ActiveMeetup>;
 
 export const FocusSessionBrief = named(
   "FocusSessionBrief",
@@ -134,7 +145,7 @@ export const SpaceSnapshot = defineMessage(
     zones: z.array(ZoneState),
     areas: z.array(z.object({ areaKey: MapKey, state: z.enum(AREA_STATES) })),
     spaceItems: z.array(SpaceItem),
-    activeMeetups: z.array(MeetupBrief),
+    activeMeetups: z.array(ActiveMeetup),
     zoneAccess: z.array(Id).optional(),
     recorders: z.array(RecorderState).optional(),
   },

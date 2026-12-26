@@ -26,7 +26,7 @@
     "activeMeetup": {
       "anyOf": [
         {
-          "$ref": "MeetupBrief.json"
+          "$ref": "ActiveMeetup.json"
         },
         {
           "type": "null"

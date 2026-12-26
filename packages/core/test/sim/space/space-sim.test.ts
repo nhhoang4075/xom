@@ -864,7 +864,7 @@ describe("room lock", () => {
     const h = setup();
     h.join(BO, { tx: 17, ty: 4 }, "guest", [], true);
     lock(h);
-    h.sim.setRole(AN, "guest");
+    h.sim.setRole(AN, "guest", T0);
     const r = h.tick();
     expect(ofType(r.out, "zone:unlocked")[0]?.message).toMatchObject({
       byUserId: null,
@@ -1390,7 +1390,7 @@ describe("permissions changed mid-session", () => {
     h.join(AN, { tx: 3, ty: 9 }, "admin");
     h.tick();
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
-    const r = h.sim.setRole(AN, "member");
+    const r = h.sim.setRole(AN, "member", T0);
     expect(ofType(r.out, "zone:left")).toHaveLength(0);
     h.ticks(3);
     expect(h.pos(AN).zoneId).toBe(TEST_ZONE_LIBRARY);
@@ -1410,7 +1410,7 @@ describe("permissions changed mid-session", () => {
     const h = new Harness();
     h.join(LAN, { tx: 3, ty: 9 }, "member", [TEST_ZONE_LIBRARY]);
     h.tick();
-    const r = h.sim.setRole(LAN, "admin");
+    const r = h.sim.setRole(LAN, "admin", T0);
     expect(r.out).toHaveLength(0);
     expect(h.pos(LAN).zoneId).toBe(TEST_ZONE_LIBRARY);
   });
