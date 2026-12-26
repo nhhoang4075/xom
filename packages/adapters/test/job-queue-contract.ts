@@ -68,6 +68,20 @@ export function testJobQueueContract(
       await h.stop();
     });
 
+    test("remove drops a waiting job, frees its jobId and ignores unknown jobs", async () => {
+      const { queue, inspect } = makeQueue();
+      await queue.enqueue("meetup-reminder", { n: 1 }, { jobId: "remind:m-9" });
+      await queue.enqueue("meetup-reminder", { n: 2 }, { jobId: "remind:m-10" });
+      await queue.remove("meetup-reminder", "remind:m-9");
+      await queue.remove("meetup-reminder", "remind:unknown");
+      await queue.enqueue("meetup-reminder", { n: 3 }, { jobId: "remind:m-9" });
+      const seen: unknown[] = [];
+      const h = await queue.process("meetup-reminder", async (data) => void seen.push(data));
+      await inspect.settle("meetup-reminder");
+      expect(seen).toEqual([{ n: 2 }, { n: 3 }]);
+      await h.stop();
+    });
+
     test("after a job with a jobId has finished, the same jobId can be enqueued again", async () => {
       const { queue, inspect } = makeQueue();
       const seen: unknown[] = [];

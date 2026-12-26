@@ -131,6 +131,19 @@ describe("notification push delivery", () => {
     expect(notificationPushPayload(notificationEvent("knock"), "An")).toMatchObject({
       body: "An xin vào phòng",
     });
+    expect(notificationPushPayload(notificationEvent("meetup_starting"))).toMatchObject({
+      body: "Sự kiện sắp bắt đầu",
+    });
+    const reminder = notificationEvent("meetup_starting", {
+      spaceId,
+      title: "Workshop Git",
+      zoneName: "Sân khấu",
+    });
+    reminder.data.data.startsAt = reminder.t + 10 * 60_000;
+    expect(notificationPushPayload(reminder)).toMatchObject({
+      body: "Workshop Git bắt đầu sau 10 phút · Sân khấu",
+      url: `/s/${spaceId}`,
+    });
     const focusCheck = FocusCheck.parse({
       type: "focus:check",
       focusSessionId,

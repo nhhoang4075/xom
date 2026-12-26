@@ -31,6 +31,7 @@ test("production recording cleanup schedules the next hour even when storage fai
       run = handler;
       return { stop: async () => {} };
     },
+    async remove() {},
     async enqueue(name, _, options = {}) {
       expect(name).toBe("recording-cleanup");
       jobs.push(options);
