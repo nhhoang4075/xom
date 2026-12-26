@@ -1,8 +1,6 @@
 "use client";
 
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
-import { Button, Icon } from "@xom/ui";
-import { Check, Link } from "lucide-react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
@@ -10,6 +8,7 @@ import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
 import { meetupStatus } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 import { CancelMeetupButton } from "./cancel-meetup-button.tsx";
+import { CopyMeetupLinkButton } from "./copy-meetup-link-button.tsx";
 import { MeetupFacts } from "./meetup-facts.tsx";
 import { MeetupReplies } from "./meetup-replies.tsx";
 import { RsvpButtons } from "./rsvp-buttons.tsx";
@@ -35,7 +34,6 @@ export function MeetupDetail({
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [noPath, setNoPath] = useState(false);
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const status = meetupStatus(meetup, Date.now());
@@ -73,28 +71,9 @@ export function MeetupDetail({
         <div className={styles.detailHeader}>
           <div className={styles.titleRow}>
             <h3 className={styles.heading}>{meetup.title}</h3>
-            <Button
-              variant="icon"
-              size="sm"
-              aria-label={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
-              title={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
-              onClick={() => {
-                if (!navigator.clipboard) {
-                  setError("Không sao chép được liên kết.");
-                  return;
-                }
-                void navigator.clipboard
-                  .writeText(
-                    new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href,
-                  )
-                  .then(() => setCopied(true))
-                  .catch(() => setError("Không sao chép được liên kết."));
-              }}
-            >
-              <Icon icon={copied ? Check : Link} size={16} />
-            </Button>
+            <CopyMeetupLinkButton meetup={meetup} onError={setError} />
             {canManage && status !== "cancelled" && status !== "ended" ? (
-              <CancelMeetupButton compact title={meetup.title} onConfirm={cancel} />
+              <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
             ) : null}
           </div>
           <div className={styles.labels}>

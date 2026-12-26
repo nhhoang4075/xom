@@ -407,16 +407,6 @@
   font-weight: var(--xom-font-weight-medium);
 }
 
-.actions {
-  display: flex;
-  justify-content: center;
-  margin-top: auto;
-}
-
-.actions > button {
-  color: var(--xom-color-danger-text);
-}
-
 .form {
   display: flex;
   flex-direction: column;

@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { CancelMeetupButton } from "#src/app/s/[spaceId]/_components/calendar/cancel-meetup-button.tsx";
+import { CopyMeetupLinkButton } from "#src/app/s/[spaceId]/_components/calendar/copy-meetup-link-button.tsx";
 import { MeetupFacts } from "#src/app/s/[spaceId]/_components/calendar/meetup-facts.tsx";
 import { MeetupReplies } from "#src/app/s/[spaceId]/_components/calendar/meetup-replies.tsx";
 import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";
@@ -79,6 +80,10 @@ export default function MeetupDetailPage() {
             <Icon icon={ArrowLeft} size={20} />
           </Button>
           <h1 className={`${page.title2xl} ${styles.pageTitle}`}>{meetup?.title}</h1>
+          {meetup ? <CopyMeetupLinkButton meetup={meetup} onError={setError} /> : null}
+          {meetup && canManage && (status === "upcoming" || status === "live") ? (
+            <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
+          ) : null}
         </div>
 
         {error ? <p className={styles.error}>{error}</p> : null}
@@ -101,9 +106,6 @@ export default function MeetupDetailPage() {
                 <RsvpButtons counts meetup={meetup} onChange={(updated) => void changeRsvp(updated)} />
               )}
               <MeetupReplies rsvps={rsvps} />
-              {canManage && (status === "upcoming" || status === "live") ? (
-                <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
-              ) : null}
             </Card>
 
             <Card className={styles.detail}>
