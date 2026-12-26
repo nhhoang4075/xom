@@ -1,9 +1,10 @@
 "use client";
 
-import type { Meetup, MeetupRsvpCounts, Space } from "@xom/protocol";
+import type { Me, Meetup, MeetupRsvpCounts, Space } from "@xom/protocol";
 import { Button, EmptyState, Icon, SegmentedControl, Skeleton } from "@xom/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { CommentThread } from "#src/components/comment-thread.tsx";
 import { useLinkedMeetup } from "#src/hooks/use-linked-meetup.ts";
 import { useMeetups } from "#src/hooks/use-meetups.ts";
 import {
@@ -34,7 +35,7 @@ export function CalendarView({
   selectedId,
   setSelectedId,
   linkedMeetupId,
-  viewerId,
+  me,
   rsvpUpdates,
   meetupRevision,
   onGoTo,
@@ -45,7 +46,7 @@ export function CalendarView({
   visible: boolean;
   selectedId: string | null;
   linkedMeetupId: string | null;
-  viewerId: string;
+  me: Me;
   setSelectedId: (id: string | null) => void;
   rsvpUpdates: ReadonlyMap<string, { counts: MeetupRsvpCounts; revision: number }>;
   meetupRevision: number;
@@ -89,7 +90,7 @@ export function CalendarView({
   }, [visible]);
 
   const isLinked = linkedMeetupId !== null && selectedId === linkedMeetupId;
-  const linked = useLinkedMeetup(spaceId, linkedMeetupId, viewerId, meetupRevision, visible && isLinked);
+  const linked = useLinkedMeetup(spaceId, linkedMeetupId, me.userId, meetupRevision, visible && isLinked);
   const zoneName = (id: string | null) => (id ? model.zones.get(id)?.name : undefined);
   const selected = isLinked ? linked.meetup : meetups.find((meetup) => meetup.meetupId === selectedId);
   const linkedCounts = selected && isLinked ? rsvpUpdates.get(selected.meetupId)?.counts : undefined;
@@ -115,6 +116,15 @@ export function CalendarView({
           rsvpRevision={rsvpUpdates.get(selected.meetupId)?.revision ?? 0}
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
+          comments={
+            <CommentThread
+              targetKind="meetup"
+              targetId={selected.meetupId}
+              me={me}
+              oldestFirst
+              readOnly={role === null || role === "guest"}
+            />
+          }
           onChange={(updated) => {
             replace(updated);
             if (isLinked) linked.replace(updated);
@@ -246,11 +256,7 @@ export function CalendarView({
         key={dayKey(date)}
         initialDate={dayKey(date)}
         spaceId={spaceId}
-        zones={Array.from(model.zones.values(), (zone) => ({
-          zoneId: zone.zoneId,
-          name: zone.name,
-          closed: !model.isZoneAreaOpen(zone.zoneId),
-        }))}
+        model={model}
         open={creating}
         onOpenChange={setCreating}
         onCreated={(meetup) => {

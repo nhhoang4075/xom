@@ -3,7 +3,7 @@
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
 import { Check, Link } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
 import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
@@ -22,6 +22,7 @@ export function MeetupDetail({
   onChange,
   onCancelled,
   onGoTo,
+  comments,
 }: {
   meetup: Meetup;
   rsvpRevision: number;
@@ -30,6 +31,7 @@ export function MeetupDetail({
   onChange: (meetup: Meetup) => void;
   onCancelled: (meetupId: string) => void;
   onGoTo?: () => boolean;
+  comments?: ReactNode;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +122,12 @@ export function MeetupDetail({
         </div>
       )}
       <MeetupReplies rsvps={rsvps} />
+      {comments ? (
+        <div className={styles.detailSection}>
+          <span className={styles.section}>Bình luận</span>
+          {comments}
+        </div>
+      ) : null}
       {noPath ? <p className={styles.error}>Không tìm được đường tới phòng này.</p> : null}
       {error ? <p className={styles.error}>{error}</p> : null}
       {canManage && status !== "cancelled" && status !== "ended" ? (

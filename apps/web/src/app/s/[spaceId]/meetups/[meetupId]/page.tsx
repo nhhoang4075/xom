@@ -15,6 +15,7 @@ import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
 import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
+import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
 import { meetupStatus } from "#src/lib/calendar/week.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 
@@ -72,8 +73,8 @@ export default function MeetupDetailPage() {
         <div className={styles.header}>
           <Button
             variant="icon"
-            aria-label="Lịch sự kiện"
-            onClick={() => router.push(`/s/${spaceId}/meetups`)}
+            aria-label="Mở trong xóm"
+            onClick={() => router.push(meetupHref(spaceId, meetupId))}
           >
             <Icon icon={ArrowLeft} size={20} />
           </Button>

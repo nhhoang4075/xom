@@ -1,3 +1,3 @@
 # meetups
 
-Space calendar list and event detail page. They share the dialog, answer buttons, facts, replies and cancel button of `../_components/calendar/`.
+The standalone event page (`[meetupId]`, screen S12). It shares the answer buttons, facts, replies and cancel button of `../_components/calendar/`; the list of events is the calendar panel inside the xóm.
