@@ -6,6 +6,7 @@ import { Button, Card, Dialog, Icon, Menu, TextareaField } from "@xom/ui";
 import { ArrowUp, ChevronDown, ImagePlus, X } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { type FeedData, prependPost } from "#src/lib/feed.ts";
@@ -169,7 +170,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             onChange={(event) => setText(event.target.value)}
           />
           {photos.length > 0 ? (
-            <div className={styles.photos}>
+            <PhotoGrid count={photos.length}>
               {photos.map((photo, index) => (
                 <div key={photo.previewUrl} className={styles.photo}>
                   <img src={photo.previewUrl} alt={`Ảnh đã chọn ${index + 1}`} />
@@ -185,7 +186,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
                   </Button>
                 </div>
               ))}
-            </div>
+            </PhotoGrid>
           ) : null}
           <div className={styles.bar}>
             {addPhoto}

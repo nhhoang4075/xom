@@ -61,9 +61,3 @@
 .pickerPopover:global(.xom-popover) {
   width: max-content;
 }
-
-.photos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
-  gap: var(--xom-space-2);
-}

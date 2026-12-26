@@ -6,6 +6,7 @@ Shared UI components of the web app that are not tied to one route.
 
 | File | Responsibility |
 | --- | --- |
+| `photo-grid.tsx` | `PhotoGrid`: layout of one to four photos (natural ratio, two squares, one large and two, two by two). |
 | `avatar.tsx` | `Avatar`: turns a `photoKey` into a URL and draws it with `ProfilePhoto` from `@xom/ui` (spec/10-ui.md section 6.1, profile photo). |
 | `outside-frame.tsx` | `OutsideFrame`: common frame of pages outside a xóm (spec/11 section 1). |
 | `outside-bar.tsx` | `OutsideBar`: floating top bar with the logo and, when signed in, the account menu. Search is disabled until it exists. |
