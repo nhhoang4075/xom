@@ -8557,6 +8557,8 @@ components:
               - emoji
               - count
               - mine
+        reactionSummary:
+          $ref: "#/components/schemas/ReactionSummary"
         createdAt:
           type: string
           format: date-time
@@ -8574,6 +8576,7 @@ components:
         - author
         - text
         - reactions
+        - reactionSummary
         - createdAt
         - editedAt
     CommentCreatedBusEvent:
@@ -14144,6 +14147,8 @@ components:
               - emoji
               - count
               - mine
+        reactionSummary:
+          $ref: "#/components/schemas/ReactionSummary"
         createdAt:
           type: string
           format: date-time
@@ -14163,6 +14168,7 @@ components:
         - recapSource
         - commentCount
         - reactions
+        - reactionSummary
         - createdAt
         - updatedAt
     PostCreatedBusEvent:
@@ -14954,6 +14960,23 @@ components:
         - targetKind
         - targetId
         - emoji
+    ReactionSummary:
+      type: object
+      properties:
+        displayNames:
+          maxItems: 2
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 50
+        total:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - displayNames
+        - total
     RecapDraft:
       type: object
       properties:

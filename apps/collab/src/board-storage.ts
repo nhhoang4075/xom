@@ -16,6 +16,10 @@ export interface BoardTiming {
   maxDebounce: number;
 }
 
+export interface BoardStorageOptions {
+  onContributionsSaved?: () => void;
+}
+
 type Contribution = SaveBoardStateInput["contributions"][number];
 
 interface PendingContributions {
@@ -33,6 +37,7 @@ export function boardStoreOf(deps: Parameters<typeof saveBoardState>[0]): BoardS
 export function boardStorage(
   store: BoardStore,
   timing: BoardTiming = { debounce: BOARD_DEBOUNCE_MS, maxDebounce: BOARD_MAX_DEBOUNCE_MS },
+  options: BoardStorageOptions = {},
 ): Partial<Configuration> {
   const pending = new Map<string, PendingContributions>();
   return {
@@ -66,6 +71,7 @@ export function boardStorage(
           state: Y.encodeStateAsUpdate(document),
           contributions,
         });
+        if (contributions.length > 0) options.onContributionsSaved?.();
       } catch (error) {
         if (error instanceof AppError && error.code === "not_found") return;
         if (contributions.length) {

@@ -173,6 +173,38 @@ async function login(email: string) {
 }
 
 describe("api over HTTP", () => {
+  test("post and comment reaction summaries follow changes to the post audience", async () => {
+    const author = await login("summary-author@ex.vn");
+    const reader = await login("summary-reader@ex.vn");
+    const anonymous = client();
+    const post = await author.http("/posts", {
+      method: "POST",
+      json: { text: "News", audience: "public" },
+    });
+    expect(post.status).toBe(201);
+    expect(post.body.reactionSummary).toEqual({ displayNames: [], total: 0 });
+    const target = { targetKind: "post", targetId: post.body.postId };
+    const comment = await author.http("/comments", { method: "POST", json: { ...target, text: "Update" } });
+    expect(comment.status).toBe(201);
+    expect(comment.body.reactionSummary).toEqual({ displayNames: [], total: 0 });
+    for (const item of [target, { targetKind: "comment", targetId: comment.body.commentId }]) {
+      const added = await reader.http("/reactions", { method: "PUT", json: { ...item, emoji: "👍" } });
+      expect(added.status).toBe(204);
+    }
+
+    const path = `/posts/${post.body.postId}`;
+    const comments = `/comments?targetKind=post&targetId=${post.body.postId}`;
+    const summary = { displayNames: [reader.auth.user.displayName], total: 1 };
+    expect((await reader.http(path)).body.reactionSummary).toEqual(summary);
+    expect((await anonymous(comments)).body.items[0].reactionSummary).toEqual(summary);
+    const updated = await author.http(path, { method: "PATCH", json: { audience: "followers" } });
+    expect(updated.body.reactionSummary).toEqual(summary);
+    for (const http of [reader.http, anonymous]) {
+      expect((await http(path)).status).toBe(404);
+      expect((await http(comments)).status).toBe(404);
+    }
+  });
+
   test("item read endpoints accept valid params and queries", async () => {
     const owner = await login("item-reads@ex.vn");
     const created = await owner.http("/spaces", {

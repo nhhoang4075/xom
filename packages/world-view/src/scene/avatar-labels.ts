@@ -15,7 +15,7 @@ const NAME_TEXT = "#141417";
 const SELF_NAME_TEXT = "#3242af";
 const SELF_NAME_FILL = "#eef1ff";
 const BUBBLE_TEXT = "#141417";
-const HEAD_TOP_OFFSET = 12;
+export const HEAD_TOP_OFFSET = 12;
 
 export interface LabelInput {
   displayName: string;

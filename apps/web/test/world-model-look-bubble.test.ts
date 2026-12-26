@@ -112,6 +112,18 @@ describe("look in the client model", () => {
       bubble: null,
     });
   });
+  test("the view source passes the focusing activity through and drops it when the session ends", () => {
+    const m = new WorldModel();
+    m.apply(snapshot(), 0);
+    const activity = () => [...worldViewSource(m).avatars(0)].find((a) => a.userId === YOU)?.activity;
+    const change = (next: "focusing" | null, t: number) =>
+      m.apply({ type: "presence:changed", userId: YOU, presence: { state: "online", activity: next }, t }, t);
+    expect(activity()).toBeNull();
+    change("focusing", 5);
+    expect(activity()).toBe("focusing");
+    change(null, 6);
+    expect(activity()).toBeNull();
+  });
 });
 
 describe("chat bubbles in the client model", () => {

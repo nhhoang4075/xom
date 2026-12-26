@@ -1,0 +1,20 @@
+.photo {
+  display: block;
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  border-radius: var(--xom-radius-md);
+}
+.placeholder {
+  padding: var(--xom-space-3);
+  color: var(--xom-color-text-muted);
+}
+.open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}

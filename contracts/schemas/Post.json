@@ -93,6 +93,9 @@
         ]
       }
     },
+    "reactionSummary": {
+      "$ref": "ReactionSummary.json"
+    },
     "createdAt": {
       "type": "string",
       "format": "date-time",
@@ -115,6 +118,7 @@
     "recapSource",
     "commentCount",
     "reactions",
+    "reactionSummary",
     "createdAt",
     "updatedAt"
   ]
