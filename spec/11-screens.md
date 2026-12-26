@@ -280,16 +280,15 @@ The left column groups items by tier with the eyebrows "TÀI KHOẢN" (ACCOUNT) 
 
 ### S19 · Look (my items)
 
-Like onboarding step 2, plus: tab "Bộ sưu tập" (Collection) (owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner. Buying: confirmation dialog "Bạn đồng ý bỏ ra 80 Xu?" (Buy the beanie at this price?).
+Like onboarding step 2, plus: tab "Đã sở hữu" (Owned) (free and owned `wearable` items), tab "Cửa hàng" (Shop) (Xu price, try on the character before buying), wallet balance in the corner of the `/me/look` page. Buying: confirmation dialog "Bạn đồng ý bỏ ra 80 Xu?" (Buy the beanie at this price?).
 
 | Part | Content | States |
 |---|---|---|
-| Balance | Chip with the personal Xu balance (`GET /me/wallets`) next to the title, e.g. "1.240 Xu" | Updates after a purchase without reloading |
-| Tab Diện mạo (Look) | Layers Tông da · Tóc · Trang phục; free styles plus the paid styles the user owns | Bald head ("Không tóc") only here |
-| Tab Bộ sưu tập (Collection) | Layers Tóc · Trang phục; paid styles the user owns (bought or granted), retired ones included | Empty: "Chưa có đồ nào" + button "Xem cửa hàng" (See the shop) |
-| Tab Cửa hàng (Shop) | Layers Tóc · Trang phục; paid styles the user does not own, not retired; each choice shows its price. Picking a choice tries it on the preview, in any of its colours (one purchase unlocks every colour) | Empty: "Chưa có đồ nào" |
+| Balance | Chip with the personal Xu balance (`GET /me/wallets`) next to the title, e.g. "1.240 Xu". Not shown in the in-space shop, where the preview stays in place and only the tabs below it scroll | Updates after a purchase without reloading |
+| Tab Đã sở hữu (Owned) | Layers Tông da · Tóc · Trang phục; free styles plus the paid styles the user owns (bought or granted), retired ones included | Bald head ("Không tóc") here |
+| Tab Cửa hàng (Shop) | Layers Tóc · Trang phục; paid styles, not retired; each choice shows its price, and one the user owns stays listed marked "Đã mua" (Bought) instead. Picking a choice tries it on the preview, in any of its colours (one purchase unlocks every colour) | Empty: "Chưa có đồ nào" |
 | Actions | "Hoàn tác" · "Lưu diện mạo" | While the preview wears a style the user does not own: "Lưu diện mạo" is replaced by "Mua 80 Xu" (Buy for 80 Xu); balance too small: that button is disabled and reads "Thiếu 20 Xu" (Short of Xu) |
-| Confirmation | Title "Bạn đồng ý bỏ ra 80 Xu?", text "Còn 1.160 Xu. Không hoàn lại." (Xu left, no refund), buttons "Để sau" (Later) · "Mua" (Buy) | Waits for the server ("Đang lưu…", spec/10 §6.3), one `Idempotency-Key` per confirmation; success: toast "Đã mua Mũ len", the style moves to Bộ sưu tập and stays on the preview |
+| Confirmation | Title "Bạn đồng ý bỏ ra 80 Xu?", text "Còn 1.160 Xu. Không hoàn lại." (Xu left, no refund), buttons "Để sau" (Later) · "Mua" (Buy) | Waits for the server ("Đang lưu…", spec/10 §6.3), one `Idempotency-Key` per confirmation; success: toast "Đã mua Mũ len", the style appears in Đã sở hữu, is marked "Đã mua" in Cửa hàng and stays on the preview |
 
 Labels stay short: no hint lines explaining the tabs or try-on (project owner, 13/12/2026, see `_decisions.md`).
 
@@ -435,3 +434,4 @@ In “Người”, select the pin by An, Mực or Mây to walk towards the NPC. 
 | 18/12/2026 | 2.7 | S17 defines the Mentions filter as approved on 12/12/2026 (see `_decisions.md`). |
 | 21/12/2026 | 2.8 | F-FOC-02 check-in: the answer button reads "Có" instead of "Vẫn đang" (project owner decided, see `_decisions.md`). |
 | 23/12/2026 | 2.9 | S11 page picker: click the row to use a page here (no pin button); "Đang bận" replaces the other board's name (project owner decided, see `_decisions.md`) |
+| 27/12/2026 | 3.0 | S19: two tabs, "Đã sở hữu" and "Cửa hàng"; the shop keeps bought styles, marked "Đã mua"; the in-space shop shows no balance and keeps the preview in place (project owner decided, see `_decisions.md`) |

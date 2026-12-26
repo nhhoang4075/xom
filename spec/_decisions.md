@@ -1617,3 +1617,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 3. **AI calendar proposals (#539, #540).** Decided: an `update` proposal names the fields it intends to change (`changedFields`, text in `04-realtime.md` added by #539), so that confirming it never overwrites other fields with old values.
 4. **Online friends (F-SOC-02, #550).** Decided: the name of a `private` xóm is hidden from non-members; a friend connected to several xóms appears once, with the one joined most recently; `away` and `busy` count as online.
 
+## 27/12/2026 — Wearable screen S19 has two tabs
+
+- **Original:** S19 had three tabs: "Diện mạo" (free and owned styles), "Bộ sưu tập" (owned paid styles) and "Cửa hàng", with the balance in the corner.
+- **Decided:** two tabs, "Đã sở hữu" (every free or owned style, all layers, retired ones included) and "Cửa hàng". In the in-space shop the balance is not shown, the preview stays in place and only the part below it scrolls. The `/me/look` page keeps its balance chip. The profile tab "Bộ sưu tập" is unchanged.
+- **Who:** project owner in the chat, 27/12/2026: "Giao diện này chưa đẹp, dư thừa phần hiển thị xu, phần xem trước giữ cố định khi scroll đi, chỉ scroll phần bên dưới. Phần dưới làm thành 2 tab đơn giản thôi là Đã sở hữu và Cửa hàng".
+- **Reason:** "Diện mạo" and "Bộ sưu tập" listed overlapping items, and the balance and preview took the room needed for choosing.
+- **Also decided (27/12/2026):** a bought style stays in "Cửa hàng", marked "Đã mua". Owner: "trang phục từ cửa hàng đã mua vẫn hiện ở cửa hàng nhưng thêm phần UI thể hiện đã mua".
