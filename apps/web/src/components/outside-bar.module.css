@@ -101,11 +101,13 @@
     display: none;
   }
 
-  .home {
-    margin-right: 0;
-  }
-
   .link {
     padding-inline: var(--xom-space-2);
+  }
+}
+
+@media (max-width: 420px) {
+  .wrap .home {
+    margin-right: var(--xom-space-1);
   }
 }
