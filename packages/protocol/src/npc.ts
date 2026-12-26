@@ -34,10 +34,22 @@ export const NPC_PROFILES = [
     },
   },
 ] as const;
+export const NpcEventField = z.enum([
+  "title",
+  "description",
+  "kind",
+  "visibility",
+  "zoneId",
+  "reserveZone",
+  "startsAt",
+  "endsAt",
+]);
+export type NpcEventField = z.infer<typeof NpcEventField>;
 export const NpcProposal = z.object({
   action: z.enum(["create", "update", "cancel", "rsvp"]),
   meetupId: z.uuid().optional(),
   answer: z.enum(RSVP_ANSWERS).optional(),
+  changedFields: z.array(NpcEventField).optional(),
   event: z.object({
     title: z.string().trim().min(1).max(120),
     description: z.string().max(5000),
