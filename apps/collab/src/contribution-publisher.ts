@@ -1,41 +1,92 @@
-import { HOUR_MS } from "@xom/core/rules";
-import { deleteExpiredCollabContributions, publishPendingCollabContributions } from "@xom/services";
+import {
+  deleteExpiredCollabContributions,
+  nextCollabContributionExpiry,
+  publishPendingCollabContributions,
+} from "@xom/services";
 
-const PUBLISH_INTERVAL_MS = 1000;
+const PUBLISH_RETRY_DELAY_MS = 1000;
+
+export interface CollabContributionPublisherTasks {
+  publishPending: () => Promise<void>;
+  deleteExpired: () => Promise<number>;
+  nextExpiry: () => Promise<Date | null>;
+  now?: () => number;
+}
 
 export function startCollabContributionPublisher(
   deps: Parameters<typeof publishPendingCollabContributions>[0],
+  tasks: CollabContributionPublisherTasks = {
+    publishPending: () => publishPendingCollabContributions(deps),
+    deleteExpired: () => deleteExpiredCollabContributions(deps),
+    nextExpiry: () => nextCollabContributionExpiry(deps),
+  },
 ) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let running: Promise<void>;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
+  let running: Promise<void> | undefined;
   let cleanup: Promise<void> | undefined;
+  let publishRequested = false;
   let stopping = false;
 
-  function publish() {
-    running = publishPendingCollabContributions(deps)
-      .catch((error) => console.error("[collab] Could not publish saved contributions", error))
-      .finally(() => {
-        if (!stopping) timer = setTimeout(publish, PUBLISH_INTERVAL_MS);
-      });
+  async function scheduleCleanup() {
+    if (stopping) return;
+    if (cleanupTimer) clearTimeout(cleanupTimer);
+    cleanupTimer = undefined;
+    const nextExpiry = await tasks.nextExpiry();
+    if (stopping || !nextExpiry) return;
+    const now = tasks.now?.() ?? Date.now();
+    const delay = Math.max(1, nextExpiry.getTime() - now);
+    cleanupTimer = setTimeout(clean, delay);
   }
 
-  publish();
-  const clean = () => {
-    if (cleanup || stopping) return;
-    cleanup = deleteExpiredCollabContributions(deps)
-      .then(() => undefined)
-      .catch((error) => console.error("[collab] Could not delete expired contribution records", error))
+  function clean() {
+    if (stopping || cleanup) return;
+    cleanupTimer = undefined;
+    cleanup = tasks
+      .deleteExpired()
+      .then(scheduleCleanup)
+      .catch((error) => {
+        console.error("[collab] Could not delete expired contribution records", error);
+        if (!stopping) cleanupTimer = setTimeout(clean, PUBLISH_RETRY_DELAY_MS);
+      })
       .finally(() => {
         cleanup = undefined;
       });
-  };
-  const cleanupTimer = setInterval(clean, HOUR_MS);
+  }
+
+  function publish() {
+    if (stopping) return;
+    publishRequested = false;
+    if (retryTimer) clearTimeout(retryTimer);
+    retryTimer = undefined;
+    running = tasks
+      .publishPending()
+      .then(scheduleCleanup)
+      .catch((error) => {
+        console.error("[collab] Could not publish saved contributions", error);
+        if (!stopping) retryTimer = setTimeout(publish, PUBLISH_RETRY_DELAY_MS);
+      })
+      .finally(() => {
+        running = undefined;
+        if (publishRequested && !stopping) publish();
+      });
+  }
+
+  function notify() {
+    if (stopping) return;
+    publishRequested = true;
+    if (!running) publish();
+  }
+
   clean();
+  notify();
+
   return {
+    notify,
     async stop() {
       stopping = true;
-      clearTimeout(timer);
-      clearInterval(cleanupTimer);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (cleanupTimer) clearTimeout(cleanupTimer);
       await Promise.all([running, cleanup]);
     },
   };

@@ -24,6 +24,7 @@ export type RedisEventBusOptions = {
   random?: () => number;
   now?: () => number;
   blockMs?: number;
+  sleepWhenIdle?: boolean;
   retentionMs?: number;
   maxEntries?: number;
   exactTrim?: boolean;
@@ -72,6 +73,7 @@ export class RedisEventBus implements EventBus {
   private readonly random: () => number;
   private readonly now: () => number;
   private readonly blockMs: number;
+  private readonly sleepWhenIdle: boolean;
   private readonly retentionMs: number;
   private readonly maxEntries: number;
   private readonly trimOp: "=" | "~";
@@ -96,6 +98,7 @@ export class RedisEventBus implements EventBus {
     this.random = options.random ?? Math.random;
     this.now = options.now ?? Date.now;
     this.blockMs = options.blockMs ?? 2000;
+    this.sleepWhenIdle = options.sleepWhenIdle ?? false;
     this.retentionMs = options.retentionMs ?? BUS_RETENTION_MS;
     this.maxEntries = options.maxEntries ?? 500_000;
     this.trimOp = options.exactTrim ? "=" : "~";
@@ -187,13 +190,27 @@ export class RedisEventBus implements EventBus {
 
     const reader = this.redis.client.duplicate();
     let stopped = false;
-    const loop = this.run(sub, handler, reader, () => stopped);
+    let currentReader = reader;
+    let cancelRetryWake = () => {};
+    const loop = this.run(
+      sub,
+      handler,
+      () => currentReader,
+      (nextReader) => {
+        currentReader = nextReader;
+      },
+      (cancel) => {
+        cancelRetryWake = cancel;
+      },
+      () => stopped,
+    );
     let stopping: Promise<void> | null = null;
     const handle: EventBusHandle = {
       stop: () => {
         stopping ??= (async () => {
           stopped = true;
-          reader.disconnect();
+          cancelRetryWake();
+          currentReader.disconnect();
           await loop;
           this.active.delete(id);
         })();
@@ -212,21 +229,82 @@ export class RedisEventBus implements EventBus {
   private async run(
     sub: EventBusSubscription,
     handler: EventBusHandler,
-    reader: RedisClient,
+    getReader: () => RedisClient,
+    setReader: (reader: RedisClient) => void,
+    setCancelRetryWake: (cancel: () => void) => void,
     isStopped: () => boolean,
   ): Promise<void> {
+    let retryWake: ReturnType<typeof setTimeout> | undefined;
+    let retryWakeRequested = false;
+    let retryWakeInterruptedRead = false;
+    let readPending = false;
+    let pendingKnown = false;
+    let hasPending = false;
+    const clearRetryWake = () => {
+      if (retryWake) clearTimeout(retryWake);
+      retryWake = undefined;
+    };
+    setCancelRetryWake(clearRetryWake);
+    const refreshPending = async () => {
+      const summary = (await this.redis.client.xpending(this.stream, sub.group)) as [number, ...unknown[]];
+      pendingKnown = true;
+      hasPending = Number(summary[0] ?? 0) > 0;
+      if (!hasPending) clearRetryWake();
+    };
+    const scheduleRetryWake = () => {
+      if (retryWake || isStopped()) return;
+      retryWake = setTimeout(
+        () => {
+          retryWake = undefined;
+          retryWakeRequested = true;
+          if (readPending) {
+            retryWakeInterruptedRead = true;
+            getReader().disconnect();
+          }
+        },
+        Math.max(1, this.blockMs),
+      );
+    };
     try {
       while (!isStopped()) {
+        if (retryWakeRequested) {
+          retryWakeRequested = false;
+          const oldReader = getReader();
+          if (!retryWakeInterruptedRead) oldReader.disconnect();
+          retryWakeInterruptedRead = false;
+          const nextReader = this.redis.client.duplicate();
+          setReader(nextReader);
+        }
         try {
-          const entry = (await this.autoclaim(sub)) ?? (await this.read(sub, reader));
-          if (entry) await this.handleEntry(sub, handler, entry);
+          const entry = await this.autoclaim(sub);
+          if (entry) {
+            await this.handleEntry(sub, handler, entry);
+            if (this.sleepWhenIdle) await refreshPending();
+            continue;
+          }
+          if (this.sleepWhenIdle) {
+            if (!pendingKnown) await refreshPending();
+            if (hasPending) scheduleRetryWake();
+          }
+          readPending = true;
+          const nextEntry = await this.read(sub, getReader());
+          readPending = false;
+          clearRetryWake();
+          if (nextEntry) {
+            await this.handleEntry(sub, handler, nextEntry);
+            if (this.sleepWhenIdle) await refreshPending();
+          }
         } catch {
+          readPending = false;
           if (isStopped()) break;
+          if (retryWakeInterruptedRead || retryWakeRequested) continue;
+          if (this.sleepWhenIdle) pendingKnown = false;
           await pause(Math.min(this.blockMs, 200));
         }
       }
     } finally {
-      reader.disconnect();
+      clearRetryWake();
+      getReader().disconnect();
     }
   }
 
@@ -257,7 +335,7 @@ export class RedisEventBus implements EventBus {
       "COUNT",
       1,
       "BLOCK",
-      this.blockMs,
+      this.sleepWhenIdle ? 0 : this.blockMs,
       "STREAMS",
       this.stream,
       ">",
