@@ -340,7 +340,7 @@ The state is derived from the time, no separate column is stored (proposed `Meet
 | Duration | 5 minutes – 12 hours (proposed) |
 | Kind | `meeting` · `work` · `fun` · `other` |
 | Visibility | `members` (every member) · `invited` (only invitees) |
-| Repetition | RRULE (daily, weekly by weekday, monthly); each repetition is an `occurrence` (start date); at most 52 occurrences; editing "only this one" creates an exception, "the whole series" edits the root |
+| Repetition | RRULE (daily, weekly by weekday, monthly); each repetition is an `occurrence` (start date); at most 52 occurrences; editing "only this one" creates an exception, "the whole series" edits the root and changes only the occurrences that have not started, earlier ones keep their title, time, room and attendance |
 | Zone reservation | Optional; two events holding the same zone may not overlap in time; the zone shows "Đang có lịch: <tên>" (Booked now, with the name) while `live` |
 | Reminder | A job at `startsAt − 10 minutes` for people who answered "Tham gia/Có thể" (Attending/Maybe) (and invitees who have not answered), with an "Đi tới" (Go to) button |
 | While `live` | A sign on the map (visible in overview); optionally turns on a shared rhythm by itself; optionally opens a minutes note by itself |
@@ -682,3 +682,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.12 | 15/12/2026 | §2.1 and §4.9: `file.purge` permanently deletes a file in the trash (Owner/Admin); trashed chat images keep a thumbnail for Owner/Admin (project owner approved, see `_decisions.md`) |
 | 1.13 | 15/12/2026 | §4.2: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |
 | 1.14 | 21/12/2026 | §2.1 and §5: the recorder goes ahead when someone asks; anyone who refuses is moved out of the zone, no answer counts as consent and only real people count; the video is a speaker view (project owner decided on #482, see `_decisions.md`) |
+| 1.15 | 27/12/2026 | §4.4: editing the whole series changes only the occurrences that have not started (F-CAL-02, project owner decided, see `_decisions.md`) |

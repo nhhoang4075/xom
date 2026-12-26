@@ -1607,3 +1607,13 @@ Decided by the project owner (26/12/2026: "Ok tôi đồng ý với các đề x
 - **Change signal** (#542): `meetup:changed` goes to the whole space and carries no event data; clients reload over REST, which filters by permission. A non-invitee can tell that some event changed, and this is accepted.
 - **Event links** (#543): the event view can copy a direct link to the event, and the link opens from chat. Opening it still needs permission to view the event.
 - **Repeating events** (#519): editing or cancelling a single occurrence (F-CAL-02) is in scope, with the columns it needs to record the exception.
+
+## 27/12/2026 — Calendar series edits, reminder audience, AI calendar proposals, online friends
+
+Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất", answering the coordinator's proposals below.
+
+1. **Editing a whole series (F-CAL-02, #519).** Original: `02-domain.md` §4.4 says "the whole series" edits the root, which also rewrites past occurrences and detaches their attendance. Decided: only the occurrences that have not started change; earlier ones keep their title, time, room and attendance.
+2. **Reminder audience (F-CAL-04).** Original: `02-domain.md` §4.4 includes invitees who have not answered, while `04-realtime.md` §6 and `01-product.md` list only yes/maybe. Decided: invitees who have not answered are reminded too.
+3. **AI calendar proposals (#539, #540).** Decided: an `update` proposal names the fields it intends to change (`changedFields`, text in `04-realtime.md` added by #539), so that confirming it never overwrites other fields with old values.
+4. **Online friends (F-SOC-02, #550).** Decided: the name of a `private` xóm is hidden from non-members; a friend connected to several xóms appears once, with the one joined most recently; `away` and `busy` count as online.
+
