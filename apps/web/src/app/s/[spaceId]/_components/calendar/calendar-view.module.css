@@ -324,11 +324,6 @@
 .answers [data-answer] {
   min-width: 0;
   padding-inline: var(--xom-space-1);
-  font-size: var(--xom-text-sm);
-}
-
-.answers :global(.xom-btn-content) {
-  gap: var(--xom-space-1_5);
 }
 
 .view [data-answer="yes"] {

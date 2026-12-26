@@ -43,14 +43,15 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
             key={value}
             size="md"
             data-answer={value}
+            aria-label={label}
+            title={label}
             aria-pressed={meetup.myRsvp === value}
             variant="secondary"
             loading={showLoading && busy === value}
             aria-disabled={busy !== null}
             onClick={() => void pick(value)}
           >
-            <Icon icon={icon} size={16} />
-            {label}
+            <Icon icon={icon} size={20} />
           </Button>
         ))}
       </div>
