@@ -5,61 +5,98 @@ import { Button, Dialog, Field, SegmentedControl, Select, Switch, TextareaField 
 import { type FormEvent, useRef, useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { localDateTime, type Repeat, rruleOf } from "#src/lib/calendar/week.ts";
+import { type MeetupEditScope, meetupChanges } from "#src/lib/calendar/meetup-changes.ts";
+import { type Repeat, repeatOf, rruleOf } from "#src/lib/calendar/week.ts";
+import { nextDate, zonedInstant, zonedParts } from "#src/lib/calendar/zoned-time.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 import { MeetupTime } from "./meetup-time.tsx";
 
 const NO_ZONE = "none";
 
-function clockOf(date: Date): string {
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+export type MeetupEdit = { meetup: Meetup; scope: MeetupEditScope };
+
+function defaultSlot(timeZone: string): { from: string; to: string } {
+  const hour = Math.min(Number(zonedParts(Date.now(), timeZone).time.slice(0, 2)) + 1, 22);
+  const clock = (value: number) => `${String(value).padStart(2, "0")}:00`;
+  return { from: clock(hour), to: clock(hour + 1) };
 }
 
-function defaultSlot(): { start: Date; end: Date } {
-  const now = new Date();
-  const hour = Math.min(now.getHours() + 1, 22);
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour);
-  return { start, end: new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour + 1) };
+function initialForm(edit: MeetupEdit | undefined, initialDate: string, timeZone: string) {
+  if (!edit) return { date: initialDate, overnight: false, ...defaultSlot(timeZone) };
+  const start = zonedParts(Date.parse(edit.meetup.startsAt), timeZone);
+  const end = zonedParts(Date.parse(edit.meetup.endsAt), timeZone);
+  return { date: start.date, from: start.time, to: end.time, overnight: end.date !== start.date };
 }
 
 export function MeetupDialog({
   spaceId,
   initialDate,
+  timeZone,
+  edit,
   model,
   open,
   onOpenChange,
-  onCreated,
+  onSaved,
 }: {
   spaceId: string;
   initialDate: string;
+  timeZone: string;
+  edit?: MeetupEdit;
   model: WorldModel;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (meetup: Meetup) => void;
+  onSaved: (meetup: Meetup) => void;
 }) {
-  const { start, end } = defaultSlot();
-  const [title, setTitle] = useState("");
-  const [kind, setKind] = useState<Meetup["kind"]>("meeting");
-  const [date, setDate] = useState(initialDate);
-  const [from, setFrom] = useState(clockOf(start));
-  const [to, setTo] = useState(clockOf(end));
-  const [repeat, setRepeat] = useState<Repeat>("none");
-  const [selectedZone, setZoneId] = useState(NO_ZONE);
-  const zoneId = model.isZoneAreaOpen(selectedZone) ? selectedZone : NO_ZONE;
-  const [reserveZone, setReserveZone] = useState(false);
-  const [description, setDescription] = useState("");
+  const meetup = edit?.meetup;
+  const [initial] = useState(() => initialForm(edit, initialDate, timeZone));
+  const [title, setTitle] = useState(meetup?.title ?? "");
+  const [kind, setKind] = useState<Meetup["kind"]>(meetup?.kind ?? "meeting");
+  const [date, setDate] = useState(initial.date);
+  const [from, setFrom] = useState(initial.from);
+  const [to, setTo] = useState(initial.to);
+  const [repeat, setRepeat] = useState<Repeat>(repeatOf(meetup?.rrule ?? null));
+  const [selectedZone, setZoneId] = useState(meetup?.zoneId ?? NO_ZONE);
+  const zoneId =
+    selectedZone === meetup?.zoneId || model.isZoneAreaOpen(selectedZone) ? selectedZone : NO_ZONE;
+  const [reserveZone, setReserveZone] = useState(meetup?.reserveZone ?? false);
+  const [description, setDescription] = useState(meetup?.description ?? "");
   const [busy, setBusy] = useState(false);
   const createAttempt = useRef<{ body: string; idempotencyKey: string } | null>(null);
   const showLoading = useDelayedLoading(busy);
   const [error, setError] = useState<string | null>(null);
+  const heading = !edit
+    ? "Tạo sự kiện"
+    : edit.scope === "occurrence"
+      ? "Sửa lần này"
+      : edit.meetup.rrule === null
+        ? "Sửa sự kiện"
+        : "Sửa cả chuỗi";
+
+  async function save(body: CreateMeetupRequest): Promise<Meetup | null> {
+    if (edit) {
+      const changes = meetupChanges(edit.meetup, body, edit.scope);
+      if (!changes) return null;
+      const occurrence = edit.scope === "occurrence" ? edit.meetup.occurrence : undefined;
+      return api.updateMeetup(edit.meetup.meetupId, changes, occurrence);
+    }
+    const serializedBody = JSON.stringify(body);
+    if (createAttempt.current?.body !== serializedBody) {
+      createAttempt.current = { body: serializedBody, idempotencyKey: crypto.randomUUID() };
+    }
+    const created = await api.createMeetup(spaceId, body, createAttempt.current.idempotencyKey);
+    createAttempt.current = null;
+    return created;
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const startsAt = localDateTime(date, from);
-    const endsAt = localDateTime(date, to);
     if (!title.trim()) return setError("Nhập tên sự kiện.");
+    const startsAt = zonedInstant(date, from, timeZone);
+    if (!startsAt) return setError("Chọn ngày của sự kiện.");
+    const endsAt = zonedInstant(initial.overnight && to <= from ? nextDate(date) : date, to, timeZone);
+    if (!endsAt) return setError("Chọn ngày của sự kiện.");
     if (endsAt <= startsAt) return setError("Giờ kết thúc phải sau giờ bắt đầu.");
     setBusy(true);
     setError(null);
@@ -75,16 +112,11 @@ export function MeetupDialog({
       rrule: rruleOf(repeat),
     };
     try {
-      const serializedBody = JSON.stringify(body);
-      if (createAttempt.current?.body !== serializedBody) {
-        createAttempt.current = { body: serializedBody, idempotencyKey: crypto.randomUUID() };
-      }
-      const created = await api.createMeetup(spaceId, body, createAttempt.current.idempotencyKey);
-      createAttempt.current = null;
-      onCreated(created);
+      const saved = await save(body);
+      if (saved) onSaved(saved);
       onOpenChange(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Không tạo được sự kiện.");
+      setError(e instanceof Error ? e.message : edit ? "Không sửa được sự kiện." : "Không tạo được sự kiện.");
     } finally {
       setBusy(false);
     }
@@ -92,7 +124,7 @@ export function MeetupDialog({
 
   return (
     <Dialog
-      title="Tạo sự kiện"
+      title={heading}
       size="wide"
       open={open}
       onOpenChange={onOpenChange}
@@ -102,7 +134,7 @@ export function MeetupDialog({
             Huỷ
           </Button>
           <Button type="submit" form="meetup-form" loading={showLoading} aria-disabled={busy}>
-            Tạo sự kiện
+            {edit ? "Lưu" : "Tạo sự kiện"}
           </Button>
         </>
       }
@@ -120,21 +152,30 @@ export function MeetupDialog({
             { value: "other", label: "Khác" },
           ]}
         />
-        <Field label="Ngày" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        <Field
+          label={edit?.scope === "series" && meetup?.rrule ? "Ngày bắt đầu chuỗi" : "Ngày"}
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
         <div className={styles.pair}>
           <MeetupTime label="Từ" value={from} onChange={setFrom} />
           <MeetupTime label="Đến" value={to} onChange={setTo} />
         </div>
-        <Select
-          label="Lặp lại"
-          value={repeat}
-          onValueChange={setRepeat}
-          options={[
-            { value: "none", label: "Không lặp" },
-            { value: "daily", label: "Hằng ngày" },
-            { value: "weekly", label: "Hằng tuần" },
-          ]}
-        />
+        <span className={styles.meta}>Giờ theo múi giờ của xóm: {timeZone}</span>
+        {edit?.scope === "occurrence" ? null : (
+          <Select
+            label="Lặp lại"
+            value={repeat}
+            onValueChange={setRepeat}
+            options={[
+              { value: "none", label: "Không lặp" },
+              { value: "daily", label: "Hằng ngày" },
+              { value: "weekly", label: "Hằng tuần" },
+              { value: "monthly", label: "Hằng tháng" },
+            ]}
+          />
+        )}
         <Select
           label="Phòng"
           value={zoneId}

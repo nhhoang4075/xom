@@ -9,7 +9,10 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
+import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { occurrenceKey, replaceMeetup } from "#src/lib/calendar/week.ts";
+import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { MeetupForm } from "./_components/meetup-form.tsx";
 import { RsvpControls } from "./_components/rsvp-controls.tsx";
@@ -31,6 +34,7 @@ const STATUS_LABELS = {
 
 export default function SpaceMeetupsPage() {
   const me = useRequireMe();
+  const { settings } = useAccountSettings();
   const { spaceId } = useParams<{ spaceId: string }>();
   const [meetups, setMeetups] = useState<Meetup[]>([]);
   const [space, setSpace] = useState<Space | null>(null);
@@ -83,6 +87,7 @@ export default function SpaceMeetupsPage() {
         {showForm && (
           <MeetupForm
             spaceId={spaceId}
+            timeZone={calendarTimeZone(space, settings)}
             zones={zones}
             onCreated={(created) => {
               setMeetups((prev) => [...prev, created].sort((a, b) => a.startsAt.localeCompare(b.startsAt)));
@@ -120,7 +125,7 @@ export default function SpaceMeetupsPage() {
                 Date.now(),
               );
               return (
-                <Card key={m.meetupId}>
+                <Card key={occurrenceKey(m)}>
                   <div className={styles.list}>
                     <div className={styles.row}>
                       <Link href={`/s/${spaceId}/meetups/${m.meetupId}`}>
@@ -141,9 +146,7 @@ export default function SpaceMeetupsPage() {
                     </div>
                     <RsvpControls
                       meetup={m}
-                      onChange={(updated) =>
-                        setMeetups((prev) => prev.map((x) => (x.meetupId === updated.meetupId ? updated : x)))
-                      }
+                      onChange={(updated) => setMeetups((prev) => replaceMeetup(prev, updated))}
                     />
                   </div>
                 </Card>
