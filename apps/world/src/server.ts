@@ -41,7 +41,7 @@ import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
 import { createMediaRemovals } from "./media-removals.ts";
-import { createMeetupRsvpSync } from "./meetup-rsvp-sync.ts";
+import { createMeetupSync } from "./meetup-sync.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
@@ -553,7 +553,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
     const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
-    const onMeetupRsvpChanged = createMeetupRsvpSync({ runtimes, now, encode, sendBytes });
+    const onMeetupChanged = createMeetupSync({ runtimes, now, encode, sendBytes });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
@@ -566,6 +566,9 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "wallet.changed",
           "space.level_changed",
           "chat.removed",
+          "meetup.created",
+          "meetup.updated",
+          "meetup.cancelled",
           "meetup.rsvp_changed",
           "radio.playlist_changed",
         ],
@@ -620,8 +623,13 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           await onChatRemoved(busEvent);
           return;
         }
-        if (busEvent.type === "meetup.rsvp_changed") {
-          await onMeetupRsvpChanged(busEvent);
+        if (
+          busEvent.type === "meetup.created" ||
+          busEvent.type === "meetup.updated" ||
+          busEvent.type === "meetup.cancelled" ||
+          busEvent.type === "meetup.rsvp_changed"
+        ) {
+          await onMeetupChanged(busEvent);
           return;
         }
         onMemberLeft(busEvent);

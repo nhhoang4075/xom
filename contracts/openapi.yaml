@@ -12633,6 +12633,15 @@ components:
         - spaceId
         - data
       description: Huỷ sự kiện.
+    MeetupChangedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: meetup:changed
+      required:
+        - type
+      description: "Reload the authorized meetup list over REST after a create, update or cancellation."
     MeetupCreatedBusEvent:
       type: object
       properties:
@@ -15966,6 +15975,7 @@ components:
         - $ref: "#/components/schemas/FilesChangedMessage"
         - $ref: "#/components/schemas/MeetupStartingMessage"
         - $ref: "#/components/schemas/MeetupStartedMessage"
+        - $ref: "#/components/schemas/MeetupChangedMessage"
         - $ref: "#/components/schemas/MeetupRsvpChangedMessage"
         - $ref: "#/components/schemas/MeetupEndedMessage"
         - $ref: "#/components/schemas/ThanksGivenMessage"

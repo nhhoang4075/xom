@@ -62,31 +62,19 @@ export function CalendarView({
     );
   }
 
-  const { meetups, loading, error, reload, replace, remove } = useMeetups(
-    spaceId,
-    range.from,
-    range.to,
-    visible,
-  );
+  const {
+    meetups: fetched,
+    loading,
+    error,
+    reload,
+    replace,
+    remove,
+  } = useMeetups(spaceId, range.from, range.to, visible, meetupRevision);
 
-  useEffect(() => {
-    if (visible && meetupRevision > 0) void reload();
-  }, [meetupRevision, visible, reload]);
-
-  useEffect(() => {
-    for (const meetup of meetups) {
-      const update = rsvpUpdates.get(meetup.meetupId);
-      if (!update) continue;
-      const counts = meetup.rsvpCounts;
-      if (
-        counts.yes !== update.counts.yes ||
-        counts.maybe !== update.counts.maybe ||
-        counts.no !== update.counts.no
-      ) {
-        replace({ ...meetup, rsvpCounts: update.counts });
-      }
-    }
-  }, [meetups, replace, rsvpUpdates]);
+  const meetups = fetched.map((meetup) => {
+    const update = rsvpUpdates.get(meetup.meetupId);
+    return update ? { ...meetup, rsvpCounts: update.counts } : meetup;
+  });
 
   useEffect(() => {
     if (!visible) return;

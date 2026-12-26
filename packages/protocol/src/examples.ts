@@ -376,6 +376,7 @@ export const serverExamples: ByType<ServerMessage> = {
   "files:changed": { type: "files:changed", zoneId: ids.zone, fileId: ids.file, change: "added", t: T },
   "meetup:starting": { type: "meetup:starting", meetup, t: T },
   "meetup:started": { type: "meetup:started", meetup, t: T },
+  "meetup:changed": { type: "meetup:changed" },
   "meetup:rsvp_changed": {
     type: "meetup:rsvp_changed",
     meetupId: ids.meetup,
