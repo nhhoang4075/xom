@@ -5689,6 +5689,12 @@ components:
             - type: string
               maxLength: 500
             - type: "null"
+        occurrence:
+          type: string
+          format: date
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        timezone:
+          $ref: "#/components/schemas/TimeZone"
         autoRhythm:
           anyOf:
             - type: string
@@ -5735,6 +5741,8 @@ components:
         - startsAt
         - endsAt
         - rrule
+        - occurrence
+        - timezone
         - autoRhythm
         - notesCollabDocId
         - rsvpCounts
@@ -10496,7 +10504,6 @@ components:
           minLength: 1
           maxLength: 120
         description:
-          default: ""
           type: string
           maxLength: 5000
         kind:
@@ -10507,20 +10514,17 @@ components:
             - fun
             - other
         visibility:
-          default: members
           type: string
           enum:
             - members
             - invited
         zoneId:
-          default: null
           anyOf:
             - type: string
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
         reserveZone:
-          default: false
           type: boolean
         startsAt:
           type: string
@@ -10531,13 +10535,11 @@ components:
           format: date-time
           pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
         rrule:
-          default: null
           anyOf:
             - type: string
               maxLength: 500
             - type: "null"
         autoRhythm:
-          default: null
           anyOf:
             - type: string
               enum:
@@ -10545,10 +10547,8 @@ components:
                 - 50_10
             - type: "null"
         createNotes:
-          default: false
           type: boolean
         inviteeIds:
-          default: []
           maxItems: 500
           type: array
           items:

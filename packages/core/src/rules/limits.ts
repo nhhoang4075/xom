@@ -59,6 +59,7 @@ export const FILES = {
 /** Hằng số vòng đời sự kiện (meetup). Thời gian tính bằng ms. Spec 02 §4.4. */
 export const MEETUP = {
   reminderBeforeMs: 10 * MIN,
+  reminderToleranceMs: 30_000,
   minDurationMs: 5 * MIN,
   maxDurationMs: 12 * HOUR,
   /** Đến đúng giờ: vào zone tổ chức trong [bắt đầu − 10 phút, bắt đầu + 5 phút] (đề xuất). */

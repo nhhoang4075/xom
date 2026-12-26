@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { NOTIFICATION_KINDS } from "@xom/protocol";
 import {
+  notificationGoTo,
   notificationIcon,
   notificationTarget,
   notificationText,
@@ -26,6 +27,18 @@ test("every notification kind has display text and an icon", () => {
   }
 });
 
+test("an event reminder names the event, the minutes left when it was sent and the room", () => {
+  const startsAt = 1_800_000_000_000 + 10 * 60_000;
+  expect(
+    notificationText(
+      notification("meetup_starting", { title: "Workshop Git", zoneName: "Sân khấu", startsAt }),
+    ),
+  ).toBe("Workshop Git bắt đầu sau 10 phút · Sân khấu");
+  expect(
+    notificationText(notification("meetup_starting", { title: "Workshop Git", zoneName: null, startsAt })),
+  ).toBe("Workshop Git bắt đầu sau 10 phút");
+});
+
 test("a mention uses its channel for text and its payload ids for the xóm chat target", () => {
   const mention = notification("mention", {
     channel: "zone",
@@ -43,4 +56,22 @@ test("a notification without a xóm id has no invented target", () => {
   expect(
     notificationTarget(notification("mention", { chatMessageId: "0194ef12-9a6b-7b39-ae29-31e62581c26f" })),
   ).toBeNull();
+});
+
+test("an event reminder walks to its room until the event has ended", () => {
+  const data = {
+    spaceId: "0194ef12-9a6b-7b39-ae29-31e62581c26d",
+    zoneId: "0194ef12-9a6b-7b39-ae29-31e62581c26e",
+    endsAt: Date.now() + 60_000,
+  };
+  const goTo = `/s/${data.spaceId}?goTo=${data.zoneId}`;
+  const reminder = notification("meetup_starting", data);
+  expect(notificationTarget(reminder)).toBe(goTo);
+  expect(notificationGoTo(reminder, data.endsAt - 1)).toBe(goTo);
+  expect(notificationGoTo(reminder, data.endsAt)).toBeNull();
+  expect(notificationTarget(notification("meetup_starting", { ...data, endsAt: 0 }))).toBe(
+    `/s/${data.spaceId}`,
+  );
+  expect(notificationGoTo(notification("meetup_starting", { ...data, zoneId: null }))).toBeNull();
+  expect(notificationGoTo(notification("meetup_invited", data))).toBeNull();
 });

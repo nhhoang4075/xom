@@ -201,11 +201,11 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/meetups` | Bearer | member/guest (invited events: invitees) (per 02-domain) | query | `ListMeetupsResponse` | Events in a time range (repetitions expanded) |
+| GET | `/spaces/:spaceId/meetups` | Bearer | member/guest (invited events: invitees) (per 02-domain) | query | `ListMeetupsResponse` | Events in a time range: one item per occurrence, named by `occurrence` (its original start date in `timezone`), with the changes made to it alone |
 | POST | `/spaces/:spaceId/meetups` | Bearer | member (reserving a zone also needs permission to enter it, per 02-domain) | `CreateMeetupRequest` | `Meetup` | Creates an event. **Idempotency-Key**; 201 |
 | GET | `/meetups/:meetupId` | Bearer | member/guest (per 02-domain) | — | `Meetup` | One event |
-| PATCH | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | `UpdateMeetupRequest` | `Meetup` | Edits an event |
-| DELETE | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | — | — | Cancels an event. 204 |
+| PATCH | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | `UpdateMeetupRequest` | `Meetup` | Edits an event, or the whole series. `?occurrence=YYYY-MM-DD` edits only that occurrence: title, description, kind, zone, reservation and time (other fields: 400 `validation_failed`; unknown: 404 `not_found`; over, cancelled or overlapping another occurrence: 409 `conflict`) |
+| DELETE | `/meetups/:meetupId` | Bearer | host or owner/admin (per 02-domain) | — | — | Cancels an event, or the whole series. `?occurrence=YYYY-MM-DD` cancels only that occurrence (unknown: 404 `not_found`; over: 409 `conflict`). 204 |
 | PUT | `/meetups/:meetupId/rsvp` | Bearer | member/guest (per 02-domain) | `RsvpRequest` | `Meetup` | Answers attending / maybe / no |
 | GET | `/meetups/:meetupId/rsvps` | Bearer | member/guest (per 02-domain) | — | `ListRsvpsResponse` | Who answered what |
 | GET | `/meetups/:meetupId/attendance` | Bearer | member (per 02-domain) | — | `ListAttendanceResponse` | Real attendance list (from zone_visits) |
@@ -471,3 +471,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 21/12/2026 | Recordings: the list also shows processing and failed recordings (`Recording.status`, `sizeBytes` only when ready), and `GET /recordings/:recordingId/playback` plays a recording in the app (project owner decided on #482, see `_decisions.md`) |
 | 23/12/2026 | `POST /auth/email/start`: implement the approved 50 different emails/hour/IP limit as `distinctBy: email` and keep the per-email cap silent (`onLimit: continue`) |
 | 24/12/2026 | Add `reactionSummary` to posts and comments for grouped reactions (F-SOC-04, owner decision on #515). |
+| 26/12/2026 | §8 meetups: `?occurrence=` on `PATCH` and `DELETE /meetups/:meetupId` edits or cancels one occurrence; `Meetup` gains `occurrence` and `timezone` (F-CAL-02, project owner approved, see `_decisions.md`) |

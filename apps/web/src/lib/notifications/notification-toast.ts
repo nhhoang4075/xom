@@ -15,7 +15,10 @@ function dataId(notification: Pick<NotificationView, "data">, key: string): stri
 export function shouldShowNotificationToast(
   notification: Pick<NotificationView, "kind" | "data">,
   openChat: OpenChat | null,
+  currentSpaceId?: string,
 ): boolean {
+  if (notification.kind === "meetup_starting" && dataId(notification, "spaceId") === currentSpaceId)
+    return false;
   if (notification.kind !== "mention" || !openChat?.visible) return true;
   const spaceId = dataId(notification, "spaceId");
   const channel = notification.data.channel;

@@ -3,6 +3,14 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Editing or cancelling one occurrence of a repeating event (project owner approved 26/12/2026)
+
+- **Original:** F-CAL-02 and `02-domain.md` §4.4 ask for editing "only this one" (an exception) or "the whole series", but `06-data.md` had no column to store an exception and `05-api.md` no way to name one occurrence. #519 therefore first shipped with whole-series edits only.
+- **Decided** (project owner nhhoang4075, 26/12/2026, review of #519): "**editing or cancelling a single occurrence is approved**, with the new columns it needs." The same review asks for the monthly repeat in the create dialog, and for the xóm's time zone both in the dialog and in the expansion: "Use the space time zone for both."
+- **Design:** `meetups.exceptions` holds one `MeetupException` per changed date (only the fields that differ, or `cancelledAt`), and `meetups.series_starts_at` joins `series_ends_at` so that range queries still find an occurrence moved outside the original series. `PATCH` and `DELETE /meetups/:meetupId` take `?occurrence=YYYY-MM-DD`, the start date of the occurrence before any change. A series stays one row, so an exception shares its RSVPs (`06-data.md`: answers are for the whole series), comments and invitees.
+- **Values chosen by the implementer:** an exception survives an edit of the whole series while its date is still in the series, and is dropped otherwise; fields it did not change follow the series. An occurrence that is over, or already cancelled, cannot be changed. Occurrences of one series may not overlap each other. Visibility, invitees and the repeat rule belong to the series. api publishes `meetup.updated` for both a single edit and a single cancellation; `meetup.cancelled` keeps meaning the whole event.
+- **Alternative not taken:** one `meetups` row per exception (`series_id`, `occurrence_date`): every query on `meetups` would have to know that such a row is not an event of its own, and RSVPs would need redirecting to the series.
+
 ## Connect to LiveKit only when someone has media on (project owner decided 15/12/2026)
 
 - **Original:** the entry below: near someone in the lobby, or with someone in the zone, the client stays connected even when nobody has the microphone, camera or screen share on.
