@@ -41,6 +41,7 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
         recapSource: null,
         commentCount: 0,
         reactions: [],
+        reactionSummary: { displayNames: [], total: 0 },
         createdAt: "2026-12-24T00:00:00.000Z",
         updatedAt: "2026-12-24T00:00:00.000Z",
       },
