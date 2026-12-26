@@ -23,6 +23,7 @@ export function LayerPicker({
   stylesFor,
   withNone = false,
   priced = false,
+  bought,
   empty,
 }: {
   look: Look;
@@ -31,6 +32,7 @@ export function LayerPicker({
   stylesFor: (layer: LookLayer) => readonly WearableItem[];
   withNone?: boolean;
   priced?: boolean;
+  bought?: ReadonlySet<string>;
   empty?: ReactNode;
 }) {
   const [layer, setLayer] = useState<LookLayer>(layers[0].value);
@@ -51,20 +53,23 @@ export function LayerPicker({
 
   return (
     <div className={styles.picker}>
-      <SegmentedControl<LookLayer>
-        label="Lớp diện mạo"
-        value={layer}
-        onValueChange={setLayer}
-        options={layers}
-      />
-      {layer !== "body" ? (
-        <ColourSwatches
-          layer={layer}
-          item={current}
-          selected={look[layer]?.variant}
-          onSelect={(variant) => change(withVariant(look, layer, variant))}
+      <div className={styles.bar}>
+        <SegmentedControl<LookLayer>
+          label="Lớp diện mạo"
+          value={layer}
+          onValueChange={setLayer}
+          options={layers}
         />
-      ) : null}
+        {layer !== "body" ? (
+          <ColourSwatches
+            key={layer}
+            layer={layer}
+            item={current}
+            selected={look[layer]?.variant}
+            onSelect={(variant) => change(withVariant(look, layer, variant))}
+          />
+        ) : null}
+      </div>
       <div className={styles.choices}>
         {choices.length === 0 && !none ? (
           empty
@@ -84,6 +89,7 @@ export function LayerPicker({
                 key={item.itemKey}
                 label={item.name}
                 price={priced ? (item.price ?? 0) : undefined}
+                bought={bought?.has(item.itemKey)}
                 crop={CROPS[layer]}
                 look={withStyle(look, layer, item, outfitColours[item.itemKey])}
                 selected={part?.itemKey === item.itemKey}

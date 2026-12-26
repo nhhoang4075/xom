@@ -2,13 +2,11 @@
 
 import type { Look } from "@xom/protocol";
 import { Button, EmptyState, Icon, Tabs } from "@xom/ui";
-import { Backpack, ShoppingBag } from "lucide-react";
+import { Scissors, Shirt, ShoppingBag, Smile } from "lucide-react";
 import { useState } from "react";
 import { useMyCoins, useOwnedWearables } from "#src/hooks/use-wearable-shop.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { formatCoins } from "#src/lib/look/coins.ts";
 import {
-  collectionStyles,
   randomLook,
   sameLook,
   shopStyles,
@@ -22,11 +20,11 @@ import { LayerPicker } from "./layer-picker.tsx";
 import styles from "./look-editor.module.css";
 import { LookPreview } from "./look-preview.tsx";
 
-type EditorTab = "look" | "items" | "shop";
+type EditorTab = "owned" | "shop";
 
-const HAIR = { value: "hair", label: "Tóc" } as const;
-const OUTFIT = { value: "outfit", label: "Trang phục" } as const;
-const ALL_LAYERS = [{ value: "body", label: "Tông da" }, HAIR, OUTFIT] as const;
+const HAIR = { value: "hair", label: "Tóc", icon: Scissors } as const;
+const OUTFIT = { value: "outfit", label: "Trang phục", icon: Shirt } as const;
+const ALL_LAYERS = [{ value: "body", label: "Tông da", icon: Smile }, HAIR, OUTFIT] as const;
 const PAID_LAYERS = [HAIR, OUTFIT] as const;
 
 export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?: boolean }) {
@@ -34,7 +32,7 @@ export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?
   const { toast } = useToast();
   const coins = useMyCoins();
   const { owned, loaded } = useOwnedWearables();
-  const [tab, setTab] = useState<EditorTab>(embedded ? "shop" : "look");
+  const [tab, setTab] = useState<EditorTab>(embedded ? "shop" : "owned");
   const [look, setLook] = useState(saved);
   const [saving, setSaving] = useState(false);
   const changed = !sameLook(look, saved);
@@ -54,7 +52,6 @@ export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?
 
   return (
     <div className={styles.layout} data-embedded={embedded || undefined}>
-      {embedded ? <p>Ví của bạn: {coins === null ? "Đang tải…" : `${formatCoins(coins)} Xu`}</p> : null}
       <LookPreview look={look} onRandom={() => setLook(randomLook())} compact={embedded} />
       <div className={styles.panel}>
         <Tabs<EditorTab>
@@ -64,8 +61,8 @@ export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?
           onValueChange={setTab}
           items={[
             {
-              value: "look",
-              label: "Diện mạo",
+              value: "owned",
+              label: "Đã sở hữu",
               content: (
                 <LayerPicker
                   look={look}
@@ -77,25 +74,6 @@ export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?
               ),
             },
             {
-              value: "items",
-              label: "Bộ sưu tập",
-              content: (
-                <LayerPicker
-                  look={look}
-                  onChange={setLook}
-                  layers={PAID_LAYERS}
-                  stylesFor={(layer) => collectionStyles(layer, owned)}
-                  empty={
-                    <EmptyState
-                      illustration={<Icon icon={Backpack} size={24} />}
-                      message="Chưa có đồ nào"
-                      action={{ label: "Xem cửa hàng", onClick: () => setTab("shop") }}
-                    />
-                  }
-                />
-              ),
-            },
-            {
               value: "shop",
               label: "Cửa hàng",
               content: (
@@ -103,7 +81,8 @@ export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?
                   look={look}
                   onChange={setLook}
                   layers={PAID_LAYERS}
-                  stylesFor={(layer) => shopStyles(layer, owned)}
+                  stylesFor={(layer) => shopStyles(layer)}
+                  bought={owned}
                   priced
                   empty={
                     <EmptyState

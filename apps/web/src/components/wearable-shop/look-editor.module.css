@@ -59,16 +59,19 @@
   min-height: 0;
   height: auto;
   overflow-y: auto;
+  padding-bottom: var(--xom-space-4);
 }
 .layout[data-embedded] .panel {
-  flex: 1 0 auto;
-  min-height: 0;
+  flex: 1 1 0;
+  min-height: 320px;
   height: auto;
-  padding: var(--xom-space-3);
-}
-.layout[data-embedded] .tabs {
-  flex: none;
+  padding: 0;
+  gap: var(--xom-space-3);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .layout[data-embedded] .actions {
   flex-wrap: wrap;
+  padding-top: var(--xom-space-3);
 }

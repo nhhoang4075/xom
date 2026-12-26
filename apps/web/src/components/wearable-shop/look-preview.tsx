@@ -3,7 +3,7 @@
 import type { Look } from "@xom/protocol";
 import { Button, Icon, SegmentedControl } from "@xom/ui";
 import type { Direction } from "@xom/world-view/look";
-import { Shuffle } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Shuffle } from "lucide-react";
 import { useState } from "react";
 import { LookFigure } from "#src/components/look-figure.tsx";
 import page from "#src/components/page.module.css";
@@ -31,10 +31,10 @@ export function LookPreview({
         value={direction}
         onValueChange={setDirection}
         options={[
-          { value: "down", label: "Trước" },
-          { value: "right", label: "Phải" },
-          { value: "up", label: "Sau" },
-          { value: "left", label: "Trái" },
+          { value: "down", label: "Trước", icon: ArrowDown },
+          { value: "right", label: "Phải", icon: ArrowRight },
+          { value: "up", label: "Sau", icon: ArrowUp },
+          { value: "left", label: "Trái", icon: ArrowLeft },
         ]}
       />
       {!compact ? (
