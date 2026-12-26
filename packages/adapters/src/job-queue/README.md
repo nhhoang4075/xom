@@ -12,6 +12,7 @@ Purpose: run one-off background jobs (for example reminders scheduled for later)
 ## Shared rules
 
 - `enqueue` with the same `jobId` is ignored while that job is still waiting. Once it completes, the same `jobId` can be enqueued again.
+- `remove(queue, jobId)` drops a job that has not started. It does nothing for an unknown job or one that is already running.
 - Jobs in a queue run one at a time.
 - A queue with no handler holds its jobs until `process` registers one.
 - `maxAttempts` counts all runs, including the first. Default 3.

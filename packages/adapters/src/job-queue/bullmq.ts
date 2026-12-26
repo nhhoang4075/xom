@@ -59,6 +59,10 @@ export class BullMqJobQueue implements JobQueue {
     });
   }
 
+  async remove(queue: string, jobId: string): Promise<void> {
+    await this.queue(queue).remove(toBullJobId(jobId));
+  }
+
   async process(queue: string, handler: JobHandler): Promise<JobWorkerHandle> {
     if (this.closed) throw new Error("JobQueue is closed");
     if (this.workers.has(queue)) throw new Error(`Queue "${queue}" already has a handler in this process`);
