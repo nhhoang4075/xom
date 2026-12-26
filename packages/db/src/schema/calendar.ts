@@ -1,3 +1,4 @@
+import type { MeetupException } from "@xom/core/rules";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -10,7 +11,7 @@ import {
   text,
   uuid,
 } from "drizzle-orm/pg-core";
-import { createdAt, id, timestamps, tstz } from "./_common.ts";
+import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
 import { meetupKindEnum, meetupVisibilityEnum, rsvpAnswerEnum } from "./enums.ts";
 import { users } from "./identity.ts";
 import { spaces, zones } from "./space.ts";
@@ -34,7 +35,9 @@ export const meetups = pgTable(
     endsAt: tstz("ends_at").notNull(),
     rrule: text("rrule"),
     timezone: text("timezone").notNull().default("Asia/Ho_Chi_Minh"),
+    seriesStartsAt: tstz("series_starts_at"),
     seriesEndsAt: tstz("series_ends_at"),
+    exceptions: jsonb<readonly MeetupException[]>("exceptions").notNull().default(sql`'[]'::jsonb`),
     reserveZone: boolean("reserve_zone").notNull().default(false),
     notesDocName: text("notes_doc_name"),
     cancelledAt: tstz("cancelled_at"),
@@ -52,6 +55,9 @@ export const meetups = pgTable(
     check("meetups_time_order", sql`${t.endsAt} > ${t.startsAt}`),
     check("meetups_title_len", sql`char_length(${t.title}) BETWEEN 1 AND 120`),
     check("meetups_reserve_needs_zone", sql`NOT ${t.reserveZone} OR ${t.zoneId} IS NOT NULL`),
+    check("meetups_series_start", sql`${t.seriesStartsAt} IS NULL OR ${t.seriesStartsAt} <= ${t.startsAt}`),
+    check("meetups_exceptions_array", sql`jsonb_typeof(${t.exceptions}) = 'array'`),
+    check("meetups_exceptions_need_rrule", sql`${t.rrule} IS NOT NULL OR ${t.exceptions} = '[]'::jsonb`),
     check("meetups_series_end", sql`${t.seriesEndsAt} IS NULL OR ${t.seriesEndsAt} >= ${t.endsAt}`),
   ],
 );
