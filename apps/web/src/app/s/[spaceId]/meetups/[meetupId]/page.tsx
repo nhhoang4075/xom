@@ -71,23 +71,19 @@ export default function MeetupDetailPage() {
   return (
     <OutsideFrame>
       <main className={`${page.page} ${styles.narrow}`}>
-        <div className={styles.header}>
-          <Button
-            variant="icon"
-            aria-label="Mở trong xóm"
-            onClick={() => router.push(meetupHref(spaceId, meetupId))}
-          >
-            <Icon icon={ArrowLeft} size={20} />
-          </Button>
-          <h1 className={`${page.title2xl} ${styles.pageTitle}`}>{meetup?.title}</h1>
-          {meetup ? <CopyMeetupLinkButton meetup={meetup} onError={setError} /> : null}
-          {meetup && canManage && (status === "upcoming" || status === "live") ? (
-            <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
-          ) : null}
-        </div>
-
         {error ? <p className={styles.error}>{error}</p> : null}
 
+        {meetup ? null : (
+          <div className={styles.header}>
+            <Button
+              variant="icon"
+              aria-label="Mở trong xóm"
+              onClick={() => router.push(meetupHref(spaceId, meetupId))}
+            >
+              <Icon icon={ArrowLeft} size={20} />
+            </Button>
+          </div>
+        )}
         {!meetup || !status ? (
           error ? null : (
             <Skeleton variant="card" />
@@ -95,6 +91,20 @@ export default function MeetupDetailPage() {
         ) : (
           <>
             <Card className={styles.detail}>
+              <div className={styles.header}>
+                <Button
+                  variant="icon"
+                  aria-label="Mở trong xóm"
+                  onClick={() => router.push(meetupHref(spaceId, meetupId))}
+                >
+                  <Icon icon={ArrowLeft} size={20} />
+                </Button>
+                <h1 className={`${page.title2xl} ${styles.pageTitle}`}>{meetup.title}</h1>
+                <CopyMeetupLinkButton meetup={meetup} onError={setError} />
+                {canManage && (status === "upcoming" || status === "live") ? (
+                  <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
+                ) : null}
+              </div>
               <div className={styles.badges}>
                 <Badge>{KIND_LABELS[meetup.kind]}</Badge>
                 {status === "upcoming" ? null : <Badge>{STATUS_LABELS[status]}</Badge>}
