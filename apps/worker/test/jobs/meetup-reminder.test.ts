@@ -375,3 +375,53 @@ test("cancelling a series removes its jobs, and an occurrence edited away sends 
   expect(deps.jobQueue.jobs.size).toBe(0);
   await handle.stop();
 });
+
+test("an occurrence changed on its own is reminded at its new time, title and room; a cancelled one is not", async () => {
+  const s = await setup();
+  await s.attend("yes", "yes");
+  await s.update(daily);
+  const handle = await start();
+  await s.emit("meetup.created");
+  const moved = START + DAY + 180 * M;
+  await s.update({
+    exceptions: [
+      {
+        occurrence: "2026-12-25",
+        title: "Workshop riêng",
+        zoneId: null,
+        reserveZone: false,
+        startsAt: moved,
+        endsAt: moved + 30 * M,
+      },
+      { occurrence: "2026-12-26", cancelledAt: START },
+    ],
+  });
+  await s.emit("meetup.updated");
+  for (const time of [START, START + DAY, moved, START + 2 * DAY]) await at(time - 10 * M);
+  const rows = await deps.db.select().from(notifications);
+  const sent = rows.map((row) => row.payload as { title: string; startsAt: number; zoneName: string | null });
+  expect(
+    sent
+      .sort((a, b) => a.startsAt - b.startsAt)
+      .map(({ title, startsAt, zoneName }) => [title, startsAt, zoneName]),
+  ).toEqual([
+    ["Workshop Git", START, "Sân khấu"],
+    ["Workshop riêng", moved, null],
+  ]);
+  await handle.stop();
+});
+
+test("startup schedules an occurrence moved before the start of its series", async () => {
+  const s = await setup();
+  const moved = START - 40 * M;
+  await s.update({
+    ...daily,
+    seriesStartsAt: new Date(moved),
+    exceptions: [{ occurrence: "2026-12-24", startsAt: moved, endsAt: moved + 30 * M }],
+  });
+  clock.set(new Date(moved - 10 * M - 30_000));
+  const handle = await start();
+  await settle();
+  expect([...deps.jobQueue.jobs.values()].map((job) => job.dueAt)).toEqual([moved - 10 * M]);
+  await handle.stop();
+});

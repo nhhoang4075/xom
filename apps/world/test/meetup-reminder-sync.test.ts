@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
+import type { MeetupException } from "@xom/core/rules";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
 import type { ServerMessage } from "@xom/protocol";
 import type { BusEvent } from "@xom/protocol/bus";
@@ -119,9 +120,23 @@ test("sends the times of the occurrence that is about to start", async () => {
   const s = setup();
   await s.handle(reminded());
   expect(s.messages).toMatchObject([{ meetup: { startsAt: NOW + 10 * M, endsAt: NOW + 70 * M } }]);
+  const change = (exception: Omit<MeetupException, "occurrence">) =>
+    db
+      .update(meetups)
+      .set({ exceptions: [{ occurrence: "2026-12-24", ...exception }] })
+      .where(eq(meetups.id, meetupId));
+  await change({ title: "Riêng", zoneId: null, reserveZone: false });
+  const edited = setup();
+  await edited.handle(reminded());
+  expect(edited.messages).toMatchObject([{ meetup: { title: "Riêng", zoneId: null } }]);
+  await change({ cancelledAt: NOW });
+  const cancelled = setup();
+  await cancelled.handle(reminded());
+  expect(cancelled.sent).toEqual([]);
   await db
     .update(meetups)
     .set({
+      exceptions: [],
       endsAt: new Date(NOW + 70 * M),
       rrule: null,
       seriesEndsAt: null,

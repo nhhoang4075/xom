@@ -26,8 +26,11 @@ type ReminderDeps = Pick<Deps, "db" | "clock" | "ids" | "eventBus">;
 
 export type MeetupReminder = { meetupId: string; startsAt: number };
 
+const remindableOccurrences = (row: MeetupRow) =>
+  meetupOccurrences(row).filter((occurrence) => occurrence.cancelledAt === null);
+
 const remindersOf = (row: MeetupRow): MeetupReminder[] =>
-  meetupOccurrences(row).map(({ startsAt }) => ({ meetupId: row.id, startsAt }));
+  remindableOccurrences(row).map(({ startsAt }) => ({ meetupId: row.id, startsAt }));
 
 export async function loadMeetupReminders(
   deps: Pick<Deps, "db">,
@@ -65,12 +68,12 @@ export async function loadStartingMeetup(
     .limit(1);
   if (!row) return null;
   const now = deps.clock.now().getTime();
-  const occurrence = meetupOccurrences(row).find(({ startsAt }) => isReminderDue(startsAt, now));
+  const occurrence = remindableOccurrences(row).find(({ startsAt }) => isReminderDue(startsAt, now));
   if (!occurrence) return null;
   return {
     meetupId: row.id,
-    title: row.title,
-    zoneId: row.zoneId,
+    title: occurrence.title,
+    zoneId: occurrence.zoneId,
     hostId: row.hostId,
     startsAt: occurrence.startsAt,
     endsAt: occurrence.endsAt,
@@ -120,13 +123,13 @@ export async function remindMeetup(deps: ReminderDeps, reminder: MeetupReminder)
   const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, reminder.meetupId)).limit(1);
   const now = deps.clock.now().getTime();
   if (!row || row.cancelledAt !== null) return;
-  const occurrence = meetupOccurrences(row).find(({ startsAt }) => startsAt === reminder.startsAt);
+  const occurrence = remindableOccurrences(row).find(({ startsAt }) => startsAt === reminder.startsAt);
   if (!occurrence || !isReminderDue(occurrence.startsAt, now)) return;
 
   const recipients = await reminderRecipients(deps, row);
   if (recipients.length === 0) return;
-  const [zone] = row.zoneId
-    ? await deps.db.select({ name: zones.name }).from(zones).where(eq(zones.id, row.zoneId)).limit(1)
+  const [zone] = occurrence.zoneId
+    ? await deps.db.select({ name: zones.name }).from(zones).where(eq(zones.id, occurrence.zoneId)).limit(1)
     : [];
   const kind: Notification["kind"] = "meetup_starting";
   const occurrenceKey = `${kind}:${row.id}:${occurrence.startsAt}`;
@@ -136,8 +139,8 @@ export async function remindMeetup(deps: ReminderDeps, reminder: MeetupReminder)
     const data = {
       meetupId: row.id,
       spaceId: row.spaceId,
-      title: row.title,
-      zoneId: row.zoneId,
+      title: occurrence.title,
+      zoneId: occurrence.zoneId,
       zoneName: zone?.name ?? null,
       startsAt: occurrence.startsAt,
       endsAt: occurrence.endsAt,
