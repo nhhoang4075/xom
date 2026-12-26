@@ -71,7 +71,7 @@ export default function UserProfilePage() {
         onFollowChange={setIsFollowed}
         onOpenFollowList={setDialogType}
       />
-      <ProfileTabs />
+      <ProfileTabs key={profile.userId} userId={profile.userId} me={me} />
       {dialogType && (
         <FollowListDialog type={dialogType} userId={profile.userId} onClose={closeFollowDialog} />
       )}
