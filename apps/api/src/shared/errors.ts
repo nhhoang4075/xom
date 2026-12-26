@@ -1,5 +1,5 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException } from "@nestjs/common";
-import type { ErrorCode } from "@xom/protocol";
+import { type ErrorCode, endpointById, endpointPath } from "@xom/protocol";
 import { AppError } from "@xom/services";
 import type { Request, Response } from "express";
 import { REQUEST_ID_HEADER } from "#src/shared/request-id.middleware.ts";
@@ -18,6 +18,7 @@ const STATUS: Record<string, number> = {
   idempotency_conflict: 409,
   handle_taken: 409,
   insufficient_funds: 409,
+  vote_required: 409,
   slot_limit_reached: 409,
   quota_exceeded: 409,
   cap_reached: 409,
@@ -31,6 +32,8 @@ const STATUS: Record<string, number> = {
 };
 
 export const statusOf = (code: ErrorCode) => STATUS[code] ?? 400;
+
+const spacePurchasePath = endpointPath(endpointById("createSpacePurchase"));
 
 @Catch()
 export class ErrorFilter implements ExceptionFilter {
@@ -67,7 +70,11 @@ export class ErrorFilter implements ExceptionFilter {
           res.setHeader("Retry-After", String(retryAfterSec));
         }
       }
-      res.status(statusOf(e.code)).json(buildBody(e.code, e.message, e.details, retryAfterMs));
+      const status =
+        e.code === "level_required" && req.method === "POST" && req.route?.path === spacePurchasePath
+          ? 409
+          : statusOf(e.code);
+      res.status(status).json(buildBody(e.code, e.message, e.details, retryAfterMs));
     } else if (e instanceof HttpException) {
       const status = e.getStatus();
       const code: ErrorCode =

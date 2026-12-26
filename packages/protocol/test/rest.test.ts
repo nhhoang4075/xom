@@ -220,7 +220,7 @@ describe("DTO", () => {
       chatImageId: "0194d6c0-0000-7000-8000-000000000002",
     });
   });
-  test("PurchaseResult distinguishes completed / vote_required", () => {
+  test("PurchaseResult excludes vote-required outcomes", () => {
     expect(PurchaseResult.safeParse({ outcome: "vote_required" }).success).toBe(false);
   });
 });

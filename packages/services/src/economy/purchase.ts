@@ -1,10 +1,9 @@
-import { schema } from "@xom/db";
+import { type DbOrTx, schema, type Tx } from "@xom/db";
 import type { DIRS } from "@xom/protocol/enums";
 import { eq } from "drizzle-orm";
 import { NotForSaleError } from "#src/economy/errors.ts";
 import { lockWallets, post, walletIdOf } from "#src/economy/ledger.ts";
 import { ensureWallet } from "#src/economy/wallets.ts";
-import type { Deps } from "#src/shared/deps.ts";
 
 const { items, ledgerEntries, spaceItems } = schema;
 
@@ -25,10 +24,7 @@ export type PurchaseResult = {
   replayed: boolean;
 };
 
-export async function purchaseSpaceItem(
-  deps: Pick<Deps, "db">,
-  input: PurchaseInput,
-): Promise<PurchaseResult> {
+export async function purchaseSpaceItem(deps: { db: DbOrTx }, input: PurchaseInput): Promise<PurchaseResult> {
   await ensureWallet(deps, { spaceId: input.spaceId }, "coin");
   return deps.db.transaction(async (tx) => {
     const walletId = await walletIdOf(tx, { spaceId: input.spaceId }, "coin");
@@ -55,19 +51,32 @@ export async function purchaseSpaceItem(
     if (item?.kind !== "furniture" || item.price == null || item.retiredAt)
       throw new NotForSaleError(input.itemKey);
 
-    const spaceItemId = Bun.randomUUIDv7();
-    const entry = await post(tx, wallet, {
-      delta: -item.price,
-      reason: "purchase",
-      idempotencyKey: input.idempotencyKey,
-      refKind: "space_item",
-      refId: spaceItemId,
-      actorId: input.buyerId,
-    });
-    await tx.insert(spaceItems).values({
+    const { entry, spaceItem } = await recordSpacePurchase(tx, wallet, input, item.price);
+    return { spaceItemId: spaceItem.id, ledgerEntryId: entry.id, balance: wallet.balance, replayed: false };
+  });
+}
+
+export async function recordSpacePurchase(
+  tx: Tx,
+  wallet: typeof schema.wallets.$inferSelect,
+  input: PurchaseInput,
+  price: number,
+) {
+  const spaceItemId = Bun.randomUUIDv7();
+  const entry = await post(tx, wallet, {
+    delta: -price,
+    reason: "purchase",
+    idempotencyKey: input.idempotencyKey,
+    refKind: "space_item",
+    refId: spaceItemId,
+    actorId: input.buyerId,
+  });
+  const [spaceItem] = await tx
+    .insert(spaceItems)
+    .values({
       id: spaceItemId,
       spaceId: input.spaceId,
-      itemKey: item.itemKey,
+      itemKey: input.itemKey,
       ...(input.placement
         ? {
             zoneId: input.placement.zoneId ?? null,
@@ -75,11 +84,12 @@ export async function purchaseSpaceItem(
             ty: input.placement.ty,
             dir: input.placement.dir ?? "down",
           }
-        : { storedAt: new Date() }),
+        : { storedAt: entry.createdAt }),
       placedBy: input.buyerId,
       ledgerEntryId: entry.id,
       voteId: input.voteId ?? null,
-    });
-    return { spaceItemId, ledgerEntryId: entry.id, balance: wallet.balance, replayed: false };
-  });
+    })
+    .returning();
+  if (!spaceItem) throw new Error("SpaceItem insert returned nothing.");
+  return { entry, spaceItem };
 }

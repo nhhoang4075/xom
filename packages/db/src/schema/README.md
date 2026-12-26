@@ -10,7 +10,7 @@ Purpose: the Drizzle definitions of every table, Postgres enum and shared column
 | `enums.ts` | Postgres enums built from the arrays of `@xom/protocol/enums`. |
 | `space.ts` | Spaces, members, invites, zones, zone access. |
 | `identity.ts` | Users, settings, login identities, sessions, magic links, connection tokens, idempotency keys. |
-| `economy.ts` | Items, wallets, ledger, votes, space items, user items. |
+| `economy.ts` | Items, wallets, ledger, purchase publication, votes, space items, user items. |
 | `activity.ts` | Focus sessions, zone visits, gatherings, thanks, streaks, quests, areas, trees, guestbook. |
 | `calendar.ts` | Meetups, RSVPs, attendance. |
 | `collab.ts` | Collaboration documents, whiteboard pages, whiteboard Libraries, files, file opens, chat messages. |
