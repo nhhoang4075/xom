@@ -104,6 +104,9 @@ export async function updateMeetupOccurrence(
           }
         : {}),
     };
+    if (exception.startsAt !== undefined && exception.startsAt !== current.startsAt) {
+      exception.timeSetAt = now.getTime();
+    }
     const next = withException(row, exception);
     const changed = findOccurrence(next, occurrence);
     await ensureZoneForMeetup(tx, row.spaceId, role, changed);

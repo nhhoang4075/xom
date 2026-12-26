@@ -1,6 +1,7 @@
 import type { Logger } from "@xom/core/ports/logger";
 import type { Notifier, NotifierPayload, NotifierSubscription } from "@xom/core/ports/notifier";
 import type { PresenceRecord } from "@xom/core/ports/presence-store";
+import { minutesUntilStart } from "@xom/core/rules";
 import type { MemberSettings, NOTIFICATION_KINDS, UserSettings } from "@xom/protocol";
 import type { BusEvent } from "@xom/protocol/bus";
 import {
@@ -153,16 +154,19 @@ export function notificationPushPayload(event: PushEvent, actorDisplayName?: str
   const { pushDeliveryId, kind, data } = pushEventData(event);
   if (kind === "focus_check" && (!stringData(data, "focusSessionId") || !stringData(data, "checkId")))
     return null;
-  const body = notificationText(kind, data, actorDisplayName);
+  const body = notificationText(kind, data, event.t, actorDisplayName);
   const spaceId = stringData(data, "spaceId") ?? event.spaceId;
   const spacePath = spaceId ? `/s/${encodeURIComponent(spaceId)}` : null;
   const chatMessageId = stringData(data, "chatMessageId");
+  const zoneId = stringData(data, "zoneId");
   const url =
     spacePath === null
       ? "/notifications"
       : kind === "mention" && chatMessageId
         ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}`
-        : spacePath;
+        : kind === "meetup_starting" && zoneId
+          ? `${spacePath}?goTo=${encodeURIComponent(zoneId)}`
+          : spacePath;
 
   return { title: "Xóm", body, url, pushDeliveryId, kind, data };
 }
@@ -204,6 +208,7 @@ export async function sendPushToSubscriptions(
 function notificationText(
   kind: NotificationKind,
   data: Record<string, unknown>,
+  sentAt: number,
   actorDisplayName?: string,
 ): string {
   const actor = actorDisplayName ?? "Ai đó";
@@ -233,7 +238,7 @@ function notificationText(
     case "meetup_invited":
       return `${actor} đã mời bạn tham gia sự kiện`;
     case "meetup_starting":
-      return "Sự kiện sắp bắt đầu";
+      return meetupStartingText(data, sentAt);
     case "meetup_commented":
       return `${actor} đã bình luận về sự kiện`;
     case "space_invited":
@@ -257,6 +262,14 @@ function notificationText(
     case "weekly_digest":
       return "Bản tóm tắt tuần đã sẵn sàng";
   }
+}
+
+function meetupStartingText(data: Record<string, unknown>, sentAt: number): string {
+  const title = stringData(data, "title");
+  if (!title || typeof data.startsAt !== "number") return "Sự kiện sắp bắt đầu";
+  const text = `${title} bắt đầu sau ${minutesUntilStart(data.startsAt, sentAt)} phút`;
+  const zoneName = stringData(data, "zoneName");
+  return zoneName ? `${text} · ${zoneName}` : text;
 }
 
 function stringData(data: Record<string, unknown>, key: string): string | null {

@@ -20,6 +20,8 @@ import {
   Vote,
   Zap,
 } from "lucide-react";
+import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
+import { goToHref } from "#src/lib/go-to-route.ts";
 import type { NotificationView } from "#src/lib/notifications/notification-view.ts";
 
 type NotificationKind = NotificationView["kind"];
@@ -57,7 +59,15 @@ const NOTIFICATION_META: Record<NotificationKind, NotificationMeta> = {
   vote_opened: { icon: Vote, text: () => "Một cuộc bình chọn mới đã mở" },
   vote_closed: { icon: CheckCircle2, text: () => "Cuộc bình chọn đã kết thúc" },
   meetup_invited: { icon: CalendarDays, text: (item) => `${actorText(item)} đã mời bạn tham gia sự kiện` },
-  meetup_starting: { icon: CalendarClock, text: () => "Sự kiện sắp bắt đầu" },
+  meetup_starting: {
+    icon: CalendarClock,
+    text: (item) => {
+      const title = dataId(item, "title");
+      return title && typeof item.data.startsAt === "number"
+        ? meetupStartingText({ title, startsAt: item.data.startsAt }, dataId(item, "zoneName"), item.t)
+        : "Sự kiện sắp bắt đầu";
+    },
+  },
   meetup_commented: { icon: MessageCircle, text: (item) => `${actorText(item)} đã bình luận về sự kiện` },
   space_invited: { icon: House, text: (item) => `${actorText(item)} đã mời bạn vào xóm` },
   member_joined: { icon: UserPlus, text: (item) => `${actorText(item)} đã tham gia xóm` },
@@ -84,9 +94,19 @@ export function notificationText(notification: NotificationView): string {
   return NOTIFICATION_META[notification.kind].text(notification);
 }
 
+export function notificationGoTo(notification: NotificationView, now = Date.now()): string | null {
+  if (notification.kind !== "meetup_starting") return null;
+  const spaceId = dataId(notification, "spaceId") ?? notification.spaceId;
+  const zoneId = dataId(notification, "zoneId");
+  const { endsAt } = notification.data;
+  return spaceId && zoneId && typeof endsAt === "number" && now < endsAt ? goToHref(spaceId, zoneId) : null;
+}
+
 export function notificationTarget(notification: NotificationView): string | null {
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId ?? null;
   if (!spaceId) return null;
+  const goTo = notificationGoTo(notification);
+  if (goTo) return goTo;
   const spacePath = `/s/${encodeURIComponent(spaceId)}`;
   if (notification.kind !== "mention") return spacePath;
   const chatMessageId = dataId(notification, "chatMessageId");

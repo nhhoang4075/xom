@@ -9,6 +9,13 @@
 - **Decided** (project owner nhhoang4075, review on PR #518): the server sends the generic form to people who may not view the event.
 - **Values chosen by the implementer:** a new schema `ActiveMeetup` with `title` and `hostId` null in the generic form, instead of a Vietnamese string in the message; `meetup:starting` keeps `MeetupBrief` because only people who answered receive it. `PROTOCOL_VERSION` becomes 8 because an older client rejects a snapshot with null there.
 
+## Reminder point and occurrence of a reminder (project owner approved 27/12/2026)
+
+- **Original:** `06-data.md` had no record of when the time of an event was last changed, only `updated_at`, which every edit moves; `meetup.reminded` named the event but not which occurrence.
+- **Decided** (project owner nhhoang4075, 27/12/2026, comment on PR #527): "Project owner approved (27/12/2026) the spec additions of this PR: the `time_set_at` column and `startsAt` in `meetup.reminded`."
+- **Design:** `meetups.time_set_at` (`0045_meetup_time_set_at`) holds when the time of the event was last set, and `timeSetAt` of a `MeetupException` does the same for one occurrence. Recovery after an outage skips an occurrence only when its time was set after its reminder point, so a title edit no longer drops a reminder. `startsAt` in `meetup.reminded` names the reminded occurrence, so `meetup:starting` shows its own title, room and time.
+- **Reason:** the owner's review of #527 (26/12/2026) asked for both: a title edit while the worker was down dropped the recovery, and two occurrences close together could show the wrong one.
+
 ## Editing or cancelling one occurrence of a repeating event (project owner approved 26/12/2026)
 
 - **Original:** F-CAL-02 and `02-domain.md` §4.4 ask for editing "only this one" (an exception) or "the whole series", but `06-data.md` had no column to store an exception and `05-api.md` no way to name one occurrence. #519 therefore first shipped with whole-series edits only.

@@ -1,0 +1,1 @@
+ALTER TABLE "meetups" ADD COLUMN "time_set_at" timestamp with time zone;

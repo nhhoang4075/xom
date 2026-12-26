@@ -16,6 +16,7 @@ Purpose: the realtime process. It holds every space that has people in it, runs 
 | `map-ping.ts` | Validates the sender and point, limits map pings per joined user, and sends a three-second marker to joined room occupants. |
 | `user-topic-connections.ts` | Subscribes to `pubsub:user:{userId}` while at least one local connection for that user is open. One topic callback delivers user messages to every local tab; the last close stops the subscription. |
 | `notification-sync.ts` | Consumes `notification.created` in the shared `world` group, queries unread count through `packages/services`, and publishes `notification:created` to the user's topic. |
+| `meetup-reminder-sync.ts` | Reacts to `meetup.reminded` at most 60 seconds old: reloads the event and sends `meetup:starting` to the joined tabs of the listed users in that space. A cancelled or moved event sends nothing. |
 | `presence-writer.ts` | Writes each joined connection's per-space `Presence` to `PresenceStore`, refreshes every 30 seconds, and removes the field on disconnect. |
 | `rate-limit.ts` | `ConnectionLimiter`: per-connection sliding-window limits from each message's `rate`, plus the invalid-frame counter. |
 | `dedup.ts` | `DedupCache`: remembers `message:acked` per (user, clientMsgId) so a resent message gets the old ack. |

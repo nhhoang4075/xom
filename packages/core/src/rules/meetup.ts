@@ -18,6 +18,25 @@ export function reminderAt(startsAt: number): number {
   return startsAt - MEETUP.reminderBeforeMs;
 }
 
+export function canScheduleReminder(startsAt: number, now: number): boolean {
+  return now <= reminderAt(startsAt) + MEETUP.reminderToleranceMs;
+}
+
+export function isReminderDue(startsAt: number, now: number): boolean {
+  return now >= reminderAt(startsAt) - MEETUP.reminderToleranceMs && now < startsAt;
+}
+
+export function getsMeetupReminder(rsvp: {
+  answer: "yes" | "maybe" | "no" | null;
+  invited: boolean;
+}): boolean {
+  return rsvp.answer === "yes" || rsvp.answer === "maybe" || (rsvp.answer === null && rsvp.invited);
+}
+
+export function minutesUntilStart(startsAt: number, now: number): number {
+  return Math.max(1, Math.round((startsAt - now) / 60_000));
+}
+
 export function validDuration(startsAt: number, endsAt: number): boolean {
   const d = endsAt - startsAt;
   return d >= MEETUP.minDurationMs && d <= MEETUP.maxDurationMs;
@@ -77,12 +96,14 @@ export interface MeetupException extends Partial<MeetupDetails> {
   startsAt?: number;
   endsAt?: number;
   cancelledAt?: number;
+  timeSetAt?: number;
   kept?: boolean;
   skipped?: boolean;
 }
 
 export interface EffectiveOccurrence extends MeetupOccurrence, MeetupDetails {
   cancelledAt: number | null;
+  timeSetAt?: number;
 }
 
 function parseUntil(value: string): number | null {
