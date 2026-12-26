@@ -108,6 +108,7 @@ export async function reception(
     action,
     meetupId: existing?.meetupId,
     answer: args.answer,
+    changedFields: action === "update" ? Object.keys(changes) : undefined,
     event,
   });
   if (!proposal.success || (action === "rsvp" && !proposal.data.answer))
