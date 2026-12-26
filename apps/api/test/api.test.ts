@@ -17,6 +17,7 @@ import {
   MemoryRateLimiter,
   randomIds,
 } from "@xom/adapters";
+import { dayIndex, dayStart } from "@xom/core/rules";
 import { createDb, runMigrations, schema } from "@xom/db";
 import {
   type BusEvent,
@@ -284,8 +285,10 @@ describe("api over HTTP", () => {
     });
     expect(created.status).toBe(201);
     const focusSessionId = deps.ids.uuid();
-    const endedAt = deps.clock.now();
-    const startedAt = new Date(endedAt.getTime() - 30 * 60_000);
+    const tz = "Asia/Ho_Chi_Minh";
+    const yesterday = dayIndex(deps.clock.now().getTime(), tz) - 1;
+    const startedAt = new Date(dayStart(yesterday, tz) + 12 * 60 * 60_000);
+    const endedAt = new Date(startedAt.getTime() + 30 * 60_000);
     await deps.db.insert(schema.focusSessions).values({
       id: focusSessionId,
       userId: owner.auth.user.userId as string,
