@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import {
+  applyExceptions,
   expandOccurrences,
+  hasOverlap,
   isAttendee,
   isOnTime,
   meetupStatus,
@@ -133,4 +135,35 @@ test("unsupported repeat rules are invalid", () => {
   ]) {
     expect(valid(rule)).toBe(false);
   }
+});
+test("an exception changes only its own occurrence and keeps its date as the key", () => {
+  const root = { title: "Họp", description: "", kind: "meeting", zoneId: "a", reserveZone: true } as const;
+  const [first, second, third] = series("2026-12-07T02:00:00Z", "FREQ=DAILY;COUNT=3");
+  const moved = { startsAt: second!.startsAt + 5 * HOUR, endsAt: second!.endsAt + 5 * HOUR };
+  expect(
+    applyExceptions([first!, second!, third!], root, [
+      { occurrence: "2026-12-08", title: "Họp riêng", zoneId: null, reserveZone: false, ...moved },
+      { occurrence: "2026-12-09", cancelledAt: 5 },
+      { occurrence: "2026-12-20", cancelledAt: 5 },
+    ]),
+  ).toEqual([
+    { ...first!, ...root, cancelledAt: null },
+    {
+      occurrence: "2026-12-08",
+      title: "Họp riêng",
+      description: "",
+      kind: "meeting",
+      zoneId: null,
+      reserveZone: false,
+      ...moved,
+      cancelledAt: null,
+    },
+    { ...third!, ...root, cancelledAt: 5 },
+  ]);
+});
+test("overlap inside a list ignores order and touching ends", () => {
+  const at = (from: number, to: number) => ({ startsAt: from, endsAt: to });
+  expect(hasOverlap([at(20, 30), at(0, 10), at(10, 20)])).toBe(false);
+  expect(hasOverlap([at(20, 30), at(0, 10), at(9, 12)])).toBe(true);
+  expect(hasOverlap([])).toBe(false);
 });

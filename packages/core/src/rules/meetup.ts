@@ -1,3 +1,4 @@
+import type { MEETUP_KINDS } from "@xom/protocol";
 import { MEETUP } from "./limits.ts";
 import { DAY_MS, fromWallTime, wallTime } from "./time.ts";
 
@@ -61,6 +62,25 @@ export interface MeetupOccurrence {
   occurrence: string;
   startsAt: number;
   endsAt: number;
+}
+
+export interface MeetupDetails {
+  title: string;
+  description: string | null;
+  kind: (typeof MEETUP_KINDS)[number];
+  zoneId: string | null;
+  reserveZone: boolean;
+}
+
+export interface MeetupException extends Partial<MeetupDetails> {
+  occurrence: string;
+  startsAt?: number;
+  endsAt?: number;
+  cancelledAt?: number;
+}
+
+export interface EffectiveOccurrence extends MeetupOccurrence, MeetupDetails {
+  cancelledAt: number | null;
 }
 
 function parseUntil(value: string): number | null {
@@ -147,4 +167,31 @@ export function expandOccurrences(m: RepeatingTimes): MeetupOccurrence[] {
     out.push({ occurrence: keyOf(day), startsAt, endsAt: startsAt + (m.endsAt - m.startsAt) });
   }
   return out;
+}
+
+export function applyExceptions(
+  occurrences: readonly MeetupOccurrence[],
+  details: MeetupDetails,
+  exceptions: readonly MeetupException[],
+): EffectiveOccurrence[] {
+  const { title, description, kind, zoneId, reserveZone } = details;
+  const byOccurrence = new Map(exceptions.map((exception) => [exception.occurrence, exception]));
+  return occurrences.map((occurrence) => ({
+    title,
+    description,
+    kind,
+    zoneId,
+    reserveZone,
+    cancelledAt: null,
+    ...occurrence,
+    ...byOccurrence.get(occurrence.occurrence),
+  }));
+}
+
+export function hasOverlap(times: readonly { startsAt: number; endsAt: number }[]): boolean {
+  const sorted = [...times].sort((a, b) => a.startsAt - b.startsAt);
+  return sorted.some((time, index) => {
+    const previous = sorted[index - 1];
+    return previous !== undefined && overlaps(previous, time);
+  });
 }

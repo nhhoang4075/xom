@@ -1,11 +1,31 @@
-import { expandOccurrences, type MeetupOccurrence, overlaps } from "@xom/core/rules";
+import {
+  applyExceptions,
+  type EffectiveOccurrence,
+  expandOccurrences,
+  type MeetupOccurrence,
+  overlaps,
+} from "@xom/core/rules";
 import { type DbOrTx, schema } from "@xom/db";
-import { and, eq, gte, isNotNull, isNull, lte, type SQL, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, lte, type SQL, sql } from "drizzle-orm";
 
 const { meetups } = schema;
-type SeriesRow = Pick<typeof meetups.$inferSelect, "startsAt" | "endsAt" | "rrule" | "timezone">;
+type SeriesRow = Pick<
+  typeof meetups.$inferSelect,
+  | "title"
+  | "description"
+  | "kind"
+  | "zoneId"
+  | "reserveZone"
+  | "startsAt"
+  | "endsAt"
+  | "rrule"
+  | "timezone"
+  | "exceptions"
+>;
 
-export function meetupOccurrences(row: SeriesRow): MeetupOccurrence[] {
+export function rootOccurrences(
+  row: Pick<SeriesRow, "startsAt" | "endsAt" | "rrule" | "timezone">,
+): MeetupOccurrence[] {
   return expandOccurrences({
     startsAt: row.startsAt.getTime(),
     endsAt: row.endsAt.getTime(),
@@ -14,9 +34,22 @@ export function meetupOccurrences(row: SeriesRow): MeetupOccurrence[] {
   });
 }
 
+export function meetupOccurrences(row: SeriesRow): EffectiveOccurrence[] {
+  return applyExceptions(rootOccurrences(row), row, row.exceptions);
+}
+
+export function seriesBounds(row: SeriesRow): { seriesStartsAt: Date | null; seriesEndsAt: Date | null } {
+  if (row.rrule === null) return { seriesStartsAt: null, seriesEndsAt: null };
+  const occurrences = meetupOccurrences(row);
+  return {
+    seriesStartsAt: new Date(Math.min(row.startsAt.getTime(), ...occurrences.map((o) => o.startsAt))),
+    seriesEndsAt: new Date(Math.max(row.endsAt.getTime(), ...occurrences.map((o) => o.endsAt))),
+  };
+}
+
 export function seriesTouches(from: Date, to: Date): SQL | undefined {
   return and(
-    lte(meetups.startsAt, to),
+    lte(sql`coalesce(${meetups.seriesStartsAt}, ${meetups.startsAt})`, to.toISOString()),
     gte(sql`coalesce(${meetups.seriesEndsAt}, ${meetups.endsAt})`, from.toISOString()),
   );
 }
@@ -29,27 +62,15 @@ export async function listOccupiedZoneIds(
   options: { reservedOnly: boolean },
 ): Promise<Set<string>> {
   const rows = await db
-    .select({
-      zoneId: meetups.zoneId,
-      startsAt: meetups.startsAt,
-      endsAt: meetups.endsAt,
-      rrule: meetups.rrule,
-      timezone: meetups.timezone,
-    })
+    .select()
     .from(meetups)
-    .where(
-      and(
-        eq(meetups.spaceId, spaceId),
-        isNotNull(meetups.zoneId),
-        isNull(meetups.cancelledAt),
-        options.reservedOnly ? eq(meetups.reserveZone, true) : undefined,
-        seriesTouches(from, to),
-      ),
-    );
+    .where(and(eq(meetups.spaceId, spaceId), isNull(meetups.cancelledAt), seriesTouches(from, to)));
   const range = { startsAt: from.getTime(), endsAt: to.getTime() };
   const ids = new Set<string>();
-  for (const row of rows) {
-    if (row.zoneId !== null && meetupOccurrences(row).some((o) => overlaps(o, range))) ids.add(row.zoneId);
+  for (const occurrence of rows.flatMap(meetupOccurrences)) {
+    if (occurrence.zoneId === null || occurrence.cancelledAt !== null) continue;
+    if (options.reservedOnly && !occurrence.reserveZone) continue;
+    if (overlaps(occurrence, range)) ids.add(occurrence.zoneId);
   }
   return ids;
 }
