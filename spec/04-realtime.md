@@ -218,7 +218,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `space:level_changed` | `spaceLevel` | whole space | |
 | `wallet:changed` | `owner, ownerId, currency, balance, delta, reason, ledgerEntryId` | user (personal wallet) / whole space (fund) | |
 | `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
-| `meetup:starting` | `meetup` | people who answered yes/maybe and are online | 1 time, 10 minutes before |
+| `meetup:starting` | `meetup` | people who answered yes/maybe, and invitees who have not answered, who are online | 1 time, 10 minutes before |
 | `meetup:started` / `meetup:ended` | `meetup` / `meetupId, zoneId` | whole space | |
 | `meetup:changed` | no payload | whole space | once per saved create, update or cancellation; reload the authorized list over REST |
 | `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space (not sent for invited-only meetups) | once per saved RSVP |
@@ -507,3 +507,4 @@ After the snapshot and on availability changes World sends one `npc:state` per r
 | 44 | 23/12/2026 | §11a: resend still-valid consent requests and newcomer offers after a reconnect snapshot; confirm each decliner's removal from the LiveKit zone room within 10 seconds before starting Egress, otherwise finish with `failed`; keep an Egress whose stop is unconfirmed discoverable as `processing`; treat a complete or limit-reached result without positive file metrics as `failed`. No contract change, so `PROTOCOL_VERSION` stays 7 (project owner decided, see `_decisions.md`) |
 | 45 | 23/12/2026 | §11a: the recording layout holds its current speaker for 1.5 seconds before switching to a new loudest speaker (project owner approved with the speaker view demo, see `_decisions.md`) |
 | 46 | 24/12/2026 | §6 and §11 document the detail-free `meetup:changed` invalidation for F-CAL-01; clients reload authorized meetup data over REST. Additive under §14, so `PROTOCOL_VERSION` stays 7. |
+| 48 | 27/12/2026 | §6: `meetup:starting` also goes to invitees who have not answered, matching 02-domain §4.4 (project owner decided, see `_decisions.md`) |

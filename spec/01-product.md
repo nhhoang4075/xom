@@ -160,7 +160,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-CAL-01 | P1 | A calendar board in the lobby from the start; creating events: name, time, kind (meeting/work/fun/other), hosting zone, description | Duration 5 minutes – 12 hours; appears on every member's calendar ≤ 2 s | F-WLD-09 | E4 |
 | F-CAL-02 | P1 | Repetition (RRULE): daily, weekly by weekday, monthly | Edit "only this one" or "the whole series"; at most 52 occurrences | F-CAL-01 | |
 | F-CAL-03 | P1 | Answering "Tham gia / Có thể / Không" (Attending / Maybe / No); comments under the event | Answer counts update ≤ 2 s | F-CAL-01 | E4 |
-| F-CAL-04 | P1 | Reminder 10 minutes ahead with a "Đi tới" (Go to) button | Sent to people who answered "Tham gia/Có thể" (Attending/Maybe) accurate to ±30 s; the "Đi tới" (Go to) button calls F-WLD-15 | F-NTF-01 | E4 |
+| F-CAL-04 | P1 | Reminder 10 minutes ahead with a "Đi tới" (Go to) button | Sent to people who answered "Tham gia/Có thể" (Attending/Maybe) and to invitees who have not answered, accurate to ±30 s; the "Đi tới" (Go to) button calls F-WLD-15 | F-NTF-01 | E4 |
 | F-CAL-05 | P1 | Zone reservation: the zone shows "Đang có lịch: …" (Booked now: …); for a private event (`invited`) only invitees may enter | Two events cannot hold the same zone at overlapping times; the event sign is visible even at the overview level | F-WLD-05 | |
 | F-CAL-06 | P1 | Real attendance (from `zone_visits`) and punctuality | Attended: in the zone ≥ min(10 minutes, 50% of the duration); on time: entered within [−10, +5] minutes around the start time | F-GAM-02 | |
 | F-CAL-07 | P2 | A personal `.ics` link for each user (one way) | Readable by Google/Apple Calendar; the link can be changed (revoking the old one) | F-CAL-01 | |
