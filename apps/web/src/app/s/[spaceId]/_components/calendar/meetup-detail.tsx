@@ -4,7 +4,6 @@ import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { KIND_LABELS } from "#src/lib/calendar/labels.ts";
-import { meetupHref } from "#src/lib/calendar/meetup-route.ts";
 import { meetupStatus } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 import { CancelMeetupButton } from "./cancel-meetup-button.tsx";
