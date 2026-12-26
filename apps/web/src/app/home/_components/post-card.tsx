@@ -207,6 +207,7 @@ export function PostCard({
         {showComments ? (
           <CommentThread
             targetKind="post"
+            className={styles.thread}
             targetId={post.postId}
             me={me}
             onAdded={() => change((current) => ({ ...current, commentCount: current.commentCount + 1 }))}

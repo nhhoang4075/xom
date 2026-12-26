@@ -116,15 +116,16 @@ export function CalendarView({
           rsvpRevision={rsvpUpdates.get(selected.meetupId)?.revision ?? 0}
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
-          comments={
+          comments={(composer) => (
             <CommentThread
+              composerTarget={composer}
               targetKind="meetup"
               targetId={selected.meetupId}
               me={me}
               oldestFirst
               readOnly={role === null || role === "guest"}
             />
-          }
+          )}
           onChange={(updated) => {
             replace(updated);
             if (isLinked) linked.replace(updated);

@@ -1,11 +1,20 @@
 "use client";
 
-import { Button, ConfirmDialog } from "@xom/ui";
+import { Button, ConfirmDialog, Icon } from "@xom/ui";
+import { CalendarX2 } from "lucide-react";
 import { useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import styles from "./calendar-view.module.css";
 
-export function CancelMeetupButton({ title, onConfirm }: { title: string; onConfirm: () => Promise<void> }) {
+export function CancelMeetupButton({
+  title,
+  onConfirm,
+  compact = false,
+}: {
+  title: string;
+  onConfirm: () => Promise<void>;
+  compact?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const showLoading = useDelayedLoading(busy);
@@ -22,10 +31,22 @@ export function CancelMeetupButton({ title, onConfirm }: { title: string; onConf
   }
 
   return (
-    <div className={styles.actions}>
-      <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        Huỷ sự kiện
-      </Button>
+    <div className={compact ? styles.cancelIcon : styles.actions}>
+      {compact ? (
+        <Button
+          variant="icon"
+          size="sm"
+          aria-label="Huỷ sự kiện"
+          title="Huỷ sự kiện"
+          onClick={() => setOpen(true)}
+        >
+          <Icon icon={CalendarX2} size={16} />
+        </Button>
+      ) : (
+        <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
+          Huỷ sự kiện
+        </Button>
+      )}
       <ConfirmDialog
         open={open}
         onOpenChange={(next) => {

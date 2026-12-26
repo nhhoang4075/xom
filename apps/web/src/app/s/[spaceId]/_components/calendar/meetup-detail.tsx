@@ -31,12 +31,13 @@ export function MeetupDetail({
   onChange: (meetup: Meetup) => void;
   onCancelled: (meetupId: string) => void;
   onGoTo?: () => boolean;
-  comments?: ReactNode;
+  comments?: (composer: HTMLElement | null) => ReactNode;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [noPath, setNoPath] = useState(false);
+  const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const status = meetupStatus(meetup, Date.now());
   const latestRequest = useRef(0);
   const latestRsvpRevision = useRef(rsvpRevision);
@@ -67,72 +68,77 @@ export function MeetupDetail({
   }
 
   return (
-    <div className={styles.detail}>
-      <div className={styles.detailHeader}>
-        <div className={styles.titleRow}>
-          <h3 className={styles.heading}>{meetup.title}</h3>
-          <Button
-            variant="icon"
-            size="sm"
-            aria-label={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
-            title={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
-            onClick={() => {
-              if (!navigator.clipboard) {
-                setError("Không sao chép được liên kết.");
-                return;
-              }
-              void navigator.clipboard
-                .writeText(new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href)
-                .then(() => setCopied(true))
-                .catch(() => setError("Không sao chép được liên kết."));
-            }}
-          >
-            <Icon icon={copied ? Check : Link} size={16} />
-          </Button>
-        </div>
-        <div className={styles.labels}>
-          <span className={styles.kindChip} data-kind={meetup.kind}>
-            {KIND_LABELS[meetup.kind]}
-          </span>
-          {status !== "upcoming" ? (
-            <span className={styles.status} data-status={status}>
-              {status === "live" ? "Đang diễn ra" : status === "ended" ? "Đã xong" : "Đã huỷ"}
+    <div className={styles.detailFrame}>
+      <div className={styles.detail}>
+        <div className={styles.detailHeader}>
+          <div className={styles.titleRow}>
+            <h3 className={styles.heading}>{meetup.title}</h3>
+            <Button
+              variant="icon"
+              size="sm"
+              aria-label={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
+              title={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
+              onClick={() => {
+                if (!navigator.clipboard) {
+                  setError("Không sao chép được liên kết.");
+                  return;
+                }
+                void navigator.clipboard
+                  .writeText(
+                    new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href,
+                  )
+                  .then(() => setCopied(true))
+                  .catch(() => setError("Không sao chép được liên kết."));
+              }}
+            >
+              <Icon icon={copied ? Check : Link} size={16} />
+            </Button>
+            {canManage && status !== "cancelled" && status !== "ended" ? (
+              <CancelMeetupButton compact title={meetup.title} onConfirm={cancel} />
+            ) : null}
+          </div>
+          <div className={styles.labels}>
+            <span className={styles.kindChip} data-kind={meetup.kind}>
+              {KIND_LABELS[meetup.kind]}
             </span>
-          ) : null}
+            {status !== "upcoming" ? (
+              <span className={styles.status} data-status={status}>
+                {status === "live" ? "Đang diễn ra" : status === "ended" ? "Đã xong" : "Đã huỷ"}
+              </span>
+            ) : null}
+          </div>
         </div>
+        <MeetupFacts
+          meetup={meetup}
+          zoneName={zoneName}
+          onGoTo={
+            onGoTo && status !== "cancelled" && status !== "ended" ? () => setNoPath(!onGoTo()) : undefined
+          }
+        />
+        {meetup.description ? <p className={styles.description}>{meetup.description}</p> : null}
+        {status === "cancelled" ? null : (
+          <div className={styles.detailSection}>
+            <span className={styles.section}>Trả lời của bạn</span>
+            <RsvpButtons
+              meetup={meetup}
+              onChange={(updated) => {
+                onChange(updated);
+                void loadRsvps();
+              }}
+            />
+          </div>
+        )}
+        <MeetupReplies rsvps={rsvps} />
+        {comments ? (
+          <div className={styles.detailSection}>
+            <span className={styles.section}>Bình luận</span>
+            {comments(composer)}
+          </div>
+        ) : null}
+        {noPath ? <p className={styles.error}>Không tìm được đường tới phòng này.</p> : null}
+        {error ? <p className={styles.error}>{error}</p> : null}
       </div>
-      <MeetupFacts
-        meetup={meetup}
-        zoneName={zoneName}
-        onGoTo={
-          onGoTo && status !== "cancelled" && status !== "ended" ? () => setNoPath(!onGoTo()) : undefined
-        }
-      />
-      {meetup.description ? <p className={styles.description}>{meetup.description}</p> : null}
-      {status === "cancelled" ? null : (
-        <div className={styles.detailSection}>
-          <span className={styles.section}>Trả lời của bạn</span>
-          <RsvpButtons
-            meetup={meetup}
-            onChange={(updated) => {
-              onChange(updated);
-              void loadRsvps();
-            }}
-          />
-        </div>
-      )}
-      <MeetupReplies rsvps={rsvps} />
-      {comments ? (
-        <div className={styles.detailSection}>
-          <span className={styles.section}>Bình luận</span>
-          {comments}
-        </div>
-      ) : null}
-      {noPath ? <p className={styles.error}>Không tìm được đường tới phòng này.</p> : null}
-      {error ? <p className={styles.error}>{error}</p> : null}
-      {canManage && status !== "cancelled" && status !== "ended" ? (
-        <CancelMeetupButton title={meetup.title} onConfirm={cancel} />
-      ) : null}
+      <div ref={setComposer} className={styles.composer} />
     </div>
   );
 }

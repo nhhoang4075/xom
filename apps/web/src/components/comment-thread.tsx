@@ -4,7 +4,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Comment, Me } from "@xom/protocol";
 import { Button, Field, Icon, Skeleton } from "@xom/ui";
 import { ArrowUp } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError } from "#src/components/form-message.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -20,6 +21,8 @@ export function CommentThread({
   onAdded,
   oldestFirst = false,
   readOnly = false,
+  className,
+  composerTarget,
 }: {
   targetKind: Comment["targetKind"];
   targetId: string;
@@ -27,6 +30,8 @@ export function CommentThread({
   onAdded?: () => void;
   oldestFirst?: boolean;
   readOnly?: boolean;
+  className?: string | undefined;
+  composerTarget?: HTMLElement | null;
 }) {
   const [text, setText] = useState("");
   const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
@@ -54,6 +59,12 @@ export function CommentThread({
     }
   }
 
+  const end = useRef<HTMLDivElement>(null);
+  const sent = outgoing.length;
+  useEffect(() => {
+    if (sent) end.current?.scrollIntoView({ block: "nearest" });
+  }, [sent]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const body = text.trim();
@@ -75,8 +86,34 @@ export function CommentThread({
     </Button>
   ) : null;
 
+  const composer = readOnly ? null : (
+    <form className={styles.form} onSubmit={submit}>
+      <Field
+        className={styles.input}
+        label="Hãy bình luận gì đó"
+        hideLabel
+        placeholder="Hãy bình luận gì đó"
+        maxLength={2000}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <Button
+        type="submit"
+        variant="primary"
+        className={styles.send}
+        aria-label="Gửi"
+        disabled={!text.trim()}
+      >
+        <Icon icon={ArrowUp} size={16} />
+      </Button>
+    </form>
+  );
+
   return (
-    <section className={styles.comments} aria-label="Bình luận">
+    <section
+      className={className ? `${styles.comments} ${className}` : styles.comments}
+      aria-label="Bình luận"
+    >
       {comments.isPending ? <Skeleton /> : null}
       {comments.isError ? (
         <>
@@ -113,28 +150,10 @@ export function CommentThread({
             )}
           </Line>
         ))}
-      {readOnly ? null : (
-        <form className={styles.form} onSubmit={submit}>
-          <Field
-            className={styles.input}
-            label="Hãy bình luận gì đó"
-            hideLabel
-            placeholder="Hãy bình luận gì đó"
-            maxLength={2000}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-          />
-          <Button
-            type="submit"
-            variant="primary"
-            className={styles.send}
-            aria-label="Gửi"
-            disabled={!text.trim()}
-          >
-            <Icon icon={ArrowUp} size={16} />
-          </Button>
-        </form>
-      )}
+      <div ref={end} />
+      {composer && composerTarget !== undefined
+        ? composerTarget && createPortal(composer, composerTarget)
+        : composer}
     </section>
   );
 }
