@@ -142,6 +142,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `ZoneVisit` | — | One stay of an avatar in a zone, from entering to leaving. The base data for gatherings and attendance | study_session |
 | `Gathering` | **tụ họp** | A period in which ≥ 3 members are in the same zone for ≥ 30 minutes, doing anything. Computed by the worker | study group session, "phiên nhóm" (group session) |
 | `Meetup` | **sự kiện** | An entry on the "Lịch" (Calendar): a meeting, work, fun… with a time and a hosting zone. Can repeat; each repetition is an **occurrence** (`occurrence`) | event, calendar event, "hẹn phiên" (session appointment) |
+| `ActiveMeetup` | sự kiện đang diễn ra / sự kiện riêng | A live `Meetup` holding a zone, as one receiver may see it over realtime. `title` and `hostId` are null for people without `meetup.view`, shown as "Sự kiện riêng" (Private event) | |
 | `MeetupRsvpCounts` | — | The number of meetup responses for each answer: `yes`, `maybe` and `no` | |
 | `MeetupStatus` | sắp diễn ra / đang diễn ra / đã xong / đã huỷ | `upcoming` · `live` · `ended` · `cancelled`, computed from the time and `cancelledAt` | |
 | `MeetupKind` | loại sự kiện | `meeting`, `work`, `fun`, `other` | |

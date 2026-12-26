@@ -3,6 +3,12 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Private live events over realtime (project owner review 26/12/2026, PR #518)
+
+- **Original:** `02-domain.md` §2.1 lets only the host, invitees, Owner and Admin view an `invited` event, others see "Sự kiện riêng" and the time. `04-realtime.md` sent the full event to the whole space and its schema could not express the generic form.
+- **Decided** (project owner nhhoang4075, review on PR #518): the server sends the generic form to people who may not view the event.
+- **Values chosen by the implementer:** a new schema `ActiveMeetup` with `title` and `hostId` null in the generic form, instead of a Vietnamese string in the message; `meetup:starting` keeps `MeetupBrief` because only people who answered receive it. `PROTOCOL_VERSION` becomes 8 because an older client rejects a snapshot with null there.
+
 ## Connect to LiveKit only when someone has media on (project owner decided 15/12/2026)
 
 - **Original:** the entry below: near someone in the lobby, or with someone in the zone, the client stays connected even when nobody has the microphone, camera or screen share on.

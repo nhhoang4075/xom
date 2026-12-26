@@ -23,6 +23,7 @@ import {
   closeStaleFocusSessions,
   closeStaleZoneVisits,
   listPendingFocusEndEvents,
+  loadZoneReservations,
   markFocusEndEventPublished,
   touchOpenFocusSessions,
   touchOpenZoneVisits,
@@ -56,6 +57,7 @@ import { createWalletSync } from "./wallet-sync.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 import { createZoneLeftPublisher } from "./zone-left-publisher.ts";
 import { createZoneRecorder, type ZoneRecorder } from "./zone-recorder.ts";
+import { createZoneReservationSync } from "./zone-reservation-sync.ts";
 import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
 export const FLUSH_INTERVAL_MS = 500;
@@ -528,6 +530,12 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
     const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
     const onMeetupRsvpChanged = createMeetupRsvpSync({ runtimes, now, encode, sendBytes });
+    const onMeetupChanged = createZoneReservationSync({
+      log,
+      now,
+      runtimes,
+      load: (spaceId, at) => loadZoneReservations({ db }, spaceId, at),
+    });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
@@ -540,6 +548,9 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "wallet.changed",
           "space.level_changed",
           "chat.removed",
+          "meetup.created",
+          "meetup.updated",
+          "meetup.cancelled",
           "meetup.rsvp_changed",
           "radio.playlist_changed",
         ],
@@ -596,6 +607,14 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
         }
         if (busEvent.type === "meetup.rsvp_changed") {
           await onMeetupRsvpChanged(busEvent);
+          return;
+        }
+        if (
+          busEvent.type === "meetup.created" ||
+          busEvent.type === "meetup.updated" ||
+          busEvent.type === "meetup.cancelled"
+        ) {
+          await onMeetupChanged(busEvent);
           return;
         }
         onMemberLeft(busEvent);

@@ -1,4 +1,4 @@
-import type { ServerMessage } from "@xom/protocol/realtime";
+import type { MeetupBrief, ServerMessage } from "@xom/protocol/realtime";
 import type { FocusEndReason, FocusRhythmSegment, Rhythm } from "#src/rules/focus.ts";
 import type { Knock, Role } from "#src/rules/zone.ts";
 import type { DoorGate, DoorHooks } from "#src/sim/door/door-gates.ts";
@@ -74,6 +74,12 @@ export interface SimResult {
   facts: SimFact[];
 }
 
+export interface ZoneReservation {
+  meetup: MeetupBrief;
+  inviteOnly: boolean;
+  allowedUserIds: ReadonlySet<string>;
+}
+
 export interface SpaceSimOptions {
   spaceId: string;
   map: MapData;
@@ -81,7 +87,6 @@ export interface SpaceSimOptions {
   random: () => number;
   spaceLevel?: 1 | 2 | 3 | 4;
   spaceItems?: Msg<"space:snapshot">["spaceItems"];
-  activeMeetups?: Msg<"space:snapshot">["activeMeetups"];
   doorGates?: readonly DoorGate<DoorAvatar>[];
   doorHooks?: DoorHooks;
 }
@@ -182,7 +187,8 @@ export interface SimState {
   readonly random: () => number;
   spaceLevel: 1 | 2 | 3 | 4;
   readonly spaceItems: Msg<"space:snapshot">["spaceItems"];
-  readonly activeMeetups: Msg<"space:snapshot">["activeMeetups"];
+  readonly activeMeetups: ZoneReservation[];
+  reservations: readonly ZoneReservation[];
   tickNo: number;
   lastTickAt: number | null;
   readonly avatars: Map<string, Avatar>;

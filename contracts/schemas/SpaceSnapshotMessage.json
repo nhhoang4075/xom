@@ -121,7 +121,7 @@
     "activeMeetups": {
       "type": "array",
       "items": {
-        "$ref": "MeetupBrief.json"
+        "$ref": "ActiveMeetup.json"
       }
     },
     "zoneAccess": {

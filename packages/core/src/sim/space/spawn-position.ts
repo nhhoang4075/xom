@@ -8,6 +8,7 @@ export type SpawnState = ZoneEntryState & Pick<SimState, "avatars" | "random">;
 export interface SpawnPickOptions {
   excludeUserId?: string;
   excludeTile?: { tx: number; ty: number };
+  now?: number;
 }
 
 export function overlapsAnotherAvatar(
@@ -38,7 +39,14 @@ export function allocShortId(state: Pick<SimState, "nextShortId" | "freedShortId
   return id;
 }
 
-function standable(state: ZoneEntryState, p: SpawnParams, x: number, y: number, elevation = 0): boolean {
+function standable(
+  state: ZoneEntryState,
+  p: SpawnParams,
+  x: number,
+  y: number,
+  now: number,
+  elevation = 0,
+): boolean {
   const subject: Subject = {
     userId: p.userId,
     role: p.role,
@@ -46,7 +54,7 @@ function standable(state: ZoneEntryState, p: SpawnParams, x: number, y: number, 
     zoneAccess: new Set(p.zoneAccess ?? []),
     passes: new Map(),
   };
-  return canStandAt(state, subject, x, y, 0, elevation) === true;
+  return canStandAt(state, subject, x, y, now, elevation) === true;
 }
 
 function positionAvailable(
@@ -63,7 +71,7 @@ function positionAvailable(
   if (occupiedTiles.has(`${tx}:${ty}`)) return false;
   if (options.excludeTile?.tx === tx && options.excludeTile?.ty === ty) return false;
   if (overlapsAnotherAvatar(state, x, y, options.excludeUserId)) return false;
-  return standable(state, p, x, y);
+  return standable(state, p, x, y, options.now ?? 0);
 }
 
 function freePositionNearSpawn(
@@ -104,7 +112,7 @@ export function pickPosition(
   const savedTy = saved ? footTy(saved.y) : -1;
   if (
     saved &&
-    standable(state, p, saved.x, saved.y, savedElevation) &&
+    standable(state, p, saved.x, saved.y, options.now ?? 0, savedElevation) &&
     !(options.excludeTile?.tx === savedTx && options.excludeTile?.ty === savedTy) &&
     !overlapsAnotherAvatar(state, saved.x, saved.y, options.excludeUserId, savedElevation) &&
     ![...state.avatars.values()].some(
@@ -129,7 +137,7 @@ export function pickPosition(
     return (
       state.map.zoneIdAt(spawn.tx, spawn.ty) === null &&
       !state.map.isBlockedTile(spawn.tx, spawn.ty) &&
-      standable(state, p, x, y)
+      standable(state, p, x, y, options.now ?? 0)
     );
   });
   const orderedSpawns = availableSpawns
@@ -151,8 +159,12 @@ export function pickPosition(
   return null;
 }
 
-export function joinPosition(state: SpawnState, p: SpawnParams): { x: number; y: number; elevation: number } {
-  const picked = pickPosition(state, p);
+export function joinPosition(
+  state: SpawnState,
+  p: SpawnParams,
+  now = 0,
+): { x: number; y: number; elevation: number } {
+  const picked = pickPosition(state, p, { now });
   if (picked) return picked;
   const spawns = state.map.spawns.length ? state.map.spawns : [{ tx: 1, ty: 1 }];
   let best = spawns[0] as { tx: number; ty: number };
