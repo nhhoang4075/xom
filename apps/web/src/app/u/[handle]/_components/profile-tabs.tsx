@@ -8,6 +8,8 @@ import { Backpack, House, Newspaper } from "lucide-react";
 import Link from "next/link";
 import { PostCard } from "#src/app/home/_components/post-card.tsx";
 import { Avatar } from "#src/components/avatar.tsx";
+import { PhotoGrid } from "#src/components/photo-grid.tsx";
+import { PostPhoto } from "#src/components/post-photo.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./profile-tabs.module.css";
 
@@ -38,6 +40,15 @@ function ProfilePosts({ userId, me }: Props) {
         ) : (
           <Card key={post.postId}>
             <p className={styles.postText}>{post.text}</p>
+            {post.photoKeys.length > 0 ? (
+              <PhotoGrid count={post.photoKeys.length}>
+                {post.photoKeys.map((photoKey, index) => (
+                  <div key={photoKey}>
+                    <PostPhoto photoKey={photoKey} alt={`Ảnh bài đăng ${index + 1}`} />
+                  </div>
+                ))}
+              </PhotoGrid>
+            ) : null}
             <time dateTime={post.createdAt}>{new Date(post.createdAt).toLocaleString("vi-VN")}</time>
           </Card>
         ),

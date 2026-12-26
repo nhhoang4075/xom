@@ -4,6 +4,8 @@ import { Window } from "happy-dom";
 import { act } from "react";
 import { ProfileTabs } from "#src/app/u/[handle]/_components/profile-tabs.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
+import * as photo from "#src/lib/photo.ts";
+import * as auth from "#src/providers/auth.tsx";
 
 test("anonymous profile shows posts returned by the authorized endpoint", async () => {
   const browser = new Window({ url: "http://localhost:3000/u/fixture" });
@@ -35,7 +37,7 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
         spaceId: null,
         audience: "public",
         text: "Bài thử",
-        photoKeys: [],
+        photoKeys: ["posts/fixture/one.webp"],
         recapSource: null,
         commentCount: 0,
         reactions: [],
@@ -45,6 +47,12 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
     ],
     nextCursor: null,
   });
+  const viewer = spyOn(auth, "useAuth").mockReturnValue({
+    me: null,
+    setMe: () => undefined,
+    logout: async () => undefined,
+  });
+  const loadPhoto = spyOn(photo, "fetchPostPhoto").mockReturnValue(new Promise<Blob>(() => undefined));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const container = browser.document.createElement("div");
   browser.document.body.append(container);
@@ -63,10 +71,13 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
       await tick();
     });
     expect(container.textContent).toContain("Bài thử");
+    expect(loadPhoto.mock.calls[0]?.[0]).toBe("posts/fixture/one.webp");
   } finally {
     await act(async () => root.unmount());
     client.clear();
     posts.mockRestore();
+    viewer.mockRestore();
+    loadPhoto.mockRestore();
     browser.happyDOM.abort();
     for (const [name, descriptor] of descriptors) {
       if (descriptor) Object.defineProperty(globalThis, name, descriptor);
