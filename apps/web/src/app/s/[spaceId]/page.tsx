@@ -33,7 +33,7 @@ import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
-import { readGoToRoute } from "#src/lib/go-to-route.ts";
+import { currentMeetupZone, goToHref, readGoToRoute } from "#src/lib/go-to-route.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
 import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
@@ -157,7 +157,8 @@ export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const searchParams = useSearchParams();
   const chatMessageId = searchParams.get("chatMessageId");
-  const goToParam = searchParams.get("goTo");
+  const goToParam = searchParams.get("goToMeetup") ?? searchParams.get("goTo");
+  const goToStartsAt = searchParams.get("startsAt");
   const router = useRouter();
   const linkedMeetupId = searchParams.get(MEETUP_LINK_PARAM);
   const linkedOccurrence = searchParams.get(MEETUP_OCCURRENCE_PARAM);
@@ -705,7 +706,14 @@ export default function SpacePage() {
           const { zoneId } = msg.meetup;
           toastRef.current.info(
             meetupStartingText(msg.meetup, zoneName ?? null, msg.t),
-            zoneId ? { action: { label: "Đi tới", onClick: () => goToZoneOrTell(zoneId) } } : {},
+            zoneId
+              ? {
+                  action: {
+                    label: "Đi tới",
+                    onClick: () => router.push(goToHref(spaceId, msg.meetup.meetupId, msg.meetup.startsAt)),
+                  },
+                }
+              : {},
           );
         }
         if (msg.type === "meetup:changed") {
@@ -911,7 +919,6 @@ export default function SpacePage() {
       clientRef.current = null;
     };
   }, [
-    goToZoneOrTell,
     router,
     meId,
     spaceId,
@@ -1079,10 +1086,30 @@ export default function SpacePage() {
   const canGoTo = status === "open" && model.ready && space !== null;
   useEffect(() => {
     if (goToParam === null || !canGoTo) return;
-    const { zoneId, cleanHref } = readGoToRoute(window.location.href);
-    window.history.replaceState(window.history.state, "", cleanHref);
-    if (zoneId) goToZoneOrTell(zoneId);
-  }, [goToParam, canGoTo, goToZoneOrTell]);
+    const { destination, cleanHref } = readGoToRoute(window.location.href);
+    let active = true;
+    const unavailable = () => {
+      openPanel("calendar");
+      toastRef.current.info("Sự kiện đã thay đổi hoặc không còn mở được. Hãy kiểm tra lịch.");
+    };
+    const walk = async () => {
+      let zoneId: string | null = null;
+      if (destination && destination.startsAt === Number(goToStartsAt)) {
+        const from = new Date(destination.startsAt).toISOString();
+        const to = new Date(destination.startsAt + 1).toISOString();
+        const { items } = await api.listMeetups(spaceId, from, to).catch(() => ({ items: [] }));
+        zoneId = currentMeetupZone(items, spaceId, destination, Date.now());
+      }
+      if (!active) return;
+      window.history.replaceState(window.history.state, "", cleanHref);
+      if (zoneId) goToZoneOrTell(zoneId);
+      else unavailable();
+    };
+    void walk();
+    return () => {
+      active = false;
+    };
+  }, [goToParam, goToStartsAt, canGoTo, goToZoneOrTell, spaceId, openPanel]);
   useEffect(() => {
     if (chatMessageId) openPanel("chat");
   }, [chatMessageId, openPanel]);

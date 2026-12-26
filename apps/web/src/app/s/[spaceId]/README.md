@@ -17,7 +17,7 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 - Media: the page builds one `MediaSession`, passes every server message to it and wraps the screen in `MediaProvider` (`useMedia()`), with the `M` and `C` keys active only while the map has focus.
 - Realtime: `WorldClient` (`#src/lib/world/client.ts`) feeds `space:snapshot`, `avatars:delta`, `zone:*` and `chat:*` into `WorldModel`. The page sends `avatar:move`, `chat:send`, `zone:lock`, `zone:unlock` and knock answers.
 - A `?dm=<userId>` link is consumed once per xóm route load, removed with `replaceState`, and opens the Chat panel through the same action used by the People panel when the target is a current member.
-- A `?goTo=<zoneId>` link (event reminder notification) is removed with `replaceState` once the map and the first snapshot are ready, then the avatar walks to that room.
+- A `?goToMeetup=<meetupId>&startsAt=<ms>` link (event reminder) is read once the map and the first snapshot are ready: the event is loaded again, the link is removed with `replaceState`, and the avatar walks to the room the event has now. When it was cancelled, moved to another time, has no room or cannot be loaded, the calendar opens instead.
 - The server decides all state. The client only stores what it received and predicts its own avatar.
 
 ## Notes

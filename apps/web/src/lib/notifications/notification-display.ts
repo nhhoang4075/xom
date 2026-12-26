@@ -98,8 +98,16 @@ export function notificationGoTo(notification: NotificationView, now = Date.now(
   if (notification.kind !== "meetup_starting") return null;
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId;
   const zoneId = dataId(notification, "zoneId");
-  const { endsAt } = notification.data;
-  return spaceId && zoneId && typeof endsAt === "number" && now < endsAt ? goToHref(spaceId, zoneId) : null;
+  const meetupId = dataId(notification, "meetupId");
+  const { startsAt, endsAt } = notification.data;
+  return spaceId &&
+    zoneId &&
+    meetupId &&
+    typeof startsAt === "number" &&
+    typeof endsAt === "number" &&
+    now < endsAt
+    ? goToHref(spaceId, meetupId, startsAt)
+    : null;
 }
 
 export function notificationTarget(notification: NotificationView): string | null {
