@@ -25,22 +25,11 @@ export function wearableStyles(
   );
 }
 
-export function collectionStyles(
-  layer: LookLayer,
-  owned: Owned,
-  catalog: readonly WearableItem[] = WEARABLE_ITEMS,
-): readonly WearableItem[] {
-  return catalog.filter((item) => item.layer === layer && isPaid(item) && owned.has(item.itemKey));
-}
-
 export function shopStyles(
   layer: LookLayer,
-  owned: Owned,
   catalog: readonly WearableItem[] = WEARABLE_ITEMS,
 ): readonly WearableItem[] {
-  return catalog.filter(
-    (item) => item.layer === layer && isPaid(item) && item.retired !== true && !owned.has(item.itemKey),
-  );
+  return catalog.filter((item) => item.layer === layer && isPaid(item) && item.retired !== true);
 }
 
 export function unownedParts(

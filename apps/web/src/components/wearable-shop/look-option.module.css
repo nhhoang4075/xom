@@ -39,9 +39,13 @@
   line-height: var(--xom-text-xs-lh);
 }
 
-.coin {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--xom-radius-full);
-  background: var(--xom-color-coin);
+.bought {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-0_5);
+  padding-top: var(--xom-space-1);
+  color: var(--xom-color-success-text);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  white-space: nowrap;
 }

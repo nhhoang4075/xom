@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { WearableItem } from "@xom/core/catalog/wearables";
 import type { Look } from "@xom/protocol";
 import { coinsShort, formatCoins } from "#src/lib/look/coins.ts";
-import { collectionStyles, shopStyles, unownedParts, wearableStyles } from "#src/lib/look/look-options.ts";
+import { shopStyles, unownedParts, wearableStyles } from "#src/lib/look/look-options.ts";
 
 function item(itemKey: string, price: number, retired = false): WearableItem {
   const layer = itemKey.split("_")[0] as WearableItem["layer"];
@@ -35,19 +35,14 @@ const keys = (list: readonly WearableItem[]) => list.map((entry) => entry.itemKe
 describe("wearable shop options", () => {
   const owned = new Set(["hair_02", "hair_04"]);
 
-  test("the look tab shows free styles and owned paid styles, retired ones included", () => {
+  test("the owned tab shows free styles and owned paid styles, retired ones included", () => {
     expect(keys(wearableStyles("hair", owned, CATALOG))).toEqual(["hair_01", "hair_02", "hair_04"]);
   });
 
-  test("the collection shows only owned paid styles", () => {
-    expect(keys(collectionStyles("hair", owned, CATALOG))).toEqual(["hair_02", "hair_04"]);
-    expect(keys(collectionStyles("outfit", owned, CATALOG))).toEqual([]);
-  });
-
-  test("the shop shows paid styles not owned and not retired", () => {
-    expect(keys(shopStyles("hair", owned, CATALOG))).toEqual(["hair_03"]);
-    expect(keys(shopStyles("outfit", owned, CATALOG))).toEqual(["outfit_02"]);
-    expect(keys(shopStyles("body", owned, CATALOG))).toEqual([]);
+  test("the shop keeps bought styles and leaves out free and retired ones", () => {
+    expect(keys(shopStyles("hair", CATALOG))).toEqual(["hair_02", "hair_03"]);
+    expect(keys(shopStyles("outfit", CATALOG))).toEqual(["outfit_02"]);
+    expect(keys(shopStyles("body", CATALOG))).toEqual([]);
   });
 
   test("a look lists the paid parts the user does not own, in layer order", () => {

@@ -1,8 +1,7 @@
 import Phaser from "phaser";
 import { worldAssetUrl } from "#src/assets/asset-url.ts";
-import { focusIconLift, focusIconVisible } from "#src/avatar/focus-icon.ts";
+import { focusIconVisible } from "#src/avatar/focus-icon.ts";
 import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
-import { nameVisible, recBadgeVisible } from "#src/avatar/label-rules.ts";
 import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
 import { indicatorScale, type ZoomLevel, zoomLevel } from "#src/camera/zoom.ts";
 import { isEmoteArtKey } from "#src/emote/emote-art.ts";
@@ -12,16 +11,11 @@ import { DEFAULT_LOOK_KEY, LookCache } from "#src/look/look-cache.ts";
 import { lookKey } from "#src/look/look-key.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { SheetLibrary } from "#src/look/sheet-library.ts";
-import { AvatarLabel, HEAD_TOP_OFFSET } from "#src/scene/avatar-labels.ts";
+import { AvatarLabel } from "#src/scene/avatar-labels.ts";
 import { floorDepth, indicatorDepth, worldDepth } from "#src/scene/depth.ts";
 import { DOT_TEXTURE_KEY, ensureDotTexture } from "#src/scene/dot-texture.ts";
 import type { DrawBand } from "#src/scene/draw-band.ts";
 import { emoteTextureKey, smoothEmoteTextures } from "#src/scene/emote-textures.ts";
-import {
-  ensureFocusIconTexture,
-  FOCUS_ICON_SIZE_PX,
-  FOCUS_ICON_TEXTURE_KEY,
-} from "#src/scene/focus-icon-texture.ts";
 import { createCanvasSurface, publishLookTexture, retireLookTexture } from "#src/scene/look-textures.ts";
 import type { NameTags } from "#src/scene/name-tags.ts";
 import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
@@ -53,7 +47,6 @@ interface Entry {
   readyAt: number | null;
   emote: Phaser.GameObjects.Image | undefined;
   emoteKey: string;
-  focusIcon: Phaser.GameObjects.Image | undefined;
 }
 
 const FADE_IN_MS = 160;
@@ -75,7 +68,6 @@ export class AvatarSprites {
   ) {
     ensureShadowTexture(scene);
     ensureDotTexture(scene);
-    ensureFocusIconTexture(scene, colors.focusing, colors.surface);
     smoothEmoteTextures(scene);
     const sheets = new SheetLibrary((file) => fetchSheetImage(worldAssetUrl(`avatars/${file}`, assetsUrl)));
     this.looks = new LookCache({
@@ -141,8 +133,6 @@ export class AvatarSprites {
       this.placeEmote(entry, a, x, y, level, now);
       const sameZone = a.zoneId !== null && a.zoneId === selfZone;
       const isHovered = a.shortId === hovered;
-      const nameShown = nameVisible(level, { isSelf: a.isSelf, sameZone, hovered: isHovered });
-      this.placeFocusIcon(entry, a, x, y, scale, level, nameShown);
       entry.label.update({
         displayName: a.displayName,
         x,
@@ -153,6 +143,7 @@ export class AvatarSprites {
         sameZone,
         hovered: isHovered,
         recording: a.recording,
+        focusing: focusIconVisible(level, a.presence, a.activity),
         bubble: a.bubble,
         now,
       });
@@ -223,28 +214,6 @@ export class AvatarSprites {
       .setDepth(indicatorDepth("bubble", a.isSelf));
   }
 
-  private placeFocusIcon(
-    entry: Entry,
-    a: AvatarSnapshot,
-    x: number,
-    y: number,
-    scale: number,
-    level: ZoomLevel,
-    nameShown: boolean,
-  ): void {
-    if (!focusIconVisible(level, a.presence, a.activity)) {
-      entry.focusIcon?.setVisible(false);
-      return;
-    }
-    entry.focusIcon ??= this.scene.add.image(0, 0, FOCUS_ICON_TEXTURE_KEY).setOrigin(0.5, 1);
-    const lift = focusIconLift(nameShown, recBadgeVisible(level, a.recording));
-    entry.focusIcon
-      .setVisible(true)
-      .setPosition(x, y - FRAME_HEIGHT + (HEAD_TOP_OFFSET - lift) * scale)
-      .setDisplaySize(FOCUS_ICON_SIZE_PX * scale, FOCUS_ICON_SIZE_PX * scale)
-      .setDepth(indicatorDepth("name", a.isSelf));
-  }
-
   private syncLook(entry: Entry, a: AvatarSnapshot, now: number, level: ZoomLevel): void {
     if (a.look !== entry.look) {
       entry.look = a.look;
@@ -280,7 +249,6 @@ export class AvatarSprites {
       readyAt: null,
       emote: undefined,
       emoteKey: "",
-      focusIcon: undefined,
     };
     this.entries.set(a.shortId, entry);
     return entry;
@@ -293,6 +261,5 @@ export class AvatarSprites {
     entry.ring?.destroy();
     entry.label.destroy();
     entry.emote?.destroy();
-    entry.focusIcon?.destroy();
   }
 }

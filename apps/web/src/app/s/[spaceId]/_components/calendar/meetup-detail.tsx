@@ -2,7 +2,7 @@
 
 import type { Meetup, MeetupRsvp } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { Clock, MapPin, Repeat, UserRound } from "lucide-react";
+import { Check, Clock, Link, MapPin, Repeat, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
@@ -90,7 +90,27 @@ export function MeetupDetail({
   return (
     <div className={styles.detail}>
       <div className={styles.detailHeader}>
-        <h3 className={styles.heading}>{meetup.title}</h3>
+        <div className={styles.titleRow}>
+          <h3 className={styles.heading}>{meetup.title}</h3>
+          <Button
+            variant="icon"
+            size="sm"
+            aria-label={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
+            title={copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
+            onClick={() => {
+              if (!navigator.clipboard) {
+                setError("Không sao chép được liên kết.");
+                return;
+              }
+              void navigator.clipboard
+                .writeText(new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href)
+                .then(() => setCopied(true))
+                .catch(() => setError("Không sao chép được liên kết."));
+            }}
+          >
+            <Icon icon={copied ? Check : Link} size={16} />
+          </Button>
+        </div>
         <div className={styles.labels}>
           <span className={styles.kindChip} data-kind={meetup.kind}>
             {KIND_LABELS[meetup.kind]}
@@ -102,22 +122,6 @@ export function MeetupDetail({
           ) : null}
         </div>
       </div>
-      <Button
-        variant="secondary"
-        size="sm"
-        onClick={() => {
-          if (!navigator.clipboard) {
-            setError("Không sao chép được liên kết.");
-            return;
-          }
-          void navigator.clipboard
-            .writeText(new URL(meetupHref(meetup.spaceId, meetup.meetupId), window.location.origin).href)
-            .then(() => setCopied(true))
-            .catch(() => setError("Không sao chép được liên kết."));
-        }}
-      >
-        {copied ? "Đã sao chép" : "Sao chép liên kết sự kiện"}
-      </Button>
       <ul className={styles.facts}>
         <li className={styles.fact}>
           <Icon icon={Clock} size={16} />
@@ -184,7 +188,7 @@ export function MeetupDetail({
       {canManage && status !== "cancelled" && status !== "ended" ? (
         <div className={styles.actions}>
           <Button
-            variant="secondary"
+            variant="ghost"
             size="sm"
             loading={showLoading}
             aria-disabled={cancelling}

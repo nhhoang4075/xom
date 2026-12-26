@@ -31,7 +31,7 @@
   padding-inline: var(--xom-space-4);
 }
 
-.categories :global(.xom-tabs-list) {
+.categories > :global(.xom-tabs-list) {
   flex: none;
   background: var(--xom-color-bg-subtle);
   border-radius: var(--xom-radius-full);
@@ -39,18 +39,18 @@
   gap: var(--xom-space-0_5);
 }
 
-.categories :global(.xom-tabs-trigger) {
+.categories > :global(.xom-tabs-list) > :global(.xom-tabs-trigger) {
   flex: 1 0 auto;
   padding-inline: var(--xom-space-2);
 }
 
-.categories[data-variant="pill"] :global(.xom-tabs-trigger[data-state="active"]) {
+.categories[data-variant="pill"] > :global(.xom-tabs-list) > :global(.xom-tabs-trigger[data-state="active"]) {
   color: var(--xom-color-text);
   background: var(--xom-color-surface);
   box-shadow: inset 0 0 0 1px var(--xom-color-border);
 }
 
-.categories :global(.xom-tabs-panel:not([hidden])) {
+.categories > :global(.xom-tabs-panel:not([hidden])) {
   display: flex;
   flex: 1;
   min-height: 0;

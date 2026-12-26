@@ -8,13 +8,22 @@
   padding-top: var(--xom-space-4);
 }
 
+.bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  gap: var(--xom-space-2);
+}
+
 .choices {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--xom-space-4);
   align-self: stretch;
-  min-height: 0;
+  min-height: var(--xom-space-24);
   padding: var(--xom-space-1);
   overflow-y: auto;
 }

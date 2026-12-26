@@ -89,7 +89,13 @@ export class WorldScene extends Phaser.Scene {
       const elevation = walkable.topElevationAt(x, y);
       return floorDepth(y, elevation, band(x, y, elevation));
     });
-    this.avatars = new AvatarSprites(this, colors, this.opts.assetsUrl, new NameTags(this), band);
+    this.avatars = new AvatarSprites(
+      this,
+      colors,
+      this.opts.assetsUrl,
+      new NameTags(this, colors.focusing),
+      band,
+    );
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
     this.zoomState = new ZoomState();

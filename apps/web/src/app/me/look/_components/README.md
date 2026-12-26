@@ -14,7 +14,7 @@ The Diện mạo screen (S19, F-WLD-17).
 - The preview and the panel share one fixed height; the page itself does not scroll on a desktop.
 - Saving waits for the server (`spec/10-ui.md` section 6.3): the button reads "Đang lưu…" and the signed-in user changes only on success.
 - A missing avatar sheet leaves that figure empty.
-- Tabs follow S19 in `spec/11-screens.md`: Diện mạo has every layer with free and owned styles; Bộ sưu tập and Cửa hàng have Tóc and Trang phục only. Picking a shop style tries it on in any colour.
+- Tabs follow S19 in `spec/11-screens.md`: Đã sở hữu has every layer with free and owned styles; Cửa hàng has Tóc and Trang phục only. Picking a shop style tries it on in any colour.
 - While the preview wears a style the user does not own, the buy action takes the place of "Lưu diện mạo". Buying waits for the server (`spec/10-ui.md` section 6.3); on success the style stays on the preview and saving is allowed.
 - Until `GET /me/items` answers, no style is treated as missing, so a saved look is never blocked by a slow request.
 
