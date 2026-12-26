@@ -20,7 +20,7 @@ import { HttpCollabGateway } from "#src/collab-gateway/http.ts";
 import { UnreachableCollabGateway } from "#src/collab-gateway/unreachable.ts";
 import { type AppEnv, appEnv, type Env, isLocal, need, requireSecret } from "#src/env.ts";
 import { MemoryEventBus } from "#src/event-bus/memory.ts";
-import { RedisEventBus } from "#src/event-bus/redis.ts";
+import { RedisEventBus, type RedisEventBusOptions } from "#src/event-bus/redis.ts";
 import { FakeHumanCheck } from "#src/human-check/fake.ts";
 import { TurnstileHumanCheck } from "#src/human-check/turnstile.ts";
 import { FakeIdentityProvider } from "#src/identity/fake.ts";
@@ -242,7 +242,11 @@ export function createRewardCapStore(
   return new MemoryRewardCapStore(clock);
 }
 
-export function createEventBus(env: Env, redis?: SharedRedis): EventBus & Partial<Closable> {
+export function createEventBus(
+  env: Env,
+  redis?: SharedRedis,
+  options: Pick<RedisEventBusOptions, "sleepWhenIdle"> = {},
+): EventBus & Partial<Closable> {
   const kind = env.EVENT_BUS ?? (isLocal(env) ? "memory" : undefined);
   if (!kind) {
     need(env, "EVENT_BUS", "(memory | redis); there is no default in production");
@@ -253,7 +257,10 @@ export function createEventBus(env: Env, redis?: SharedRedis): EventBus & Partia
   }
   if (kind === "redis") {
     const url = need(env, "REDIS_URL", "when EVENT_BUS=redis");
-    return new RedisEventBus(redis ?? new SharedRedis(url), { ownsRedis: redis === undefined });
+    return new RedisEventBus(redis ?? new SharedRedis(url), {
+      ...options,
+      ownsRedis: redis === undefined,
+    });
   }
   throw new Error(`Unknown EVENT_BUS "${kind}" (expected memory or redis)`);
 }

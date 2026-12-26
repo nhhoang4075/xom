@@ -42,15 +42,6 @@
   font-size: var(--xom-text-sm);
 }
 
-.resend {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--xom-color-danger);
-  font: inherit;
-  cursor: pointer;
-}
-
 .form {
   display: flex;
   gap: var(--xom-space-2);
@@ -58,4 +49,9 @@
 
 .form .input {
   flex: 1;
+}
+
+.form .send:global(.xom-btn) {
+  width: var(--xom-size-control-md);
+  padding: 0;
 }

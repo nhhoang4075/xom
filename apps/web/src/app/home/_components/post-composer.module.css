@@ -1,5 +1,6 @@
 .composer,
 .entry,
+.author,
 .bar {
   display: flex;
   gap: var(--xom-space-3);
@@ -9,39 +10,50 @@
   flex-direction: column;
 }
 
-.entry {
-  align-items: flex-start;
+.entry,
+.author,
+.bar {
+  align-items: center;
 }
 
-.input {
+.entry .prompt:global(.xom-btn) {
   flex: 1;
-  min-height: 56px;
-  padding: var(--xom-space-2) var(--xom-space-3);
-  border: 1px solid transparent;
-  border-radius: var(--xom-radius-md);
-  background: var(--xom-color-bg-subtle);
-  color: var(--xom-color-text);
-  font: inherit;
-  resize: vertical;
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--xom-color-text-muted);
+  white-space: nowrap;
 }
 
-.input:focus-visible {
-  outline: 2px solid var(--xom-color-focus-ring);
-  outline-offset: 1px;
+.prompt > * {
+  min-width: 0;
+}
+
+.promptText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer .target:global(.xom-btn) {
+  align-self: flex-start;
+  max-width: 100%;
 }
 
 .bar {
-  align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  padding-top: var(--xom-space-3);
+  border-top: 1px solid var(--xom-color-border);
 }
 
-.upload {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  background: none;
-  color: var(--xom-color-text-muted);
-  opacity: var(--xom-opacity-disabled);
+.photo .remove:global(.xom-btn) {
+  position: absolute;
+  top: var(--xom-space-1);
+  right: var(--xom-space-1);
+  background: var(--xom-color-surface);
+}
+
+.bar .send:global(.xom-btn) {
+  width: var(--xom-size-control-sm);
+  padding: 0;
 }
