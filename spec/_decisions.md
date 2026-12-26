@@ -1592,3 +1592,13 @@ The owner approved letting Mây walk to the Radio after a member confirms a spec
 The project owner [approved the proposal on #515](https://github.com/nhhoang4075/xom/issues/515#issuecomment-8016782163). The original per-emoji counts and `mine` flags cannot tell the client how many distinct people reacted or whose names to show for F-SOC-04. Keep those fields and add `reactionSummary` with up to two display names and the total number of distinct users per target.
 
 Enforce the reader's access to the target now. The owner deferred two-way block filtering to F-SOC-10 because the user-block data model is still pending (`06-data.md`).
+
+## 26/12/2026 — Calendar: shared edits, change signal, event links, single occurrences
+
+Decided by the project owner (26/12/2026: "Ok tôi đồng ý với các đề xuất của bạn", on the pr-review proposals for #519, #540, #542 and #543).
+
+- **Two people editing one event** (#540): the last save wins; no revision check. A conflict dialog is not worth its cost for events a few people edit.
+- **Change signal** (#542): `meetup:changed` goes to the whole space and carries no event data; clients reload over REST, which filters by permission. A non-invitee can tell that some event changed, and this is accepted.
+- **Event links** (#543): the event view can copy a direct link to the event, and the link opens from chat. Opening it still needs permission to view the event.
+- **Repeating events** (#519): editing or cancelling a single occurrence (F-CAL-02) is in scope, with the columns it needs to record the exception.
+
