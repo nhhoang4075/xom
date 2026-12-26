@@ -587,8 +587,9 @@ export default function SpacePage() {
   useEffect(() => {
     if (templateKey) model.setMap(createMap(templateMap(templateKey)));
   }, [model, templateKey]);
+  const meId = me?.userId;
   useEffect(() => {
-    if (!me) return;
+    if (!meId) return;
     cancelPing();
     model.clearMapPings();
     updateTableTennis(null);
@@ -882,7 +883,7 @@ export default function SpacePage() {
       clientRef.current = null;
     };
   }, [
-    me,
+    meId,
     spaceId,
     model,
     tickRunner,
