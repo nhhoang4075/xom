@@ -34,6 +34,7 @@ import {
   type SpaceItem,
   type ZoneRhythm,
 } from "@xom/protocol";
+import { TILE_PX } from "@xom/protocol/enums";
 import type { RecorderState } from "@xom/protocol/realtime";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
@@ -413,6 +414,14 @@ export class WorldModel {
         y >= bounds.ty &&
         y < bounds.ty + bounds.th,
     );
+  }
+
+  walkToZone(zoneId: string): boolean {
+    if (this.selfZoneId === zoneId) return true;
+    const id = this.mapZoneIdOf(zoneId);
+    const rect = id ? this.map?.zone(id)?.rect : undefined;
+    if (!rect) return false;
+    return this.walkTo({ x: (rect.tx + rect.tw / 2) * TILE_PX, y: (rect.ty + rect.th / 2) * TILE_PX });
   }
 
   private mapZoneIdOf(snapshotZoneId: string | null): string | null {

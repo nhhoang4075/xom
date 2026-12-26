@@ -35,9 +35,9 @@ function memoryStore(initial: Uint8Array | null = null) {
   return { store, saves };
 }
 
-function serve(store: BoardStore, timing: BoardTiming) {
+function serve(store: BoardStore, timing: BoardTiming, onContributionsSaved?: () => void) {
   const hooks = {
-    ...boardStorage(store, timing),
+    ...boardStorage(store, timing, onContributionsSaved ? { onContributionsSaved } : {}),
     async onAuthenticate() {
       return { userId: USER };
     },
@@ -86,6 +86,17 @@ describe("board storage timing", () => {
     expect(contribution?.updates).toHaveLength(1);
     expect(contribution?.updates[0]?.updatedAt.getTime()).toBeGreaterThanOrEqual(edited);
     expect(contribution?.updates[0]?.updatedAt.getTime()).toBeLessThan(saves[0]?.at ?? 0);
+  });
+
+  test("a saved contribution wakes its publisher after the board save commits", async () => {
+    const { store, saves } = memoryStore();
+    let notifications = 0;
+    const document = await connect(serve(store, timing, () => notifications++).port);
+    document.getMap("elements").set("stroke", 1);
+    await sleep(400);
+
+    expect(saves).toHaveLength(1);
+    expect(notifications).toBe(1);
   });
 
   test("distinct changes survive a debounced save and an already applied update never counts twice", async () => {

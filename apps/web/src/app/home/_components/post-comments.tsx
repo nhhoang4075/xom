@@ -2,7 +2,8 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Comment, Me } from "@xom/protocol";
-import { Button, Field, Skeleton } from "@xom/ui";
+import { Button, Field, Icon, Skeleton } from "@xom/ui";
+import { ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError } from "#src/components/form-message.tsx";
@@ -54,7 +55,12 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
       {comments.isError ? (
         <>
           <FormError>Không tải được bình luận</FormError>
-          <Button size="sm" loading={comments.isFetching} onClick={() => void comments.refetch()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={comments.isFetching}
+            onClick={() => void comments.refetch()}
+          >
             Thử lại
           </Button>
         </>
@@ -65,7 +71,12 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
         </Line>
       ))}
       {comments.hasNextPage ? (
-        <Button size="sm" loading={comments.isFetchingNextPage} onClick={() => void comments.fetchNextPage()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={comments.isFetchingNextPage}
+          onClick={() => void comments.fetchNextPage()}
+        >
           Xem thêm bình luận
         </Button>
       ) : null}
@@ -74,13 +85,9 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
         .map((item) => (
           <Line key={item.localId} author={me} text={item.text} pending={!item.saved}>
             {item.failed ? (
-              <button
-                type="button"
-                className={styles.resend}
-                onClick={() => void send(item.localId, item.text)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => void send(item.localId, item.text)}>
                 Chưa gửi được · Gửi lại
-              </button>
+              </Button>
             ) : item.saved ? (
               formatRelativeDate(item.saved.createdAt)
             ) : (
@@ -91,15 +98,21 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
       <form className={styles.form} onSubmit={submit}>
         <Field
           className={styles.input}
-          label="Viết bình luận"
+          label="Hãy bình luận gì đó"
           hideLabel
-          placeholder="Viết bình luận"
+          placeholder="Hãy bình luận gì đó"
           maxLength={2000}
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <Button type="submit" size="sm" disabled={!text.trim()}>
-          Gửi
+        <Button
+          type="submit"
+          variant="primary"
+          className={styles.send}
+          aria-label="Gửi"
+          disabled={!text.trim()}
+        >
+          <Icon icon={ArrowUp} size={16} />
         </Button>
       </form>
     </section>

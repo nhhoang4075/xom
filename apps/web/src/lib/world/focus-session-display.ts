@@ -1,5 +1,6 @@
 import { type Rhythm, type RhythmPhase, rhythmPhaseAt } from "@xom/core/rules/focus";
 import type { FocusSessionBrief, ServerMessage, ZoneRhythm } from "@xom/protocol";
+import type { RhythmBreak } from "#src/lib/media/types.ts";
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = {
   free: "Tự do",
@@ -48,6 +49,17 @@ export function zoneRhythmNotice(zoneRhythm: ZoneRhythm, now: number): string {
   return info.phase === "work"
     ? `Nhịp ${RHYTHM_LABELS[zoneRhythm.rhythm]} · còn ${minutes} phút`
     : `Nghỉ · còn ${minutes} phút`;
+}
+
+export function joinedRhythmBreak(
+  zoneRhythm: ZoneRhythm | null | undefined,
+  userId: string | null,
+  now: number,
+): RhythmBreak | null {
+  if (!zoneRhythm || userId === null || !zoneRhythm.participantIds.includes(userId)) return null;
+  if (zoneRhythm.phase !== "break") return null;
+  const info = rhythmPhaseAt(zoneRhythm.rhythm, zoneRhythm.startedAt, now);
+  return info.phase === "break" ? { zoneId: zoneRhythm.zoneId, endsAt: info.phaseEndsAt } : null;
 }
 
 type WalletChange = Extract<ServerMessage, { type: "wallet:changed" }>;

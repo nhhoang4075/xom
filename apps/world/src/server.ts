@@ -23,6 +23,7 @@ import {
   closeStaleFocusSessions,
   closeStaleZoneVisits,
   listPendingFocusEndEvents,
+  listProcessingRecordings,
   markFocusEndEventPublished,
   touchOpenFocusSessions,
   touchOpenZoneVisits,
@@ -144,6 +145,21 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
   );
 
   let zoneRecorder: ZoneRecorder | undefined;
+  let recordingEgressCheck: ReturnType<typeof createRecordingEgressCheck> | undefined;
+  let egressCheckTimer: ReturnType<typeof setInterval> | undefined;
+  let egressTimersEnabled = false;
+  const reconcileEgressCheckTimer = () => {
+    if (!egressTimersEnabled || !recordingEgressCheck) return;
+    if (recordingEgressCheck.hasProcessing()) {
+      egressCheckTimer ??= setInterval(
+        () => void checkRecordingEgress().catch((error) => log.error("recording egress check failed", error)),
+        RECORDING_EGRESS_CHECK_EVERY_MS,
+      );
+    } else if (egressCheckTimer) {
+      clearInterval(egressCheckTimer);
+      egressCheckTimer = undefined;
+    }
+  };
 
   const sendBytes = (conn: Conn, bytes: Uint8Array) => {
     if (conn.state === "closed") return;
@@ -224,22 +240,35 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
       runtimes,
       removals: mediaRemovals,
       retry: { clock, retrySleep, random },
+      onProcessing: (recordingId) => recordingEgressCheck?.markProcessing(recordingId),
     });
     const staleRecordings = await zoneRecorder.recoverStale();
     if (staleRecordings > 0)
       log.warn(`closed ${staleRecordings} recordings left pending or recording by a previous run`);
   }
-  const egressDeps = zoneRecorder ? { db, log, now, runtimes, zoneRecorder, bus: recordingBus } : undefined;
-  const checkRecordingEgress =
-    egressDeps && opts.recorder
-      ? createRecordingEgressCheck({
-          db,
-          log,
-          now,
-          recorder: opts.recorder,
-          finish: createRecordingEgressFinisher(egressDeps),
-        })
-      : async () => 0;
+  const egressDeps = zoneRecorder
+    ? {
+        db,
+        log,
+        now,
+        runtimes,
+        zoneRecorder,
+        bus: recordingBus,
+        onFinished: (recordingId: string) => recordingEgressCheck?.markFinished(recordingId),
+      }
+    : undefined;
+  if (egressDeps && opts.recorder) {
+    recordingEgressCheck = createRecordingEgressCheck({
+      listProcessing: () => listProcessingRecordings({ db }),
+      log,
+      now,
+      recorder: opts.recorder,
+      finish: createRecordingEgressFinisher(egressDeps),
+      onProcessingChange: reconcileEgressCheckTimer,
+    });
+  }
+  const checkRecordingEgress = () => recordingEgressCheck?.run() ?? Promise.resolve(0);
+  if (recordingEgressCheck) await checkRecordingEgress();
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
   writer.onWritten = async (written) => {
     await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
@@ -469,11 +498,12 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
   });
 
   const touchZoneVisits = async () => {
-    const spaceIds = [...runtimes.ready.keys()];
+    const activeRuntimes = [...runtimes.ready.values()].filter((runtime) => runtime.conns.size > 0);
+    const spaceIds = activeRuntimes.map((runtime) => runtime.spaceId);
     if (spaceIds.length === 0) return;
     try {
       const at = clock.now();
-      const sessionIds = [...runtimes.ready.values()].flatMap((rt) =>
+      const sessionIds = activeRuntimes.flatMap((rt) =>
         [...rt.conns.keys()].flatMap((userId) => {
           const id = rt.sim.activeFocusSessionId(userId);
           return id ? [id] : [];
@@ -498,16 +528,12 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     onTick: () => tickOnce(),
   });
   let flushTimer: ReturnType<typeof setInterval> | undefined;
-  let egressCheckTimer: ReturnType<typeof setInterval> | undefined;
   if (opts.timers !== false) {
     tickScheduler.start();
     flushTimer = setInterval(flushInBackground, FLUSH_INTERVAL_MS);
     touchTimer = setInterval(() => void touchZoneVisits(), ZONE_VISIT_TOUCH_MS);
-    if (opts.recorder)
-      egressCheckTimer = setInterval(
-        () => void checkRecordingEgress().catch((error) => log.error("recording egress check failed", error)),
-        RECORDING_EGRESS_CHECK_EVERY_MS,
-      );
+    egressTimersEnabled = true;
+    reconcileEgressCheckTimer();
     stopPresenceRefresh = startPresenceRefresh(() => presenceWriter.refresh(allConns));
   }
 

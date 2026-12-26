@@ -1084,3 +1084,106 @@ describe("connect only when someone has a microphone, camera or screen share on"
     expect(t.session.getSnapshot()).toMatchObject({ standby: false, localScreenShare: true });
   });
 });
+
+describe("microphone at a shared rhythm break (02 §4.2)", () => {
+  async function inZone(canPublish = true, clientOptions: FakeMediaClientOptions = {}) {
+    const t = setup({ clientOptions });
+    t.setZone("z1");
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN, canPublish));
+    await flush();
+    const client = t.clients.at(-1) as FakeMediaClient;
+    return { t, client, pause: { zoneId: "z1", endsAt: t.now() + 10 * MIN } };
+  }
+
+  test("opens at the break and closes when work resumes", async () => {
+    const { t, client, pause } = await inZone();
+    await t.session.setRhythmBreak(pause);
+    expect(client.micOn).toBe(true);
+    expect(t.session.getSnapshot().localMic).toBe(true);
+    await t.session.setRhythmBreak(null);
+    expect(client.micOn).toBe(false);
+    expect(t.session.getSnapshot().localMic).toBe(false);
+  });
+
+  test("leaves a microphone the person opened before the break alone", async () => {
+    const { t, client, pause } = await inZone();
+    await t.session.toggleMic();
+    await t.session.setRhythmBreak(pause);
+    await t.session.setRhythmBreak(null);
+    expect(client.micOn).toBe(true);
+  });
+
+  test("a microphone reopened by hand during the break stays open", async () => {
+    const { t, client, pause } = await inZone();
+    await t.session.setRhythmBreak(pause);
+    await t.session.toggleMic();
+    expect(client.micOn).toBe(false);
+    await t.session.toggleMic();
+    await t.session.setRhythmBreak(null);
+    expect(client.micOn).toBe(true);
+  });
+
+  test("turning it off by hand holds for that break only", async () => {
+    const { t, client, pause } = await inZone();
+    await t.session.setRhythmBreak(pause);
+    await t.session.toggleMic();
+    await t.session.setRhythmBreak({ ...pause });
+    await t.session.setRhythmBreak(null);
+    await t.session.setRhythmBreak(pause);
+    expect(client.micOn).toBe(false);
+    await t.session.setRhythmBreak(null);
+    await t.session.setRhythmBreak({ ...pause, endsAt: pause.endsAt + 60 * MIN });
+    expect(client.micOn).toBe(true);
+  });
+
+  test("never opens where publishing is not allowed, nor later in a room that allows it", async () => {
+    const { t, client, pause } = await inZone(false);
+    await t.session.setRhythmBreak(pause);
+    expect(client.micOn).toBe(false);
+    t.setZone(null);
+    t.session.handleMessage(revoked(ZONE));
+    await flush();
+    expect(t.session.getSnapshot()).toMatchObject({ activeRoom: "space", localMic: false });
+    expect(t.clients.at(-1)?.micOn).toBe(false);
+  });
+
+  test("leaving the zone during the break does not carry the open microphone to the lobby", async () => {
+    const { t, pause } = await inZone();
+    await t.session.setRhythmBreak(pause);
+    t.setZone(null);
+    t.session.handleMessage(revoked(ZONE));
+    expect(t.session.getSnapshot().localMic).toBe(false);
+    await flush();
+    expect(t.session.getSnapshot().activeRoom).toBe("space");
+    expect(t.clients.at(-1)?.micOn).toBe(false);
+  });
+
+  test("waits for the grant of the zone when the break is known first", async () => {
+    const t = setup();
+    t.setZone("z1");
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    await t.session.setRhythmBreak({ zoneId: "z1", endsAt: t.now() + 5 * MIN });
+    expect(t.clients[0]?.micOn).toBe(false);
+    t.session.handleMessage(grant(ZONE, "z1", t.now() + 60 * MIN));
+    await flush();
+    expect(t.clients.at(-1)?.micOn).toBe(true);
+  });
+
+  test("a permission prompt answered after the break leaves the microphone off", async () => {
+    const { t, client, pause } = await inZone();
+    const turnMic = client.setMicEnabled.bind(client);
+    let answer = () => {};
+    client.setMicEnabled = async (enabled) => {
+      if (enabled) await new Promise<void>((resolve) => (answer = resolve));
+      return turnMic(enabled);
+    };
+    const opening = t.session.setRhythmBreak(pause);
+    await t.session.setRhythmBreak(null);
+    answer();
+    await opening;
+    expect(client.micOn).toBe(false);
+    expect(t.session.getSnapshot().localMic).toBe(false);
+  });
+});

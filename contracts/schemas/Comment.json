@@ -54,6 +54,9 @@
         ]
       }
     },
+    "reactionSummary": {
+      "$ref": "ReactionSummary.json"
+    },
     "createdAt": {
       "type": "string",
       "format": "date-time",
@@ -79,6 +82,7 @@
     "author",
     "text",
     "reactions",
+    "reactionSummary",
     "createdAt",
     "editedAt"
   ]

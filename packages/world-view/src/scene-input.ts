@@ -1,4 +1,5 @@
 import type { DIRS, Look } from "@xom/protocol";
+import type { AvatarActivity } from "#src/avatar/focus-icon.ts";
 
 export interface AvatarBubble {
   text: string;
@@ -22,6 +23,7 @@ export interface AvatarSnapshot {
   look: Look;
   walking: boolean;
   presence: string;
+  activity: AvatarActivity | null;
   zoneId: string | null;
   recording: boolean;
   bubble: AvatarBubble | null;
@@ -64,6 +66,8 @@ export interface WorldColors {
   zonePrivate: string;
   area: string;
   self: string;
+  surface: string;
+  focusing: string;
   presence: PresenceColors;
 }
 
