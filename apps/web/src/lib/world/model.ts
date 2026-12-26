@@ -34,11 +34,12 @@ import {
   type SpaceItem,
   type ZoneRhythm,
 } from "@xom/protocol";
-import type { RecorderState } from "@xom/protocol/realtime";
+import type { ActiveMeetup, RecorderState } from "@xom/protocol/realtime";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
 
-type ActiveMeetup = Extract<ServerMessage, { type: "space:snapshot" }>["activeMeetups"][number];
+export const PRIVATE_EVENT_TITLE = "Sự kiện riêng";
+
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
 interface ClientDoorSubject extends DoorZoneSubject {
@@ -503,6 +504,11 @@ export class WorldModel {
   liveMeetupIn(zoneId: string): ActiveMeetup | undefined {
     for (const meetup of this.activeMeetups.values()) if (meetup.zoneId === zoneId) return meetup;
     return undefined;
+  }
+
+  liveEventTitle(zoneId: string): string | null {
+    const meetup = this.liveMeetupIn(zoneId);
+    return meetup ? (meetup.title ?? PRIVATE_EVENT_TITLE) : null;
   }
 
   byUser(userId: string): AvatarView | undefined {

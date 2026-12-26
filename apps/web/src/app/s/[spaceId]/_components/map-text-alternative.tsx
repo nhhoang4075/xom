@@ -11,10 +11,11 @@ export function MapTextAlternative({ model }: { model: WorldModel }) {
       <h3>Các phòng trong xóm</h3>
       <ul>
         {[...model.zones.values()].map((z) => {
-          const meetup = model.liveMeetupIn(z.zoneId);
+          const eventTitle = model.liveEventTitle(z.zoneId);
           return (
             <li key={z.zoneId}>
-              {z.name} {z.locked ? "(đã khoá)" : ""} {meetup ? `(đang có lịch: ${meetup.title})` : ""}
+              {z.name} {z.locked ? "(đã khoá)" : ""}{" "}
+              {eventTitle !== null ? `(đang có lịch: ${eventTitle})` : ""}
             </li>
           );
         })}

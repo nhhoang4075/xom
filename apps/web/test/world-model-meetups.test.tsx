@@ -5,11 +5,11 @@ import { MapTextAlternative } from "#src/app/s/[spaceId]/_components/map-text-al
 import { WorldModel } from "#src/lib/world/model.ts";
 import { worldViewSource } from "#src/lib/world/world-view-source.ts";
 
-const meetup = (meetupId: string, zoneId: string | null, title: string) => ({
+const meetup = (meetupId: string, zoneId: string | null, title: string | null) => ({
   meetupId,
   title,
   zoneId,
-  hostId: "u1",
+  hostId: title === null ? null : "u1",
   startsAt: 0,
   endsAt: 3_600_000,
 });
@@ -67,6 +67,19 @@ describe("live events in the client model (F-CAL-05)", () => {
       "state",
     );
     expect(titles(m)).toEqual({ "meeting-a": null, "meeting-b": null });
+  });
+
+  test("an event the player may not view shows as a private event until the server names it", () => {
+    const m = new WorldModel();
+    m.apply(snapshot([meetup("m1", "za", null)]), 0);
+    expect(titles(m)).toEqual({ "meeting-a": "Sự kiện riêng", "meeting-b": null });
+    expect(renderToStaticMarkup(<MapTextAlternative model={m} />)).toContain("(đang có lịch: Sự kiện riêng)");
+    const started = (title: string | null) =>
+      m.apply({ type: "meetup:started", meetup: meetup("m1", "za", title), t: 1 } as ServerMessage, 0);
+    started("Workshop Git");
+    expect(titles(m)["meeting-a"]).toBe("Workshop Git");
+    started(null);
+    expect(titles(m)["meeting-a"]).toBe("Sự kiện riêng");
   });
 
   test("a new snapshot replaces the events of the old one", () => {
