@@ -38,16 +38,6 @@
   white-space: pre-wrap;
 }
 
-.editInput {
-  padding: var(--xom-space-2) var(--xom-space-3);
-  border: 1px solid var(--xom-color-border);
-  border-radius: var(--xom-radius-md);
-  background: var(--xom-color-bg-subtle);
-  color: var(--xom-color-text);
-  font: inherit;
-  resize: vertical;
-}
-
 .editActions,
 .actions,
 .picker {
@@ -64,49 +54,12 @@
   flex-wrap: wrap;
 }
 
-.chip,
-.comments,
-.iconButton,
-.choice {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--xom-space-1);
-  min-width: 32px;
-  height: 32px;
-  border: 1px solid transparent;
-  border-radius: var(--xom-radius-md);
-  background: none;
-  color: var(--xom-color-text-muted);
-  font: inherit;
-  cursor: pointer;
-}
-
-.chip {
-  padding: 0 var(--xom-space-2);
-  border-color: var(--xom-color-border);
-}
-
-.chip[aria-pressed="true"] {
-  border-color: var(--xom-color-focus-ring);
-  background: var(--xom-color-bg-subtle);
-  color: var(--xom-color-text);
-}
-
-.chip:hover,
-.comments:hover,
-.iconButton:hover,
-.choice:hover {
-  background: var(--xom-color-bg-subtle);
-}
-
 .comments {
   margin-left: auto;
-  padding: 0 var(--xom-space-2);
 }
 
-.choice {
-  font-size: 20px;
+.pickerPopover:global(.xom-popover) {
+  width: max-content;
 }
 
 .photos {

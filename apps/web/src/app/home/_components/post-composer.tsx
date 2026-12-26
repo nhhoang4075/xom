@@ -2,8 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Space } from "@xom/protocol";
-import { Button, Card, Icon, Select } from "@xom/ui";
-import { Upload } from "lucide-react";
+import { Button, Card, Select, TextareaField } from "@xom/ui";
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
@@ -97,11 +96,11 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
       <form className={styles.composer} onSubmit={submit}>
         <div className={styles.entry}>
           <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={32} />
-          <textarea
+          <TextareaField
             className={styles.input}
-            aria-label="Bài đăng"
+            label="Bài đăng"
+            hideLabel
             placeholder="Bạn muốn chia sẻ gì với nhóm"
-            rows={2}
             maxLength={5000}
             value={text}
             disabled={create.isPending}
@@ -143,19 +142,17 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             hidden
             onChange={(event) => void pickPhotos(event)}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             className={styles.upload}
             disabled={photos.length >= 4 || create.isPending || processing}
-            aria-label="Tải ảnh lên"
             onClick={() => input.current?.click()}
           >
-            <Icon icon={Upload} size={16} />
-          </button>
+            Thêm ảnh
+          </Button>
           <Button
             type="submit"
             variant="primary"
-            size="sm"
             loading={create.isPending}
             disabled={!text.trim() || processing}
           >

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Post } from "@xom/protocol";
-import { Button, Card, ConfirmDialog, Icon, Menu, Popover } from "@xom/ui";
+import { Button, Card, ConfirmDialog, Icon, Menu, Popover, TextareaField } from "@xom/ui";
 import { Ellipsis, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -15,6 +15,7 @@ import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-card.module.css";
 import { PostComments } from "./post-comments.tsx";
+import { ReactionIcon } from "./reaction-icon.tsx";
 
 type Reaction = { emoji: string; mine: boolean };
 
@@ -92,9 +93,9 @@ export function PostCard({
             <Menu
               align="end"
               trigger={
-                <button type="button" className={styles.iconButton} aria-label="Thao tác với bài đăng">
+                <Button variant="icon" aria-label="Thao tác với bài đăng">
                   <Icon icon={Ellipsis} size={16} />
-                </button>
+                </Button>
               }
               items={[
                 { key: "edit", label: "Sửa", icon: Pencil, onSelect: () => setDraft(post.text) },
@@ -119,25 +120,18 @@ export function PostCard({
               if (draft.trim()) edit.mutate(draft.trim());
             }}
           >
-            <textarea
-              className={styles.editInput}
-              aria-label="Sửa bài đăng"
-              rows={3}
+            <TextareaField
+              label="Sửa bài đăng"
+              hideLabel
               maxLength={5000}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
             />
             <div className={styles.editActions}>
-              <Button size="sm" onClick={() => setDraft(null)}>
+              <Button variant="ghost" onClick={() => setDraft(null)}>
                 Huỷ
               </Button>
-              <Button
-                type="submit"
-                size="sm"
-                variant="primary"
-                loading={edit.isPending}
-                disabled={!draft.trim()}
-              >
+              <Button type="submit" variant="primary" loading={edit.isPending} disabled={!draft.trim()}>
                 {edit.isPending ? "Đang lưu…" : "Lưu"}
               </Button>
             </div>
@@ -153,48 +147,51 @@ export function PostCard({
         {/* TODO(spec/01 F-SOC-04) #515 */}
         <div className={styles.actions}>
           {post.reactions.map((entry) => (
-            <button
+            <Button
               key={entry.emoji}
-              type="button"
-              className={styles.chip}
+              size="sm"
+              shape="pill"
+              variant={entry.mine ? "accent" : "secondary"}
               aria-pressed={entry.mine}
               aria-label={`${entry.emoji} ${entry.count}`}
               onClick={() => toggle(entry.emoji)}
             >
-              <span aria-hidden="true">{entry.emoji}</span>
+              <ReactionIcon emoji={entry.emoji} />
               {entry.count}
-            </button>
+            </Button>
           ))}
           <Popover
             open={picking}
             onOpenChange={setPicking}
             label="Chọn cảm xúc"
+            className={styles.pickerPopover}
             align="start"
             trigger={
-              <button type="button" className={styles.iconButton} aria-label="Thả cảm xúc">
+              <Button variant="icon" size="sm" aria-label="Thả cảm xúc">
                 <Icon icon={SmilePlus} size={16} />
-              </button>
+              </Button>
             }
           >
             <div className={styles.picker}>
-              {REACTION_CHOICES.map((emoji) => (
-                <button
+              {REACTION_CHOICES.map(({ emoji }) => (
+                <Button
                   key={emoji}
-                  type="button"
-                  className={styles.choice}
+                  variant="ghost"
+                  size="sm"
                   aria-label={`Thả ${emoji}`}
                   onClick={() => {
                     toggle(emoji);
                     setPicking(false);
                   }}
                 >
-                  {emoji}
-                </button>
+                  <ReactionIcon emoji={emoji} />
+                </Button>
               ))}
             </div>
           </Popover>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className={styles.comments}
             aria-expanded={showComments}
             aria-label={`Bình luận (${post.commentCount})`}
@@ -202,7 +199,7 @@ export function PostCard({
           >
             <Icon icon={MessageCircle} size={16} />
             {post.commentCount}
-          </button>
+          </Button>
         </div>
         {showComments ? (
           <PostComments

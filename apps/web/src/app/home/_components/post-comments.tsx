@@ -54,7 +54,12 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
       {comments.isError ? (
         <>
           <FormError>Không tải được bình luận</FormError>
-          <Button size="sm" loading={comments.isFetching} onClick={() => void comments.refetch()}>
+          <Button
+            variant="ghost"
+            size="sm"
+            loading={comments.isFetching}
+            onClick={() => void comments.refetch()}
+          >
             Thử lại
           </Button>
         </>
@@ -65,7 +70,12 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
         </Line>
       ))}
       {comments.hasNextPage ? (
-        <Button size="sm" loading={comments.isFetchingNextPage} onClick={() => void comments.fetchNextPage()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          loading={comments.isFetchingNextPage}
+          onClick={() => void comments.fetchNextPage()}
+        >
           Xem thêm bình luận
         </Button>
       ) : null}
@@ -74,13 +84,9 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
         .map((item) => (
           <Line key={item.localId} author={me} text={item.text} pending={!item.saved}>
             {item.failed ? (
-              <button
-                type="button"
-                className={styles.resend}
-                onClick={() => void send(item.localId, item.text)}
-              >
+              <Button variant="ghost" size="sm" onClick={() => void send(item.localId, item.text)}>
                 Chưa gửi được · Gửi lại
-              </button>
+              </Button>
             ) : item.saved ? (
               formatRelativeDate(item.saved.createdAt)
             ) : (
@@ -98,7 +104,7 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <Button type="submit" size="sm" disabled={!text.trim()}>
+        <Button type="submit" disabled={!text.trim()}>
           Gửi
         </Button>
       </form>
