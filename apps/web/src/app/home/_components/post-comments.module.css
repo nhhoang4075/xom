@@ -50,3 +50,8 @@
 .form .input {
   flex: 1;
 }
+
+.form .send:global(.xom-btn) {
+  width: var(--xom-size-control-md);
+  padding: 0;
+}

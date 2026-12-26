@@ -2,7 +2,8 @@
 
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Comment, Me } from "@xom/protocol";
-import { Button, Field, Skeleton } from "@xom/ui";
+import { Button, Field, Icon, Skeleton } from "@xom/ui";
+import { ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError } from "#src/components/form-message.tsx";
@@ -104,8 +105,14 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <Button type="submit" disabled={!text.trim()}>
-          Gửi
+        <Button
+          type="submit"
+          variant="primary"
+          className={styles.send}
+          aria-label="Gửi"
+          disabled={!text.trim()}
+        >
+          <Icon icon={ArrowUp} size={16} />
         </Button>
       </form>
     </section>
