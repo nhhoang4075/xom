@@ -127,6 +127,8 @@ export const api = {
   myItems: () => request<{ items: UserItem[] }>("GET", "/me/items"),
   buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
     request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
+  createPostPhotoUpload: (req: PhotoUploadRequest) =>
+    request<PhotoUploadResponse>("POST", "/me/post-photo-uploads", req),
   createPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/photo-uploads", req),
   createSpacePhotoUpload: (spaceId: string, req: PhotoUploadRequest) =>

@@ -124,8 +124,14 @@ export async function applyRateLimit({
     timeoutMs,
   );
 
-  res.setHeader("RateLimit-Policy", results.map((result) => result.policyHeader).join(", "));
-  res.setHeader("RateLimit", results.map((result) => result.limitHeader).join(", "));
+  const reported = results.filter((_, index) => {
+    const rule = appliedRules[index];
+    return !rule?.distinctBy && !rule?.onLimit;
+  });
+  if (reported.length > 0) {
+    res.setHeader("RateLimit-Policy", reported.map((result) => result.policyHeader).join(", "));
+    res.setHeader("RateLimit", reported.map((result) => result.limitHeader).join(", "));
+  }
 
   const denied = results.filter(
     (result, index) => !result.allowed && appliedRules[index]?.onLimit !== "continue",

@@ -1,12 +1,13 @@
 "use client";
 
 import { Card, EmptyState, Icon } from "@xom/ui";
-import { CalendarDays, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import page from "#src/components/page.module.css";
 import styles from "./side-panels.module.css";
+import { UpcomingEvents } from "./upcoming-events.tsx";
 
-export function SidePanels() {
+export function SidePanels({ userId }: { userId: string }) {
   const router = useRouter();
   const explore = { label: "Khám phá xóm", onClick: () => router.push("/spaces") };
 
@@ -22,11 +23,7 @@ export function SidePanels() {
       </Card>
       <Card padding="none" className={styles.panel}>
         <span className={page.eyebrow}>Sự kiện sắp tới</span>
-        <EmptyState
-          illustration={<Icon icon={CalendarDays} size={24} />}
-          message="Lịch sự kiện sắp có"
-          action={explore}
-        />
+        <UpcomingEvents userId={userId} />
       </Card>
     </aside>
   );

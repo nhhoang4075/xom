@@ -15,6 +15,7 @@ export function RoomChip({
   now = Date.now(),
   userId = null,
   canStartRhythm = false,
+  canStopRhythm = false,
   rhythmWaiting = false,
   onStartRhythm,
   onStopRhythm,
@@ -27,6 +28,7 @@ export function RoomChip({
   now?: number;
   userId?: string | null;
   canStartRhythm?: boolean;
+  canStopRhythm?: boolean;
   rhythmWaiting?: boolean;
   onStartRhythm?: ((rhythm: "25_5" | "50_10") => void) | undefined;
   onStopRhythm?: (() => void) | undefined;
@@ -98,18 +100,20 @@ export function RoomChip({
                 <Icon icon={LogIn} size={16} />
               </Button>
             )}
-            <Button
-              variant="icon"
-              size="sm"
-              shape="pill"
-              className={`${styles.rhythmIcon} ${styles.stop}`}
-              aria-label="Tắt nhịp"
-              tooltip="Tắt nhịp"
-              disabled={rhythmWaiting}
-              onClick={onStopRhythm}
-            >
-              <Icon icon={Square} size={16} />
-            </Button>
+            {canStopRhythm ? (
+              <Button
+                variant="icon"
+                size="sm"
+                shape="pill"
+                className={`${styles.rhythmIcon} ${styles.stop}`}
+                aria-label="Tắt nhịp"
+                tooltip="Tắt nhịp"
+                disabled={rhythmWaiting}
+                onClick={onStopRhythm}
+              >
+                <Icon icon={Square} size={16} />
+              </Button>
+            ) : null}
           </span>
         </div>
       ) : canStartRhythm ? (

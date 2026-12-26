@@ -39,7 +39,8 @@ test("startEmailLogin allows 50 distinct emails per IP, ignores repeats, and res
   };
   const endpoint = endpointById("startEmailLogin");
   const config = { trustCfConnectingIp: false } as ApiConfig;
-  const res = { setHeader: () => {} } as unknown as Response;
+  const headers: string[] = [];
+  const res = { setHeader: (name: string) => headers.push(name) } as unknown as Response;
   const apply = (email: string) =>
     applyRateLimit({
       limiter,
@@ -60,6 +61,7 @@ test("startEmailLogin allows 50 distinct emails per IP, ignores repeats, and res
 
   for (let i = 1; i <= 50; i++) await apply(`student-${i}@example.vn`);
   for (let i = 0; i < 5; i++) await apply(" STUDENT-1@EXAMPLE.VN ");
+  expect(headers).toEqual([]);
 
   const emailStartRequest = requests[1];
   expect(emailStartRequest?.distinctSubject).toBe(digestSubject("student-1@example.vn"));

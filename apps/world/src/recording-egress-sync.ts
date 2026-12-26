@@ -13,6 +13,7 @@ export interface RecordingEgressSyncDeps {
   runtimes: Pick<SpaceRuntimes, "existing" | "emit">;
   zoneRecorder: Pick<ZoneRecorder, "serial">;
   bus: RecordingBusPublisher;
+  onFinished?: (recordingId: string) => void;
 }
 
 export type EgressEnded = Extract<BusEvent, { type: "recording.egress_ended" }>["data"];
@@ -26,6 +27,7 @@ export function createRecordingEgressFinisher({
   runtimes,
   zoneRecorder,
   bus,
+  onFinished,
 }: RecordingEgressSyncDeps): RecordingEgressFinisher {
   return async (ended, source) => {
     const { recordingId, egressId, sizeBytes, durationMs } = ended;
@@ -33,6 +35,7 @@ export function createRecordingEgressFinisher({
     const outcome = ended.outcome !== "failed" && !hasFileMetrics ? "failed" : ended.outcome;
     const row = await loadRecordingForEgress({ db }, recordingId);
     if (!row) {
+      onFinished?.(recordingId);
       log.warn(`ignored ${source}: unknown recording ${recordingId}`);
       return;
     }
@@ -50,9 +53,11 @@ export function createRecordingEgressFinisher({
         },
       );
       if (finish.kind === "ignored") {
+        if (finish.status !== "processing") onFinished?.(recordingId);
         log.info(`ignored ${source}: recording is ${finish.status}`);
         return;
       }
+      onFinished?.(recordingId);
       if (!finish.endedByProvider) return;
       const reason = finish.endReason ?? "failed";
       const rt = await runtimes.existing(finish.spaceId);

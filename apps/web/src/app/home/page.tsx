@@ -1,7 +1,9 @@
 "use client";
 
+import { Button, Dialog } from "@xom/ui";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
+import { usePhone } from "#src/hooks/use-media-query.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { Feed } from "./_components/feed.tsx";
 import { SidePanels } from "./_components/side-panels.tsx";
@@ -10,6 +12,7 @@ import styles from "./page.module.css";
 
 export default function HomePage() {
   const me = useRequireMe();
+  const phone = usePhone();
 
   if (!me) return <main className={page.loading}>Đang tải…</main>;
 
@@ -17,11 +20,21 @@ export default function HomePage() {
     <OutsideFrame>
       <main className={page.page}>
         <div className={styles.columns}>
-          <div className={styles.left}>
-            <SpaceList userId={me.userId} />
-          </div>
+          {phone ? (
+            <Dialog
+              title="Xóm của tôi"
+              placement="left"
+              trigger={<Button className={styles.drawerTrigger}>Xóm của tôi</Button>}
+            >
+              <SpaceList userId={me.userId} heading={false} />
+            </Dialog>
+          ) : (
+            <div className={styles.left}>
+              <SpaceList userId={me.userId} />
+            </div>
+          )}
           <Feed me={me} />
-          <SidePanels />
+          <SidePanels userId={me.userId} />
         </div>
       </main>
     </OutsideFrame>

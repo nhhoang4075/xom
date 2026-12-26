@@ -380,6 +380,22 @@ describe("RoomChip", () => {
     expect(inside).not.toContain("Nhập nhịp");
   });
 
+  test("offers to stop the rhythm only to a person who may stop it", () => {
+    const chip = (canStopRhythm: boolean) =>
+      renderToStaticMarkup(
+        <RoomChip
+          zone={{ ...zone, zoneRhythm }}
+          onLock={noop}
+          onUnlock={noop}
+          now={27 * 60_000}
+          userId="u2"
+          canStopRhythm={canStopRhythm}
+        />,
+      );
+    expect(chip(false)).not.toContain("Tắt nhịp");
+    expect(chip(true)).toContain("Tắt nhịp");
+  });
+
   test("names the lobby outside any room", () => {
     const html = renderToStaticMarkup(<RoomChip zone={undefined} onLock={noop} onUnlock={noop} />);
     expect(html).toContain("Sảnh");
@@ -730,6 +746,7 @@ test("the people panel shows the server status on the photo and beside the name 
     2,
   );
   expect(panel()).toContain('data-presence="focusing"');
+  expect(panel()).toContain(">Đang tập trung<");
 });
 
 test("the people panel lists an NPC with a pixel portrait and a find button outside member counts", () => {
