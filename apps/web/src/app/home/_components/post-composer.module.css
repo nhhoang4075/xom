@@ -22,8 +22,9 @@
   padding-left: calc(32px + var(--xom-space-3));
 }
 
-.upload {
+.upload:global(.xom-btn) {
   margin-right: auto;
+  border-color: var(--xom-color-border-control);
 }
 .photos {
   display: grid;

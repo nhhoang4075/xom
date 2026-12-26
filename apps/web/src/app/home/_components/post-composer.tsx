@@ -2,7 +2,8 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Space } from "@xom/protocol";
-import { Button, Card, Select, TextareaField } from "@xom/ui";
+import { Button, Card, Icon, Select, TextareaField } from "@xom/ui";
+import { ImagePlus } from "lucide-react";
 import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
@@ -143,12 +144,13 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             onChange={(event) => void pickPhotos(event)}
           />
           <Button
-            variant="ghost"
+            variant="icon"
+            aria-label="Thêm ảnh"
             className={styles.upload}
             disabled={photos.length >= 4 || create.isPending || processing}
             onClick={() => input.current?.click()}
           >
-            Thêm ảnh
+            <Icon icon={ImagePlus} size={16} />
           </Button>
           <Button
             type="submit"
