@@ -16,7 +16,7 @@ import { startWorld } from "./server.ts";
 const config = loadConfig(process.env);
 const { db, close } = createDb(config.databaseUrl);
 const redis = process.env.REDIS_URL ? new SharedRedis(process.env.REDIS_URL) : undefined;
-const bus = createEventBus(process.env, redis);
+const bus = createEventBus(process.env, redis, { sleepWhenIdle: true });
 const userTopic = createUserTopic(process.env, redis);
 const zoneRhythmStore = redis ? new RedisZoneRhythmStore(redis) : undefined;
 const presenceStore = createPresenceStore(process.env, wallClock, redis);
