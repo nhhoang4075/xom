@@ -199,6 +199,7 @@ describe("migrations", () => {
       "meetups",
       "meetup_rsvps",
       "meetup_attendance",
+      "calendar_feeds",
       "collab_docs",
       "whiteboard_libraries",
       "board_pages",

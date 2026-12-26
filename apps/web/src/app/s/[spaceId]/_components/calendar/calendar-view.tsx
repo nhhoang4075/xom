@@ -2,7 +2,7 @@
 
 import type { Me, Meetup, MeetupRsvpCounts, Space } from "@xom/protocol";
 import { Button, EmptyState, Icon, SegmentedControl, Skeleton } from "@xom/ui";
-import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Link2, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CommentThread } from "#src/components/comment-thread.tsx";
 import { useLinkedMeetup } from "#src/hooks/use-linked-meetup.ts";
@@ -26,6 +26,7 @@ import {
 } from "#src/lib/calendar/week.ts";
 import { zonedParts } from "#src/lib/calendar/zoned-time.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { CalendarFeedDialog } from "./calendar-feed-dialog.tsx";
 import styles from "./calendar-view.module.css";
 import { MeetupDetail } from "./meetup-detail.tsx";
 import { MeetupDialog, type MeetupEdit } from "./meetup-dialog.tsx";
@@ -68,6 +69,7 @@ export function CalendarView({
   const [creating, setCreating] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
   const [editing, setEditing] = useState<MeetupEdit | null>(null);
+  const [feedOpen, setFeedOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const today = zonedParts(now.getTime(), timeZone).date;
   const date = cursor ?? today;
@@ -324,6 +326,13 @@ export function CalendarView({
         ) : null}
       </div>
       {editor}
+      <div className={styles.bar}>
+        <Button variant="ghost" size="sm" onClick={() => setFeedOpen(true)}>
+          <Icon icon={Link2} size={16} />
+          Liên kết .ics
+        </Button>
+      </div>
+      <CalendarFeedDialog open={feedOpen} onOpenChange={setFeedOpen} />
       <MeetupDialog
         key={`${date}:${timeZone}`}
         initialDate={date}

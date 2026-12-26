@@ -32,6 +32,7 @@ beforeAll(async () => {
       databaseUrl: "postgres://unused",
       port: 0,
       webOrigin: "http://web.test",
+      apiOrigin: "http://localhost:3001",
       worldUrl: "ws://world.test/ws",
       version: "test",
       trustCfConnectingIp: false,

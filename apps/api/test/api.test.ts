@@ -96,6 +96,7 @@ beforeAll(async () => {
     databaseUrl: url,
     port: 0,
     webOrigin: ORIGIN,
+    apiOrigin: "http://localhost:3001",
     worldUrl: "ws://world.test/ws",
     version: "test",
     trustCfConnectingIp: false,
@@ -1267,6 +1268,7 @@ describe("api over HTTP", () => {
       databaseUrl: "postgres://localhost:5432/postgres",
       port: 0,
       webOrigin: "https://xom.app",
+      apiOrigin: "https://api.xom.app",
       worldUrl: "wss://world.xom.app/ws",
       version: "test",
       trustCfConnectingIp: false,
@@ -2288,6 +2290,7 @@ describe("loadConfig fails closed", () => {
   const ok = {
     DATABASE_URL: "postgres://x/y",
     WEB_ORIGIN: "https://xom.app",
+    API_ORIGIN: "https://api.xom.app",
     WORLD_URL: "wss://world.xom.app/ws",
   };
   test("defaults to production rules", () => {
@@ -2295,6 +2298,8 @@ describe("loadConfig fails closed", () => {
     expect(loadConfig(ok).trustCfConnectingIp).toBe(false);
     expect(() => loadConfig({ ...ok, WEB_ORIGIN: "http://xom.app" })).toThrow("https");
     expect(() => loadConfig({ ...ok, WORLD_URL: "ws://w/ws" })).toThrow("wss");
+    expect(() => loadConfig({ ...ok, API_ORIGIN: "http://api.xom.app" })).toThrow("https");
+    expect(() => loadConfig({ ...ok, API_ORIGIN: undefined })).toThrow("API_ORIGIN is required");
     expect(
       loadConfig({
         ...ok,
@@ -2925,4 +2930,46 @@ test("F-MED-11: only verified terminal webhooks matching the stored egress publi
   } finally {
     await handle.stop();
   }
+});
+
+describe("personal calendar feed (F-CAL-07)", () => {
+  const download = (url: string) => fetch(url.replace("http://localhost:3001", base));
+
+  test("the link is stable, public and readable as a calendar until it is rotated", async () => {
+    expect((await client()("/me/calendar-feed")).status).toBe(401);
+    expect((await client()("/me/calendar-feed/rotate", { method: "POST" })).status).toBe(401);
+    const me = await login("calendar-feed@ex.vn");
+    const first = await me.http("/me/calendar-feed");
+    expect(first.status).toBe(200);
+    expect(first.body.url).toMatch(/^http:\/\/localhost:3001\/v1\/calendar-feeds\/[\w-]{43}$/);
+    expect((await me.http("/me/calendar-feed")).body).toEqual(first.body);
+
+    const feed = await download(first.body.url);
+    expect(feed.status).toBe(200);
+    expect(feed.headers.get("content-type")).toBe("text/calendar; charset=utf-8");
+    expect(feed.headers.get("cache-control")).toBe("private, no-store");
+    expect(await feed.text()).toStartWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n");
+
+    const rotated = await me.http("/me/calendar-feed/rotate", { method: "POST" });
+    expect(rotated.status).toBe(200);
+    expect(rotated.body.url).not.toBe(first.body.url);
+    const old = await download(first.body.url);
+    expect(old.status).toBe(410);
+    expect(old.headers.get("content-type")).toContain("application/json");
+    expect((await old.json()).error.code).toBe("gone");
+    expect((await download(rotated.body.url)).status).toBe(200);
+    expect((await download(`${base}/v1/calendar-feeds/${"x".repeat(43)}`)).status).toBe(404);
+  });
+
+  test("each link serves at most 60 requests an hour", async () => {
+    const a = await login("calendar-limit-a@ex.vn");
+    const b = await login("calendar-limit-b@ex.vn");
+    const url: string = (await a.http("/me/calendar-feed")).body.url;
+    const other: string = (await b.http("/me/calendar-feed")).body.url;
+    for (let i = 0; i < 60; i++) expect((await download(url)).status).toBe(200);
+    const denied = await download(url);
+    expect(denied.status).toBe(429);
+    expect(Number(denied.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect((await download(other)).status).toBe(200);
+  });
 });

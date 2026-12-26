@@ -9,6 +9,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
@@ -102,5 +103,22 @@ export const meetupAttendance = pgTable(
     primaryKey({ columns: [t.meetupId, t.occurrenceStartsAt, t.userId] }),
     index("meetup_attendance_user_idx").on(t.userId),
     check("meetup_attendance_seconds", sql`${t.presentSeconds} >= 0`),
+  ],
+);
+
+export const calendarFeeds = pgTable(
+  "calendar_feeds",
+  {
+    id: id(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull(),
+    revokedAt: tstz("revoked_at"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("calendar_feeds_token_hash_key").on(t.tokenHash),
+    uniqueIndex("calendar_feeds_active_user_key").on(t.userId).where(sql`${t.revokedAt} IS NULL`),
   ],
 );

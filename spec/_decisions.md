@@ -30,6 +30,15 @@
 - **Values chosen by the implementer:** an exception survives an edit of the whole series while its date is still in the series, and is dropped otherwise; fields it did not change follow the series. `GET /meetups/:meetupId` takes `?occurrence=` too, because the same owner asked (re-review of #519, 26/12/2026) that a link from the home page carry its occurrence. An occurrence that is over, or already cancelled, cannot be changed. Occurrences of one series may not overlap each other. Visibility, invitees and the repeat rule belong to the series. api publishes `meetup.updated` for both a single edit and a single cancellation; `meetup.cancelled` keeps meaning the whole event.
 - **Alternative not taken:** one `meetups` row per exception (`series_id`, `occurrence_date`): every query on `meetups` would have to know that such a row is not an event of its own, and RSVPs would need redirecting to the series.
 
+## Personal `.ics` link details (F-CAL-07, implementation choices, awaiting the project owner's confirmation)
+
+- **Already in the spec:** F-CAL-07 asks for a one-way link that can be changed; `05-api.md` §8 has the three endpoints, 60 requests/hour/token, and §3 answers 410 for a rotated link. Neither says how the token is stored or what the feed contains.
+- **Chosen by the implementer (26/12/2026, issue #383), not yet confirmed by the project owner:**
+  - New table `calendar_feeds` keeps the SHA-256 of the token. The token is an HMAC of the row ID made with the existing `REFRESH_TOKEN_SECRET` under its own label, so the link can be shown again without storing it and without a new environment variable. Changing that secret gives a user a new link the next time they open the dialog.
+  - One link covers every xóm of the user. It holds each event the user may view, whatever their RSVP, from 90 days ago onwards (proposed). A cancelled event is sent as cancelled.
+  - The link stops working as soon as the account asks to be deleted.
+- A repeating event is listed once per occurrence, with its changes and cancellations. Each entry keeps the original date of the occurrence in its `UID` and in its link.
+
 ## Connect to LiveKit only when someone has media on (project owner decided 15/12/2026)
 
 - **Original:** the entry below: near someone in the lobby, or with someone in the zone, the client stays connected even when nobody has the microphone, camera or screen share on.

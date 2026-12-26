@@ -128,6 +128,7 @@ On startup, world republishes every closed `focus_sessions` row with `ended_bus_
 | `meetups` | Events | `zone_id?`, `host_id`, `title`, `kind`, `visibility` (`members`·`invited`), `starts_at`, `ends_at`, `rrule?`, `timezone`, `series_starts_at?`, `series_ends_at?`, `exceptions` jsonb, `reserve_zone`, `time_set_at?`, `notes_doc_name?`, `cancelled_at` | `ends_at > starts_at`; reserving a zone needs `zone_id`; `exceptions` is an array of `MeetupException`, empty unless `rrule` is set; an edit of the whole series saves each started occurrence (the one of a started one-off that begins to repeat included) as a full `kept` entry and marks a new past date `skipped`; `series_starts_at` and `series_ends_at` bound every occurrence, moved ones included; indexes `(space_id, starts_at)`, `(zone_id, starts_at)` | api |
 | `meetup_rsvps` | Answers (for the whole repeating series, exceptions included) | PK `(meetup_id, user_id)`, `answer?`, `invited` | `invited` event: the invite list is the rows with `invited = true`, `answer` null until answered (proposed) | api |
 | `meetup_attendance` | Real attendance per occurrence | PK `(meetup_id, occurrence_starts_at, user_id)`, `first_entered_at`, `present_seconds`, `on_time` | computed from `zone_visits` | worker |
+| `calendar_feeds` | Personal `.ics` link (F-CAL-07) | `user_id`, `token_hash` (SHA-256), `revoked_at?` | `token_hash` unique; one active row per user; a revoked row stays so the old link answers 410 | api |
 
 Preventing overlapping zone reservations is done in api; an `EXCLUDE` constraint needs the `btree_gist` extension, left for later.
 
@@ -252,7 +253,7 @@ Lifecycle:
 
 1. The user requests → `users.deletion_requested_at = now()`, revoke all `refresh_tokens`, hide the profile. Signing in again within **14 days** cancels the request (`02-domain.md` §5).
 2. When it expires, worker (a job) runs one transaction:
-   - hard delete: `auth_identities`, `refresh_tokens`, `user_settings`, `follows` (both directions), `posts`, `comments`, `reactions`, `notifications`, `user_items`, the user's wallets (the ledger of those wallets is deleted by cascade: the only exception to the append-only ledger), `focus_sessions`, `zone_visits`, `trees`, `streaks`, personal `quest_progress`/`quests`, `meetup_rsvps`, `meetup_attendance`, `file_opens`, `thanks`, the user's `chat_messages`, `guestbook_entries`, `space_members`;
+   - hard delete: `auth_identities`, `refresh_tokens`, `user_settings`, `follows` (both directions), `posts`, `comments`, `reactions`, `notifications`, `user_items`, the user's wallets (the ledger of those wallets is deleted by cascade: the only exception to the append-only ledger), `focus_sessions`, `zone_visits`, `trees`, `streaks`, personal `quest_progress`/`quests`, `meetup_rsvps`, `meetup_attendance`, `calendar_feeds`, `file_opens`, `thanks`, the user's `chat_messages`, `guestbook_entries`, `space_members`;
    - files the user uploaded: soft delete (enter the 30-day cycle);
    - xóm where the user is owner: transfer ownership to the longest-standing admin, or if none to the longest-standing member; if nobody is left, delete the space;
    - keep: `ledger_entries` rows of the **xóm fund** (`actor_id` unchanged, pointing to the tombstone; the trigger blocks ledger `UPDATE` so it is not set to null), `space_items.placed_by` → null;
@@ -349,3 +350,4 @@ The chat service owns `npc_turns`, `npc_events` and `npc_memories`. Successful A
 - v0.35 (21/12/2026): the recordings listing index covers `processing`, `ready` and `failed` rows (`0042_recordings_listed_index` replaces `recordings_space_ready_idx` with `recordings_space_listed_idx`), so the list that now shows all three reads the same index (project owner decided on #482, see `_decisions.md`).
 - v0.36 (26/12/2026): `meetups.exceptions` and `meetups.series_starts_at` store the changes made to one occurrence of a repeating event (`0044_meetup_exceptions`; F-CAL-02, project owner approved, see `_decisions.md`).
 - v0.37 (26/12/2026): `meetups.time_set_at` records when the time of an event was last changed, so that the reminder recovery can tell a late reschedule from other edits (`0045_meetup_time_set_at`; F-CAL-04, review of #527).
+- v0.38 (27/12/2026): `calendar_feeds` for the personal `.ics` link (`0046_calendar_feeds`, F-CAL-07; values awaiting confirmation, see `_decisions.md`).
