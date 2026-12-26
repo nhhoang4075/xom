@@ -24,6 +24,7 @@ import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { clearMeetupHref, MEETUP_LINK_PARAM } from "#src/lib/calendar/meetup-route.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
@@ -148,6 +149,7 @@ export default function SpacePage() {
   const { spaceId } = useParams<{ spaceId: string }>();
   const searchParams = useSearchParams();
   const chatMessageId = searchParams.get("chatMessageId");
+  const linkedMeetupId = searchParams.get(MEETUP_LINK_PARAM);
   const me = useRequireMe();
   const model = useMemo(() => new WorldModel(), []);
   const dmStore = useMemo(() => new DmThreadStore(), []);
@@ -353,6 +355,24 @@ export default function SpacePage() {
   >(() => new Map());
   const meetupRsvpRevision = useRef(0);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
+  const previousMeetupLink = useRef<string | null>(null);
+  useEffect(() => {
+    const previous = previousMeetupLink.current;
+    previousMeetupLink.current = linkedMeetupId;
+    if (linkedMeetupId === null) {
+      if (previous !== null) setSelectedMeetupId((current) => (current === previous ? null : current));
+      return;
+    }
+    setSelectedMeetupId(linkedMeetupId);
+    openPanel("calendar");
+  }, [linkedMeetupId, openPanel]);
+
+  const selectMeetup = useCallback((id: string | null) => {
+    if (new URL(window.location.href).searchParams.has(MEETUP_LINK_PARAM)) {
+      window.history.replaceState(window.history.state, "", clearMeetupHref(window.location.href));
+    }
+    setSelectedMeetupId(id);
+  }, []);
   const startDm = useCallback(
     (user: UserSummary) => {
       setDmTarget({ user, nonce: Date.now() });
@@ -1402,8 +1422,8 @@ export default function SpacePage() {
               onBack={
                 panel === "chat" && dmTarget
                   ? () => setDmTarget(null)
-                  : panel === "calendar" && selectedMeetupId
-                    ? () => setSelectedMeetupId(null)
+                  : panel === "calendar" && selectedMeetupId !== null
+                    ? () => selectMeetup(null)
                     : undefined
               }
               backDisabled={panel === "chat" && dmUploading}
@@ -1486,7 +1506,9 @@ export default function SpacePage() {
               calendar={
                 <CalendarView
                   selectedId={selectedMeetupId}
-                  setSelectedId={setSelectedMeetupId}
+                  setSelectedId={selectMeetup}
+                  linkedMeetupId={linkedMeetupId}
+                  viewerId={me.userId}
                   spaceId={spaceId}
                   model={model}
                   role={space?.myRole ?? null}
