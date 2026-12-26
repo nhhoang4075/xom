@@ -193,7 +193,6 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
               type="submit"
               variant="primary"
               size="sm"
-              shape="pill"
               className={styles.send}
               aria-label="Đăng"
               disabled={!text.trim() || processing || create.isPending}

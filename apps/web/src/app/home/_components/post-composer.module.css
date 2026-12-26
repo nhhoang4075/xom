@@ -62,6 +62,6 @@
 }
 
 .bar .send:global(.xom-btn) {
-  min-width: var(--xom-size-control-sm);
-  padding-inline: var(--xom-space-2);
+  width: var(--xom-size-control-sm);
+  padding: 0;
 }
