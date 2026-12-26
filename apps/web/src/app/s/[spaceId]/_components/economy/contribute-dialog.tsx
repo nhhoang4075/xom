@@ -10,6 +10,7 @@ import { api } from "#src/lib/api/endpoints.ts";
 import {
   type ContributionAttempt,
   contributionPresets,
+  contributionRefused,
   contributionSubmission,
   digitAt,
   digitCount,
@@ -79,8 +80,7 @@ export function ContributeDialog({
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy) return;
-    const previous = attempt.current;
-    const submission = contributionSubmission(previous, wanted, balance, () => crypto.randomUUID());
+    const submission = contributionSubmission(attempt.current, wanted, balance, () => crypto.randomUUID());
     if (!submission.ok) return setError(submission.message);
     const current = submission.attempt;
     attempt.current = current;
@@ -100,13 +100,7 @@ export function ContributeDialog({
       ]);
       onOpenChange(false);
     } catch (reason) {
-      if (
-        !previous &&
-        reason instanceof ApiError &&
-        reason.status >= 400 &&
-        reason.status < 500 &&
-        reason.status !== 408
-      ) {
+      if (reason instanceof ApiError && contributionRefused(reason.status)) {
         attempt.current = null;
         setPending(null);
       }

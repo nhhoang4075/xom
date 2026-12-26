@@ -76,6 +76,12 @@ export function contributionSubmission(
   return parsed.ok ? { ok: true, attempt: { amount: parsed.amount, key: makeKey() } } : parsed;
 }
 
+const UNSETTLED_STATUSES = new Set([408, 409, 429]);
+
+export function contributionRefused(status: number): boolean {
+  return status >= 400 && status < 500 && !UNSETTLED_STATUSES.has(status);
+}
+
 export function digitCount(max: number): number {
   return String(Math.max(Math.floor(max), 1)).length;
 }

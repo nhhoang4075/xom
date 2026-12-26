@@ -2,6 +2,7 @@ import { expect, mock, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Window } from "happy-dom";
 import { act, useLayoutEffect } from "react";
+import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { ToastProvider } from "#src/providers/toast.tsx";
 
@@ -75,6 +76,15 @@ test("a failed contribution dialog retries the submitted amount and key when wal
     await submit();
     expect(calls).toHaveLength(2);
     expect(calls[1]).toEqual(calls[0]);
+    api.contributeToFund = async () => {
+      throw new ApiError(422, "insufficient_funds", "Ví không đủ Xu.");
+    };
+    await act(async () => root.render(view(15)));
+    await submit();
+    const released = [...browser.document.querySelectorAll("button")].some((button) =>
+      button.textContent.includes("Góp Xu"),
+    );
+    expect(released).toBe(true);
   } finally {
     api.contributeToFund = saved;
     await act(async () => root.unmount());
