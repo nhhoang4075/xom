@@ -7,6 +7,7 @@ import { Ellipsis, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { PostPhoto } from "#src/components/post-photo.tsx";
 import { useOptimisticAction } from "#src/hooks/use-optimistic-action.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { type FeedData, mapPost, REACTION_CHOICES, removePost, withReaction } from "#src/lib/feed.ts";
@@ -142,6 +143,13 @@ export function PostCard({
             </div>
           </form>
         )}
+        {post.photoKeys.length > 0 ? (
+          <div className={styles.photos}>
+            {post.photoKeys.map((photoKey, index) => (
+              <PostPhoto key={photoKey} photoKey={photoKey} alt={`Ảnh bài đăng ${index + 1}`} />
+            ))}
+          </div>
+        ) : null}
         {/* TODO(spec/01 F-SOC-04) #515 */}
         <div className={styles.actions}>
           {post.reactions.map((entry) => (

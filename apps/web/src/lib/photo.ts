@@ -1,5 +1,5 @@
 import { apiPath } from "@xom/protocol";
-import { API_URL } from "#src/lib/api/client.ts";
+import { API_URL, accessTokens } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 
 /**
@@ -108,4 +108,68 @@ export async function uploadSpacePhoto(
   contentType: "image/webp" | "image/jpeg",
 ): Promise<string> {
   return putPhoto(await api.createSpacePhotoUpload(spaceId, { contentType, sizeBytes: blob.size }), blob);
+}
+
+export const POST_PHOTO_MAX_INPUT = 10 * 1024 * 1024;
+const POST_PHOTO_MAX_UPLOAD = 2 * 1024 * 1024;
+const POST_PHOTO_MAX_SIDE = 2048;
+
+export async function compressPostPhoto(file: Blob): Promise<{
+  blob: Blob;
+  contentType: "image/webp" | "image/jpeg";
+  previewUrl: string;
+}> {
+  if (file.size > POST_PHOTO_MAX_INPUT) throw new Error("Ảnh tối đa 10 MB.");
+  const img = await loadImage(file);
+  if (!img.width || !img.height) throw new Error("Ảnh không hợp lệ.");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Không thể xử lý ảnh.");
+  const scale = Math.min(1, POST_PHOTO_MAX_SIDE / Math.max(img.width, img.height));
+  for (const multiplier of [1, 0.75, 0.5, 0.25]) {
+    canvas.width = Math.max(1, Math.round(img.width * scale * multiplier));
+    canvas.height = Math.max(1, Math.round(img.height * scale * multiplier));
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const contentType of ["image/webp", "image/jpeg"] as const) {
+      for (const quality of [0.85, 0.65, 0.45]) {
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, contentType, quality),
+        );
+        if (blob?.type === contentType && blob.size > 0 && blob.size <= POST_PHOTO_MAX_UPLOAD) {
+          return { blob, contentType, previewUrl: URL.createObjectURL(blob) };
+        }
+      }
+    }
+  }
+  throw new Error("Không thể nén ảnh xuống 2 MB.");
+}
+
+export async function uploadPostPhoto(blob: Blob, contentType: "image/webp" | "image/jpeg"): Promise<string> {
+  return putPhoto(await api.createPostPhotoUpload({ contentType, sizeBytes: blob.size }), blob);
+}
+
+export async function fetchPostPhoto(photoKey: string, signal?: AbortSignal): Promise<Blob> {
+  const url = photoUrl(photoKey);
+  if (!url) throw new Error("Missing photo key");
+  const token = await accessTokens.ready();
+  const get = (bearer: string | null) =>
+    fetch(url, {
+      credentials: "omit",
+      cache: "no-store",
+      ...(signal ? { signal } : {}),
+      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
+    });
+  let res = await get(token);
+  if (
+    res.status === 401 &&
+    ((accessTokens.current && accessTokens.current !== token) || (await accessTokens.refresh()))
+  ) {
+    res = await get(accessTokens.current);
+  }
+  if (!res.ok) throw new Error("Không tải được ảnh.");
+  const blob = await res.blob();
+  if (blob.type !== "image/jpeg" && blob.type !== "image/webp") throw new Error("Ảnh không hợp lệ.");
+  return blob;
 }
