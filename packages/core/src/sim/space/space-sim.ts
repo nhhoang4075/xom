@@ -113,7 +113,7 @@ export class SpaceSim {
       random: opts.random,
       spaceLevel: opts.spaceLevel ?? 1,
       spaceItems: opts.spaceItems ?? [],
-      activeMeetups: opts.activeMeetups ?? [],
+      activeMeetups: [],
       reservations: [],
       tickNo: 0,
       lastTickAt: null,
@@ -338,8 +338,8 @@ export class SpaceSim {
     return setLook(this.state, userId, look, now);
   }
 
-  setRole(userId: string, role: Role): SimResult {
-    const r = setRole(this.state, userId, role);
+  setRole(userId: string, role: Role, now: number): SimResult {
+    const r = setRole(this.state, userId, role, now);
     return role === "guest" ? this.tableTennis.leave(userId, r) : r;
   }
 

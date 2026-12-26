@@ -9,7 +9,7 @@ import {
 import { EpochMs, Id, MediaRoomName, Url, ZoneMode, ZonePrivacy, ZoneRhythm } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
-import { MeetupBrief } from "./world.ts";
+import { ActiveMeetup } from "./world.ts";
 
 export const ShelfSummary = named(
   "ShelfSummary",
@@ -28,7 +28,7 @@ export const ZoneContext = named(
   z.object({
     zoneRhythm: ZoneRhythm.nullable(),
     shelf: ShelfSummary.nullable(),
-    activeMeetup: MeetupBrief.nullable(),
+    activeMeetup: ActiveMeetup.nullable(),
     pendingKnockUserIds: z.array(Id),
   }),
 );

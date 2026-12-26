@@ -8,7 +8,7 @@ import type { Avatar, EntryVia, SimResult, SimState } from "#src/sim/space/sim-t
 import { type ChatHistoryState, zoneHistory } from "./zone-chat.ts";
 import { entryDecision, hasPass, type ZoneEntryState } from "./zone-entry.ts";
 import { cancelKnocksOf, type KnockResolveState, pendingKnockUserIds } from "./zone-knock.ts";
-import { liveReservation } from "./zone-meetup.ts";
+import { liveReservation, meetupSeenBy } from "./zone-meetup.ts";
 import { onEnterZoneRhythm, onExitZoneRhythm, type ZoneRhythmState, zoneRhythmDto } from "./zone-rhythm.ts";
 
 export type OccupancyState = ZoneEntryState &
@@ -55,6 +55,7 @@ function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: numbe
     message: { type: "zone:entered", zoneId, userId: av.userId, via, t: now },
   });
   if (av.npc) return;
+  const activeMeetup = state.activeMeetups.find((m) => m.meetup.zoneId === zoneId);
   r.out.push({
     to: toUser(av.userId),
     message: {
@@ -66,7 +67,7 @@ function enterZone(state: OccupancyState, av: Avatar, zoneId: string, now: numbe
       context: {
         zoneRhythm: zoneRhythmDto(state, zoneId),
         shelf: null,
-        activeMeetup: state.activeMeetups.find((m) => m.zoneId === zoneId) ?? null,
+        activeMeetup: activeMeetup ? meetupSeenBy(activeMeetup, av) : null,
         pendingKnockUserIds: pendingKnockUserIds(state, zoneId),
       },
     },

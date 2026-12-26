@@ -8,7 +8,7 @@
       "const": "meetup:started"
     },
     "meetup": {
-      "$ref": "MeetupBrief.json"
+      "$ref": "ActiveMeetup.json"
     },
     "t": {
       "type": "integer",
@@ -21,5 +21,5 @@
     "meetup",
     "t"
   ],
-  "description": "The meetup started: a sign on the map in the hosting zone."
+  "description": "The meetup started: a sign on the map in the hosting zone. Sent again when what the recipient may see of a live meetup changes; it replaces the known entry with the same meetupId."
 }

@@ -339,4 +339,53 @@ describe("zones reserved by an event (F-CAL-05)", () => {
     await Bun.sleep(100);
     await drive(other, 1, 0, () => entered(other, env.other, env.meeting) !== undefined);
   });
+  test("people who may not view a private event get no title or host, live edits included", async () => {
+    const env = await mkEnv();
+    const meetup = await reserve(env, { visibility: "invited", inviteeIds: [env.invitee] });
+    const generic = {
+      meetupId: meetup.meetupId,
+      title: null,
+      hostId: null,
+      zoneId: env.meeting,
+      startsAt: Date.parse(meetup.startsAt),
+      endsAt: Date.parse(meetup.endsAt),
+    };
+    const full = { ...generic, title: "Workshop Git", hostId: env.host };
+    const other = await enter(env, env.other);
+    const invitee = await enter(env, env.invitee);
+    expect(other.of("space:snapshot")[0]?.activeMeetups).toEqual([generic]);
+    expect(invitee.of("space:snapshot")[0]?.activeMeetups).toEqual([full]);
+
+    await updateMeetup(deps, env.host, meetup.meetupId, { inviteeIds: [env.other] });
+    expect((await other.waitFor("meetup:started")).meetup).toEqual(full);
+    expect((await invitee.waitFor("meetup:started")).meetup).toEqual(generic);
+
+    await updateMeetup(deps, env.host, meetup.meetupId, { title: "Workshop Bun" });
+    await other.waitFor("meetup:started", (m) => m.meetup.title === "Workshop Bun");
+    expect(invitee.of("meetup:started")).toHaveLength(1);
+
+    const again = await enter(env, env.invitee);
+    expect(again.of("space:snapshot")[0]).toMatchObject({
+      self: { resumed: true },
+      activeMeetups: [generic],
+    });
+  });
+
+  test("a role change during a private event changes what the person sees", async () => {
+    const env = await mkEnv();
+    await reserve(env, { visibility: "invited" });
+    const c = await enter(env, env.other);
+    const setRole = async (role: "admin" | "member") => {
+      await deps.db
+        .update(spaceMembers)
+        .set({ role })
+        .where(and(eq(spaceMembers.spaceId, env.spaceId), eq(spaceMembers.userId, env.other)));
+      await world.recheckMembership();
+    };
+    expect(c.of("space:snapshot")[0]?.activeMeetups).toMatchObject([{ title: null, hostId: null }]);
+    await setRole("admin");
+    await c.waitFor("meetup:started", (m) => m.meetup.title === "Workshop Git");
+    await setRole("member");
+    await c.waitFor("meetup:started", (m) => m.meetup.title === null && m.meetup.hostId === null);
+  });
 });
