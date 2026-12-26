@@ -16,7 +16,7 @@
 | Time | `t` = epoch ms in server time. The client estimates the clock offset with `connection:ping`/`pong` |
 | ID | UUIDv7 as a string; only `avatars:delta` uses `shortId` (0–65535) for compactness |
 | Size | Client frames ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, proposed). The server has no hard limit but the snapshot should be < 64 KB with 50 people |
-| Version | `PROTOCOL_VERSION = 7` (§14) |
+| Version | `PROTOCOL_VERSION = 8` (§14) |
 | The server decides | The client only sends intent. Positions, zones, permissions, Xu are all computed by the server |
 
 Shared codec (`@xom/protocol/codec`):
@@ -219,7 +219,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `wallet:changed` | `owner, ownerId, currency, balance, delta, reason, ledgerEntryId` | user (personal wallet) / whole space (fund) | |
 | `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
 | `meetup:starting` | `meetup` | people who answered yes/maybe and are online | 1 time, 10 minutes before |
-| `meetup:started` / `meetup:ended` | `meetup` / `meetupId, zoneId` | whole space | |
+| `meetup:started` / `meetup:ended` | `meetup` (`ActiveMeetup`) / `meetupId, zoneId` | whole space; people without `meetup.view` get the generic form (§11) | `meetup:started` again when what the receiver may see changes |
 | `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space (not sent for invited-only meetups) | once per saved RSVP |
 | `thanks:given` | `thanksId, fromUserId, toUserId, fileId` | the two people + people in the same zone | |
 | `notification:created` | `notification, unreadCount` | every tab of the user | |
@@ -243,7 +243,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 1. The client only sends `avatar:move`. `SpaceSim` sees the avatar step across the zone boundary.
 2. Not allowed in (`private` and not in `zone_access` (postponed), locked, reserved for a private event, or recording and the person has not agreed to this recording, §11a): the boundary becomes a wall, send `zone:blocked {reason, canKnock}`.
 3. Allowed in: world writes `zone_visits`, emits BusEvent `zone.entered`, then sends in order:
-   - `zone:entered` to the whole space (the copy for the person entering has `context`: shared rhythm, ongoing event, people asking to enter);
+   - `zone:entered` to the whole space (the copy for the person entering has `context`: shared rhythm, ongoing event as that person may see it (§11), people asking to enter);
    - `chat:history` (50 latest messages from the last 24 hours) to the person entering;
    - `media:granted` for `zone-{zoneId}` (`canPublish = false` if the zone is `quiet`, or `stage` and not on the stage).
 4. Leaving the zone: `zone:left` to the whole space, `media:revoked {reason: left_zone}` to the person leaving, BusEvent `zone.left`; the client returns to the media room `space-{spaceId}` (proximity), connecting only when someone is near (§8 Media).
@@ -365,6 +365,7 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 | Wallet | Worker/api emit `wallet.changed` → `wallet:changed`. Worker emits `space.level_changed` → `space:level_changed` for fund level increases. |
 | Documents | `file.added` / `file.removed` → `files:changed {zoneId, fileId, change}`; the client reloads the list over REST |
 | Events | Reminder job → `meetup.reminded` → `meetup:starting` ("Đi tới" (Go to) button: the client finds the path itself and sends `avatar:move`). At start time: `meetup.started` → `meetup:started` (sign on the map); at end time: `meetup:ended` |
+| Private events | `space:snapshot.activeMeetups`, `zone:entered.context.activeMeetup` and `meetup:started` carry an `ActiveMeetup`, built by world for each receiver. Without `meetup.view` (`02-domain.md` §2.1: an `invited` event, and the receiver is not host, invitee, Owner or Admin) `title` and `hostId` are both `null`; `meetupId`, `zoneId`, `startsAt` and `endsAt` stay, and the client shows "Sự kiện riêng" and the time. When the role of a person, the invitee list or `visibility` changes during the event, world sends `meetup:started` again to the people whose view changed; it replaces the entry with the same `meetupId`. An edit hidden from a person is not sent to them |
 | RSVP counts | `PUT /v1/meetups/:meetupId/rsvp` saves the answer → api emits `meetup.rsvp_changed` with `meetupId` and the new counts → world sends `meetup:rsvp_changed {meetupId, counts}` to the whole space within 2 seconds. The list of people who answered still reloads over REST. |
 | Thanks | `thanks:send` → ack (`refId = thanksId`) + `thanks:given`; emits `thanks.sent`, worker adds 3 Xu per the rules (the two were in the same zone within the last 5 minutes, cap receive 10 / give 5 per day) |
 | Notifications | When in-app is enabled, worker writes `notifications` and emits `notification.created` → `notification:created`; when push is enabled and in-app is disabled, worker emits `notification.push_requested` without a `Notification` row |
@@ -452,6 +453,7 @@ After the snapshot and on availability changes World sends one `npc:state` per r
 
 ## Change history
 
+- 26/12/2026 — `PROTOCOL_VERSION = 8`: `title` and `hostId` of a live event become nullable (`ActiveMeetup`), a breaking change under §14.
 - 23/12/2026 — `PROTOCOL_VERSION = 7`: `Recording.sizeBytes` becomes nullable, a breaking change under §14.
 - 23/12/2026 — §11a: resume live consent requests and newcomer offers after `space:snapshot`; confirm all decliner removals before Egress with a 10-second bound; keep unconfirmed stops in `processing`; treat complete or limit-reached reports without positive file metrics as failed. No new protocol field or enum value, so `PROTOCOL_VERSION` stays 7.
 - 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
@@ -504,3 +506,4 @@ After the snapshot and on availability changes World sends one `npc:state` per r
 | 43 | 21/12/2026 | §11a: a refusal moves the person just outside the zone instead of cancelling, no answer within 60 seconds counts as consent, only real people count (optional `Avatar.human`), a new end reason `requester_left`, the speaker-view recording layout page and the egress check. `Recording.sizeBytes` becomes nullable, a breaking change, so `PROTOCOL_VERSION` becomes 7 (project owner decided on #482, see `_decisions.md`) |
 | 44 | 23/12/2026 | §11a: resend still-valid consent requests and newcomer offers after a reconnect snapshot; confirm each decliner's removal from the LiveKit zone room within 10 seconds before starting Egress, otherwise finish with `failed`; keep an Egress whose stop is unconfirmed discoverable as `processing`; treat a complete or limit-reached result without positive file metrics as `failed`. No contract change, so `PROTOCOL_VERSION` stays 7 (project owner decided, see `_decisions.md`) |
 | 45 | 23/12/2026 | §11a: the recording layout holds its current speaker for 1.5 seconds before switching to a new loudest speaker (project owner approved with the speaker view demo, see `_decisions.md`) |
+| 46 | 26/12/2026 | §6, §8 and §11: people without `meetup.view` get a live `invited` event with `title` and `hostId` null in `space:snapshot`, `zone:entered` and `meetup:started`. Two required fields change type, so `PROTOCOL_VERSION` becomes 8 (project owner review on #518, see `_decisions.md`) |

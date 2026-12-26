@@ -7268,6 +7268,47 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorBody"
   schemas:
+    ActiveMeetup:
+      type: object
+      properties:
+        meetupId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        title:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 120
+            - type: "null"
+        zoneId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        hostId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        startsAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        endsAt:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      required:
+        - meetupId
+        - title
+        - zoneId
+        - hostId
+        - startsAt
+        - endsAt
+      description: "A live meetup as the recipient may see it. `title` and `hostId` are both null when the recipient may not view the meetup (`meetup.view`); the client then shows \"Sự kiện riêng\" and the time."
     AreaUnlockedBusEvent:
       type: object
       properties:
@@ -12980,7 +13021,7 @@ components:
           type: string
           const: meetup:started
         meetup:
-          $ref: "#/components/schemas/MeetupBrief"
+          $ref: "#/components/schemas/ActiveMeetup"
         t:
           type: integer
           minimum: 0
@@ -12989,7 +13030,7 @@ components:
         - type
         - meetup
         - t
-      description: "The meetup started: a sign on the map in the hosting zone."
+      description: "The meetup started: a sign on the map in the hosting zone. Sent again when what the recipient may see of a live meetup changes; it replaces the known entry with the same meetupId."
     MeetupStartingMessage:
       type: object
       properties:
@@ -16403,7 +16444,7 @@ components:
         activeMeetups:
           type: array
           items:
-            $ref: "#/components/schemas/MeetupBrief"
+            $ref: "#/components/schemas/ActiveMeetup"
         zoneAccess:
           type: array
           items:
@@ -18551,7 +18592,7 @@ components:
             - type: "null"
         activeMeetup:
           anyOf:
-            - $ref: "#/components/schemas/MeetupBrief"
+            - $ref: "#/components/schemas/ActiveMeetup"
             - type: "null"
         pendingKnockUserIds:
           type: array

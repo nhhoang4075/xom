@@ -15,7 +15,7 @@ import {
   WalletOwner,
 } from "#src/primitives.ts";
 import { ClientMsgId, defineMessage } from "./define.ts";
-import { MeetupBrief } from "./world.ts";
+import { ActiveMeetup, MeetupBrief } from "./world.ts";
 
 export const ItemPlaced = defineMessage(
   "item:placed",
@@ -151,11 +151,12 @@ export const MeetupStarting = defineMessage(
 
 export const MeetupStarted = defineMessage(
   "meetup:started",
-  { meetup: MeetupBrief, t: EpochMs },
+  { meetup: ActiveMeetup, t: EpochMs },
   {
     direction: "s2c",
-    summary: "The meetup started: a sign on the map in the hosting zone.",
-    audience: "the whole space",
+    summary:
+      "The meetup started: a sign on the map in the hosting zone. Sent again when what the recipient may see of a live meetup changes; it replaces the known entry with the same meetupId.",
+    audience: "the whole space; people who may not view the meetup get a null title and hostId",
   },
 );
 

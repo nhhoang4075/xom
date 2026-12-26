@@ -6,4 +6,4 @@ Tests of `packages/core/src/sim`; subfolders mirror the source folders. `door/do
 
 `table-tennis/table-tennis.test.ts` runs matches on the `team_office` pantry table and checks the ball physics against spec/04 §10a: seats and joins, sidelines and misses, the timed smash (+38%, at most 124) and the edge (+15%), spin curving by 2.8 per tick and halving at a sideline, the net clearance above 24 with one bounce on the far half, the manual serve with its 5 s timeout and the 350 ms swing cooldown, rally counting, first to 7 with rematch, and pause and expiry.
 
-`space/zone-meetup.test.ts` checks reserved zones (F-CAL-05): start and end on the clock, edits and cancellation, who enters a private event's zone, saved positions, people already inside, and the `in_meetup` activity.
+`space/zone-meetup.test.ts` checks reserved zones (F-CAL-05): start and end on the clock, edits and cancellation, who enters a private event's zone, saved positions, people already inside, the `in_meetup` activity, and who sees the title and host of a private event (snapshot, resume, zone entry, invitee edits, visibility and role changes).

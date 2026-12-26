@@ -1,5 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { SpaceSim, TEST_MAP_DATA, TEST_ZONE_MEETING, TILE_PX, type ZoneReservation } from "#src/sim/index.ts";
+import {
+  type SimResult,
+  SpaceSim,
+  TEST_MAP_DATA,
+  TEST_ZONE_MEETING,
+  TILE_PX,
+  type ZoneReservation,
+} from "#src/sim/index.ts";
 
 const look = {
   body: { itemKey: "body_01" },
@@ -8,7 +15,7 @@ const look = {
 };
 
 const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
-const [HOST, GUEST_LIST, OTHER, BOSS] = [uid(1), uid(2), uid(3), uid(4)];
+const [HOST, GUEST_LIST, OTHER, BOSS, ADMIN] = [uid(1), uid(2), uid(3), uid(4), uid(5)];
 const T0 = 1_700_000_000_000;
 const HOUR = 3_600_000;
 
@@ -37,7 +44,12 @@ function reservation(inviteOnly: boolean, title = "Workshop Git"): ZoneReservati
   };
 }
 
-function joinInMeeting(sim: SpaceSim, userId: string, now: number, role: "owner" | "member" = "member") {
+function joinInMeeting(
+  sim: SpaceSim,
+  userId: string,
+  now: number,
+  role: "owner" | "admin" | "member" | "guest" = "member",
+) {
   const zone = TEST_MAP_DATA.zones.find((z) => z.zoneId === TEST_ZONE_MEETING);
   if (!zone) throw new Error("meeting zone missing");
   return sim.join(
@@ -83,6 +95,7 @@ describe("zone reservations (F-CAL-05)", () => {
 
   test("editing a live event announces it again and cancelling ends it", () => {
     const sim = makeSim();
+    joinInMeeting(sim, OTHER, T0);
     sim.setReservations([reservation(false)], T0 + 2_000);
     expect(messages(sim.setReservations([reservation(false, "Đổi tên")], T0 + 3_000))).toEqual([
       "meetup:started",
@@ -139,5 +152,121 @@ describe("zone reservations (F-CAL-05)", () => {
     expect(activityOf(sim, OTHER)).toBe("in_meetup");
     sim.tick(T0 + HOUR);
     expect(activityOf(sim, OTHER)).toBeNull();
+  });
+});
+
+const NOW = T0 + 2_000;
+const FULL = { title: "Workshop Git", hostId: HOST };
+const HIDDEN = {
+  meetupId: uid(700),
+  title: null,
+  zoneId: TEST_ZONE_MEETING,
+  hostId: null,
+  startsAt: T0 + 1_000,
+  endsAt: T0 + HOUR,
+};
+
+function started(result: SimResult) {
+  const seen: Record<string, string | null> = {};
+  for (const { to, message } of result.out) {
+    if (message.type !== "meetup:started") continue;
+    if (to.kind !== "users") throw new Error("meetup:started must name its receivers");
+    for (const userId of to.userIds) seen[userId] = message.meetup.title;
+  }
+  return seen;
+}
+
+const contextMeetup = (result: SimResult, userId: string) => {
+  for (const { message } of result.out)
+    if (message.type === "zone:entered" && message.userId === userId && message.context)
+      return message.context.activeMeetup;
+  return undefined;
+};
+
+describe("who sees a live private event (spec/02 meetup.view)", () => {
+  function fullHouse() {
+    const sim = makeSim();
+    for (const userId of [HOST, GUEST_LIST, OTHER]) joinInMeeting(sim, userId, T0);
+    joinInMeeting(sim, BOSS, T0, "owner");
+    joinInMeeting(sim, ADMIN, T0, "admin");
+    return sim;
+  }
+
+  test("the start names it only for the host, invitees, owner and admin", () => {
+    const sim = fullHouse();
+    const result = sim.setReservations([reservation(true)], NOW);
+    expect(started(result)).toEqual({
+      [HOST]: "Workshop Git",
+      [GUEST_LIST]: "Workshop Git",
+      [BOSS]: "Workshop Git",
+      [ADMIN]: "Workshop Git",
+      [OTHER]: null,
+    });
+    const hidden = result.out.find((o) => o.to.kind === "users" && o.to.userIds.includes(OTHER));
+    expect(hidden?.message).toEqual({ type: "meetup:started", meetup: HIDDEN, t: NOW });
+  });
+
+  test("a members event is named for everyone", () => {
+    const sim = fullHouse();
+    expect(started(sim.setReservations([reservation(false)], NOW))[OTHER]).toBe("Workshop Git");
+  });
+
+  test("first and resumed snapshots follow the receiver", () => {
+    const sim = makeSim();
+    sim.setReservations([reservation(true)], NOW);
+    for (const userId of [OTHER, GUEST_LIST]) joinInMeeting(sim, userId, NOW);
+    expect(sim.snapshot(OTHER, NOW).activeMeetups).toEqual([HIDDEN]);
+    expect(sim.snapshot(GUEST_LIST, NOW).activeMeetups).toMatchObject([FULL]);
+
+    sim.disconnect(OTHER, NOW);
+    const resumed = joinInMeeting(sim, OTHER, NOW + 1_000);
+    expect(resumed.out[0]?.message).toMatchObject({
+      type: "space:snapshot",
+      self: { resumed: true },
+      activeMeetups: [HIDDEN],
+    });
+  });
+
+  test("the zone context names it for an invitee entering", () => {
+    const sim = makeSim();
+    sim.setReservations([reservation(true)], NOW);
+    expect(contextMeetup(joinInMeeting(sim, GUEST_LIST, NOW), GUEST_LIST)).toMatchObject(FULL);
+  });
+
+  test("editing the invitee list tells only the people whose view changed", () => {
+    const sim = fullHouse();
+    sim.setReservations([reservation(true)], NOW);
+    const swapped = { ...reservation(true), allowedUserIds: new Set([HOST, OTHER]) };
+    expect(started(sim.setReservations([swapped], NOW + 1_000))).toEqual({
+      [GUEST_LIST]: null,
+      [OTHER]: "Workshop Git",
+    });
+  });
+
+  test("a rename does not reach people who may not view the event", () => {
+    const sim = fullHouse();
+    sim.setReservations([reservation(true)], NOW);
+    const seen = started(sim.setReservations([reservation(true, "Đổi tên")], NOW + 1_000));
+    expect(seen[GUEST_LIST]).toBe("Đổi tên");
+    expect(OTHER in seen).toBe(false);
+  });
+
+  test("changing the visibility updates people outside the list", () => {
+    const sim = fullHouse();
+    sim.setReservations([reservation(false)], NOW);
+    expect(started(sim.setReservations([reservation(true)], NOW + 1_000))).toEqual({ [OTHER]: null });
+    expect(started(sim.setReservations([reservation(false)], NOW + 2_000))).toEqual({
+      [OTHER]: "Workshop Git",
+    });
+  });
+
+  test("a role change sends the new view to that person only", () => {
+    const sim = fullHouse();
+    sim.setReservations([reservation(true)], NOW);
+    expect(started(sim.setRole(OTHER, "admin", NOW))).toEqual({ [OTHER]: "Workshop Git" });
+    expect(started(sim.setRole(OTHER, "member", NOW))).toEqual({ [OTHER]: null });
+    expect(sim.setRole(GUEST_LIST, "guest", NOW).out.map((o) => o.message.type)).not.toContain(
+      "meetup:started",
+    );
   });
 });
