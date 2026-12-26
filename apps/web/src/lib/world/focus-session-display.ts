@@ -79,6 +79,31 @@ export interface FocusSummary {
   xu: number | null;
 }
 
+export class PendingFocusSummary {
+  private pending: { minutes: number; timer: ReturnType<typeof setTimeout> } | null = null;
+
+  start(minutes: number, delay: number, show: (summary: FocusSummary) => void): void {
+    this.cancel();
+    const timer = setTimeout(() => {
+      if (this.pending?.timer !== timer) return;
+      this.pending = null;
+      show({ minutes, xu: null });
+    }, delay);
+    this.pending = { minutes, timer };
+  }
+
+  take(): number | null {
+    const minutes = this.pending?.minutes ?? null;
+    this.cancel();
+    return minutes;
+  }
+
+  cancel(): void {
+    if (this.pending) clearTimeout(this.pending.timer);
+    this.pending = null;
+  }
+}
+
 export function formatFocusElapsed(elapsedMs: number): string {
   const totalSeconds = Math.floor(Math.max(0, elapsedMs) / 1000);
   const seconds = totalSeconds % 60;
