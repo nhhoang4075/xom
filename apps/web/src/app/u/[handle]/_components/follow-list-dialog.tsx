@@ -86,6 +86,13 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
         ? mutualFriends(
             (cursor) => api.followers(userId, cursor),
             (cursor) => api.following(userId, cursor),
+            (found) => {
+              if (active && found.length > 0) {
+                setItems(found);
+                setLoading(false);
+              }
+              return active;
+            },
           ).then((items) => ({ items, nextCursor: null }))
         : type === "followers"
           ? api.followers(userId).then((res) => ({
