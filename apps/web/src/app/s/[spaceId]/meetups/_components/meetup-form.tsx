@@ -5,6 +5,7 @@ import { Button, Card } from "@xom/ui";
 import { type FormEvent, useRef, useState } from "react";
 import styles from "#src/app/s/[spaceId]/meetups/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
+import { zonedInstant, zonedParts } from "#src/lib/calendar/zoned-time.ts";
 
 type MeetupKind = Meetup["kind"];
 
@@ -15,29 +16,34 @@ const KINDS: { value: MeetupKind; label: string }[] = [
   { value: "other", label: "Khác" },
 ];
 
-function toLocalInput(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+function toInput(instant: number, timeZone: string): string {
+  const { date, time } = zonedParts(instant, timeZone);
+  return `${date}T${time}`;
+}
+
+function fromInput(value: string, timeZone: string): string {
+  const instant = zonedInstant(value.slice(0, 10), value.slice(11, 16), timeZone);
+  if (!instant) throw new Error("Chọn thời gian của sự kiện.");
+  return instant.toISOString();
 }
 
 export function MeetupForm({
   spaceId,
+  timeZone,
   zones,
   onCreated,
   onCancel,
 }: {
   spaceId: string;
+  timeZone: string;
   zones: Zone[];
   onCreated: (meetup: Meetup) => void;
   onCancel: () => void;
 }) {
-  const defaultStart = new Date(Date.now() + 30 * 60_000);
-  const defaultEnd = new Date(defaultStart.getTime() + 60 * 60_000);
-
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState<MeetupKind>("meeting");
-  const [startsAt, setStartsAt] = useState(() => toLocalInput(defaultStart));
-  const [endsAt, setEndsAt] = useState(() => toLocalInput(defaultEnd));
+  const [startsAt, setStartsAt] = useState(() => toInput(Date.now() + 30 * 60_000, timeZone));
+  const [endsAt, setEndsAt] = useState(() => toInput(Date.now() + 90 * 60_000, timeZone));
   const [zoneId, setZoneId] = useState<string>(zones[0]?.zoneId ?? "");
   const [reserveZone, setReserveZone] = useState(false);
   const [description, setDescription] = useState("");
@@ -57,8 +63,8 @@ export function MeetupForm({
         visibility: "members",
         zoneId: zoneId || null,
         reserveZone: Boolean(zoneId && reserveZone),
-        startsAt: new Date(startsAt).toISOString(),
-        endsAt: new Date(endsAt).toISOString(),
+        startsAt: fromInput(startsAt, timeZone),
+        endsAt: fromInput(endsAt, timeZone),
       };
       const serializedBody = JSON.stringify(payload);
       if (createAttempt.current?.body !== serializedBody) {
@@ -109,6 +115,7 @@ export function MeetupForm({
             />
           </label>
         </div>
+        <span className={styles.meta}>Giờ theo múi giờ của xóm: {timeZone}</span>
         <div className={styles.grid2}>
           <label className={styles.field}>
             <span>Loại sự kiện</span>

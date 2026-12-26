@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import type { MeetupEditScope } from "#src/lib/calendar/meetup-changes.ts";
 import { meetupStatus, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 import { RsvpButtons } from "./rsvp-buttons.tsx";
@@ -32,20 +33,22 @@ export function MeetupDetail({
   onChange,
   onCancelled,
   onGoTo,
+  onEdit,
 }: {
   meetup: Meetup;
   rsvpRevision: number;
   zoneName: string | undefined;
   canManage: boolean;
   onChange: (meetup: Meetup) => void;
-  onCancelled: (meetupId: string) => void;
+  onCancelled: (meetupId: string, scope: MeetupEditScope) => void;
   onGoTo?: () => boolean;
+  onEdit?: (meetup: Meetup, scope: MeetupEditScope) => Promise<void>;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [cancelling, setCancelling] = useState(false);
+  const [cancelling, setCancelling] = useState<MeetupEditScope | null>(null);
   const [noPath, setNoPath] = useState(false);
-  const showLoading = useDelayedLoading(cancelling);
+  const showLoading = useDelayedLoading(cancelling !== null);
   const status = meetupStatus(meetup, Date.now());
   const repeat = repeatLabel(meetup.rrule);
   const when = new Date(meetup.startsAt).toLocaleDateString("vi-VN", {
@@ -72,16 +75,31 @@ export function MeetupDetail({
     void loadRsvps();
   }, [loadRsvps]);
 
-  async function cancel() {
+  const repeating = meetup.rrule !== null;
+  const scopes: readonly MeetupEditScope[] = repeating ? ["occurrence", "series"] : ["series"];
+  const target = (scope: MeetupEditScope) =>
+    scope === "occurrence" ? "lần này" : repeating ? "cả chuỗi" : "sự kiện";
+
+  async function edit(scope: MeetupEditScope) {
     if (cancelling) return;
-    setCancelling(true);
     setError(null);
     try {
-      await api.cancelMeetup(meetup.meetupId);
-      onCancelled(meetup.meetupId);
+      await onEdit?.(meetup, scope);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không mở được sự kiện để sửa.");
+    }
+  }
+
+  async function cancel(scope: MeetupEditScope) {
+    if (cancelling) return;
+    setCancelling(scope);
+    setError(null);
+    try {
+      await api.cancelMeetup(meetup.meetupId, scope === "occurrence" ? meetup.occurrence : undefined);
+      onCancelled(meetup.meetupId, scope);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Không huỷ được sự kiện.");
-      setCancelling(false);
+      setCancelling(null);
     }
   }
 
@@ -165,15 +183,31 @@ export function MeetupDetail({
       {error ? <p className={styles.error}>{error}</p> : null}
       {canManage && status !== "cancelled" && status !== "ended" ? (
         <div className={styles.actions}>
-          <Button
-            variant="secondary"
-            size="sm"
-            loading={showLoading}
-            aria-disabled={cancelling}
-            onClick={() => void cancel()}
-          >
-            Huỷ sự kiện
-          </Button>
+          {onEdit
+            ? scopes.map((scope) => (
+                <Button
+                  key={`edit-${scope}`}
+                  variant="secondary"
+                  size="sm"
+                  aria-disabled={cancelling !== null}
+                  onClick={() => void edit(scope)}
+                >
+                  Sửa {target(scope)}
+                </Button>
+              ))
+            : null}
+          {scopes.map((scope) => (
+            <Button
+              key={`cancel-${scope}`}
+              variant="secondary"
+              size="sm"
+              loading={showLoading && cancelling === scope}
+              aria-disabled={cancelling !== null}
+              onClick={() => void cancel(scope)}
+            >
+              Huỷ {target(scope)}
+            </Button>
+          ))}
         </div>
       ) : null}
     </div>

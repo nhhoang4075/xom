@@ -15,7 +15,7 @@ import type { BusEvent } from "@xom/protocol/bus";
 import { eq } from "drizzle-orm";
 import { grantReward, readReward, recordZeroReward, rewardWasExamined } from "#src/economy/rewards.ts";
 import type { Deps } from "#src/shared/deps.ts";
-import { sha256Hex } from "#src/shared/hash.ts";
+import { stableBusEventId } from "#src/shared/stable-bus-event-id.ts";
 import { getUserSettings } from "#src/users/settings.ts";
 
 const { users } = schema;
@@ -65,11 +65,6 @@ export function weeklyCapKey(userId: string, atMs: number, timeZone: string, nam
   return `cap:${userId}:${year}${week}:${name}`;
 }
 
-async function rewardGrantedBusEventId(ledgerEntryId: string): Promise<string> {
-  const hash = await sha256Hex(`reward.granted:${ledgerEntryId}`);
-  return `${ledgerEntryId.slice(0, 15)}${hash.slice(0, 3)}-8${hash.slice(3, 6)}-${hash.slice(6, 18)}`;
-}
-
 async function publishReward(
   deps: Pick<RewardEngineDeps, "eventBus">,
   input: ApplyCappedRewardInput,
@@ -79,7 +74,7 @@ async function publishReward(
   if (!coinsEntry) throw new Error("Reward is missing its user coin entry");
 
   const rewardGranted: BusEvent = {
-    busEventId: await rewardGrantedBusEventId(coinsEntry.id),
+    busEventId: await stableBusEventId(coinsEntry.id, `reward.granted:${coinsEntry.id}`),
     type: "reward.granted",
     v: 1,
     t: coinsEntry.createdAt.getTime(),

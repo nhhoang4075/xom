@@ -125,8 +125,8 @@ On startup, world republishes every closed `focus_sessions` row with `ended_bus_
 
 | Table | Purpose | Main columns | Constraints | Writes |
 |---|---|---|---|---|
-| `meetups` | Events | `zone_id?`, `host_id`, `title`, `kind`, `visibility` (`members`·`invited`), `starts_at`, `ends_at`, `rrule?`, `timezone`, `series_ends_at?`, `reserve_zone`, `notes_doc_name?`, `cancelled_at` | `ends_at > starts_at`; reserving a zone needs `zone_id`; indexes `(space_id, starts_at)`, `(zone_id, starts_at)` | api |
-| `meetup_rsvps` | Answers (for the whole repeating series) | PK `(meetup_id, user_id)`, `answer?`, `invited` | `invited` event: the invite list is the rows with `invited = true`, `answer` null until answered (proposed) | api |
+| `meetups` | Events | `zone_id?`, `host_id`, `title`, `kind`, `visibility` (`members`·`invited`), `starts_at`, `ends_at`, `rrule?`, `timezone`, `series_starts_at?`, `series_ends_at?`, `exceptions` jsonb, `reserve_zone`, `notes_doc_name?`, `cancelled_at` | `ends_at > starts_at`; reserving a zone needs `zone_id`; `exceptions` is an array of `MeetupException`, empty unless `rrule` is set; `series_starts_at` and `series_ends_at` bound every occurrence, moved ones included; indexes `(space_id, starts_at)`, `(zone_id, starts_at)` | api |
+| `meetup_rsvps` | Answers (for the whole repeating series, exceptions included) | PK `(meetup_id, user_id)`, `answer?`, `invited` | `invited` event: the invite list is the rows with `invited = true`, `answer` null until answered (proposed) | api |
 | `meetup_attendance` | Real attendance per occurrence | PK `(meetup_id, occurrence_starts_at, user_id)`, `first_entered_at`, `present_seconds`, `on_time` | computed from `zone_visits` | worker |
 
 Preventing overlapping zone reservations is done in api; an `EXCLUDE` constraint needs the `btree_gist` extension, left for later.
@@ -347,3 +347,4 @@ The chat service owns `npc_turns`, `npc_events` and `npc_memories`. Successful A
 - v0.33 (15/12/2026): `0038_backfill_meeting_b_recorder` gives existing `team_office` xóm the built-in recorder of meeting room B (project owner decided on #340, see `_decisions.md`).
 - v0.34 (21/12/2026): `recording_end_reason` gains `requester_left` (`0041_recording_requester_left`): the requester left the zone before REC; `declined` and `expired` stay for older rows (project owner decided on #482, see `_decisions.md`).
 - v0.35 (21/12/2026): the recordings listing index covers `processing`, `ready` and `failed` rows (`0042_recordings_listed_index` replaces `recordings_space_ready_idx` with `recordings_space_listed_idx`), so the list that now shows all three reads the same index (project owner decided on #482, see `_decisions.md`).
+- v0.36 (26/12/2026): `meetups.exceptions` and `meetups.series_starts_at` store the changes made to one occurrence of a repeating event (`0044_meetup_exceptions`; F-CAL-02, project owner approved, see `_decisions.md`).

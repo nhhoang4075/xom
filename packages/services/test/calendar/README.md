@@ -1,3 +1,3 @@
 # calendar
 
-Tests for meetup CRUD, permissions, duration limits, zone reservation conflicts, and RSVPs.
+Tests for meetup CRUD, permissions, duration limits, zone reservation conflicts, RSVPs, and attendance.

@@ -1531,6 +1531,45 @@ describe("api over HTTP", () => {
   });
 });
 
+describe("GET /meetups/:meetupId/attendance", () => {
+  test("returns the people who were there, to members only", async () => {
+    const owner = await login("meetup-attendance@ex.vn");
+    const stranger = await login("meetup-attendance-stranger@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-attendance-space-key" },
+      json: { name: "Meetup attendance", templateKey: "team_office" },
+    });
+    const startsAt = new Date(Date.now() + 60 * 60_000);
+    const meetup = await owner.http(`/spaces/${space.body.spaceId}/meetups`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-attendance-key-123456" },
+      json: {
+        title: "Attendance",
+        kind: "meeting",
+        startsAt: startsAt.toISOString(),
+        endsAt: new Date(startsAt.getTime() + 60 * 60_000).toISOString(),
+      },
+    });
+    const { meetupId, host } = meetup.body;
+    await deps.db.insert(schema.meetupAttendance).values({
+      meetupId,
+      occurrenceStartsAt: startsAt,
+      userId: host.userId,
+      firstEnteredAt: startsAt,
+      presentSeconds: 719,
+      onTime: true,
+    });
+
+    const response = await owner.http(`/meetups/${meetupId}/attendance`);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      items: [{ user: host, firstSeenAt: startsAt.toISOString(), minutes: 11, onTime: true }],
+    });
+    expect((await stranger.http(`/meetups/${meetupId}/attendance`)).status).toBe(404);
+  });
+});
+
 describe("POST /spaces/:spaceId/meetups", () => {
   test("replays the created meetup when the same Idempotency-Key is retried", async () => {
     const owner = await login("meetup-idempotency@ex.vn");
@@ -1561,6 +1600,54 @@ describe("POST /spaces/:spaceId/meetups", () => {
     expect(
       (await deps.db.select().from(schema.meetups)).filter((meetup) => meetup.spaceId === spaceId),
     ).toHaveLength(1);
+  });
+
+  test("PATCH and DELETE with ?occurrence= change one occurrence only", async () => {
+    const owner = await login("meetup-occurrence@ex.vn");
+    const space = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-occurrence-space" },
+      json: { name: "Meetup occurrence", templateKey: "team_office" },
+    });
+    const { spaceId } = space.body;
+    const startsAt = new Date(Date.now() + 60 * 60 * 1000);
+    const created = await owner.http(`/spaces/${spaceId}/meetups`, {
+      method: "POST",
+      headers: { "Idempotency-Key": "meetup-occurrence-create" },
+      json: {
+        title: "Họp ngày",
+        kind: "meeting",
+        startsAt: startsAt.toISOString(),
+        endsAt: new Date(startsAt.getTime() + 60 * 60 * 1000).toISOString(),
+        rrule: "FREQ=DAILY;COUNT=3",
+      },
+    });
+    expect(created.status).toBe(201);
+    const path = `/meetups/${created.body.meetupId}`;
+    const list = async () => {
+      const to = new Date(startsAt.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const { body } = await owner.http(`/spaces/${spaceId}/meetups?from=${startsAt.toISOString()}&to=${to}`);
+      return body.items as { occurrence: string; title: string; cancelledAt: string | null }[];
+    };
+    const [, second, third] = await list();
+
+    const edited = await owner.http(`${path}?occurrence=${second!.occurrence}`, {
+      method: "PATCH",
+      json: { title: "Họp riêng" },
+    });
+    expect([edited.status, edited.body.title, edited.body.occurrence]).toEqual([
+      200,
+      "Họp riêng",
+      second!.occurrence,
+    ]);
+    const removed = await owner.http(`${path}?occurrence=${third!.occurrence}`, { method: "DELETE" });
+    expect(removed.status).toBe(204);
+    expect((await owner.http(`${path}?occurrence=hom-nay`, { method: "DELETE" })).status).toBe(400);
+    expect((await list()).map((m) => [m.title, m.cancelledAt !== null])).toEqual([
+      ["Họp ngày", false],
+      ["Họp riêng", false],
+      ["Họp ngày", true],
+    ]);
   });
 
   test("rolls back the meetup and idempotency reservation when the handler fails", async () => {

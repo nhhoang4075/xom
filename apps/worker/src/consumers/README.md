@@ -10,6 +10,7 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | `focus-rewards.ts` | Consumes `focus.ended` and credits counted work under the user's effective local day and shared daily cap. |
 | `gathering-rewards.ts` | Records a close check in PostgreSQL before acknowledging the exit. Uses the persisted exit timestamp to schedule or run it after the two-minute dip tolerance. |
 | `collab-rewards.ts` | Checks committed whiteboard update evidence when a batch arrives after its gathering has closed. Gathering closure checks evidence committed earlier. |
+| `meetup-rewards.ts` | Consumes `meetup.ended` and rewards on-time attendees and the host through `rewardMeetup`. Attendance is saved before the event is published. |
 | `chat-mention-notifier.ts` | Consumes `chat.sent` and creates a mention notification for each eligible recipient. |
 | `space-event-notifier.ts` | Consumes member, reward, quest, area and vote-opened events and creates notifications for eligible recipients. |
 | `notification-push-notifier.ts` | Consumes `notification.created` and `notification.push_requested`, checks account, member, and available per-space presence settings, and sends each eligible push through `Notifier`. |
