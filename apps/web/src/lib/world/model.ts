@@ -38,6 +38,7 @@ import type { RecorderState } from "@xom/protocol/realtime";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
 
+type ActiveMeetup = Extract<ServerMessage, { type: "space:snapshot" }>["activeMeetups"][number];
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
 interface ClientDoorSubject extends DoorZoneSubject {
@@ -235,6 +236,7 @@ export class WorldModel {
   ready = false;
   readonly avatars = new Map<number, AvatarView>();
   readonly zones = new Map<string, ZoneView>();
+  readonly activeMeetups = new Map<string, ActiveMeetup>();
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
   removedChatIds = new Set<string>();
@@ -498,6 +500,11 @@ export class WorldModel {
     return this.self?.zoneId ?? null;
   }
 
+  liveMeetupIn(zoneId: string): ActiveMeetup | undefined {
+    for (const meetup of this.activeMeetups.values()) if (meetup.zoneId === zoneId) return meetup;
+    return undefined;
+  }
+
   byUser(userId: string): AvatarView | undefined {
     for (const a of this.avatars.values()) if (a.userId === userId) return a;
     return undefined;
@@ -545,6 +552,8 @@ export class WorldModel {
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
         for (const z of msg.zones) this.zones.set(z.zoneId, { ...z });
+        this.activeMeetups.clear();
+        for (const meetup of msg.activeMeetups) this.activeMeetups.set(meetup.meetupId, meetup);
         this.knocks = [];
         this.blocked = null;
         this.myKnock = null;
@@ -661,6 +670,14 @@ export class WorldModel {
           z.locked = false;
           z.lockedBy = null;
         }
+        return "state";
+      }
+      case "meetup:started": {
+        this.activeMeetups.set(msg.meetup.meetupId, msg.meetup);
+        return "state";
+      }
+      case "meetup:ended": {
+        this.activeMeetups.delete(msg.meetupId);
         return "state";
       }
       case "rhythm:state": {

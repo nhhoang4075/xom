@@ -1,0 +1,84 @@
+import { describe, expect, test } from "bun:test";
+import { PROTOCOL_VERSION, type ServerMessage } from "@xom/protocol";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MapTextAlternative } from "#src/app/s/[spaceId]/_components/map-text-alternative.tsx";
+import { WorldModel } from "#src/lib/world/model.ts";
+import { worldViewSource } from "#src/lib/world/world-view-source.ts";
+
+const meetup = (meetupId: string, zoneId: string | null, title: string) => ({
+  meetupId,
+  title,
+  zoneId,
+  hostId: "u1",
+  startsAt: 0,
+  endsAt: 3_600_000,
+});
+
+const zone = (zoneId: string, mapKey: string, name: string) => ({
+  zoneId,
+  mapKey,
+  name,
+  privacy: "open",
+  mode: "talk",
+  locked: false,
+  lockedBy: null,
+  zoneRhythm: null,
+  activeMeetupId: null,
+});
+
+const snapshot = (activeMeetups: ReturnType<typeof meetup>[]) =>
+  ({
+    type: "space:snapshot",
+    spaceId: "s",
+    tick: 1,
+    t: 1,
+    protocolVersion: PROTOCOL_VERSION,
+    self: { userId: "u1", shortId: 1, role: "owner", resumed: false, focusSession: null },
+    spaceLevel: 1,
+    avatars: [],
+    zones: [zone("za", "meeting-a", "Phòng họp A"), zone("zb", "meeting-b", "Phòng họp B")],
+    areas: [],
+    spaceItems: [],
+    activeMeetups,
+  }) as ServerMessage;
+
+const titles = (m: WorldModel) =>
+  Object.fromEntries([...worldViewSource(m).zones()].map((z) => [z.mapKey, z.eventTitle]));
+
+describe("live events in the client model (F-CAL-05)", () => {
+  test("the snapshot gives the view the event of each zone", () => {
+    const m = new WorldModel();
+    m.apply(snapshot([meetup("m1", "za", "Workshop Git"), meetup("m2", null, "Đi ăn")]), 0);
+    expect(titles(m)).toEqual({ "meeting-a": "Workshop Git", "meeting-b": null });
+  });
+
+  test("meetup:started shows, renames and moves the event; meetup:ended removes it", () => {
+    const m = new WorldModel();
+    m.apply(snapshot([]), 0);
+    const start = (zoneId: string, title: string) =>
+      m.apply({ type: "meetup:started", meetup: meetup("m1", zoneId, title), t: 1 } as ServerMessage, 0);
+    expect(start("za", "Workshop")).toBe("state");
+    expect(titles(m)["meeting-a"]).toBe("Workshop");
+    start("za", "Workshop Git");
+    expect(titles(m)["meeting-a"]).toBe("Workshop Git");
+    start("zb", "Workshop Git");
+    expect(titles(m)).toEqual({ "meeting-a": null, "meeting-b": "Workshop Git" });
+    expect(m.apply({ type: "meetup:ended", meetupId: "m1", zoneId: "zb", t: 2 } as ServerMessage, 0)).toBe(
+      "state",
+    );
+    expect(titles(m)).toEqual({ "meeting-a": null, "meeting-b": null });
+  });
+
+  test("a new snapshot replaces the events of the old one", () => {
+    const m = new WorldModel();
+    m.apply(snapshot([meetup("m1", "za", "Workshop Git")]), 0);
+    m.apply(snapshot([]), 1);
+    expect(titles(m)).toEqual({ "meeting-a": null, "meeting-b": null });
+  });
+
+  test("the text version of the map names the event", () => {
+    const m = new WorldModel();
+    m.apply(snapshot([meetup("m1", "za", "Workshop Git")]), 0);
+    expect(renderToStaticMarkup(<MapTextAlternative model={m} />)).toContain("(đang có lịch: Workshop Git)");
+  });
+});

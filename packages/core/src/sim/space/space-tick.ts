@@ -7,6 +7,7 @@ import { advanceFocus } from "#src/sim/focus/sim-focus.ts";
 import { advanceRecordings } from "#src/sim/recorder/recorder-run.ts";
 import type { RecorderRunState } from "#src/sim/recorder/recorder-types.ts";
 import { cancelFarKnocks, expireKnocks } from "#src/sim/zone/zone-knock.ts";
+import { advanceMeetups } from "#src/sim/zone/zone-meetup.ts";
 import { syncZone, unlockZonesWithoutUnlockers } from "#src/sim/zone/zone-occupancy.ts";
 import { advanceZoneRhythms } from "#src/sim/zone/zone-rhythm.ts";
 import { emptyResult } from "./sim-replies.ts";
@@ -15,7 +16,7 @@ import type { Dir, Msg, SimResult, SimState } from "./sim-types.ts";
 export type TickState = LifecycleState &
   StepState &
   RecorderRunState &
-  Pick<SimState, "lastTickAt" | "doorGates" | "doorHooks">;
+  Pick<SimState, "lastTickAt" | "doorGates" | "doorHooks" | "reservations" | "activeMeetups">;
 
 const dirIndex = (d: Dir) => DIRS.indexOf(d);
 
@@ -39,6 +40,7 @@ export function runTick(state: TickState, now: number): SimResult {
   cancelFarKnocks(state, now, r);
   advanceFocus(state, now, r);
   advanceZoneRhythms(state, now, r);
+  advanceMeetups(state, now, r);
   advanceRecordings(state, now, r);
 
   for (const userId of state.dirtyPresence) {
