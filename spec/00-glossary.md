@@ -193,6 +193,7 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `PostAudience` | người xem | Who can read a post: `members` (xóm members) · `public` · `followers` · `friends` (`02-domain.md` §5.1) | visibility (reserved for xóm), privacy |
 | `Comment` | bình luận | A comment under a post, meetup or file | reply |
 | `Reaction` | cảm xúc | An icon dropped on a post or comment | like, emote |
+| `ReactionSummary` | tổng hợp cảm xúc | The number of distinct people who reacted to a post or comment and up to two of their display names | |
 | `Follow` | theo dõi | Following a user or a space | subscribe |
 | `Feed` | bảng tin | The list of posts from what you follow | timeline, newsfeed |
 | `Notification` | thông báo | One notification for one user | alert, notify (for the record) |

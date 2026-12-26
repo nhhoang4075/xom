@@ -5,6 +5,7 @@ import {
   focusRewardNotice,
   formatFocusElapsed,
   isFocusCoinReward,
+  joinedRhythmBreak,
   zoneRhythmNotice,
 } from "#src/lib/world/focus-session-display.ts";
 
@@ -108,5 +109,34 @@ describe("isFocusCoinReward", () => {
     expect(isFocusCoinReward({ ...coin, owner: "space" })).toBe(false);
     expect(isFocusCoinReward({ ...coin, reason: "purchase" })).toBe(false);
     expect(isFocusCoinReward({ ...coin, delta: -1 })).toBe(false);
+  });
+});
+
+describe("joinedRhythmBreak (02 §4.2)", () => {
+  const minute = 60_000;
+  const rhythm = {
+    zoneId: "zone-1",
+    rhythm: "50_10" as const,
+    startedAt: 0,
+    startedBy: "u1",
+    phase: "break" as const,
+    phaseEndsAt: 60 * minute,
+    participantIds: ["u1"],
+  };
+
+  test("is the running break for a person who joined", () => {
+    expect(joinedRhythmBreak(rhythm, "u1", 50 * minute)).toEqual({ zoneId: "zone-1", endsAt: 60 * minute });
+    expect(joinedRhythmBreak(rhythm, "u1", 60 * minute - 1)).not.toBeNull();
+  });
+
+  test("is nothing for someone who did not join, or without a rhythm", () => {
+    expect(joinedRhythmBreak(rhythm, "u2", 55 * minute)).toBeNull();
+    expect(joinedRhythmBreak(rhythm, null, 55 * minute)).toBeNull();
+    expect(joinedRhythmBreak(null, "u1", 55 * minute)).toBeNull();
+  });
+
+  test("ends on the clock even before the server says work resumed, and starts only when both agree", () => {
+    expect(joinedRhythmBreak(rhythm, "u1", 60 * minute)).toBeNull();
+    expect(joinedRhythmBreak({ ...rhythm, phase: "work" }, "u1", 55 * minute)).toBeNull();
   });
 });

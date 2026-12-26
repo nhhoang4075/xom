@@ -11,6 +11,7 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 | `post-photos.ts` | `createPostPhotoUpload`, `parsePostPhotoKey`, `requireUploadedPostPhotos`, `requireReadablePostPhoto` | Upload tickets for post photos, the checks before a post takes a key, and who may read a photo. |
 | `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. A post takes at most 4 photos; recaps are not accepted yet. |
 | `reactions.ts` | `addReaction`, `removeReaction` | Idempotent reactions on posts and comments; whoever can read the target can react. |
+| `reaction-summaries.ts` | `reactionsByTarget`, `emptyReactions` | Load per-emoji counts and distinct users for a page of readable posts or comments. Show the two most recent reactors, breaking ties by user ID. |
 | `comments.ts` | `listComments`, `createComment`, `deleteComment` | Readable comments, creation events and soft deletion. |
 
 ## Post photos

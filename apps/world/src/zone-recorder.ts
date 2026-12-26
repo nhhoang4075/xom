@@ -33,6 +33,7 @@ export interface ZoneRecorderDeps {
   runtimes: Pick<SpaceRuntimes, "emit">;
   removals: Pick<MediaRemovals, "confirmRoomRemovals">;
   retry: BusRetryOptions;
+  onProcessing: (recordingId: string) => void;
 }
 
 export function createZoneRecorder({
@@ -44,6 +45,7 @@ export function createZoneRecorder({
   runtimes,
   removals,
   retry,
+  onProcessing,
 }: ZoneRecorderDeps) {
   const queue = createSerialQueue();
   const abandoned = new Set<string>();
@@ -126,11 +128,13 @@ export function createZoneRecorder({
             { db },
             { id: recordingId, egressId, reason, startedAt: endedAt, endedAt },
           );
+          onProcessing(recordingId);
         }
       } else {
         await cancelPendingRecording({ db }, { id: recordingId, reason });
       }
     } catch (error) {
+      onProcessing(recordingId);
       log.error(`failed to cancel unannounced recording ${recordingId}`, error);
     }
     const t = now();
@@ -187,7 +191,9 @@ export function createZoneRecorder({
             { db },
             { id: fact.recordingId, egressId, reason: "failed", startedAt: at, endedAt: at },
           );
+          onProcessing(fact.recordingId);
         } catch (markError) {
+          onProcessing(fact.recordingId);
           log.error(
             `failed to preserve unconfirmed egress ${egressId} for recording ${fact.recordingId}`,
             markError,
@@ -229,8 +235,10 @@ export function createZoneRecorder({
         { id: fact.recordingId, endedAt: new Date(endedAt), reason: fact.reason },
       );
       applied = stopped.applied;
+      if (stopped.applied) onProcessing(fact.recordingId);
       if (!stopped.applied && stopped.endReason) reason = stopped.endReason;
     } catch (error) {
+      onProcessing(fact.recordingId);
       log.error(`failed to store the stop of recording ${fact.recordingId}`, error);
     }
     runtimes.emit(rt, rt.sim.finishRecording(fact.recordingId, reason, endedAt), endedAt);
@@ -283,7 +291,7 @@ export function createZoneRecorder({
           await markUnannouncedRecordingProcessing(
             { db },
             { id: rec.id, egressId: rec.egressId, reason: "emptied", startedAt: at, endedAt: at },
-          );
+          ).then(() => onProcessing(rec.id));
         continue;
       }
       if (rec.egressId) await stopEgress(rec.id, rec.egressId);
@@ -292,7 +300,8 @@ export function createZoneRecorder({
         { db },
         { id: rec.id, endedAt: new Date(endedAt), reason: "emptied" },
       );
-      if (stopped.applied)
+      if (stopped.applied) {
+        onProcessing(rec.id);
         await bus.stopped({
           spaceId: rec.spaceId,
           recordingId: rec.id,
@@ -301,6 +310,7 @@ export function createZoneRecorder({
           byUserId: null,
           t: endedAt,
         });
+      }
     }
     return live.length;
   };

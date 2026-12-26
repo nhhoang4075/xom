@@ -101,11 +101,32 @@
     display: none;
   }
 
-  .home {
-    margin-right: 0;
-  }
-
   .link {
     padding-inline: var(--xom-space-2);
+  }
+}
+
+@media (max-width: 420px) {
+  .wrap .bar {
+    gap: var(--xom-space-1);
+    padding-left: var(--xom-space-3);
+  }
+
+  .wrap .home {
+    margin-right: var(--xom-space-1);
+  }
+
+  .home :global(.xom-logo-wordmark) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-width: 360px) {
+  .wrap .link {
+    padding-inline: 6px;
   }
 }

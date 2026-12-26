@@ -2053,6 +2053,28 @@ describe("clientMsgId dedup and persistence", () => {
     expect(closed?.lastSeenAt.getTime()).toBe(old.getTime());
     A.ws.close();
   });
+
+  test("touchZoneVisits skips a ready space with no connected users", async () => {
+    const env = await mkEnv();
+    const A = await enter(env, env.a);
+    const id = Bun.randomUUIDv7();
+    const enteredAt = new Date("2026-10-18T01:00:00Z");
+    await deps.db.insert(zoneVisits).values({
+      id,
+      spaceId: env.spaceId,
+      zoneId: env.meeting,
+      userId: env.a,
+      enteredAt,
+      lastSeenAt: enteredAt,
+    });
+    A.ws.close();
+    await A.waitClosed();
+
+    clock.advance(30_000);
+    await world.touchZoneVisits();
+    const [visit] = await deps.db.select().from(zoneVisits).where(eq(zoneVisits.id, id));
+    expect(visit?.lastSeenAt.getTime()).toBe(enteredAt.getTime());
+  });
 });
 
 describe("direct messages", () => {

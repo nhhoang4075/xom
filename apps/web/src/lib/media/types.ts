@@ -73,6 +73,11 @@ export interface MediaSettingsSource {
   subscribe(listener: () => void): () => void;
 }
 
+export interface RhythmBreak {
+  zoneId: string;
+  endsAt: number;
+}
+
 export interface MediaSessionDeps {
   world: MediaWorldSource;
   settings: MediaSettingsSource;

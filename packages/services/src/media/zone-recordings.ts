@@ -235,6 +235,29 @@ export interface ProcessingRecording {
   egressId: string;
 }
 
+export interface ProcessingRecordingState {
+  id: string;
+  spaceId: string;
+  zoneId: string;
+  objectKey: string;
+  endedAt: Date | null;
+  egressId: string | null;
+}
+
+export async function listProcessingRecordings(deps: Pick<Deps, "db">): Promise<ProcessingRecordingState[]> {
+  return deps.db
+    .select({
+      id: recordings.id,
+      spaceId: recordings.spaceId,
+      zoneId: recordings.zoneId,
+      objectKey: recordings.objectKey,
+      endedAt: recordings.endedAt,
+      egressId: recordings.egressId,
+    })
+    .from(recordings)
+    .where(and(eq(recordings.status, "processing"), isNull(recordings.deletedAt)));
+}
+
 export async function listStaleProcessingRecordings(
   deps: Pick<Deps, "db">,
   v: { endedBefore: Date },

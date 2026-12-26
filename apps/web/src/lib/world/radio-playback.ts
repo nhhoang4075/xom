@@ -26,3 +26,33 @@ export function radioDrift(current: number, target: number, duration: number): n
   const gap = Math.abs((current % duration) - target);
   return Math.min(gap, duration - gap);
 }
+
+export function pauseWithoutRadioPlaylist(
+  player: Pick<HTMLAudioElement, "pause">,
+  revision: string | undefined,
+  hasPlaylist: boolean,
+): boolean {
+  if (revision === undefined || hasPlaylist) return false;
+  player.pause();
+  return true;
+}
+
+export function retryRadioPlaylist(
+  refresh: () => Promise<boolean>,
+  delays: readonly number[] = [250, 500, 1000, 2000, 4000],
+): () => void {
+  let active = true;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let next = 0;
+  const attempt = async () => {
+    if (!active) return;
+    const ready = await refresh();
+    const delay = delays[next++];
+    if (active && !ready && delay !== undefined) timer = setTimeout(() => void attempt(), delay);
+  };
+  void attempt();
+  return () => {
+    active = false;
+    if (timer !== undefined) clearTimeout(timer);
+  };
+}

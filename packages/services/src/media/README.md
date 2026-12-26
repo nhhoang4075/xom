@@ -11,7 +11,7 @@ Purpose: sign the MediaToken (a LiveKit token for one user into one media room) 
 | `recording-key.ts` | `isRecordingKey` | Checks the space prefix and MP4 key before storage access. |
 | `recording-cleanup.ts` | `purgeExpiredRecordings` | Locks each eligible row, deletes the object, then deletes the row (spec 06 §3). |
 | `recording-ended.ts` | `publishRecordingEnded`, `egressEndedData` | Matches a verified report to a recording and publishes the terminal event. `egressEndedData` is the shared check (room, object key, size, duration) that the World egress check also uses. World owns status changes. |
-| `zone-recordings.ts` | `loadRecorderItem`, `loadBuiltInRecorders`, `insertPendingRecording`, `cancelPendingRecording`, `failRecordingStart`, `markRecordingStarted`, `markRecordingStopped`, `finishRecordingEgress`, `loadRecordingForEgress`, `listLiveRecordings`, `listStaleProcessingRecordings` | Loads placed built-in recorder SpaceItems for snapshots and moves the `recordings` row of a zone recording as `apps/world` runs it (spec/04 §11a). |
+| `zone-recordings.ts` | `loadRecorderItem`, `loadBuiltInRecorders`, `insertPendingRecording`, `cancelPendingRecording`, `failRecordingStart`, `markRecordingStarted`, `markRecordingStopped`, `finishRecordingEgress`, `loadRecordingForEgress`, `listLiveRecordings`, `listProcessingRecordings`, `listStaleProcessingRecordings` | Loads placed built-in recorder SpaceItems for snapshots and moves the `recordings` row of a zone recording as `apps/world` runs it (spec/04 §11a). |
 
 ## Zone recordings
 
