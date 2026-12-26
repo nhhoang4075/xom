@@ -746,6 +746,7 @@ test("the people panel shows the server status on the photo and beside the name 
     2,
   );
   expect(panel()).toContain('data-presence="focusing"');
+  expect(panel()).toContain(">Đang tập trung<");
 });
 
 test("the people panel lists an NPC with a pixel portrait and a find button outside member counts", () => {
