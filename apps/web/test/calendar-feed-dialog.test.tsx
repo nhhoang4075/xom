@@ -1,7 +1,13 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { Window } from "happy-dom";
-import { act } from "react";
+import { act, useLayoutEffect } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
+
+const radix = Bun.resolveSync("radix-ui", Bun.resolveSync("@xom/ui", import.meta.dir));
+for (const user of ["@radix-ui/react-portal", "@radix-ui/react-presence"]) {
+  const layoutEffect = Bun.resolveSync("@radix-ui/react-use-layout-effect", Bun.resolveSync(user, radix));
+  mock.module(layoutEffect, () => ({ useLayoutEffect }));
+}
 
 test("the .ics dialog shows the link and replaces it only after confirming", async () => {
   const browser = new Window({ url: "http://localhost" });
