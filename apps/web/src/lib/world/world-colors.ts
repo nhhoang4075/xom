@@ -11,6 +11,8 @@ export function readWorldColors(): WorldColors {
     self: v("--xom-color-accent", "#3d53d3"),
     surface: v("--xom-color-surface", "#ffffff"),
     focusing: v("--xom-color-presence-focusing", "#8259ee"),
+    event: v("--xom-color-accent", "#3d53d3"),
+    eventText: v("--xom-color-on-accent", "#ffffff"),
     presence: {
       online: v("--xom-color-presence-online", "#22a55a"),
       away: v("--xom-color-presence-away", "#c98500"),

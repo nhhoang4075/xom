@@ -346,6 +346,29 @@ describe("RoomChip", () => {
     );
   });
 
+  test("names the event that holds the room", () => {
+    const html = renderToStaticMarkup(
+      <RoomChip zone={zone} eventTitle="Workshop Git" onLock={noop} onUnlock={noop} />,
+    );
+    expect(html).toContain("Đang có lịch: Workshop Git");
+    const free = renderToStaticMarkup(<RoomChip zone={zone} onLock={noop} onUnlock={noop} />);
+    expect(free).not.toContain("Đang có lịch");
+  });
+
+  test("shows a private event with its time", () => {
+    const html = renderToStaticMarkup(
+      <RoomChip
+        zone={zone}
+        eventTitle="Sự kiện riêng"
+        eventTime="14:00–15:00"
+        onLock={noop}
+        onUnlock={noop}
+      />,
+    );
+    expect(html).toContain("Đang có lịch: Sự kiện riêng");
+    expect(html).toContain("14:00–15:00");
+  });
+
   const zoneRhythm = {
     zoneId: "zone-1",
     rhythm: "50_10" as const,

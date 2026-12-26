@@ -124,8 +124,11 @@ export function dateLabel(iso: string, timeZone: string): string {
   return `${WEEKDAYS[dayParts(day).weekday]}, ${shortDate(day)}`;
 }
 
-export function timeRange(meetup: Pick<Meetup, "startsAt" | "endsAt">, timeZone: string): string {
-  const clock = (iso: string) => zonedParts(Date.parse(iso), timeZone).time;
+export function timeRange(
+  meetup: { startsAt: string | number; endsAt: string | number },
+  timeZone: string,
+): string {
+  const clock = (at: string | number) => zonedParts(new Date(at).getTime(), timeZone).time;
   return `${clock(meetup.startsAt)}–${clock(meetup.endsAt)}`;
 }
 
