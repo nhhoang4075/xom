@@ -125,7 +125,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
       <div className={styles.entry}>
         <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={40} />
         <Button shape="pill" className={styles.prompt} onClick={() => setOpen(true)}>
-          {text.trim() || "Bạn muốn chia sẻ điều gì"}
+          <span className={styles.promptText}>{text.trim() || "Bạn muốn chia sẻ điều gì"}</span>
         </Button>
         <Button
           variant="icon"

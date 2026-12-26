@@ -25,6 +25,16 @@
   white-space: nowrap;
 }
 
+.prompt > * {
+  min-width: 0;
+}
+
+.promptText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .composer .target:global(.xom-btn) {
   align-self: flex-start;
   max-width: 100%;
