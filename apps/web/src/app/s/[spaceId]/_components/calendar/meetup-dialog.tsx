@@ -101,8 +101,14 @@ export function MeetupDialog({
           <Button variant="secondary" onClick={() => onOpenChange(false)}>
             Huỷ
           </Button>
-          <Button type="submit" form="meetup-form" loading={showLoading} aria-disabled={busy}>
-            Tạo sự kiện
+          <Button
+            type="submit"
+            form="meetup-form"
+            variant="primary"
+            loading={showLoading}
+            aria-disabled={busy}
+          >
+            Tạo
           </Button>
         </>
       }

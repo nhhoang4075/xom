@@ -7,8 +7,6 @@
 
 .comments {
   gap: var(--xom-space-3);
-  padding-top: var(--xom-space-3);
-  border-top: 1px solid var(--xom-color-border);
 }
 
 .line {

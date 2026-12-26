@@ -1504,7 +1504,7 @@ export default function SpacePage() {
                   selectedId={selectedMeetupId}
                   setSelectedId={selectMeetup}
                   linkedMeetupId={linkedMeetupId}
-                  viewerId={me.userId}
+                  me={me}
                   spaceId={spaceId}
                   model={model}
                   role={space?.myRole ?? null}

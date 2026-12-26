@@ -7,6 +7,7 @@ import { Ellipsis, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { CommentThread } from "#src/components/comment-thread.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
 import { useOptimisticAction } from "#src/hooks/use-optimistic-action.ts";
@@ -15,7 +16,6 @@ import { type FeedData, mapPost, REACTION_CHOICES, removePost, withReaction } fr
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-card.module.css";
-import { PostComments } from "./post-comments.tsx";
 import { ReactionIcon } from "./reaction-icon.tsx";
 
 type Reaction = { emoji: string; mine: boolean };
@@ -205,8 +205,10 @@ export function PostCard({
           </Button>
         </div>
         {showComments ? (
-          <PostComments
-            postId={post.postId}
+          <CommentThread
+            targetKind="post"
+            className={styles.thread}
+            targetId={post.postId}
             me={me}
             onAdded={() => change((current) => ({ ...current, commentCount: current.commentCount + 1 }))}
           />

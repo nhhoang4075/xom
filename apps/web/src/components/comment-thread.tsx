@@ -4,26 +4,46 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import type { Comment, Me } from "@xom/protocol";
 import { Button, Field, Icon, Skeleton } from "@xom/ui";
 import { ArrowUp } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError } from "#src/components/form-message.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
-import styles from "./post-comments.module.css";
+import styles from "./comment-thread.module.css";
 
 type Outgoing = { localId: string; text: string; failed: boolean; saved: Comment | null };
 
-export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; onAdded: () => void }) {
+export function CommentThread({
+  targetKind,
+  targetId,
+  me,
+  onAdded,
+  oldestFirst = false,
+  readOnly = false,
+  className,
+  composerTarget,
+}: {
+  targetKind: Comment["targetKind"];
+  targetId: string;
+  me: Me;
+  onAdded?: () => void;
+  oldestFirst?: boolean;
+  readOnly?: boolean;
+  className?: string | undefined;
+  composerTarget?: HTMLElement | null;
+}) {
   const [text, setText] = useState("");
   const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
   const comments = useInfiniteQuery({
-    queryKey: ["comments", "post", postId],
-    queryFn: ({ pageParam }) => api.listComments("post", postId, pageParam),
+    queryKey: ["comments", targetKind, targetId],
+    queryFn: ({ pageParam }) => api.listComments(targetKind, targetId, pageParam),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     retry: 1,
   });
-  const loaded = comments.data?.pages.flatMap((page) => page.items) ?? [];
+  const newest = comments.data?.pages.flatMap((page) => page.items) ?? [];
+  const loaded = oldestFirst ? newest.toReversed() : newest;
   const loadedIds = new Set(loaded.map((comment) => comment.commentId));
   const update = (localId: string, patch: Partial<Outgoing>) =>
     setOutgoing((list) => list.map((item) => (item.localId === localId ? { ...item, ...patch } : item)));
@@ -31,13 +51,19 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
   async function send(localId: string, body: string) {
     update(localId, { failed: false });
     try {
-      const saved = await api.createComment({ targetKind: "post", targetId: postId, text: body });
+      const saved = await api.createComment({ targetKind, targetId, text: body });
       update(localId, { saved });
-      onAdded();
+      onAdded?.();
     } catch {
       update(localId, { failed: true });
     }
   }
+
+  const end = useRef<HTMLDivElement>(null);
+  const sent = outgoing.length;
+  useEffect(() => {
+    if (sent) end.current?.scrollIntoView({ block: "nearest" });
+  }, [sent]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -49,8 +75,45 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
     void send(localId, body);
   }
 
+  const more = comments.hasNextPage ? (
+    <Button
+      variant="ghost"
+      size="sm"
+      loading={comments.isFetchingNextPage}
+      onClick={() => void comments.fetchNextPage()}
+    >
+      Xem thêm bình luận
+    </Button>
+  ) : null;
+
+  const composer = readOnly ? null : (
+    <form className={styles.form} onSubmit={submit}>
+      <Field
+        className={styles.input}
+        label="Hãy bình luận gì đó"
+        hideLabel
+        placeholder="Hãy bình luận gì đó"
+        maxLength={2000}
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <Button
+        type="submit"
+        variant="primary"
+        className={styles.send}
+        aria-label="Gửi"
+        disabled={!text.trim()}
+      >
+        <Icon icon={ArrowUp} size={16} />
+      </Button>
+    </form>
+  );
+
   return (
-    <section className={styles.comments} aria-label="Bình luận">
+    <section
+      className={className ? `${styles.comments} ${className}` : styles.comments}
+      aria-label="Bình luận"
+    >
       {comments.isPending ? <Skeleton /> : null}
       {comments.isError ? (
         <>
@@ -65,21 +128,13 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
           </Button>
         </>
       ) : null}
+      {oldestFirst ? more : null}
       {loaded.map((comment) => (
         <Line key={comment.commentId} author={comment.author} text={comment.text}>
           {formatRelativeDate(comment.createdAt)}
         </Line>
       ))}
-      {comments.hasNextPage ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          loading={comments.isFetchingNextPage}
-          onClick={() => void comments.fetchNextPage()}
-        >
-          Xem thêm bình luận
-        </Button>
-      ) : null}
+      {oldestFirst ? null : more}
       {outgoing
         .filter((item) => !item.saved || !loadedIds.has(item.saved.commentId))
         .map((item) => (
@@ -95,26 +150,10 @@ export function PostComments({ postId, me, onAdded }: { postId: string; me: Me; 
             )}
           </Line>
         ))}
-      <form className={styles.form} onSubmit={submit}>
-        <Field
-          className={styles.input}
-          label="Hãy bình luận gì đó"
-          hideLabel
-          placeholder="Hãy bình luận gì đó"
-          maxLength={2000}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="primary"
-          className={styles.send}
-          aria-label="Gửi"
-          disabled={!text.trim()}
-        >
-          <Icon icon={ArrowUp} size={16} />
-        </Button>
-      </form>
+      <div ref={end} />
+      {composer && composerTarget !== undefined
+        ? composerTarget && createPortal(composer, composerTarget)
+        : composer}
     </section>
   );
 }

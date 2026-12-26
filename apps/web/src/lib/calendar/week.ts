@@ -86,6 +86,11 @@ function clock(iso: string): string {
   return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
+export function dateLabel(iso: string): string {
+  const date = new Date(iso);
+  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()}/${date.getMonth() + 1}`;
+}
+
 export function timeRange(meetup: Pick<Meetup, "startsAt" | "endsAt">): string {
   return `${clock(meetup.startsAt)}–${clock(meetup.endsAt)}`;
 }

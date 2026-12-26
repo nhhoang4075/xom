@@ -16,7 +16,17 @@ const ANSWERS: readonly { value: Answer; label: string; icon: typeof Check }[] =
   { value: "no", label: "Không", icon: X },
 ];
 
-export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (meetup: Meetup) => void }) {
+export function RsvpButtons({
+  meetup,
+  onChange,
+  compact = false,
+  counts = false,
+}: {
+  meetup: Meetup;
+  onChange: (meetup: Meetup) => void;
+  compact?: boolean;
+  counts?: boolean;
+}) {
   const [busy, setBusy] = useState<Answer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,14 +46,14 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
   }
 
   return (
-    <div>
+    <div className={styles.answersBox}>
       <div className={styles.answers}>
         {ANSWERS.map(({ value, label, icon }) => (
           <Button
             key={value}
-            size="md"
+            size={compact ? "sm" : "md"}
             data-answer={value}
-            aria-label={label}
+            aria-label={counts ? `${label} (${meetup.rsvpCounts[value]})` : label}
             title={label}
             aria-pressed={meetup.myRsvp === value}
             variant="secondary"
@@ -51,7 +61,9 @@ export function RsvpButtons({ meetup, onChange }: { meetup: Meetup; onChange: (m
             aria-disabled={busy !== null}
             onClick={() => void pick(value)}
           >
-            <Icon icon={icon} size={20} />
+            <Icon icon={icon} size={compact ? 16 : 20} />
+            <span className={styles.answerLabel}>{label}</span>
+            {counts ? meetup.rsvpCounts[value] : null}
           </Button>
         ))}
       </div>

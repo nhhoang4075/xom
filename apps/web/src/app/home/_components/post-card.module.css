@@ -70,3 +70,8 @@
   width: var(--xom-size-control-sm);
   padding: 0;
 }
+
+.thread {
+  padding-top: var(--xom-space-3);
+  border-top: 1px solid var(--xom-color-border);
+}
