@@ -39,16 +39,15 @@ export function meetupStatus(meetup: Meetup, now: number): MeetupStatus {
   return "ended";
 }
 
-export function occurrenceKey(meetup: Pick<Meetup, "meetupId" | "startsAt">): string {
-  return `${meetup.meetupId}:${meetup.startsAt}`;
+export function occurrenceKey(meetup: Pick<Meetup, "meetupId" | "occurrence">): string {
+  return `${meetup.meetupId}:${meetup.occurrence}`;
 }
 
 export function replaceMeetup(items: readonly Meetup[], updated: Meetup): Meetup[] {
   return items.map((item) => {
     if (item.meetupId !== updated.meetupId) return item;
-    if (item.rrule === null || updated.rrule !== item.rrule) return updated;
-    const { startsAt, endsAt, cancelledAt } = item;
-    return { ...updated, startsAt, endsAt, cancelledAt };
+    if (item.rrule === null) return updated;
+    return { ...item, rsvpCounts: updated.rsvpCounts, myRsvp: updated.myRsvp };
   });
 }
 
@@ -107,15 +106,24 @@ export function repeatLabel(rrule: string | null): string | null {
   if (!rrule) return null;
   if (rrule.includes("FREQ=DAILY")) return "Lặp hằng ngày";
   if (rrule.includes("FREQ=WEEKLY")) return "Lặp hằng tuần";
+  if (rrule.includes("FREQ=MONTHLY")) return "Lặp hằng tháng";
   return "Lặp lại";
 }
 
-export type Repeat = "none" | "daily" | "weekly";
+export type Repeat = "none" | "daily" | "weekly" | "monthly";
 
 export function rruleOf(repeat: Repeat): string | null {
   if (repeat === "daily") return "FREQ=DAILY";
   if (repeat === "weekly") return "FREQ=WEEKLY";
+  if (repeat === "monthly") return "FREQ=MONTHLY";
   return null;
+}
+
+export function repeatOf(rrule: string | null): Repeat {
+  if (rrule?.includes("FREQ=DAILY")) return "daily";
+  if (rrule?.includes("FREQ=WEEKLY")) return "weekly";
+  if (rrule?.includes("FREQ=MONTHLY")) return "monthly";
+  return "none";
 }
 
 export function localDateTime(date: string, time: string): Date {

@@ -5,6 +5,8 @@ import { Button, EmptyState, Icon, SegmentedControl, Skeleton } from "@xom/ui";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useMeetups } from "#src/hooks/use-meetups.ts";
+import { api } from "#src/lib/api/endpoints.ts";
+import type { MeetupEditScope } from "#src/lib/calendar/meetup-changes.ts";
 import {
   dayKey,
   dayLabel,
@@ -18,16 +20,18 @@ import {
   weekLabel,
   weekRange,
 } from "#src/lib/calendar/week.ts";
+import { zonedParts } from "#src/lib/calendar/zoned-time.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./calendar-view.module.css";
 import { MeetupDetail } from "./meetup-detail.tsx";
-import { MeetupDialog } from "./meetup-dialog.tsx";
+import { MeetupDialog, type MeetupEdit } from "./meetup-dialog.tsx";
 import { MonthGrid } from "./month-grid.tsx";
 
 const SKELETON_KEYS = ["a", "b", "c"] as const;
 
 export function CalendarView({
   spaceId,
+  timeZone,
   model,
   role,
   visible,
@@ -38,6 +42,7 @@ export function CalendarView({
   onGoTo,
 }: {
   spaceId: string;
+  timeZone: string;
   model: WorldModel;
   role: Space["myRole"];
   visible: boolean;
@@ -51,6 +56,7 @@ export function CalendarView({
   const [cursor, setCursor] = useState<Date | null>(null);
   const [creating, setCreating] = useState(false);
   const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
+  const [editing, setEditing] = useState<MeetupEdit | null>(null);
   const [now, setNow] = useState(() => new Date());
   const date = cursor ?? now;
   const monthly = mode === "month";
@@ -103,9 +109,15 @@ export function CalendarView({
     occurrences.find((meetup) => occurrenceKey(meetup) === selectedOccurrence) ?? occurrences[0];
   const days = groupByDay(meetups);
   const groups = monthly ? days.filter((group) => group.key === dayKey(date)) : days;
+  const createDate = cursor ? dayKey(cursor) : zonedParts(now.getTime(), timeZone).date;
   const canCreate = role === "owner" || role === "admin" || role === "member";
   const manages = (meetup: Meetup) =>
     meetup.host.userId === model.selfUserId || role === "owner" || role === "admin";
+
+  async function openEditor(meetup: Meetup, scope: MeetupEditScope) {
+    const wholeSeries = scope === "series" && meetup.rrule !== null;
+    setEditing({ meetup: wholeSeries ? await api.getMeetup(meetup.meetupId) : meetup, scope });
+  }
 
   if (selected) {
     return (
@@ -117,12 +129,33 @@ export function CalendarView({
           canManage={manages(selected)}
           onChange={replace}
           {...(selected.zoneId ? { onGoTo: () => onGoTo(selected.zoneId as string) } : {})}
-          onCancelled={(id) => {
-            remove(id);
+          onCancelled={(id, scope) => {
+            if (scope === "series") remove(id);
             setSelectedId(null);
             void reload();
           }}
+          onEdit={openEditor}
         />
+        {editing ? (
+          <MeetupDialog
+            key={`${occurrenceKey(editing.meetup)}:${editing.scope}`}
+            initialDate={editing.meetup.occurrence}
+            spaceId={spaceId}
+            timeZone={editing.meetup.rrule === null ? timeZone : editing.meetup.timezone}
+            edit={editing}
+            model={model}
+            open
+            onOpenChange={(open) => {
+              if (!open) setEditing(null);
+            }}
+            onSaved={(meetup) => {
+              if (editing.scope === "occurrence" || meetup.rrule === null) {
+                setCursor(new Date(meetup.startsAt));
+              }
+              void reload();
+            }}
+          />
+        ) : null}
       </div>
     );
   }
@@ -242,13 +275,14 @@ export function CalendarView({
         ) : null}
       </div>
       <MeetupDialog
-        key={dayKey(date)}
-        initialDate={dayKey(date)}
+        key={`${createDate}:${timeZone}`}
+        initialDate={createDate}
         spaceId={spaceId}
+        timeZone={timeZone}
         model={model}
         open={creating}
         onOpenChange={setCreating}
-        onCreated={(meetup) => {
+        onSaved={(meetup) => {
           const start = new Date(meetup.startsAt);
           setCursor(start);
           if (start >= range.from && start < range.to) {

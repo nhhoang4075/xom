@@ -24,6 +24,7 @@ import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
@@ -1482,6 +1483,7 @@ export default function SpacePage() {
                   selectedId={selectedMeetupId}
                   setSelectedId={setSelectedMeetupId}
                   spaceId={spaceId}
+                  timeZone={calendarTimeZone(space, accountSettings)}
                   model={model}
                   role={space?.myRole ?? null}
                   visible={panel === "calendar"}
