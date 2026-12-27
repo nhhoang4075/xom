@@ -1,7 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import type { PresenceRecord } from "@xom/core/ports/presence-store";
 import { eq } from "drizzle-orm";
-import { follow, listOnlineFriends, updateUserSettings } from "#src/index.ts";
+import { follow, listOnlineFriends, unfollow, updateUserSettings } from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -38,6 +38,105 @@ async function seen(viewerId: string) {
   const { items } = await listOnlineFriends(deps, viewerId);
   return Object.fromEntries(items.map(({ user, spaceName }) => [user.userId, spaceName]));
 }
+
+async function onlineFriend(visibility: "public" | "private" = "private") {
+  const viewer = await makeUser(deps.db, "viewer");
+  const host = await makeUser(deps.db, "host");
+  const friend = await makeFriend(viewer, "friend");
+  const spaceId = await openSpace(host, "Study", visibility);
+  await join(spaceId, friend);
+  if (visibility === "private") await join(spaceId, viewer);
+  await enter(spaceId, friend);
+
+  async function duringLookup(change: () => Promise<unknown>) {
+    const read = deps.presenceStore.getMany.bind(deps.presenceStore);
+    const lookup = spyOn(deps.presenceStore, "getMany").mockImplementationOnce(async (id, users) => {
+      const records = await read(id, users);
+      await change();
+      return records;
+    });
+    try {
+      const { items } = await listOnlineFriends(deps, viewer);
+      expect(lookup).toHaveBeenCalledTimes(1);
+      return items;
+    } finally {
+      lookup.mockRestore();
+    }
+  }
+
+  return { viewer, host, friend, spaceId, duringLookup };
+}
+
+describe("online friends privacy during presence lookup", () => {
+  test("switching to nobody hides the friend but leaves an eligible friend visible", async () => {
+    const { viewer, friend, spaceId, duringLookup } = await onlineFriend();
+    const other = await makeFriend(viewer, "other");
+    await join(spaceId, other);
+    await enter(spaceId, other);
+    const items = await duringLookup(() => showTo(friend, "nobody"));
+    expect(items.map(({ user }) => user.userId)).toEqual([other]);
+    expect(items[0]).toMatchObject({ spaceId, spaceName: "Study" });
+  });
+
+  test("losing private membership hides both space fields", async () => {
+    const { viewer, friend, duringLookup } = await onlineFriend();
+    const items = await duringLookup(() =>
+      deps.db.delete(schema.spaceMembers).where(eq(schema.spaceMembers.userId, viewer)),
+    );
+    expect(items).toMatchObject([{ user: { userId: friend }, spaceId: null, spaceName: null }]);
+  });
+
+  test("a public space becoming private hides both space fields from a non-member", async () => {
+    const { friend, spaceId, duringLookup } = await onlineFriend("public");
+    const items = await duringLookup(() =>
+      deps.db.update(schema.spaces).set({ visibility: "private" }).where(eq(schema.spaces.id, spaceId)),
+    );
+    expect(items).toMatchObject([{ user: { userId: friend }, spaceId: null, spaceName: null }]);
+  });
+
+  test("unfollowing hides the former friend even with an everyone audience", async () => {
+    const { viewer, friend, duringLookup } = await onlineFriend();
+    await showTo(friend, "everyone");
+    expect(await duringLookup(() => unfollow(deps, friend, "user", viewer))).toEqual([]);
+  });
+
+  test("a viewer ban removes the last shared space for shared_spaces", async () => {
+    const { viewer, friend, host, spaceId, duringLookup } = await onlineFriend();
+    await showTo(friend, "shared_spaces");
+    const items = await duringLookup(() =>
+      deps.db.insert(schema.spaceBans).values({ spaceId, userId: viewer, bannedBy: host }),
+    );
+    expect(items).toEqual([]);
+  });
+
+  test("a friend ban invalidates cached presence in the space", async () => {
+    const { friend, host, spaceId, duringLookup } = await onlineFriend();
+    const items = await duringLookup(() =>
+      deps.db.insert(schema.spaceBans).values({ spaceId, userId: friend, bannedBy: host }),
+    );
+    expect(items).toEqual([]);
+  });
+
+  test("deleting the space invalidates cached presence", async () => {
+    const { spaceId, duringLookup } = await onlineFriend();
+    const items = await duringLookup(() =>
+      deps.db.update(schema.spaces).set({ deletedAt: clock.now() }).where(eq(schema.spaces.id, spaceId)),
+    );
+    expect(items).toEqual([]);
+  });
+
+  test("a deletion request hides the profile during and after the lookup", async () => {
+    const { viewer, friend, duringLookup } = await onlineFriend();
+    const items = await duringLookup(() =>
+      deps.db
+        .update(schema.users)
+        .set({ deletionRequestedAt: clock.now() })
+        .where(eq(schema.users.id, friend)),
+    );
+    expect((await listOnlineFriends(deps, viewer)).items).toEqual([]);
+    expect(items).toEqual([]);
+  });
+});
 
 describe("listOnlineFriends", () => {
   test("only mutual follows who have a presence record are listed, with the space name only", async () => {
