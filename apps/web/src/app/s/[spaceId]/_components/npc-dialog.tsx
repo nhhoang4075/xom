@@ -16,7 +16,7 @@ import composer from "./chat/chat-composer.module.css";
 import surface from "./hud/hud-surface.module.css";
 import prompt from "./interact-prompt.module.css";
 import styles from "./npc-dialog.module.css";
-import { NpcProposalCard } from "./npc-proposal-card.tsx";
+import { type CreateAttempt, NpcProposalCard } from "./npc-proposal-card.tsx";
 
 type NpcProfile = (typeof NPC_PROFILES)[number];
 type NpcLineView = {
@@ -26,6 +26,8 @@ type NpcLineView = {
   event?: boolean;
   sources?: NpcReply["sources"];
   proposal?: NpcReply["proposal"];
+  proposalApplied?: boolean;
+  createAttempt?: { current: CreateAttempt };
   quiz?: NpcReply["quiz"];
   quizAnswered?: boolean;
   radio?: NpcReply["radio"];
@@ -33,6 +35,16 @@ type NpcLineView = {
 
 function clearRadioProposals(lines: NpcLineView[]) {
   return lines.map((line) => (line.radio ? { ...line, radio: undefined } : line));
+}
+
+function keepProposalCards(restored: NpcLineView[], previous: NpcLineView[]) {
+  const cards = new Map(previous.filter((line) => line.proposal).map((line) => [line.id, line]));
+  return restored.map((line) => {
+    const card = cards.get(line.id);
+    if (!card) return line;
+    const { proposal, proposalApplied, createAttempt } = card;
+    return { ...line, proposal, proposalApplied, createAttempt };
+  });
 }
 
 function closestNpc(model: WorldModel, now: number): NpcProfile["key"] | null {
@@ -321,7 +333,7 @@ export function NpcDialog({
             text: "",
             quiz: reply.quiz,
           });
-        setLines(restored);
+        setLines((previous) => keepProposalCards(restored, previous));
       }
       if (reply.remaining !== undefined) setRemaining(reply.remaining);
       if (
@@ -364,11 +376,13 @@ export function NpcDialog({
         const additions: NpcLineView[] = [
           ...(choice ? [{ id: crypto.randomUUID(), mine: true, text: choice }] : []),
           {
-            id: crypto.randomUUID(),
+            id:
+              reply.history?.findLast((line) => line.role === "assistant" && line.content === text)?.id ??
+              crypto.randomUUID(),
             mine: false,
             text,
             ...(reply.sources && { sources: reply.sources }),
-            ...(reply.proposal && { proposal: reply.proposal }),
+            ...(reply.proposal && { proposal: reply.proposal, createAttempt: { current: null } }),
             ...(reply.quiz && { quiz: reply.quiz }),
             ...(reply.radio && { radio: reply.radio }),
           },
@@ -534,13 +548,22 @@ export function NpcDialog({
                       })}
                     </section>
                   ) : null}
-                  {line.proposal ? (
+                  {line.proposal && line.createAttempt ? (
                     <NpcProposalCard
                       proposal={line.proposal}
                       spaceId={spaceId}
                       timeZone={timeZone}
                       model={model}
-                      onApplied={onMeetupApplied}
+                      applied={Boolean(line.proposalApplied)}
+                      createAttempt={line.createAttempt}
+                      onApplied={(proposal) => {
+                        setLines((previous) =>
+                          previous.map((other) =>
+                            other.id === line.id ? { ...other, proposal, proposalApplied: true } : other,
+                          ),
+                        );
+                        onMeetupApplied();
+                      }}
                     />
                   ) : null}
                   {line.quiz?.explanation && (

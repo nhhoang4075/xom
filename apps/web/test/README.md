@@ -5,3 +5,5 @@ Tests of the web app that need no browser. `world-door-gates.test.ts` compares t
 `table-tennis-dialog.test.tsx`, `table-tennis-guide.test.tsx` and `table-tennis-spectator.test.tsx` render the table tennis dialog, the guide with its local practice, and the spectator view with its watch flow.
 
 `push/web-push.test.ts` covers Web Push support, browser state and VAPID key conversion.
+
+`npc-dialog-proposal.test.tsx` closes and reopens the NPC dialog: a calendar proposal card stays, and a confirmed one stays confirmed.

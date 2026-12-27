@@ -5,6 +5,54 @@ import { NpcProposal, type NpcReply } from "@xom/protocol";
 import { getFund, getMeetup, listMeetups, listRsvps, reservedNpcRooms } from "@xom/services";
 
 type Room = { roomId: string; name: string; available: boolean };
+
+const ACTION_TEXT = {
+  create: "tạo sự kiện",
+  update: "sửa sự kiện",
+  cancel: "huỷ sự kiện",
+  rsvp: "trả lời",
+} satisfies Record<NpcProposal["action"], string>;
+const ANSWER_TEXT = { yes: "Tham gia", maybe: "Có thể", no: "Không" } satisfies Record<
+  NonNullable<NpcProposal["answer"]>,
+  string
+>;
+
+function localTime(instant: string, timeZone: string) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date(instant));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return {
+    date: `${part("day")}/${part("month")}/${part("year")}`,
+    time: `${part("hour")}:${part("minute")}`,
+  };
+}
+
+export function describeProposal(
+  { action, answer, event }: Pick<NpcProposal, "action" | "answer" | "event">,
+  timeZone: string,
+  roomName?: string,
+) {
+  const from = localTime(event.startsAt, timeZone);
+  const to = localTime(event.endsAt, timeZone);
+  const when =
+    from.date === to.date
+      ? `${from.time}–${to.time} ngày ${from.date}`
+      : `${from.time} ngày ${from.date} – ${to.time} ngày ${to.date}`;
+  const what =
+    action === "rsvp" && answer
+      ? `${ACTION_TEXT.rsvp} ${ANSWER_TEXT[answer]} cho sự kiện`
+      : ACTION_TEXT[action];
+  const where = roomName ? `, ${roomName}` : "";
+  return `Mình đề xuất ${what} «${event.title}», ${when}${where}. Bạn kiểm tra lại thông tin rồi xác nhận nhé.`;
+}
+
 export async function reception(
   ctx: {
     db: Db;
@@ -123,5 +171,6 @@ export async function reception(
       return { content: "Phòng này chưa mở hoặc không khả dụng.", done: true };
   }
   reply.proposal = proposal.data;
-  return { content: "Bạn kiểm tra lại thông tin rồi xác nhận nhé.", done: true };
+  const roomName = rooms.find((r) => r.roomId === e.zoneId)?.name;
+  return { content: describeProposal(proposal.data, tz, roomName), done: true };
 }
