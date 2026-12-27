@@ -1,155 +1,166 @@
 # 03 · Architecture
 
-> Names follow `00-glossary.md`. Reasons and detailed comparisons: `docs/kien-truc.html`, `docs/index.html` (tabs Tech stack, "Hạ tầng" (Infrastructure)).
+Names follow spec/00-glossary.md. The packages under packages/ contain shared rules, contracts, use cases and adapters. The five apps assemble them and run on Railway.
 
 ## 1. Overview
 
-```
-Browser (apps/web: Next.js + packages/world-view: Phaser 4)
-  │ HTTPS REST        │ WSS (MessagePack)     │ WSS (Yjs)        │ WebRTC
-  ▼                   ▼                       ▼                  ▼
-apps/api (NestJS)   apps/world (Bun.serve)  apps/collab       LiveKit Cloud
-  │                   │                       (Hocuspocus)         │ webhook
-  ├── PostgreSQL ◄────┼───────────────────────┤                    ▼
-  ├── Redis ◄─────────┤  presence, room locks, shared rhythms     apps/api
-  ├── R2 (URL signing)│
-  └── EventBus (Redis Streams `bus:activity`) ◄── world, api, collab
-                         ▼
-                    apps/worker: rewards, gatherings, streaks, calendar reminders, notifications
-```
+| Browser connection | Destination | Protocol and purpose |
+|---|---|---|
+| Web application | apps/web | HTTPS; Next.js pages and UI |
+| World | apps/world | WebSocket at /ws; MessagePack realtime messages and one SpaceSim per space |
+| Collaboration | apps/collab | WebSocket; Hocuspocus and Yjs documents |
+| Audio and video | LiveKit Cloud | WebRTC from the browser; apps/api signs MediaToken values and receives webhooks |
 
-Web, api, world, collab, worker, Postgres, Redis run on Railway (Singapore, private network). WebRTC goes straight from the browser to LiveKit Cloud.
+apps/api, apps/world, apps/collab and apps/worker publish and consume validated BusEvents through the EventBus. Redis Streams uses bus:activity. PostgreSQL is the durable record. Redis also carries rate limits, presence, reward caps, shared rhythm, user topics and BullMQ jobs. Private user uploads and recordings use Cloudflare R2.
+
+Redis delivery is at least once. Each consumer group receives the stream independently; consumers within one group share entries. The worker uses group worker. Each World instance uses world:{instance}; each Collab instance uses collab:{instance}. A successful handler is acknowledged. Failures retry with full jitter, 30 seconds base and 10 minutes cap, and dead-letter after five total deliveries. The stream retains seven days and has a 500,000-entry safety ceiling; the dead-letter stream is capped at 5,000. Publication deduplication is atomic and uses bus:activity:published:{busEventId} for the retention period. World and Collab use blocking sleep while idle and wake to retry pending events; Worker uses the regular 2-second block.
 
 ## 2. The apps
 
-| App | Job | Does not do |
+| App | Responsibility | Boundaries |
 |---|---|---|
-| `apps/web` | Pages, UI, assembles `MediaClient`, runs `packages/world-view` | Does not compute permissions, does not compute rewards |
-| `apps/api` | REST: accounts, social, spaces, zones, items, buying and selling, files, calendar, signing `MediaToken`, LiveKit webhooks | Keeps no state in memory (can run multiple replicas) |
-| `apps/world` | WebSocket: one `SpaceSim` per space (positions, collision, zones), tick 15 Hz, presence, chat, room lock/asking to enter, focus sessions, shared rhythms; emits `BusEvent` | Does not sign LiveKit tokens (asks api or uses the shared function in services), does not add Xu |
-| `apps/collab` | Hocuspocus: syncs and stores `collab_docs`; emits `collab.contributed` | Also serves `/internal/board-docs/...` (connection count, copy and delete of a page drawing) to api only, guarded by `COLLAB_INTERNAL_SECRET`. Checks the token and the member's role once on connection (a guest is view only), and closes a person's connections when `member.left` arrives; no per-message permission check |
-| `apps/worker` | Reads EventBus (consumer group): writes rewards, detects gatherings, streaks, quests, gardens, event attendance, notifications; calendar reminder jobs, cleanup of soft-deleted files; cleanup of expired `idempotency_keys` | Takes no requests from users |
+| apps/web | Next.js pages and UI; assembles the browser MediaClient and packages/world-view Phaser scene | Sends intent to World. It does not compute permissions or rewards. |
+| apps/api | NestJS REST for accounts, profiles, social, spaces, zones, items, economy, files, chat images, meetups, calendar feeds, moderation and media tokens; receives LiveKit webhooks | Calls packages/services and wires ports through Nest DI. It does not consume the EventBus. |
+| apps/world | Bun.serve WebSocket server; one SpaceSim per active space, 15 Hz simulation, movement, collision, zones, presence, chat, focus, shared rhythm, room locks, recordings, residents and table tennis | Owns realtime state and calls packages/services for database operations. It emits and consumes BusEvents. It never computes Xu rewards. |
+| apps/collab | Hocuspocus Yjs sync and durable collab_docs snapshots; records contribution evidence and publishes collab.contributed | Provides private /internal/board-docs operations to API, guarded by COLLAB_INTERNAL_SECRET. Verifies member access on connection and closes removed members after membership events. |
+| apps/worker | EventBus consumer, notifications, rewards, gatherings, streaks, quests, area unlocks, meetup attendance/reminders and scheduled cleanup | Takes no user requests. Uses BullMQ for internal jobs. |
 
-A space is simulated by only **one** world process at a time (routed by `spaceId`). In the first phase only one world instance runs.
+The deployed World has one replica, so every space simulation is on the same World process. The World runtime must route a space to only one process if replicas are added.
 
 ## 3. The packages and import rules
 
-| Package | Contains | May import |
+| Package | Responsibility | Imports |
 |---|---|---|
-| `packages/core` | Pure rules: `rules` (rules by domain, one file per domain: `zone`, `focus`, `economy`, `permissions`…; constants + pure functions, see `02-domain.md`), `sim` (simulation of movement, collision, zones, proximity), `catalog`, `ports` | Nothing, except enum constants from `@xom/protocol/enums` (`import type` or pure constants) |
-| `packages/protocol` | Zod schemas of realtime messages, `BusEvent`, REST DTOs, the MessagePack codec, the `contracts/` generator | `zod`, `@msgpack/msgpack` |
-| `packages/services` | Use cases: `enterZone`, `purchaseItem`, `grantReward`, `startFocus`, `uploadFile`… taking ports and `db` as parameters | `core`, `protocol`, `db` |
-| `packages/db` | Drizzle schema, migrations, queries | `drizzle-orm`, `protocol/enums` |
-| `packages/adapters` | Port implementations with real SDKs and fakes | `core` (interface), SDKs |
-| `packages/world-view` | Phaser 4: draws state, sends intent | `core`, `protocol`, `phaser` |
-| `packages/ui` | Tokens and React components | React |
-| `apps/*` | Assemble everything; call the factory of `packages/adapters` to choose adapters by env | Everything, except other apps |
+| packages/core | Pure business rules, simulation, catalog and ports | Protocol enums and types; no SDK, database, runtime or framework |
+| packages/protocol | Zod realtime messages, REST DTOs, BusEvent schemas, MessagePack codec and contracts generator | zod and @msgpack/msgpack |
+| packages/services | Use cases receiving only required ports and database dependencies | core, protocol and db; no NestJS |
+| packages/db | Drizzle schema, SQL migrations and queries | drizzle-orm and protocol enums |
+| packages/adapters | SDK-backed and local/test implementations of ports | core interfaces and SDKs |
+| packages/world-view | Phaser rendering and client intent | core, protocol and Phaser |
+| packages/ui | Shared React primitives and design tokens | React |
+| apps/* | Runtime assembly, routing, DI and app-specific listeners | Shared packages and app-specific frameworks; apps do not import other apps |
 
-Biome `noRestrictedImports` blocks: SDKs, `drizzle-orm`, `@nestjs/*`, `hono`, `bun`, `node:*` in `packages/core`; SDKs, `@nestjs/*`, `@xom/adapters` in `packages/services`.
+Within a package, aliases use #src/ and include file extensions. Cross-package imports use @xom/*; same-directory imports use ./ with the extension. Biome blocks framework and SDK imports from core, and SDK, NestJS and adapter imports from services.
 
 ## 4. Ports and adapters
 
-| Port | Real adapter | Fake (local, test) |
+| Port | Production adapter | Local or test adapter |
 |---|---|---|
-| `MediaProvider` | LiveKit Cloud | fake token |
-| `MediaClient` (browser) | livekit-client, @livekit/track-processors (camera background) | coloured box with a name |
-| `Recorder` | LiveKit Egress → R2 | empty file |
-| `ObjectStore` | R2 (S3 API) | disk directory, memory |
-| `DocumentExtractor` | text from txt, md, docx, pptx, xlsx and the names in a zip, inside the process | the same |
-| `HumanCheck` | Turnstile | always passes |
-| `IdentityProvider` | Google OAuth, email magic link | pick an existing user |
-| `Mailer` | email service over an **HTTPS API** (Resend proposed). No SMTP: Railway blocks outbound SMTP on the Free/Trial/Hobby plans, only opens it from the Pro plan | print the link to the console |
-| `Notifier` | Web Push (VAPID, `web-push`) | records sends in memory |
-| `PresenceStore` | Redis hash `presence:{spaceId}` | memory in dev/test |
-| `EventBus` | Redis Streams | memory |
-| `JobQueue` | BullMQ | runs immediately |
-| `LlmProvider` (optional) | AI Gateway | fixed sentence |
-| `Clock` | system clock | clock that can be fast-forwarded |
-| `FileScanner` (after beta) | ClamAV | always clean |
+| Clock | wall clock | controllable fake clock |
+| IdGenerator | UUIDv7 generator | deterministic or random test generator |
+| Logger | console logger | test logger |
+| MediaProvider | LiveKit Cloud token and room operations | fake token provider |
+| MediaClient | livekit-client and @livekit/track-processors | local fake client and labelled box |
+| Recorder | LiveKit Egress writing MP4 to R2 | FakeRecorder writing to disk storage |
+| ObjectStore | Cloudflare R2 through the S3 API | local disk directory |
+| HumanCheck | Cloudflare Turnstile | always-pass fake |
+| IdentityProvider | Google OAuth | fake identity provider |
+| Mailer | Resend HTTPS API | console mailer that prints the magic link |
+| TokenSigner | EdDSA access-token signer and JWKS | test signer |
+| Notifier | Web Push with VAPID | in-memory fake |
+| PresenceStore | Redis hash | memory store |
+| EventBus | Redis Streams | in-memory bus |
+| JobQueue | BullMQ on Redis | in-memory queue |
+| RateLimiter | Redis fixed-window counters | memory counter |
+| RewardCapStore | Redis atomic cap reservation | memory store |
+| UserTopic | Redis Pub/Sub on per-user channels | in-memory topic |
+| ZoneRhythmStore | Redis hash with expiry | omitted when Redis is unavailable locally |
+| CollabGateway | authenticated HTTP to apps/collab | unreachable or fake gateway |
+| DocumentExtractor | in-process extraction from text, Markdown, DOCX, PPTX, XLSX and ZIP entry names | same extractor |
+| NpcAssistant | optional AI Gateway client | no assistant when the gateway key is unset |
+| FileScanner | ClamAV scanner | clean fake; scanner is not wired into upload flow |
 
-Each port has a set of contract tests that runs for all of its adapters (`packages/adapters/test/*-contract.ts`). If an environment variable of a real adapter is missing, the app stops right at start-up; it does not silently fall back to the fake.
-
-In `apps/api`, `AppModule` wires ports with DI tokens: `{ provide: MEDIA, useFactory: createMedia }`, the controller receives them through `@Inject(MEDIA)` and then calls the use case in `packages/services`. World and worker call the same use case, not through Nest.
+The adapter factory rejects missing production configuration instead of selecting memory fakes. Email magic links use Mailer and login_tokens; IdentityProvider handles Google OAuth. API wires ports with DI tokens. World and Worker call the same service use cases directly.
 
 ## 5. Who writes which table
 
-Each table is written by only one app; other apps read or send a `BusEvent`, except for the cases listed below. Column details: `06-data.md`.
+Each table has one owning app except the explicit column or retention exceptions below. DB cascades caused by deleting a parent row do not count as another app writing the child table. Full columns and index definitions are in spec/06-data.md §9.
 
-| App | Writes |
+| App | Tables and write scope |
 |---|---|
-| api | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` (INSERT/UPDATE response), `follows`, `posts`, `comments`, `reactions`, `spaces`, `space_members`, `join_requests`, `space_invites`, `space_bans`, `zones`, `zone_access`, `items` (seed), `space_items`, `user_items`, `votes`, `vote_ballots`, `files`, `file_opens`, `chat_images`, `board_pages`, `whiteboard_libraries`, `meetups`, `meetup_rsvps`, `calendar_feeds`, `guestbook_entries`, `reports`, `push_subscriptions`, `radio_tracks`, `radio_discs` (seed only, no write API), `radio_disc_unlocks` |
-| world | `zone_visits`, `chat_messages`, `chat_message_files`, `chat_message_images`, `focus_sessions`, `thanks`, `recordings` |
-| collab | `collab_docs`, `collab_reward_updates` |
-| worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6); `radio_tracks` (DELETE of rows soft-deleted more than 30 days ago only); `chat_images` and `chat_message_images` (retention cleanup only, 06 §8) |
-| api | `wallet_changes`: records both pending `wallet.changed` publications in the contribution transaction through `packages/services/economy` and removes each record after Redis acknowledges it. |
-| api | `item_purchase_publications`: records pending `item.purchased` and fund `wallet.changed` in the purchase transaction. The API clears each record after Redis acknowledges both events. |
-| api **and** worker | `wallets`, `ledger_entries`: api debits on purchase and posts both sides of a manual fund contribution, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
+| api | users, user_settings, auth_identities, refresh_tokens, login_tokens, connection_tokens (INSERT), idempotency_keys (INSERT/UPDATE response), follows, posts, comments, reactions, spaces, space_members, join_requests, space_invites, space_bans, zones, zone_access, items (catalog seed), space_items (except state), user_items, votes, vote_ballots, files, file_opens, chat_images, board_pages, whiteboard_libraries, meetups, meetup_rsvps, calendar_feeds, guestbook_entries, reports, push_subscriptions, radio_tracks, radio_discs (catalog seed), radio_disc_unlocks, wallet_changes, item_purchase_publications |
+| world | zone_visits, chat_messages, chat_message_files, chat_message_images, focus_sessions, thanks, recordings and npc_turns, npc_events, npc_memories |
+| collab | collab_docs and collab_reward_updates |
+| worker | gatherings, gathering_members, gathering_checks, reward_examinations, streaks, quests, quest_progress, quest_participants, space_areas, trees and meetup_attendance |
+| api and worker | wallets and ledger_entries through packages/services economy functions; api debits purchases and records fund contributions, worker credits rewards |
 
-Table- and column-level exceptions (only the actions listed, nothing more):
+Narrow exceptions:
 
-The project owner approved one narrow table-level exception on 12/12/2026: api owns `push_subscriptions`; worker may only DELETE a row after Web Push returns 404 or 410, through `deleteExpiredPushSubscription` in `packages/services`. Worker never inserts or updates these rows. api remains the only other writer.
-
-| Column | Additional writer app | Reason |
+| Table or column | Additional writer | Allowed operation |
 |---|---|---|
-| `notifications.read_at` | api (mark as read, delete on user request) | worker creates notifications, users read them over REST |
-| `idempotency_keys` | api inserts and updates the response; worker only deletes rows older than 24 hours | both go through `packages/services/src/shared/idempotency.ts`; worker never inserts or edits a response |
-| `files` | worker only deletes rows soft-deleted more than 30 days ago and uploads not completed within 24 hours, after deleting their objects | api owns the table; the purge goes through `packages/services/src/files/file-cleanup.ts`; worker never inserts or edits a file |
-| `radio_tracks` | worker only deletes rows soft-deleted more than 30 days ago, after deleting their objects | api owns the table (upload, verification, order, soft delete); worker never inserts or edits a track |
-| `recordings.deleted_at` | api (`DELETE /recordings/:id`, owner/admin); worker deletes expired rows after deleting their object | world owns the recording's life (consent, egress, status); deleting early and the 30-day cleanup are REST and job work |
-| `space_items.state` | world (`item:set_state`: turn on the radio, turn projector pages…) | the state changes constantly and must go with the tick; api still owns all other columns |
-| `connection_tokens.consumed_at` | world (consumes the `connectionToken` when the WebSocket opens, through `verifyConnectionToken` in `packages/services`) | a single-use token must be consumed atomically at the moment of connecting; api only INSERTs |
-| `focus_sessions` when confirming over REST | none: api emits `focus.confirmed`, world applies it to the session | keeps exactly one writer app |
+| push_subscriptions | worker | DELETE only after Web Push returns 404 or 410; api owns all other writes |
+| idempotency_keys | worker | DELETE rows older than 24 hours; api inserts and updates the response |
+| files | worker | DELETE soft-deleted rows older than 30 days and abandoned uploads older than 24 hours, after deleting their objects |
+| radio_tracks | worker | DELETE soft-deleted rows older than 30 days, after deleting private objects |
+| chat_images | worker | Delete expired or unbound image metadata after deleting its R2 object; dependent chat_message_images rows are removed by the database cascade |
+| recordings.deleted_at | api | Set on owner/admin delete request; World owns recording lifecycle and Worker purges eligible rows and objects |
+| space_items.state | world | Update interactive state; api owns all other columns |
+| connection_tokens.consumed_at | world | Consume atomically as the WebSocket opens; api inserts the token |
+| notifications.read_at | api | Mark read; api may also delete a notification at the user's request. Worker creates notifications. |
+| focus_sessions after REST confirmation | world | API emits focus.confirmed; World applies it to the session. |
 
-Temporary state lives in Redis, written by world: presence, room lock (`zonelock:{zoneId}`), request to enter (`knock:{zoneId}:{userId}`), the pass-through ticket after being accepted (`zonepass:{zoneId}:{userId}`), shared rhythm.
+World publishes and consumes BusEvents for state that crosses app boundaries. Collab, Worker and API do not write World-owned tables directly.
 
 ## 6. Main flows
 
 **Entering a zone**
-1. The client sends `avatar:move`. World (`SpaceSim`) sees the avatar step across the zone boundary.
-2. A `private` zone where the user is not in `zone_access`, or a locked zone: world treats the boundary as a wall and sends `zone:blocked` with the reason (the client shows the **Xin vào** (Ask to enter) button if it is locked).
-3. Allowed in: world writes `zone_visits`, emits `zone.entered`, sends `zone:entered` with the shared rhythm state, then sends the zone channel's `chat:history` separately; signs a `MediaToken` for `zone-{zoneId}` (sharing the function of `packages/services` with api) and sends `media:granted`.
 
-**Room lock and asking to enter**
-1. A person in the zone sends `zone:lock`. World writes Redis, emits `zone:locked` to the whole space (so the map shows the padlock).
-2. A person outside sends `zone:knock`. World sends `zone:knocked` to everyone in the zone; someone answers with `zone:answer`. If nobody answers within 60 seconds it ends `expired`.
-3. Accepted: the requester gets the right to pass the boundary until they leave the zone. When the last person leaves the zone the lock opens by itself (`zone:unlocked`).
+1. The client sends avatar:move. World checks the boundary in SpaceSim.
+2. World applies private-zone access and the room-lock gate. A blocked client receives zone:blocked; a locked door can show the Xin vào action.
+3. On entry, World writes zone_visits, publishes zone.entered, sends zone:entered and chat:history, then signs and sends the MediaToken for zone-{zoneId}.
 
-**Opening a new area**: worker sees a construction project (`quests` of kind build) meet all goals → writes `space_areas`, emits `area.unlocked` → world reloads collisions and sends `area:unlocked` to the whole space.
+**Locked rooms**
+
+1. An occupant sends zone:lock. World changes the lock state and broadcasts zone:locked.
+2. An outside member sends zone:knock. World broadcasts the request; an occupant answers with zone:answer. The request expires after 60 seconds.
+3. An accepted member may pass the locked boundary until leaving. The room unlocks when no occupant with unlock permission remains.
+
+The data contract names zonelock:{zoneId}, knock:{zoneId}:{userId} and zonepass:{zoneId}:{userId} as shared Redis state. Current World code keeps this state inside SpaceSim; this differs from the Redis key contract.
+
+**Opening an area**
+
+Worker completes a build quest, writes space_areas and publishes area.unlocked. World reloads collision data and broadcasts area:unlocked.
 
 **Xu rewards**
-1. World/api/collab emit raw `BusEvent`s (`focus.ended`, `zone.left`, `thanks.sent`, `file.opened`, `collab.contributed`, `meetup.ended`…), without computing Xu.
-2. Worker applies the rules in `packages/core/rules` (daily cap through Redis `cap:*`), calls `grantReward` (ledger + user wallet + 20% into the fund, one transaction, `idempotencyKey` derived from the event).
-3. Worker publishes `wallet.changed` on the EventBus. World forwards it as `wallet:changed` to the user or the space that owns the fund.
+
+1. API, World or Collab publishes raw facts such as focus.ended, zone.left, file.opened, collab.contributed or meetup.ended.
+2. Worker applies packages/core/rules, reserves daily/weekly caps in Redis and calls grantReward. Ledger entries, wallet balances and fund share commit in one database transaction.
+3. Worker publishes wallet.changed. World forwards the event to the user or space fund owner.
 
 **Fund publication**
 
-API and worker record level increases on the fund wallet under its existing lock. API scans pending manual wallet changes and worker scans pending level increases at startup and every second. Both publish committed work through the EventBus with stable IDs and clear it after acknowledgement. World forwards the BusEvents and uses the committed fund level for join snapshots. See `06-data.md` §3 for write ownership and `_decisions.md` for deployment.
+API and Worker record committed fund-level increases under the wallet lock. API publishes pending manual wallet changes; Worker publishes pending level changes. Each removes its own acknowledged publication record or queue head. World forwards committed BusEvents and includes the committed level in join snapshots.
 
-**Buying an item with the xóm fund**
-1. The client calls `POST /v1/spaces/:spaceId/purchases` with an `Idempotency-Key`. For an item above the threshold a `vote` is created instead of buying immediately.
-2. api calls `purchaseItem`: lock the fund wallet, write the ledger, subtract the balance, create `space_items`, commit.
-3. api emits `item.purchased`; world sends `item:placed` to the whole space.
+**Buying an item**
 
-**Uploading a file to the cabinet**
-1. `POST /v1/spaces/:spaceId/files` → api checks permission, capacity, type → returns a presigned PUT URL (5 minutes).
-2. The browser PUTs straight to R2. Calls `POST /v1/files/:fileId/complete` → api checks the real size, writes `files`, emits `file.added` → world sends `files:changed`.
+The client sends POST /v1/spaces/:spaceId/purchases with Idempotency-Key. A price over the voting threshold opens a vote. Otherwise API locks the fund wallet, writes the ledger and SpaceItem in one transaction, then publishes item.purchased. World broadcasts item:placed.
 
-**Event reminders**: when api creates `meetups` it schedules a reminder job (JobQueue) 10 minutes before the start time; worker sends the notification and `meetup:starting` (the client shows an "Đi tới" (Go to) button).
+**Uploading a cabinet file**
 
-## 7. Environments
+API checks permission, type and capacity and returns a five-minute R2 PUT URL. The browser uploads directly to R2. On completion, API checks stored size, writes files and publishes file.added; World broadcasts files:changed.
 
-| | local | staging | production |
-|---|---|---|---|
-| Adapters | all fakes, no network needed | real (LiveKit, staging R2 bucket) | real |
-| Data | local Postgres + Redis, sample seed | Railway | Railway, daily backups, 7 copies kept |
-| Deploy | `bun run dev` | automatically on merge to the main branch | when a release tag is added |
+**Meetup reminders**
+
+API stores the meetup and enqueues reminder work. Worker sends the notification and meetup:starting at the scheduled time, including the 10-minute reminder.
+
+## 7. Environments and deployment
+
+| Environment | Adapters and data | Deployment |
+|---|---|---|
+| Local | Local PostgreSQL and Redis; fakes where enabled; sample data | bun run dev |
+| Staging | Railway services and isolated service variables | Approved release policy deploys main after CI |
+| Production | Railway services and real LiveKit, R2, Redis and Postgres configuration | Approved release policy deploys v* tags through GitHub Actions and Railway |
+
+The Railway IaC currently declares web, api, world, collab and worker in asia-southeast1-eqsg3a, one replica each. PostgreSQL and Redis are dashboard-managed Railway templates outside .railway/railway.ts. DATABASE_URL points to xom_dev. API pre-deploy runs packages/db/src/migrate.ts and packages/db/src/seed/items.ts. World and Worker wait for the newest migration in their own image before starting; Collab does not wait for migration readiness.
+
+Web, API, World and Collab set sleepApplication=true. Their first inbound request wakes a sleeping instance and may wait for startup. Worker sets sleepApplication=false because it has no inbound route and must keep consuming BusEvents and jobs. World and Collab use EventBus blocking sleep while idle. The current .railway/railway.ts source points all five services at GitHub main with checkSuites=false; this does not implement the approved release policy above.
 
 ## 8. Other languages
 
-Services written in Go/Python/Rust take part through `contracts/` (OpenAPI, AsyncAPI, JSON Schema generated from `packages/protocol`), read `BusEvent` from Redis Streams, authenticate with EdDSA JWTs using the public key at `/.well-known/jwks.json`. They must pass the contract test suite in `tools/contract-test`.
+A service written in Go, Python or Rust uses contracts/ OpenAPI, AsyncAPI and JSON Schema generated from packages/protocol. It reads BusEvents from Redis Streams and verifies EdDSA JWTs with the public key at /.well-known/jwks.json. Contract tests in tools/contract-test check cross-language compatibility.
 
 ## 9. Scaling
 
-- Phase 1 (up to ~100–150 people/space): one topic per space, one aggregated message per tick.
-- Phase 2 (> 150–200 people/space, or k6 measures over budget): world assembles messages per connection with LOD by `camera:view`.
-- World runs out of CPU: replace it with a Go version following the same protocol, running the same contract test suite.
+- Phase 1 targets about 100–150 people per space: one topic per space and one aggregated message per tick.
+- Above 150–200 people per space, or when k6 measurements exceed the budget, World assembles messages per connection with LOD based on camera:view.
+- If World runs out of CPU, a Go implementation can replace it while keeping the protocol and contract test suite.

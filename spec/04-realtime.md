@@ -1,8 +1,8 @@
 # 04 · Realtime protocol (WebSocket)
 
-> The source of truth is code: `packages/protocol/src/realtime/*` (zod schemas), `packages/protocol/src/codec.ts`, `packages/protocol/src/bus/index.ts`.
+> Message schemas are defined in `packages/protocol/src/realtime/*`, the codec in `packages/protocol/src/codec.ts`, and BusEvents in `packages/protocol/src/bus/index.ts`. This spec defines their behavior.
 > Machine-readable version for other languages: `contracts/asyncapi.yaml` and `contracts/schemas/<Name>Message.json` (generated with `bun run contracts`).
-> Names follow `00-glossary.md`. Numbers marked "(proposed)" are defaults, to be rebalanced after measuring with k6.
+> Names follow `00-glossary.md`.
 
 ## 1. Overview
 
@@ -15,7 +15,7 @@
 | Coordinates | `x, y` world pixels (integers), `tx, ty` tile coordinates; 1 tile = 32 px |
 | Time | `t` = epoch ms in server time. The client estimates the clock offset with `connection:ping`/`pong` |
 | ID | UUIDv7 as a string; only `avatars:delta` uses `shortId` (0–65535) for compactness |
-| Size | Client frames ≤ 4 KB (`MAX_CLIENT_FRAME_BYTES`, proposed). The server has no hard limit but the snapshot should be < 64 KB with 50 people |
+| Size | Client frames are limited to 4 KB (`MAX_CLIENT_FRAME_BYTES`). The WebSocket runtime closes frames over 16 KB with code 1009; a snapshot with 50 people should stay below 64 KB |
 | Version | `PROTOCOL_VERSION = 8` (§14) |
 | The server decides | The client only sends intent. Positions, zones, permissions, Xu are all computed by the server |
 
@@ -45,18 +45,26 @@ Web                          api                         world
 
 | Step | Rule |
 |---|---|
-| Authentication | The browser cannot set an `Authorization` header for WebSocket, so api issues a `connectionToken` (single use, lives 30 seconds, bound to `userId` + `spaceId`, proposed). World checks it in `fetch` before `server.upgrade`; if wrong it returns 401 and does not open the WebSocket |
-| `space:join` | Must be the first message, within 10 seconds (proposed). `spaceId` must match the token. Another message before join → `message:rejected {code: not_joined}` |
+| Authentication | The browser cannot set an `Authorization` header for WebSocket, so api issues a single-use `connectionToken`, valid for 30 seconds and bound to `userId` + `spaceId`. World checks it in `fetch` before `server.upgrade`; if wrong it returns 401 and does not open the WebSocket |
+| `space:join` | Must be the first message, within 10 seconds. `spaceId` must match the token. Another message before join → `message:rejected {code: not_joined}` |
 | Wrong version | `protocolVersion` differs from the server → `message:rejected {code: protocol_mismatch}` + `connection:closing {reason: protocol_mismatch, retryable: false}`; the web shows "Có bản mới, tải lại trang" (A new version is available, reload the page) |
 | Snapshot | Sent on join, on reconnect, on a far move ("Đi tới" (Go to) a person far away). The client discards all old state and unconfirmed `avatar:move` inputs |
-| Multiple tabs | The same user opens a second tab into **the same space**: the old tab receives `connection:closing {reason: replaced, retryable: false}`. Different spaces keep both (proposed) |
+| Multiple tabs | The same user opens a second tab into **the same space**: the old tab receives `connection:closing {reason: replaced, retryable: false}`. Connections to different spaces stay open |
 | Ping | The client sends `connection:ping {clientT}` every 1 second (clock sync, §3); `clientT` is the client's monotonic time (`performance.now()`), the server only echoes it. The server answers `connection:pong` (fields in §3 "Clock sync"). No message received for 45 seconds → the server closes (`idle_timeout`). Bun `sendPings` stays on at the frame layer |
-| Grace period | On an unintentional disconnection: world keeps the avatar (standing still, presence `away`), zone and pending request to enter for **30 seconds** (proposed), and the focus session for **2 minutes** (project owner decided 15/12/2026, see `_decisions.md`). Reconnected in time → the snapshot has `self.resumed = true` |
+| Grace period | On an unintentional disconnection: world keeps the avatar (standing still, presence `away`), zone and pending request to enter for **30 seconds**, and the focus session for **2 minutes**. Reconnected in time → the snapshot has `self.resumed = true` |
 | Leaving on purpose | `space:leave` (or closing the tab with `beforeunload`) → skip the grace period, `avatar:left` immediately |
 | Reconnecting | Exponential backoff + full jitter: wait a random 0..min(30 s, 500 ms × 2^n). Every reconnect requests a new `connectionToken`, sends `space:join`, receives a new snapshot. There is no "resume delta": the snapshot is always complete |
-| Server closes | Always sends `connection:closing {reason, retryable, retryAfterMs?}` before the close frame (exception: a frame > 16 KB is closed immediately by the runtime with code 1009 to protect memory; frames of 4–16 KB still receive `message:rejected {code: payload_too_large}`). With `retryable: false` the client does not reconnect by itself |
+| Server closes | Sends `connection:closing {reason, retryable, retryAfterMs?}` before the close frame, except when the runtime closes an oversized frame with code 1009. Frames over 4 KB and up to 16 KB receive `message:rejected {code: payload_too_large}`. With `retryable: false` the client does not reconnect by itself |
 
-`connection:closing.reason` (`CLOSE_REASONS`): `normal`, `protocol_mismatch`, `unauthenticated`, `replaced`, `removed` (removed from the xóm), `banned`, `space_deleted`, `server_restart` (reconnect after `retryAfterMs`), `idle_timeout`, `rate_limited`.
+`connection:closing.reason` (`CLOSE_REASONS`) and WebSocket close code:
+
+| Reason | Close code |
+|---|---:|
+| `normal`, `replaced`, `removed`, `banned`, `space_deleted` | 1000 |
+| `protocol_mismatch` | 1002 |
+| `unauthenticated`, `rate_limited` | 1008 |
+| `idle_timeout` | 1001 |
+| `server_restart` | 1012 |
 
 ## 3. Tick, movement and delta
 
@@ -67,7 +75,7 @@ Web                          api                         world
 | `avatar:move` | `{tick, dx, dy, dir?}` with `dx, dy ∈ {-1, 0, 1}`; `tick` is the server tick the input targets. The client sends every tick while walking, on the very tick it changes direction or stops, and 2 more ticks after stopping; **at most 20/second**. Coordinates are never sent |
 | Input buffer | The server keeps each avatar's inputs by `tick`. At tick T: if there is an input labelled T it is applied (same label: take the later arrival), otherwise the old intent is kept; then step once. An input arriving when its label ≤ the processed tick is dropped and `late` += 1; a label > current tick + 16 is dropped (not counted in `late`) |
 | Intent expiry | `INTENT_TTL_TICKS` = 4 (≈ 267 ms): an intent labelled u is still valid at tick T when `T − u ≤ 4`; past that the avatar stops (a network drop stops by itself) |
-| Speed | Server constant, 5 tiles/second = 160 px/second (proposed; diagonals normalised), that is 160 / 15 px per tick. Collision, boundaries of locked/private zones, locked areas are all computed by `SpaceSim` (`packages/core/sim`) |
+| Speed | Server constant, 5 tiles/second = 160 px/second (diagonals normalised), that is 160 / 15 px per tick. Collision, boundaries of locked/private zones, locked areas are all computed by `SpaceSim` (`packages/core/sim`) |
 | Unstuck | `avatar:unstuck {clientMsgId}` asks the server to move the avatar to a free position selected from `Map.spawns`. A destination must be in the lobby, outside every zone, standable, unoccupied and outside any locked area; when multiple spawn positions exist, its tile differs from the current tile. The server clears buffered inputs and the active intent, then publishes the new position in the normal `avatars:delta`. If the avatar is in a zone, `SpaceSim` uses the same exit path as walking out, so `zone:left`, media revocation and the `zone.left` fact still happen. The request contains no coordinates. It is limited to once per 10 seconds per user; the message definition also limits each connection to 1/10 seconds. |
 | Clock sync | Each pong gives one measurement `measured_offset = t + RTT/2 − client_time_at_receipt`, with `RTT = client_time_at_receipt − clientT`. The client takes the measurement with the smallest RTT among the 4 latest pongs; `offset += (measured_offset − offset) × 0.3` (assigned directly the first time). `estimated_server_time = client_time + offset`. `connection:pong` consists of `{clientT, t, tick, late, slackMs?}`: `tick` is the tick the server has just finished processing, `late` is the number of the connection's inputs dropped for lateness since join, `slackMs` is the minimum since the previous pong of `planned_run_time_of_labelled_tick − input_arrival_time` over applied inputs (empty if there was no input) |
 | Tick marks | `tick_time(k) = tickPhase + k × TICK_MS`, where `tickPhase` is the moving average (factor 0.3) of `t − tick × TICK_MS` taken from `space:snapshot`, `avatars:delta` and `connection:pong` |
@@ -110,7 +118,7 @@ Audio and video always follow the avatar position, not the camera.
 |---|---|
 | Messages that need an ack | Have a `clientMsgId` (string of 8–64 characters, a UUID generated by the client): `chat:send`, `zone:lock`, `zone:unlock`, `zone:knock`, `zone:answer`, `focus:start`, `focus:stop`, `rhythm:*`, `item:set_state`, `thanks:send`, `recorder:request`, `recorder:consent`, `recorder:stop` |
 | Result | Success: `message:acked {clientMsgId, refId?}` (`refId` = ID of the record just created, for example `chatMessageId`). Failure: `message:rejected {clientMsgId, refType, code}` |
-| Deduplication | World remembers each user's `clientMsgId` for 5 minutes (Redis, proposed). Resending the same id → returns the same old ack, does not redo. The client resends when there is no ack after 5 seconds or after reconnecting |
+| Deduplication | World remembers each user's `clientMsgId` in Redis for 5 minutes. Resending the same id → returns the same old ack, does not redo. The client resends when there is no ack after 5 seconds or after reconnecting |
 | No ack | `avatar:move` (confirmed by the `tick` of `avatars:delta`), `camera:view`, `presence:set`, `emote:send`, `map_ping:send`, `connection:ping`, `zone:cancel_knock`, `focus:confirm`, `media:renew` (the result is another message) |
 | Ordering | Within one connection, the server processes in order of receipt and sends in order of emission. No ordering is guaranteed between connections; use `t` and `tick` to compare |
 | Your own chat messages | The client shows them immediately in the "đang gửi" (sending) state, replaced by the `chat:message` (with the same `chatMessageId` = `refId`) on ack |
@@ -122,7 +130,7 @@ Audio and video always follow the avatar position, not the camera.
 | `code` | When |
 |---|---|
 | `validation_failed` | Wrong schema (world fills `refType` if there is a `type`, otherwise `unknown`) |
-| `payload_too_large` | Frame > 4 KB |
+| `payload_too_large` | A client frame exceeds 4 KB; frames over 4 KB and up to 16 KB are rejected, while larger frames close with code 1009 |
 | `rate_limited` | Over §6, with `retryAfterMs` |
 | `not_joined` | No `space:join` yet |
 | `protocol_mismatch` | Wrong `PROTOCOL_VERSION` |
@@ -133,7 +141,7 @@ Audio and video always follow the avatar position, not the camera.
 | `cap_reached` | Over a daily cap (for example giving the 5 thanks per day) |
 | `internal`, `unavailable` | Server error; the client may retry |
 
-Heavily exceeding the frequency (5 times the limit within 10 seconds, proposed) → `connection:closing {reason: rate_limited, retryable: true, retryAfterMs: 10000}`.
+Heavily exceeding a message's rate (more than 5 times its allowance in a 10-second window) → `connection:closing {reason: rate_limited, retryable: true, retryAfterMs: 10000}`. More than 30 invalid frames in 10 seconds closes the connection the same way.
 
 ## 6. Message table
 
@@ -141,91 +149,94 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 
 ### Client → server
 
-| `type` | Main fields | Maximum | Ack | Section |
+| `type` | Fields | Maximum | Ack | Section |
 |---|---|---|---|---|
-| `connection:ping` | `clientT` | 1/second | | §2 |
-| `space:join` | `spaceId, protocolVersion, clientVersion?` | 2/10 seconds | | §2 |
-| `space:leave` | — | 1/second | | §2 |
-| `avatar:move` | `tick, dx, dy, dir?` | 20/second | tick | §3 |
-| `avatar:unstuck` | `clientMsgId` | 1/10 seconds | ✓ | §3 |
-| `camera:view` | `tx, ty, tw, th, zoomLevel` | 4/second | | §3 |
-| `presence:set` | `state` (`online`/`away`/`busy`) | 1/second | | §7 |
-| `emote:send` | `emoteKey` | 1/second | | §7 |
-| `map_ping:send` | `x, y` | 1 per second per person | | §7 |
-| `zone:lock` / `zone:unlock` | `clientMsgId` / `clientMsgId, zoneId?` | 2/5 seconds | ✓ | §8 |
-| `zone:knock` | `clientMsgId, zoneId` | 1/10 seconds | ✓ | §8 |
-| `zone:cancel_knock` | `zoneId` | 2/second | | §8 |
-| `zone:answer` | `clientMsgId, userId, accept` | 5/second | ✓ | §8 |
-| `media:renew` | `mediaRoom` | 1/10 seconds | | §8 |
-| `media:set_publishing` | `publishing` | 4/second | | §8 |
-| `table_tennis:join` | `tableKey` | 4/second | | §10a |
-| `table_tennis:aim` | `matchId, x` | 24/second | | §10a |
-| `table_tennis:swing` | `matchId, spin` | 8/second | | §10a |
-| `table_tennis:leave`, `table_tennis:rematch` | `matchId` | 4/second each | | §10a |
-| `table_tennis:watch`, `table_tennis:unwatch` | `tableKey` | 4/second each | | §10a |
-| `chat:send` | `clientMsgId, channel, text, mentions?, mentionAll?, toUserId?, fileIds?, chatImageIds?` | 5/10 seconds | ✓ | §9 |
-| `focus:start` | `clientMsgId, rhythm, label?` | 2/5 seconds | ✓ | §10 |
-| `focus:stop` | `clientMsgId` | 2/5 seconds | ✓ | §10 |
-| `focus:confirm` | `focusSessionId, checkId` | 1/second | | §10 |
-| `rhythm:start` | `clientMsgId, rhythm` (`25_5`/`50_10`) | 2/5 seconds | ✓ | §10 |
-| `rhythm:stop` / `rhythm:join` / `rhythm:leave` | `clientMsgId` | 2/5 seconds | ✓ | §10 |
-| `item:set_state` | `clientMsgId, spaceItemId, state` | 2/second | ✓ | §11 |
-| `thanks:send` | `clientMsgId, toUserId, fileId?` | 5/minute | ✓ | §11 |
-| `recorder:request` | `clientMsgId, spaceItemId` | 1/10 seconds | ✓ | §11a |
-| `recorder:consent` | `clientMsgId, recordingId, accept` | 5/second | ✓ | §11a |
-| `recorder:stop` | `clientMsgId, spaceItemId` | 2/second | ✓ | §11a |
+| `connection:ping` | `clientT`  | 1/second | | §2 |
+| `space:join` | `spaceId`, `protocolVersion`, `clientVersion?`  | 2/10 seconds | | §2 |
+| `space:leave` | —  | 1/second | | §2 |
+| `avatar:move` | `tick`, `dx`, `dy`, `dir?`  | 20/second | tick | §3 |
+| `avatar:unstuck` | `clientMsgId`  | 1/10 seconds | ✓ | §3 |
+| `camera:view` | `tx`, `ty`, `tw`, `th`, `zoomLevel`  | 4/second | | §3 |
+| `presence:set` | `state`  | 1/second | | §7 |
+| `emote:send` | `emoteKey`  | 1/second | | §7 |
+| `map_ping:send` | `x`, `y`  | 1 per second per person | | §7 |
+| `npc:request` | `requestId`, `npcKey?`, `request`  | 4/second |  | NPC interactions |
+| `zone:lock` / `zone:unlock` | `clientMsgId` / `clientMsgId`, `zoneId?`  | 2/5 seconds | ✓ | §8 |
+| `zone:knock` | `clientMsgId`, `zoneId`  | 1/10 seconds | ✓ | §8 |
+| `zone:cancel_knock` | `zoneId`  | 2/second | | §8 |
+| `zone:answer` | `clientMsgId`, `userId`, `accept`  | 5/second | ✓ | §8 |
+| `media:renew` | `mediaRoom`  | 1/10 seconds | | §8 |
+| `media:set_publishing` | `publishing`  | 4/second | | §8 |
+| `table_tennis:join` | `tableKey`  | 4/second | | §10a |
+| `table_tennis:aim` | `matchId`, `x`  | 24/second | | §10a |
+| `table_tennis:swing` | `matchId`, `spin?`  | 8/second | | §10a |
+| `table_tennis:leave`, `table_tennis:rematch` | `matchId` / `matchId`  | 4/second each | | §10a |
+| `table_tennis:watch`, `table_tennis:unwatch` | `tableKey` / `tableKey`  | 4/second each | | §10a |
+| `chat:send` | `clientMsgId`, `channel`, `text`, `mentions?`, `mentionAll?`, `toUserId?`, `fileIds?`, `chatImageIds?`  | 5/10 seconds | ✓ | §9 |
+| `focus:start` | `clientMsgId`, `rhythm`, `label?`  | 2/5 seconds | ✓ | §10 |
+| `focus:stop` | `clientMsgId`  | 2/5 seconds | ✓ | §10 |
+| `focus:confirm` | `focusSessionId`, `checkId`  | 1/second | | §10 |
+| `rhythm:start` | `clientMsgId`, `rhythm`  | 2/5 seconds | ✓ | §10 |
+| `rhythm:stop` / `rhythm:join` / `rhythm:leave` | `clientMsgId` / `clientMsgId` / `clientMsgId`  | 2/5 seconds | ✓ | §10 |
+| `item:set_state` | `clientMsgId`, `spaceItemId`, `state`, `radioControl?`  | 2/second | ✓ | §11 |
+| `thanks:send` | `clientMsgId`, `toUserId`, `fileId?`  | 5/minute | ✓ | §11 |
+| `recorder:request` | `clientMsgId`, `spaceItemId`  | 1/10 seconds | ✓ | §11a |
+| `recorder:consent` | `clientMsgId`, `recordingId`, `accept`  | 5/second | ✓ | §11a |
+| `recorder:stop` | `clientMsgId`, `spaceItemId`  | 2/second | ✓ | §11a |
 
 ### Server → client
 
-| `type` | Main fields | Sent to | Frequency |
+| `type` | Fields | Sent to | Frequency |
 |---|---|---|---|
-| `table_tennis:state` | `match` or `null` | seated players | on change and game ticks |
+| `table_tennis:state` | `match` | seated players | on change and game ticks |
 | `table_tennis:spectator_state` | `match` | admitted spectators of this table | immediately on admission, then on change and game ticks |
 | `table_tennis:watch_ended` | `tableKey` | the connection leaving the spectator view | on termination |
 | `table_tennis:tables_changed` | `tableKeys` | joined space | after the snapshot and whenever the set of tables with a watchable match changes |
-| `connection:pong` | `clientT, t, tick, late, slackMs?` | the pinger | per ping |
-| `connection:closing` | `reason, retryable, retryAfterMs?` | the connection being closed | |
-| `message:acked` | `clientMsgId, refId?, t` | the sender | |
-| `message:rejected` | `clientMsgId?, refType, code, detail?, retryAfterMs?` | the sender | |
-| `space:snapshot` | `spaceId, tick, t, protocolVersion, self, spaceLevel, avatars, zones, areas, spaceItems, activeMeetups, zoneAccess?, recorders?` | the person who just joined | on join/reconnect/move |
-| `avatars:delta` | `tick, t, avatars, farAvatars?` | whole space (phase 1) / each connection (phase 2) | 15/second |
-| `avatar:joined` / `avatar:left` | `avatar` / `userId, shortId` | whole space | |
-| `avatar:look_changed` | `userId, look` | whole space | |
-| `presence:changed` | `userId, presence` | whole space (per privacy settings) | batched per tick |
-| `emote:shown` | `userId, emoteKey` | whole space | |
-| `map_ping:shown` | `x, y, zoneId \| null, t, expiresAt` | joined occupants of the room, or of the lobby when `zoneId` is `null` | |
-| `zone:entered` | `zoneId, userId, via, context?` | whole space; `context` only in the copy for the person entering | |
-| `zone:left` | `zoneId, userId` | whole space | |
-| `zone:blocked` | `zoneId, reason, canKnock` | the blocked person | 1/2 seconds per zone |
-| `zone:locked` / `zone:unlocked` | `zoneId, byUserId` / `+ reason` | whole space | |
-| `zone:access_changed` | `zoneIds, t` | only the people whose list changed | when that person's `zone_access` changes |
-| `zone:knocked` | `zoneId, userId, displayName, expiresAt` | people in the zone + the requester | |
-| `zone:knock_answered` | `zoneId, userId, outcome, byUserId, passUntil` | people in the zone + the requester | |
-| `zone:configured` | `zoneId, name, privacy, mode` | whole space | |
-| `media:granted` | `mediaRoom, zoneId, url, token, expiresAt, canPublish` | one user | |
-| `media:revoked` | `mediaRoom, reason` | one user | |
-| `media:publishing_changed` | `userId, publishing` | whole space | on change |
+| `connection:pong` | `clientT`, `t`, `tick`, `late`, `slackMs?` | the pinger | per ping |
+| `connection:closing` | `reason`, `retryable`, `retryAfterMs?` | the connection being closed | |
+| `message:acked` | `clientMsgId`, `refId?`, `t` | the sender | |
+| `message:rejected` | `clientMsgId?`, `refType`, `code`, `detail?`, `retryAfterMs?` | the sender | |
+| `space:snapshot` | `spaceId`, `tick`, `t`, `protocolVersion`, `self`, `spaceLevel`, `avatars`, `zones`, `areas`, `spaceItems`, `activeMeetups`, `zoneAccess?`, `recorders?` | the person who just joined | on join/reconnect/move |
+| `avatars:delta` | `tick`, `t`, `avatars`, `farAvatars?` | whole space (phase 1) / each connection (phase 2) | 15/second |
+| `avatar:joined` / `avatar:left` | `avatar`, `t` / `userId`, `shortId`, `t` | whole space | |
+| `avatar:look_changed` | `userId`, `look`, `t` | whole space | |
+| `presence:changed` | `userId`, `presence`, `t` | whole space (per privacy settings) | batched per tick |
+| `emote:shown` | `userId`, `emoteKey`, `t` | whole space | |
+| `map_ping:shown` | `x`, `y`, `zoneId`, `t`, `expiresAt` | joined occupants of the room, or of the lobby when `zoneId` is `null` | |
+| `npc:state` | `userId`, `npcKey?`, `navigating?`, `status` | joined space | after snapshot or availability change |
+| `npc:replied` | `requestId`, `reply`, `error?` | requesting connection | per request |
+| `zone:entered` | `zoneId`, `userId`, `via`, `t`, `context?` | whole space; `context` only in the copy for the person entering | |
+| `zone:left` | `zoneId`, `userId`, `t` | whole space | |
+| `zone:blocked` | `zoneId`, `reason`, `canKnock`, `t` | the blocked person | 1/2 seconds per zone |
+| `zone:locked` / `zone:unlocked` | `zoneId`, `byUserId`, `t` / `zoneId`, `byUserId`, `reason`, `t` | whole space | |
+| `zone:access_changed` | `zoneIds`, `t` | only the people whose list changed | when that person's `zone_access` changes |
+| `zone:knocked` | `zoneId`, `userId`, `displayName`, `expiresAt`, `t` | people in the zone + the requester | |
+| `zone:knock_answered` | `zoneId`, `userId`, `outcome`, `byUserId`, `passUntil`, `t` | people in the zone + the requester | |
+| `zone:configured` | `zoneId`, `name`, `privacy`, `mode`, `t` | whole space | |
+| `media:granted` | `mediaRoom`, `zoneId`, `url`, `token`, `expiresAt`, `canPublish` | one user | |
+| `media:revoked` | `mediaRoom`, `reason`, `t` | one user | |
+| `media:publishing_changed` | `userId`, `publishing`, `t` | whole space | on change |
 | `chat:message` | `chatMessage` | by channel (§9) | |
-| `chat:history` | `channel: zone, zoneId, chatMessages ≤ 50` | the person who just entered the zone | |
-| `chat:removed` | `chatMessageId, channel` | the people who received the message | |
-| `focus:started` / `focus:ended` | `focusSession` / `focusSessionId, reason, focusedMinutes…` | every tab of the user | |
-| `focus:check` | `focusSessionId, checkId, deadline` | user | ~1/60 minutes |
-| `rhythm:state` | `zoneId, zoneRhythm \| null` | people in the zone | on change |
-| `item:placed` / `item:moved` / `item:removed` | `spaceItem` / `spaceItemId, tx, ty…` / `spaceItemId` | whole space | |
-| `item:state_changed` | `spaceItemId, state, byUserId` | whole space | |
-| `area:unlocked` | `areaKey, questId` | whole space | |
-| `quest:progressed` | `questId, progress, target, completed` | user or whole space | 1/5 seconds per quest |
-| `space:level_changed` | `spaceLevel` | whole space | |
-| `wallet:changed` | `owner, ownerId, currency, balance, delta, reason, ledgerEntryId` | user (personal wallet) / whole space (fund) | |
-| `files:changed` | `zoneId, fileId, change` | whole space | `zoneId` is always empty |
-| `meetup:starting` | `meetup` | people who answered yes/maybe, and invitees who have not answered, who are online | 1 time, 10 minutes before |
-| `meetup:started` / `meetup:ended` | `meetup` (`ActiveMeetup`) / `meetupId, zoneId` | whole space; people without `meetup.view` get the generic form (§11) | `meetup:started` again when what the receiver may see changes |
-| `meetup:changed` | no payload | whole space | once per saved create, update or cancellation; reload the authorized list over REST |
-| `meetup:rsvp_changed` | `meetupId, counts` (`MeetupRsvpCounts`) | whole space (not sent for invited-only meetups) | once per saved RSVP |
-| `thanks:given` | `thanksId, fromUserId, toUserId, fileId` | the two people + people in the same zone | |
-| `notification:created` | `notification, unreadCount` | every tab of the user | |
-| `recorder:consent_requested` | `recordingId, zoneId, spaceItemId, byUserId, expiresAt` | everyone in the zone, or one newcomer blocked with `reason: recording` | |
-| `recorder:state` | `zoneId, spaceItemId, recording: {recordingId, status, byUserId, startedAt} \| null, reason` | whole space | |
+| `chat:history` | `channel`, `zoneId`, `chatMessages` | the person who just entered the zone | |
+| `chat:removed` | `chatMessageId`, `channel`, `t` | the people who received the message | |
+| `focus:started` / `focus:ended` | `focusSession`, `t` / `focusSessionId`, `reason`, `startedAt`, `endedAt`, `focusedMinutes`, `t` | every tab of the user | |
+| `focus:check` | `focusSessionId`, `checkId`, `deadline`, `t` | user | ~1/60 minutes |
+| `rhythm:state` | `zoneId`, `zoneRhythm`, `t` | people in the zone | on change |
+| `item:placed` / `item:moved` / `item:removed` | `spaceItem`, `t` / `spaceItemId`, `tx`, `ty`, `dir`, `zoneId`, `t` / `spaceItemId`, `t` | whole space | |
+| `item:state_changed` | `spaceItemId`, `state`, `byUserId`, `t` | whole space | |
+| `area:unlocked` | `areaKey`, `questId`, `t` | whole space | |
+| `quest:progressed` | `questId`, `progress`, `target`, `completed`, `t` | user or whole space | 1/5 seconds per quest |
+| `space:level_changed` | `spaceLevel`, `t` | whole space | |
+| `wallet:changed` | `owner`, `ownerId`, `currency`, `balance`, `delta`, `reason`, `ledgerEntryId`, `t` | user (personal wallet) / whole space (fund) | |
+| `files:changed` | `zoneId`, `fileId`, `change`, `t` | whole space | `zoneId` is always empty |
+| `meetup:starting` | `meetup`, `t` | people who answered yes/maybe, and invitees who have not answered, who are online | 1 time, 10 minutes before |
+| `meetup:started` / `meetup:ended` | `meetup`, `t` / `meetupId`, `zoneId`, `t` | whole space; people without `meetup.view` get the generic form (§11) | `meetup:started` again when what the receiver may see changes |
+| `meetup:changed` | — | whole space | once per saved create, update or cancellation; reload the authorized list over REST |
+| `meetup:rsvp_changed` | `meetupId`, `counts` | whole space (not sent for invited-only meetups) | once per saved RSVP |
+| `thanks:given` | `thanksId`, `fromUserId`, `toUserId`, `fileId`, `t` | the two people + people in the same zone | |
+| `notification:created` | `notification`, `unreadCount` | every tab of the user | |
+| `recorder:consent_requested` | `recordingId`, `zoneId`, `spaceItemId`, `byUserId`, `expiresAt`, `t` | everyone in the zone, or one newcomer blocked with `reason: recording` | |
+| `recorder:state` | `zoneId`, `spaceItemId`, `recording`, `reason`, `t` | whole space | |
 
 ## 7. Presence and emotes
 
@@ -233,7 +244,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 |---|---|
 | `presence:set` | The client sends `busy` (set by yourself), `away` (no activity seen for > 10 minutes; only used for display, **not** used for rewards), `online` (came back). `offline` is set by the server |
 | `activity` | Set by the server: `focusing` when there is a focus session (unless `UserSettings.privacy.showFocusing = false`), `in_meetup`, `sharing_screen` |
-| Privacy | With `privacy.presenceVisibleTo = nobody` others see `offline` but the avatar still walks on the map (proposed; see open points) |
+| Privacy | With `privacy.presenceVisibleTo = nobody`, others see `offline` but the avatar still walks on the map |
 | Emote | `emote:send {emoteKey}` → `emote:shown` to the whole space; shown above the avatar's head for 3 seconds using the matching Fluent Emoji 3D image. Keys 1–6 follow 13-avatar §2 in order — `wave`, `heart`, `laugh`, `thumbs_up`, `thumbs_down`, `party` (`EMOTE_KEYS`); any other key → `message:rejected {code: validation_failed}` and nothing is shown |
 | Map ping | `map_ping:send {x, y}` marks a point, never a person. World requires a joined sender and a point inside the sender’s current room, or a point outside every room when the sender stands in the lobby. It emits `map_ping:shown {x, y, zoneId, t, expiresAt}` (`zoneId` is `null` for the lobby) only to joined occupants of that room, or only to joined avatars standing in the lobby, including the sender. The server caps accepted pings at one per second per user and sets expiry to three seconds. No storage or cross-room fan-out. |
 
@@ -255,16 +266,16 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 
 | Step | Message | Rule |
 |---|---|---|
-| Lock | `zone:lock` → `zone:locked` (whole space) | Only a person in an `open` zone. A `private` zone does not need locking |
+| Lock | `zone:lock {clientMsgId}` → `zone:locked` (whole space) | Only a person in a lockable `open` zone. Shared zones cannot be locked; a `private` zone does not need locking |
 | Blocked | `zone:blocked {reason: locked, canKnock: true}` | The client shows the **Xin vào** (Ask to enter) button |
-| Ask to enter | `zone:knock {zoneId}` → `zone:knocked` (people in the zone + the requester) | Must stand ≤ 2 tiles from the boundary (proposed). Each user has one pending request per zone; after `declined` wait 30 seconds before asking again (proposed); at most 3 requests every 5 minutes per zone, beyond that `message:rejected {code: rate_limited, retryAfterMs}` (each request notifies the whole room, so pestering must be blocked) |
-| Answer | `zone:answer {userId, accept}` → `zone:knock_answered` | Anyone in the zone; the first answer wins, later ones receive `message:rejected {code: conflict}` |
-| Expiry | `zone:knock_answered {outcome: expired}` | 60 seconds with no answer (proposed) |
-| Cancel | `zone:cancel_knock` → `zone:knock_answered {outcome: cancelled}` | A requester who walks more than 4 tiles away also cancels automatically (proposed) |
-| Admitted | `outcome: accepted, passUntil` | Has a "pass-through ticket" until `passUntil` (60 seconds, proposed) or until leaving the zone |
+| Ask to enter | `zone:knock {clientMsgId, zoneId}` → `zone:knocked` (people in the zone + the requester) | Must stand within 2 tiles of the boundary. Each user has one pending request per zone; after `declined`, wait 30 seconds before asking again; each user may make at most 3 requests per zone in 5 minutes, beyond that `message:rejected {code: rate_limited, retryAfterMs}` |
+| Answer | `zone:answer {clientMsgId, userId, accept}` → `zone:knock_answered` | Anyone in the zone; the first answer wins, later ones receive `message:rejected {code: conflict}` |
+| Expiry | `zone:knock_answered {outcome: expired}` | 60 seconds with no answer |
+| Cancel | `zone:cancel_knock` → `zone:knock_answered {outcome: cancelled}` | A requester who walks more than 4 tiles away also cancels automatically |
+| Admitted | `outcome: accepted, passUntil` | Has a pass-through ticket until `passUntil` (60 seconds) or until leaving the zone |
 | Unlock | `zone:unlock {zoneId?}` → `zone:unlocked {reason: manual}` | Without `zoneId`, unlocks the zone the sender occupies. With `zoneId`, only Owner/Admin may unlock that zone from outside; others receive `forbidden`. The last person leaves the zone → `zone:unlocked {reason: emptied, byUserId: null}`. If at least one person remains but none may unlock (every remaining occupant is a guest/visitor; Owner/Admin count as able to unlock), the zone unlocks with `reason: no_unlocker` and `byUserId: null`. Both automatic unlock reasons cancel pending requests; automatic unlock happens within ≤ 2 s |
 
-The lock state and requests to enter are in Redis, written by world; the snapshot has `ZoneState.locked` so the map shows the padlock at every zoom level.
+The lock state and requests to enter are in Redis, written by world; the snapshot has `ZoneState.locked` so the map shows the padlock at both camera presets.
 
 ### Renaming and zone settings
 
@@ -277,13 +288,13 @@ Only Owner/Admin, over REST `PATCH /v1/spaces/:spaceId/zones/:zoneId`. **The roo
 | `space-{spaceId}` | Granted right after `space:snapshot`; the client joins only while another avatar in the lobby is near and someone in that pair has media on (below) | `media:granted {zoneId: null}`; proximity connects automatically < 3 tiles, off > 3.6 tiles, at most 12 received video streams |
 | `zone-{zoneId}` | Granted on entering a zone; the client joins only while someone else is in the zone or the zone is recording, and someone in the zone has media on (below) | `media:granted {zoneId}` |
 
-The server still grants both rooms as above; the client decides when to be connected, because LiveKit counts every connected minute of every participant whether or not the microphone or camera is on (owner decision 15/12/2026, see `_decisions.md`):
+The server still grants both rooms as above; the client decides when to be connected, because LiveKit counts every connected minute of every participant whether or not the microphone or camera is on:
 
 | Rule | Value |
 |---|---|
 | Media on | A person has media on while their microphone or camera is on and their grant allows publishing, or they share (or are starting to share) the screen. The client tells world with `media:set_publishing {publishing}` on every change; world keeps it on the avatar (`Avatar.publishing` in `space:snapshot` and `avatar:joined`, missing means `false`) and sends `media:publishing_changed {userId, publishing}` to the whole space. World turns it off when the connection drops and ignores turning it on during the grace period; after `space:snapshot` the client sends its state again. An idle client (below) reports `false` |
 | Space room | Connect when another avatar standing in the lobby (not in a zone, not the NPC) is < 3 tiles away and that person or the user has media on; that person stays "near" until > 3.6 tiles (same hysteresis as proximity) |
-| Zone room | Connect when at least one other avatar is in the same zone, or a recorder of that zone is pending or recording (§11a), and someone in the zone, the user included, has media on. Turning something on is heard after the short time it takes to connect (owner accepted, 15/12/2026) |
+| Zone room | Connect when at least one other avatar is in the same zone, or a recorder of that zone is pending or recording (§11a), and someone in the zone, the user included, has media on. Turning something on is heard after the short time it takes to connect |
 | Leaving | When the rule above stops holding, stay connected 30 seconds more (someone walking past or stepping out briefly), then disconnect |
 | Idle | Disconnect when there was no activity for 10 minutes on a visible page, or for 2 minutes while the page is hidden. Activity is a pointer, key, wheel or touch event on the page, the page becoming visible, the local user speaking, or a received participant speaking. Never idle while sharing the screen or while the user's zone is recording |
 | Coming back | Any activity reconnects at once when the room rule holds; an expired token is renewed with `media:renew` first |
@@ -310,7 +321,7 @@ The server also removes the participant itself, so access does not depend on the
 - Realtime and history carry ordered image ID lists, never object keys, bytes or signed URLs. Each private inline URL lasts five minutes and requires both the send-time audience and current permission to read the parent message, including room history, private-zone or DM rules. A deleted message never produces a new URL. Inline rendering does not record an open.
 - `text` is trimmed and at most 2000 characters. It may be empty only when the matching nonempty image list is present and every image passes verification. For Xóm images, keep `GET /v1/files/:fileId/chat-image`. For private images, use `GET /v1/chat-messages/:chatMessageId/image?chatImageId=:chatImageId`; omitting the selector keeps the single-image behavior for older clients.
 - The composer previews up to five images and allows removing each before sending. One image renders large; two to five render in a grid.
-- Bubbles: `space`/`zone` messages show for 4 seconds above the avatar's head, hidden at the overview level (the client does it itself from `chat:message`).
+- Bubbles: `space`/`zone` messages show for 4 seconds above the avatar's head at both camera presets (the client does it itself from `chat:message`).
 - Deleting a message: REST → `chat:removed`.
 
 ## 10. Focus sessions and shared rhythm
@@ -376,7 +387,7 @@ World remains authoritative at 15 Hz. The World implementation must test two pla
 
 An optional `radioControl` on `item:set_state` requests `select` with `trackId`, `next`, `repeat` with `mode`, or `seek` with `trackId` and integer `offsetMs`. World checks current membership, interaction reach and playlist revision. Only Owner/Admin may seek. World sets `startedAt` to server time minus the playlist prefix and current offset. With `repeatMode=one`, `repeatIndex` selects the track and elapsed time after its prefix wraps within that track. With `off`, `endsAt` is the exclusive server deadline. Absent mode means `all`. Only World commits and broadcasts the new state. A plain start begins at the first track. Selection requires a track in the current playlist and preserves repeat mode. World uses its prefix with zero offset unless it is already playing, in which case playback continues unchanged.
 
-### Private radio playlist changes (#322)
+### Private radio playlist changes
 
 API emits `radio.playlist_changed` for the xóm when a finalized track is added, entries are reordered or a track is removed. World reads the new ordered playlist and keeps the currently playing track and offset by recalculating `startedAt`. If that track was removed, World starts its successor at offset zero, wrapping to the bundled track when needed. World broadcasts the authoritative radio state with `playlistRevision` through `item:state_changed` and includes it in snapshots. A client reloads its xóm's playlist when the revision changes. The existing station and volume behavior is unchanged; there is no shared voice-chat audio output.
 
@@ -386,7 +397,7 @@ F-MED-11 (`02-domain.md` §4.12). The writer of `recordings` is world; api only 
 
 | Step | Message | Rule |
 |---|---|---|
-| Ask | `recorder:request {spaceItemId}` (E next to a `recorder`) | Needs `recorder.start`. Owner/Admin qualify, as does a member hosting an uncancelled, nonrecurring event in that zone with `starts_at <= now < ends_at`. Recurring events are deferred to #378. The avatar stands in the recorder's zone; at most one live recording per recorder. World inserts `recordings` with `status = pending` and sends `recorder:consent_requested {expiresAt = now + 60 s}` to everyone in the zone, and `recorder:state {recording.status: pending}` to the whole space. The requester counts as agreeing. Only real people (`Avatar.human`) are asked and counted in this section; an NPC in the zone is never asked, never blocks and is never shown the REC light. |
+| Ask | `recorder:request {spaceItemId}` (E next to a `recorder`) | Needs `recorder.start`. Owner/Admin qualify, as does a member hosting an uncancelled, nonrecurring event in that zone with `starts_at <= now < ends_at`. Recurring events do not grant this permission. The avatar stands in the recorder's zone; at most one live recording per recorder. World inserts `recordings` with `status = pending` and sends `recorder:consent_requested {expiresAt = now + 60 s}` to everyone in the zone, and `recorder:state {recording.status: pending}` to the whole space. The requester counts as agreeing. Only real people (`Avatar.human`) are asked and counted in this section; an NPC in the zone is never asked, never blocks and is never shown the REC light. |
 | Agree | `recorder:consent {recordingId, accept}` | Anyone entering while consent is pending gets the same offer with the original deadline. After `space:snapshot`, World resends a still-pending request with its original `expiresAt` to a resumed occupant who has not answered. `accept: false` does not cancel: World moves that person just outside the zone, to the nearest free standable tile outside it (the same exit path as `avatar:unstuck`, so `zone:left`, media revocation and the `zone.left` fact still happen; a lobby spawn position when no tile is free), and sends them `zone:blocked {reason: recording, canKnock: false}`; to come back they follow the Newcomer row. Before starting Egress, World waits for LiveKit to confirm removal of every decliner from the zone media room, for at most 10 seconds (`RECORDER_DECLINER_REMOVAL_TIMEOUT_MS = 10,000`). If any removal is not confirmed by then, World starts no Egress and finishes the request with the existing `failed` reason so the requester can try again. No answer within 60 seconds counts as consent. If the requester leaves the zone before REC, the request is cancelled with `requester_left`; if the zone empties first, `emptied`. When everyone left in the zone has answered, or at the deadline, and every decliner's removal has been confirmed, World calls `Recorder.startZoneRecording` for media room `zone-{zoneId}` through the recording layout page (Layout row) to `spaces/{spaceId}/recordings/{uuidv7}.mp4`, sets `status = recording`, `started_at`, `egress_id`, emits `recording.started` and sends `recorder:state {recording.status: recording}` (the REC light). If the egress does not start, `status = failed`, `reason: failed`. |
 | Layout | LiveKit Egress opens `{WEB_ORIGIN}/recording-layout?recordingId={recordingId}` (`RECORDING_LAYOUT_PATH`) | The page joins `zone-{zoneId}` with the `url` and `token` that Egress adds to the address, so the app defines no parameter named `url`, `token` or `layout` and needs no token of its own. Speaker view: the shared screen fills the main frame when there is one, otherwise the loudest speaker (from LiveKit's active speakers); the other people form a strip of at most 4 cameras on the right with "+N người khác". When there is no shared screen, the main frame holds its current speaker for 1.5 seconds before switching to a new loudest speaker (`MAIN_SPEAKER_HOLD_MS`). It records the cameras, microphones and screen shares; a whiteboard appears only when someone shares a screen showing it. |
 | Newcomer | `zone:blocked {reason: recording, canKnock: false}` + `recorder:consent_requested` to that person | While a recording runs, someone who has not agreed to it cannot enter. They have 60 seconds from the offer to answer. After `space:snapshot`, World resends an unexpired offer to a resumed blocked person with the same `expiresAt`. World rejects late replies and keeps the person outside. `accept: true` lets them in (like a knock pass); `false` keeps them out. |
@@ -433,7 +444,7 @@ Minh (outside)          world                    An (in the zone)
 |---|---|
 | world | `zone.entered`, `zone.left`, `focus.started`, `focus.check_requested`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
-| api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `privacy.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `meetup.rsvp_changed`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
+| api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `file.pinned`, `file.unpinned`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `join.requested`, `join.resolved`, `space.deleted`, `look.changed`, `privacy.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `meetup.rsvp_changed`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
 
 `focus.check_requested {focusSessionId, userId, checkId, deadline}` is emitted once for each check-in, when it is first sent; a resend of the same `checkId` emits nothing. Worker turns it into the `focus_check` notification (`02-domain.md` §6.2) unless the `deadline` has passed.
@@ -442,83 +453,19 @@ Minh (outside)          world                    An (in the zone)
 
 `notification.created` remains the signal when in-app notifications are enabled, including when Push is also enabled. If Push is enabled while in-app notifications are disabled, worker emits `notification.push_requested` with `pushDeliveryId`, `userId`, `kind`, and `data`; `pushDeliveryId` is stable across redelivery and is used as the browser notification id. Push payloads keep `kind` and `data`, including the actual `focusSessionId` and `checkId` for a focus check. At-least-once push delivery is accepted; the browser collapses retries by that stable id.
 
-Per the #124 design (approved by the project owner on 24/10/2026), api also emits `join.requested` (`joinRequestId`, `userId`) and `join.resolved` (adds `state` approved/rejected/cancelled and a nullable `resolvedBy`) after commit; `spaceId` is the xóm of the request. Worker notifies the Owner/Admins or the requester, deduplicated by request, state and recipient. This adds BusEvents only; no existing WebSocket message changes.
+After commit, api emits `join.requested` (`joinRequestId`, `userId`) and `join.resolved` (adds `state` approved/rejected/cancelled and nullable `resolvedBy`); `spaceId` is the xóm of the request. Worker notifies the Owner/Admins or the requester, deduplicated by request, state and recipient.
 
 ## 14. Versioning and changes
 
 | Change | What to do |
 |---|---|
 | Adding a new message, adding an **optional** field | Do not bump `PROTOCOL_VERSION`. The receiver must ignore unknown fields (zod `object` strips undeclared fields by default) and ignore unknown `type`s (the client logs, no error) |
-| Removing a field, changing a type, changing meaning, changing the `avatars:delta` format | Bump `PROTOCOL_VERSION`, record in the Change history; world may accept 2 adjacent versions during the transition (proposed) |
+| Removing a field, changing a type or meaning, changing the `avatars:delta` format | Bump `PROTOCOL_VERSION`; world may accept 2 adjacent versions during the transition |
 | Breaking change to a BusEvent | Bump the envelope's `v` for that type |
 | Every change | Edit zod → `bun run contracts` → commit `contracts/`. Test `contracts.test.ts` turns red if forgotten |
 
-## NPC interactions (#459)
+## NPC interactions
 
 After the snapshot and on availability changes World sends one `npc:state` per resident with its stable npcKey, runtime avatar ID, status and optional navigating flag. A successful chat invitation to play table tennis sets tableTennis on the private reply. Target npc:request by npcKey (default may on legacy requests). radio_confirm carries only a single-use proposalId from the private radio card. World binds it to the requester and resident, then returns the actual result after broadcasting item:state_changed or a private failure. stop_following ends the requesting member’s follow action without consuming an AI turn. quiz_answer carries quizId, index and choice, quiz_end carries quizId. Private replies may include a calendar proposal, Radio confirmation, sources or the current quiz question. Never send the answer key. A joined member sends `npc:request` with a UUID requestId and talk, chat (1–400 trimmed characters), invite or cancel, at most four requests per second. Only the originating socket receives `npc:replied` with the same requestId, reply and optional error. No protocol bump under §14. World enforces proximity, elevation, exclusive interaction and table access. Use the regular table tennis protocol for gameplay.
 
 A calendar proposal with action `update` carries the full resulting meetup in `event` and may carry `changedFields`, the list of `event` field names An intends to change: `title`, `description`, `kind`, `visibility`, `zoneId`, `reserveZone`, `startsAt` and `endsAt`. Fields of `event` outside the list only show the values at the time of the proposal. On confirmation the client submits only the listed fields and the fields the member edited by hand (clearing `zoneId` also sends `reserveZone`), so an old value never overwrites a newer change to another field. An empty list means An changes nothing. A missing `changedFields` on an `update` means the sender did not say which fields change (an older World), not that nothing changes and not that every field changes: the client does not submit the proposal and asks the member to have An prepare it again. For `create`, `cancel` and `rsvp` the field is omitted and ignored.
-
-## Change history
-
-- 26/12/2026 — `PROTOCOL_VERSION = 8`: `title` and `hostId` of a live event become nullable (`ActiveMeetup`), a breaking change under §14.
-- 23/12/2026 — `PROTOCOL_VERSION = 7`: `Recording.sizeBytes` becomes nullable, a breaking change under §14.
-- 23/12/2026 — §11a: resume live consent requests and newcomer offers after `space:snapshot`; confirm all decliner removals before Egress with a 10-second bound; keep unconfirmed stops in `processing`; treat complete or limit-reached reports without positive file metrics as failed. No new protocol field or enum value, so `PROTOCOL_VERSION` stays 7.
-- 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
-- 15/12/2026 — Added NPC interactions (#459).
-
-| Version | Date | Content |
-|---|---|---|
-| 1 | 17/10/2026 | First version |
-| 2 | 20/10/2026 | §2 exception for frames > 16 KB; §3 intent expiry 300 ms; §8 at most 3 requests to enter every 5 minutes per zone (approved by the project owner, see `_decisions.md`) |
-| 3 | 02/12/2026 | §3 walking speed 5 tiles/second = 160 px/second (approved by the project owner, see `_decisions.md`) |
-| 4 | 02/12/2026 | §2 records `PROTOCOL_VERSION = 3` (2 is tick-tagged movement, 3 is the three-layer `Look`). `Look` in `space:snapshot`, `avatar:joined`, `avatar:look_changed` changed from eight catalog-key layers to `{ body: { itemKey }, outfit: { itemKey, variant }, hair: { itemKey, variant } \| null }` (`13-avatar.md` §6; approved by the project owner, see `_decisions.md`) |
-| 5 | 03/12/2026 | §6: `space:snapshot` gains the optional field `zoneAccess` (the `zoneId`s the receiver may enter) and the message `zone:access_changed` is added, so the client predicts entry into `private` zones and door opening correctly. Adding an optional field and a new message, so `PROTOCOL_VERSION` stays 3 (§14; approved by the project owner, see `_decisions.md`) |
-| 6 | 03/12/2026 | §6, §13: world receives BusEvent `zone.configured` and, when `accessChanged`, sends `zone:access_changed` to connected people whose list changed (no schema change; this was already part of the event's contract, see `_decisions.md`) |
-| 7 | 03/12/2026 | §8 losing access does not move a person out; §10 who may stop a shared rhythm follows `02-domain.md` §2.1; §11 radio and projector state lives in `space_items.state` (approved by the project owner, see `_decisions.md`) |
-| 8 | 07/12/2026 | §8 Media: the token lives 10 minutes; the server removes the participant from the media room on leaving a zone or losing membership (approved by the project owner, see `_decisions.md`) |
-| 9 | 07/12/2026 | §8 Renaming: the zone mode cannot change, `media:revoked.reason` loses `mode_changed`; no `PROTOCOL_VERSION` bump because the value was never sent (decided by the project owner, see `_decisions.md`) |
-| 10 | 08/12/2026 | Decided, not implemented yet: avatars gain `elevation` (`12-world.md` §3.2) in `space:snapshot`, `avatar:joined` and `avatars:delta`; building it changes the delta format, so `PROTOCOL_VERSION` is bumped then (§14) |
-| 11 | 08/12/2026 | Built row 10: `PROTOCOL_VERSION = 4`. `Avatar` (in `space:snapshot` and `avatar:joined`) gains `elevation`; the `avatars:delta` tuples become `[shortId, x, y, elevation, state]` and `[shortId, qx, qy, elevation, state]` (§3, §14) |
-| 12 | 12/12/2026 | §10 joining a shared rhythm starts a focus session when there is none (it said the two were independent); removes the contradiction with `02-domain.md` §4.2 and `11-screens.md` L7 (decided by the project owner, see `_decisions.md`) |
-| 13 | 12/12/2026 | §9 `mentions` on chat send, message, history and `chat.sent`; optional send field defaults to `[]`, so `PROTOCOL_VERSION` stays 4 (decided by the project owner, see `_decisions.md`) |
-| 14 | 12/12/2026 | §9 adds `mentionAll` to chat send, messages, history and `chat.sent`; optional send field defaults to `false`, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |
-| 15 | 12/12/2026 | Adds `avatar:unstuck`: a rate-limited, server-selected lobby spawn request that uses normal zone exit handling; additive message, so `PROTOCOL_VERSION` stays 4 (project owner requested, see `_decisions.md`) |
-| 16 | 12/12/2026 | §8: Owner/Admin no longer walk straight into a locked zone; `via: admin` is retained only for old rows (project owner decided, see `_decisions.md`) |
-| 17 | 12/12/2026 | §6 and §8: `zone:unlock` accepts optional `zoneId` for outside Owner/Admin unlock; omission keeps current-zone behavior (coordinator decided, see `_decisions.md`) |
-| 18 | 12/12/2026 | §8: `zone:unlocked.reason` adds `no_unlocker` when occupants remain but none can unlock; empty zones continue to use `emptied`; additive enum value, so `PROTOCOL_VERSION` stays 4 (project owner decided, see `_decisions.md`) |
-| 19 | 12/12/2026 | §10a table tennis: manual serve; after 5 seconds the server serves with `spin = 0`; timed smash, spin, ball height with one bounce, and rally (#329, project owner approved, see `_decisions.md`) |
-| 20 | 13/12/2026 | §2 and §10a: `PROTOCOL_VERSION = 5` because serve behavior changes from a one-second automatic countdown to a manual swing or a five-second automatic serve with `spin = 0`, and `TableTennisMatch` gains required `ball.z`, `ball.spin`, `rally`, `lastShot`, `lastBounce` and per-seat `swingSeq` fields; breaking change under §14 (approved design, see `_decisions.md`) |
-| 21 | 12/12/2026 | §6, §8 and §11a: the recorder (F-MED-11): `recorder:request`, `recorder:consent`, `recorder:stop`, `recorder:consent_requested`, `recorder:state`, `zone:blocked.reason` `recording`, optional `recorders` in `space:snapshot`, BusEvents `recording.started`, `recording.stopped`, `recording.egress_ended` (project owner approved, see `_decisions.md`) |
-| 22 | 13/12/2026 | §11a: the recorder maximum duration changes from 12 hours to 2 hours, leaving margin under LiveKit Cloud's default 3-hour egress output limit (#340; project owner decided, see `_decisions.md`) |
-| 23 | 12/12/2026 | §11 and §13 add `notification.push_requested` for push-only delivery with stable browser notification ids (approved by the project owner, see `_decisions.md`) |
-| 24 | 13/12/2026 | §6 and §7: `emote:send` is limited to 1 per second (F-WLD-12) and `emoteKey` must be one of the six keys of 13-avatar §2 (project owner decided, see `_decisions.md`) |
-| 25 | 13/12/2026 | §6 and §10a add read-only table tennis spectating with player display names (#430). New message types only, so `PROTOCOL_VERSION` stays 5 under §14. |
-| 26 | 13/12/2026 | §11 and §13: private radio playlist changes and revision in radio state (#322, approved by the project owner) |
-| 27 | 13/12/2026 | §13 defines recoverable publication for manual fund wallet changes and fund level increases (project owner approved, see `_decisions.md`) |
-| 28 | 13/12/2026 | §9: `chat:send` can attach a checked image in the `space` channel with an empty `text`; `zone` and `dm` attachments stay `unavailable` (#433, project owner approved, see `_decisions.md`) |
-| 29 | 13/12/2026 | §7: add an ephemeral room-scoped map ping (issue #401, project owner approved, see `_decisions.md`). Additive messages, no protocol version bump. |
-| 30 | 14/12/2026 | §9 defines private Room and DM images, with one message, fixed send-time audience and current read authorization (owner decided in #434) |
-| 31 | 14/12/2026 | §11a adds `limit_reached` for playable MP4s when LiveKit stops early (#340). The two-hour `time_limit` stays in force. A new value in `recorder:state.reason`, `recording.stopped.reason` and `recording.egress_ended.outcome`, so `PROTOCOL_VERSION` stays 5 (project owner decided, see `_decisions.md`) |
-| 32 | 14/12/2026 | §13: the api publishes `chat.removed` after a chat message is deleted over REST; world turns it into `chat:removed` (§9); describes the event behind the existing delete flow, so `PROTOCOL_VERSION` stays 5 (#279) |
-| 33 | 14/12/2026 | §11 additive radio control intents and playback anchors (F-GAM-10, owner approved, see `_decisions.md`) |
-| 34 | 14/12/2026 | §4 and §7: a map ping also works in the lobby; `map_ping:shown.zoneId` is nullable and the audience is the avatars standing in the lobby (project owner decided, see `_decisions.md`) |
-| 35 | 14/12/2026 | Direct Radio track selection (F-GAM-10, project owner, see `_decisions.md`) |
-| 36 | 14/12/2026 | §9 changes chat attachments from one image ID to ordered lists of up to five. Realtime message fields change type, so `PROTOCOL_VERSION = 6` under §14; `chat.sent` moves to envelope version 2 under §13 (project owner approved, see `_decisions.md`) |
-| 37 | 15/12/2026 | §6, §11 and §13 add live meetup RSVP counts through `meetup.rsvp_changed` → `meetup:rsvp_changed`; the new realtime message is additive, so `PROTOCOL_VERSION` stays 6 under §14 (project owner approved, see `_decisions.md`) |
-| 38 | 15/12/2026 | §11a clarifies consent, host eligibility, provider reports, recovery and stop failures (owner approval on #340, see `_decisions.md`). |
-| 39 | 15/12/2026 | §4 and §9 add `table_tennis:tables_changed` so the prompt can offer “Xem trận” (project owner, see `_decisions.md`). |
-| 40 | 15/12/2026 | §2: the focus session survives an unintentional disconnection for 2 minutes while the avatar, zone and pending request keep the 30 second grace (project owner decided, see `_decisions.md`) |
-| 41 | 15/12/2026 | §8 Media: the client joins `space-{spaceId}` only while someone is near, `zone-{zoneId}` only with someone else in the zone or a recording, leaves 30 seconds after that stops and leaves when idle (10 minutes visible, 2 minutes hidden), to save LiveKit minutes; no message changes, so `PROTOCOL_VERSION` stays 6 (project owner decided, see `_decisions.md`) |
-| 42 | 15/12/2026 | §6, §8 Media: a room is joined only when someone in the group has the microphone, camera or screen share on; adds `media:set_publishing`, `media:publishing_changed` and the optional `Avatar.publishing`, additive, so `PROTOCOL_VERSION` stays 6 (project owner decided, see `_decisions.md`) |
-| 43 | 21/12/2026 | §11a: a refusal moves the person just outside the zone instead of cancelling, no answer within 60 seconds counts as consent, only real people count (optional `Avatar.human`), a new end reason `requester_left`, the speaker-view recording layout page and the egress check. `Recording.sizeBytes` becomes nullable, a breaking change, so `PROTOCOL_VERSION` becomes 7 (project owner decided on #482, see `_decisions.md`) |
-| 44 | 23/12/2026 | §11a: resend still-valid consent requests and newcomer offers after a reconnect snapshot; confirm each decliner's removal from the LiveKit zone room within 10 seconds before starting Egress, otherwise finish with `failed`; keep an Egress whose stop is unconfirmed discoverable as `processing`; treat a complete or limit-reached result without positive file metrics as `failed`. No contract change, so `PROTOCOL_VERSION` stays 7 (project owner decided, see `_decisions.md`) |
-| 45 | 23/12/2026 | §11a: the recording layout holds its current speaker for 1.5 seconds before switching to a new loudest speaker (project owner approved with the speaker view demo, see `_decisions.md`) |
-| 46 | 24/12/2026 | §6 and §11 document the detail-free `meetup:changed` invalidation for F-CAL-01; clients reload authorized meetup data over REST. Additive under §14, so `PROTOCOL_VERSION` stays 7. |
-| 47 | 26/12/2026 | NPC interactions: defines the optional `changedFields` of a calendar proposal (which `event` fields an `update` changes, and what a missing value means). Additive under §14, so `PROTOCOL_VERSION` stays 7. |
-| 48 | 27/12/2026 | §6: `meetup:starting` also goes to invitees who have not answered, matching 02-domain §4.4 (project owner decided, see `_decisions.md`) |
-| 49 | 26/12/2026 | §6, §8 and §11: people without `meetup.view` get a live `invited` event with `title` and `hostId` null in `space:snapshot`, `zone:entered` and `meetup:started`. Two required fields change type, so `PROTOCOL_VERSION` becomes 8 (project owner review on #518, see `_decisions.md`) |
-| 50 | 27/12/2026 | §13 adds the BusEvent `focus.check_requested` from world, so that worker can notify and push the focus check-in (project owner approved, see `_decisions.md`) |
-| 51 | 27/12/2026 | §10 removes automatic microphone behavior at shared rhythm breaks; no realtime message changes, so `PROTOCOL_VERSION` stays 8 (project owner decision, see `_decisions.md`) |
-| 52 | 27/12/2026 | §13: api publishes `join.requested` and `join.resolved` for requests to join an `approval` xóm (#124); new BusEvents only, so `PROTOCOL_VERSION` stays 8 |
-| 53 | 27/12/2026 | §10a: swings in the first 600 ms of a serve are ignored (project owner reported accidental serves; see `_decisions.md`) |

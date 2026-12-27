@@ -1,8 +1,8 @@
 # 05 · REST API
 
-> The source of truth is code: `packages/protocol/src/rest/*` (zod DTOs + the endpoint list). Machine-readable version: `contracts/openapi.yaml` (OpenAPI 3.1), generated with `bun run contracts`.
+> REST schemas and endpoint paths are defined in `packages/protocol/src/rest/*`; `contracts/openapi.yaml` is generated with `bun run contracts`. This spec defines their behavior.
 > apps/api (NestJS on Bun) validates with these very schemas through the function `contract(operationId)` (`apps/api/src/contract.ts`). Neither nestjs-zod nor `@nestjs/swagger` is used: `openapi.yaml` is generated from `packages/protocol`, not from controllers.
-> Detailed permissions by role are in `02-domain.md`; the "Minimum permission" column below is a sensible minimum, marked "(per 02-domain)" when it depends on rules there. Numbers marked "(proposed)" are defaults.
+> Detailed permissions by role are in `02-domain.md`; the "Minimum permission" column below is a sensible minimum, marked "(per 02-domain)" when it depends on rules there.
 
 ## 1. General conventions
 
@@ -25,7 +25,7 @@
 | Sign-in | Email magic link (`POST /auth/email/start` → link in the email → `POST /auth/email/verify`) or Google OAuth (`/auth/google/start` → `/auth/google/callback`). No passwords (port `IdentityProvider`) |
 | Anti-bot | `humanCheckToken` (Turnstile) required at `email/start` |
 | AccessToken | JWT signed with **EdDSA (Ed25519)**, lives **15 minutes** (`ACCESS_TOKEN_TTL_SECONDS`). Header `Authorization: Bearer <token>`. Claims: `sub` (userId), `iat`, `exp`, `iss: "https://api.xom.app"`, `aud: "xom"`, `kid` in the header. Contains no role in a space (roles are read from DB/cache on each request) |
-| RefreshToken | Random string, stored hashed in `refresh_tokens`, sent in the cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), lives 30 days (proposed). **Rotated** on every `POST /auth/refresh`; reusing a rotated token **within 30 seconds** (grace, configurable) → returns the exact next token already issued (next token = HMAC-SHA256 of the old token with a private server key, so it can be recomputed while the DB still stores only hashes); after 30 seconds → the whole chain is revoked (see `_decisions.md`) |
+| RefreshToken | Random string, stored hashed in `refresh_tokens`, sent in the cookie `xom_rt` (`httpOnly; Secure; SameSite=Lax; Path=/v1/auth`), lives 30 days. **Rotated** on every `POST /auth/refresh`; reusing a rotated token **within 30 seconds** (grace, configurable) → returns the exact next token already issued (next token = HMAC-SHA256 of the old token with a private server key, so it can be recomputed while the DB still stores only hashes); after 30 seconds → the whole chain is revoked |
 | JWKS | `GET /.well-known/jwks.json` returns the public key (`kty: OKP, crv: Ed25519, alg: EdDSA`). Services in other languages (Go/Python), apps/world and apps/collab verify the AccessToken themselves with JWKS, cached 1 hour, key rotation by `kid` |
 | WebSocket | `POST /connection-tokens {spaceId}` → a single-use `connectionToken`, 30 seconds (see `04-realtime.md` §2) |
 | Collab | Hocuspocus receives the AccessToken in the provider's `token`; verified with JWKS, then the member's role in the space is read once on connection (a guest is view only); `member.left` closes that person's connections |
@@ -48,11 +48,14 @@ Every error returns `ErrorBody`:
 | 401 | `unauthenticated`, `token_expired` (the client calls `/auth/refresh` then retries once) |
 | 403 | `forbidden`, `level_required` (except when buying an item from the fund) |
 | 404 | `not_found` (also used when there is no permission to see a private resource, so its existence is not revealed) |
-| 409 | `conflict` (including a `revision` mismatch when PATCHing settings), `idempotency_conflict`, `handle_taken`, `insufficient_funds`, `slot_limit_reached`, `quota_exceeded`, `cap_reached`, `vote_required`, `level_required` (when buying an item from the fund) |
+| 409 | `conflict` (including a `revision` mismatch when PATCHing settings), `idempotency_conflict`, `handle_taken`, `insufficient_funds`, `slot_limit_reached`, `quota_exceeded`, `cap_reached`, `level_required` (when buying an item from the fund) |
 | 410 | `gone` (expired invite, rotated link) |
-| 413 / 415 | `file_too_large` / `file_type_not_allowed`, `payload_too_large` |
+| 413 | `file_too_large`, `payload_too_large` |
+| 415 | `file_type_not_allowed` |
 | 429 | `rate_limited` + header `Retry-After` (seconds) and `retryAfterMs` |
 | 500 / 503 | `internal` / `unavailable` |
+
+`vote_required` is a 202 purchase outcome, not an error. Realtime-only codes are `protocol_mismatch`, `not_joined`, `not_in_zone`, `zone_locked`, `zone_private`, `knock_pending`, `focus_active`, `focus_not_active`, `rhythm_active` and `rhythm_not_active` (04-realtime.md §5).
 
 ## 4. Cursor pagination
 
@@ -60,7 +63,7 @@ Every error returns `ErrorBody`:
 |---|---|
 | Query | `?cursor=<opaque string>&limit=20` (`limit` 1–100, default 20) |
 | Response | `{ "items": [...], "nextCursor": "…" \| null }`; `null` means the end |
-| Cursor | Base64url of the page's last `(sortKey, id)`, HMAC-signed by the server so the client cannot modify it (proposed). No `offset`/page numbers |
+| Cursor | Base64url of the page's last `(sortKey, id)`, HMAC-signed by the server so the client cannot modify it. No `offset`/page numbers |
 | Order | Newest first by default (`createdAt desc, id desc`); comments and zone/space chat messages are displayed oldest first, but the API still returns newest first for scrolling back. Exception: the xóm member list returns **oldest first** (`joinedAt asc, userId asc`): it is a name board, the founder and early joiners come first |
 | Small, fixed lists | Return `{ "items": [...] }` without a cursor (templates, zones, items, quests…) |
 
@@ -68,7 +71,7 @@ Every error returns `ErrorBody`:
 
 | Item | Convention |
 |---|---|
-| Required for | Every endpoint that spends Xu or creates something hard to undo: `POST /spaces`, `/spaces/:spaceId/purchases`, `/me/purchases`, `/space-items/:spaceItemId/upgrades`, `/spaces/:spaceId/fund/contributions`, `/quests/:questId/contributions`, `/spaces/:spaceId/meetups` (the "Notes" column has **Idempotency-Key**) |
+| Required for | Every endpoint that spends Xu or creates something hard to undo: `POST /spaces`, `/spaces/:spaceId/purchases`, `/me/purchases`, `/space-items/:spaceItemId/upgrades`, `/spaces/:spaceId/fund/contributions`, `/quests/:questId/contributions`, `/spaces/:spaceId/meetups`, `/radio-disc-purchases` (the "Notes" column has **Idempotency-Key**) |
 | Value | A UUID generated by the client **once per intent** (kept the same on retry), 8–64 characters |
 | Storage | Two layers. **Every** endpoint with an `Idempotency-Key` goes through table `idempotency_keys` (06 §2) UNIQUE `(user_id, key)`, which keeps the response for 24 hours; the row is INSERTed **before** the operation runs and the result is written in the same transaction, so two parallel requests with the same key do not run the operation twice: the later request waits for the lock and then replays the stored response. **Xu operations** additionally write `ledger_entries.idempotency_key` (UNIQUE, permanent) in that same transaction, as `{operationId}:{userId}:{key}`; this is the guard that still stops a second charge after the table row has expired. Rewards written by the worker have no HTTP request and use only the ledger key derived from the BusEvent (06 §3) |
 | Same key, different endpoint | 409 `idempotency_conflict` (the key is tied to the `operationId`) |
@@ -78,14 +81,14 @@ Every error returns `ErrorBody`:
 
 ## 6. Rate limit
 
-| Group | Limit (proposed) |
+| Group | Limit |
 |---|---|
 | Default, signed in | 120 requests/minute/user |
 | Default, not signed in | 60 requests/minute/IP |
 | Auth | Per endpoint (table §8), stricter |
 | Writing content | Per the "Notes" column (post, comment, file, report…) |
 
-Each endpoint's own rules are in the contract as structured data `rateLimit: [{ limit, window, scope, distinctBy?, onLimit? }]` (`window` is `minute`/`hour`/`day`; `scope` is `user`/`ip`/`email`/`token`/`user_in_space`; `distinctBy` is `email` with `scope: ip`; `onLimit` is `continue` for an email rule); with several rules all are evaluated. An over-limit rule returns 429 + `Retry-After` (seconds), unless `onLimit: continue` is set. A rule that counts by email (`distinctBy` or `onLimit`) is left out of `RateLimit-Policy` and `RateLimit`, because its remaining count tells a caller whether that email was used recently; when no rule is left, the two headers are not sent. No free-form strings to describe rules, because machines must be able to read them. Email subjects use the same trim-and-lowercase normalization as the per-email rule and are stored as digests, never as raw email addresses in Redis limiter keys or rate-limit logs. Counted in Redis `ratelimit:{scope}:{id}:{window}`. The memory adapter is only for local and test. The user IP is taken according to the proxy configuration (through Cloudflare read `CF-Connecting-IP`, only when the request really went through Cloudflare); check on staging before turning on. Every response has `RateLimit-Policy` and `RateLimit` per draft-ietf-httpapi-ratelimit-headers version -11 (Structured Fields, RFC 9651): `RateLimit-Policy` lists the rules being applied (`q` quota, `w` window in seconds), `RateLimit` reports the status of each rule (`r` remaining, `t` seconds of the effective window), with the same rule name. For example `RateLimit-Policy: "user";q=120;w=60` and `RateLimit: "user";r=87;t=34`; several rules are separated by commas. Do not use `RateLimit-Limit`/`-Remaining`/`-Reset` from the old drafts.
+Each endpoint's own rules are in the contract as structured data `rateLimit: [{ limit, window, scope, distinctBy?, onLimit? }]` (`window` is `minute`/`hour`/`day`; `scope` is `user`/`ip`/`email`/`token`/`user_in_space`; `distinctBy` is `email` with `scope: ip`; `onLimit` is `continue` for an email rule); with several rules all are evaluated. An over-limit rule returns 429 + `Retry-After` (seconds), unless `onLimit: continue` is set. A rule that counts by email (`distinctBy` or `onLimit`) is left out of `RateLimit-Policy` and `RateLimit`, because its remaining count tells a caller whether that email was used recently; when no rule is left, the two headers are not sent. No free-form strings to describe rules, because machines must be able to read them. Email subjects use the same trim-and-lowercase normalization as the per-email rule and are stored as digests, never as raw email addresses in Redis limiter keys or rate-limit logs. Counted in Redis `ratelimit:{scope}:{id}:{window}`. The memory adapter is only for local and test. The user IP is taken according to the proxy configuration (through Cloudflare read `CF-Connecting-IP`, only when the request really went through Cloudflare). Responses subject to the rate guard have `RateLimit-Policy` and `RateLimit` per draft-ietf-httpapi-ratelimit-headers version -11 (Structured Fields, RFC 9651): `RateLimit-Policy` lists the rules being applied (`q` quota, `w` window in seconds), `RateLimit` reports the status of each rule (`r` remaining, `t` seconds of the effective window), with the same rule name. For example `RateLimit-Policy: "user";q=120;w=60` and `RateLimit: "user";r=87;t=34`; several rules are separated by commas. `/health` and `/.well-known/jwks.json` are outside the rate guard. Do not use `RateLimit-Limit`/`-Remaining`/`-Reset` from the old drafts.
 
 `POST /spaces` (5/day/user): every new request counts, including one that ends in 400 (missing or invalid `Idempotency-Key`, or invalid body). Only an exact replay (same user, key, `operationId` and body) does not count, and it still returns the stored response after the limit is reached. A conflicting key or body is not a replay, so it counts.
 
@@ -103,20 +106,20 @@ Each endpoint's own rules are in the contract as structured data `rateLimit: [{ 
 | PATCH | Send a part, the server **deep merges** (for example `{ "notifications": { "chat_dm": { "email": false } } }`). Returns the new full version |
 | `version` | Version of the settings schema (currently 1). A new field always comes with a default so old data still reads; changing a field's meaning bumps `version` and the server converts on read |
 | `revision` | A number that increments on every save. A PATCH with a `revision` that differs from the current one → 409 `conflict`, `details.current` is the latest version (prevents two tabs overwriting each other). Not sending `revision` = overwrite the fields sent |
-| `UserSettings` | `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (each of `NOTIFICATION_KINDS` × channel `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo`, `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `autoJoinZoneRhythm` (`ask`/`always`/`never`)), `display` (`showChatBubbles`, `showNamesAtMidZoom`), `reducedMotion` |
-| `MemberSettings` | `muteSpace` (mute xóm notifications), `muteSpaceChat` (mute space chat notifications), `pinned` (pin the xóm) |
-| `DeviceSettings` | selected camera/mic/speaker, `mirrorSelf`, `backgroundBlur`, `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `meetingVolume`, `masterVolume`, `lastZoomLevel`, `panels` |
+| `UserSettings` | `version`, `revision`, `theme` (`system`/`light`/`dark`), `locale` (`vi`/`en`), `timeZone` (IANA), `notifications` (each of `NOTIFICATION_KINDS` × channel `in_app`/`push`/`email`), `privacy` (`dmFrom`, `presenceVisibleTo` (`everyone`/`friends`/`shared_spaces`/`nobody`, new-account default `friends`), `showFocusing`), `focus` (`defaultRhythm`, `checkViaPush`, `autoJoinZoneRhythm` (`ask`/`always`/`never`)), `display` (`showChatBubbles`), `reducedMotion` (`system`/`on`/`off`), `updatedAt` |
+| `MemberSettings` | `version`, `revision`, `muteSpace`, `muteSpaceChat`, `pinned`, `updatedAt` |
+| `DeviceSettings` | `version`, `cameraDeviceId`, `micDeviceId`, `speakerDeviceId`, `mirrorSelf`, `backgroundBlur`, `backgroundImage` (`image:<key>` or `null`), `videoSend` (`auto`/`saver`/`standard`/`high`), `videoReceive` (`auto`/`data_saver`/`audio_only`), `screenShareMode` (`text`/`video`), `meetingVolume`, `masterVolume`, `radioVolume`, `effectsVolume`, `lastZoomLevel`, `panels` |
 
 ## 8. Endpoint list
 
-Paths are under `/v1` unless noted otherwise. The Request/Response columns are schema names in `contracts/openapi.yaml` (`components/schemas`); `query` means query parameters (see OpenAPI). Paged lists use `page(X)` = `{items: X[], nextCursor}`.
+Paths are under `/v1` unless a row shows `/v2` or an absolute path. The Request/Response columns are schema names in `contracts/openapi.yaml` (`components/schemas`); `query` means query parameters (see OpenAPI). Paged lists use `page(X)` = `{items: X[], nextCursor}`.
 
 #### auth
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | POST | `/auth/email/start` | public | anyone can call | `EmailStartRequest` | — | Sends a sign-in link (magic link) by email. 202; 5/hour/email, at least 60 seconds apart (over the limit still 202, no mail sent); at most 50 different emails/hour/IP; Turnstile check (HumanCheck). Always returns 202, even for an email without an account. |
-| POST | `/auth/email/verify` | public | anyone can call | `EmailVerifyRequest` | `EmailLoginResult` | Exchanges the token in the email link for an AccessToken; also returns `redirectPath` (the page to go back to, filtered). 10/minute/IP; the token is single-use, lives 15 minutes (proposed). Sets the RefreshToken cookie. |
+| POST | `/auth/email/verify` | public | anyone can call | `EmailVerifyRequest` | `EmailLoginResult` | Exchanges the token in the email link for an AccessToken; also returns `redirectPath` (the page to go back to, filtered). 10/minute/IP; the token is single-use, lives 15 minutes. Sets the RefreshToken cookie. |
 | GET | `/auth/google/start` | public | anyone can call | query | — | Redirects to Google OAuth. 302 |
 | GET | `/auth/google/callback` | public | Google | query | — | Google calls back; sets the cookie then redirects to the web. 302 |
 | POST | `/auth/refresh` | cookie | has a valid RefreshToken | — | `AuthResult` | Issues a new AccessToken from the RefreshToken cookie (rotated). 30/minute/IP; the RefreshToken is rotated every time; reusing the old token within 30 seconds returns the next token again, after 30 seconds the whole chain is revoked. |
@@ -134,8 +137,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | PUT | `/me/look` | Bearer | oneself; a wearable item must be in user_items or free | `UpdateLookRequest` | `Me` | Changes the appearance. Emits look.changed → world sends avatar:look_changed. |
 | POST | `/me/photo-uploads` | Bearer | oneself | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a URL to upload a profile photo to R2. 201; after the PUT is done, call PATCH /me with photoKey. |
 | POST | `/me/post-photo-uploads` | Bearer | oneself | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a five-minute upload URL for a post photo (`image/webp` or `image/jpeg` up to 2 MB). The key is `users/{userId}/posts/{uuidv7}.webp` or `.jpg`, matching the content type. `POST`/`PATCH /posts` accept it in `photoKeys` (at most 4) only if it is the caller's own, exists and matches. 201 |
-| GET | `/photos/*key` | public | valid user profile or space photo key | path key | — | Accepts `users/{userId}/photo/{uuidv7}.webp` or `.jpg` and `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`; redirects (302) to a 1-hour signed read URL using the extension-matched content type and sets `Cache-Control: public, max-age=1800`. No database read or per-space authorization is needed. Uses the default anonymous limit of 60/minute/IP (§6). |
-| GET | `/photos/*key` (post photo) | optional | per the audience of the post that holds the key (02-domain §5.1); before it is attached to a post, only its uploader | path key | — | Accepts `users/{userId}/posts/{uuidv7}.webp` or `.jpg`. Unlike profile and space photos, the server checks `canReadPost` and returns 404 when the viewer may not read the post (owner decision 23/12/2026, see `_decisions.md`); then 302 to a 1-hour signed read URL, `Cache-Control: private, max-age=1800`. |
+| GET | `/photos/*key` | optional | public profile/space photo, or per post audience (02-domain §5.1) | path key | — | Accepts `users/{userId}/photo/{uuidv7}.webp` or `.jpg`, `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, and `users/{userId}/posts/{uuidv7}.webp` or `.jpg`. Profile and space photos redirect (302) to a 1-hour signed read URL and set `Cache-Control: public, max-age=1800`; post photos check `canReadPost` and use `Cache-Control: private, max-age=1800`. Uses the default anonymous limit of 60/minute/IP. |
 | GET | `/post-photo-urls/*key` | optional | same as the post photo row above | path key | — | `GetPostPhotoUrlResponse` `{url}`: the 1-hour signed read URL as JSON, 404 under the same rules. The web app uses it for post photos, because a browser sends `Origin: null` after a cross-origin redirect of a bearer request and storage refuses it |
 | GET | `/me/settings` | Bearer | oneself | — | `UserSettings` | Account settings (defaults merged) |
 | PATCH | `/me/settings` | Bearer | oneself | `UpdateUserSettingsRequest` | `UserSettings` | Partially edits account settings. Deep merge. revision mismatch → 409 conflict with the current version in details. Emits privacy.changed when `privacy.showFocusing` is sent → world updates the live presence. |
@@ -145,12 +147,12 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle, including `affiliation`, `skills`, `userLevel`, `xpInLevel`, `xpToNextLevel`, and `streak` (`{ current, alive }`). `xpToNextLevel` is null at level 99. `sharedSpaces` lists current spaces where the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; each entry has `spaceId`, `name`, and `lastVisitedAt` (`null` until visit timestamps are stored). It is empty for an anonymous viewer, the profile owner, or when no space is shared. It never includes a space the viewer does not belong to, and excludes spaces where either user is removed or banned. User-block filtering is deferred until user-block support exists (see `_decisions.md`); DM eligibility is checked by the DM send path using `privacy.dmFrom`. |
+| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle, including `affiliation`, `skills`, `userLevel`, `xpInLevel`, `xpToNextLevel`, and `streak` (`{ current, alive }`). `xpToNextLevel` is null at level 99. `sharedSpaces` lists current spaces where the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; each entry has `spaceId`, `name`, and `lastVisitedAt` (`null` until visit timestamps are stored). It is empty for an anonymous viewer, the profile owner, or when no space is shared. It never includes a space the viewer does not belong to, and excludes spaces where either user is removed or banned. DM eligibility is checked by the DM send path using `privacy.dmFrom`. |
 | GET | `/users/:userId/followers` | optional | anyone can view | query | `ListFollowersResponse` | Followers of a user |
 | GET | `/users/:userId/following` | optional | anyone can view | query | `ListFollowingResponse` | Which users/spaces the user follows; each entry has `handle` when `targetKind = user` (to build the link `/u/:handle`), `null` when it is a space |
-| GET | `/me/friends/online` | Bearer | signed in | — | `ListOnlineFriendsResponse` | Friends (mutual follows) who are online and whose `privacy.presenceVisibleTo` lets the viewer see it. Each entry: user summary, `spaceId` and `spaceName` (the xóm only, never the room or who they are with, 02-domain §5.1; both `null` when hidden). Presence is read from Redis through a port. |
+| GET | `/me/friends/online` | Bearer | signed in | — | `ListOnlineFriendsResponse` | Mutual follows whose presence is online, away or busy and whose `privacy.presenceVisibleTo` lets the viewer see it. Each entry has the user summary; `spaceId` and `spaceName` identify the most recently joined visible xóm and are both `null` when hidden. Presence is read from Redis through a port. |
 | GET | `/users/:userId/spaces` | optional | anyone can view | query | `ListUserSpacesResponse` | Only `public` xóms the user is a member of; `unlisted` and `private` xóms are never listed, so a profile does not hand out the link of an unlisted xóm (02-domain §5.1) |
-| GET | `/users/:userId/items` | optional | anyone can view | — | `ListUserItemsResponse` | Owned wearables of the user (the profile tab "Bộ sưu tập"); public by default (owner decision 23/12/2026) |
+| GET | `/users/:userId/items` | optional | anyone can view | — | `ListUserItemsResponse` | Owned wearables of the user (the profile tab "Bộ sưu tập"); public by default |
 | POST | `/follows` | Bearer | signed in; the space must be public/unlisted, or you are a member | `FollowRequest` | — | Follows a user or space. 204; calling again when already following: still 204. |
 | DELETE | `/follows` | Bearer | signed in | query | — | Unfollows. 204 |
 
@@ -166,6 +168,8 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/files/:fileId/download` | Bearer | member/guest of the file's space | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
 | GET | `/files/:fileId/preview` | Bearer | member/guest of the file's space | — | `FilePreview` | Text of a txt, md, docx, pptx or xlsx file, or the file names in a zip, extracted by the server, at most 80 000 characters. Writes file_opens, emits file.opened. 30/minute/user. 404 for other types; 409 when the content cannot be read. |
 | GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. A chat image in the trash (within 30 days) can be read by owner/admin (`file.restore`) so the trash can show a thumbnail. |
+| PUT | `/files/:fileId/pin` | Bearer | someone in the zone; owner/admin | — | `File` | Pins a file to the zone wall. |
+| DELETE | `/files/:fileId/pin` | Bearer | same as pinning | — | `File` | Removes a file pin. |
 | POST | `/chat-images` | Bearer | authenticated Room member or eligible DM sender | `CreateChatImageRequest` | `CreateChatImageResponse` | Reserve a private upload for the intended zone or peer. Same image MIME and 25 MB file limit; never writes the cabinet. |
 | POST | `/chat-images/:chatImageId/complete` | Bearer | the uploader | — | `ChatImage` | Check size and media signature; only verified bytes become readable after message binding. |
 | GET | `/chat-messages/:chatMessageId/image` | Bearer | member of send-time audience who can still read the Room or DM message | optional `chatImageId` query | `DownloadUrl` | 5-minute inline URL for one verified image, no cabinet access or `file.opened` event. Omitting `chatImageId` returns the first image for compatibility. Deleted or expired messages cannot mint a URL. |
@@ -173,13 +177,23 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | DELETE | `/files/:fileId/permanent` | Bearer | owner/admin (`file.purge`) | — | — | Permanently deletes a file that is already in the trash: removes the object and the row, which frees its quota. 204; 409 conflict when the file is not in the trash; 404 when it does not exist. |
 | POST | `/files/:fileId/restore` | Bearer | owner/admin (per 02-domain) | — | `File` | Restores a deleted file within 30 days (F-FIL-04). 409 conflict when not deleted; 404 after 30 days |
 
+#### development storage
+
+| Method | Path | Auth | Minimum permission | Request | Response | Notes |
+|---|---|---|---|---|---|---|
+| PUT | `/dev/objects/*` | public | valid upload signature | — | — | Development/test adapter for presigned object uploads. |
+| GET | `/dev/objects/*` | public | public profile photo or valid, unexpired GET signature | — | — | Development/test adapter that serves files from disk. |
+
 #### chat
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatV2Response` | v2 chat history, newest first; v1 is deprecated and returns only the first image |
-| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsV2Response` | v2 private conversations; v1 is deprecated and returns only the first image |
-| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesV2Response` | v2 direct messages, newest first; v1 is deprecated and returns only the first image |
+| GET | `/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatResponse` | Deprecated v1 history; newest first, one file and chat image field per message. |
+| GET | `/v2/spaces/:spaceId/chat-messages` | Bearer | member/guest; private zone: has permission to enter the zone (per 02-domain) | query | `ListSpaceChatV2Response` | Current v2 history; newest first, ordered `fileIds` and `chatImageIds`. |
+| GET | `/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsResponse` | Deprecated v1 private conversations; one file and chat image field per message. |
+| GET | `/v2/me/dm-threads` | Bearer | oneself | query | `ListDmThreadsV2Response` | Current v2 private conversations with ordered `fileIds` and `chatImageIds`. |
+| GET | `/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesResponse` | Deprecated v1 direct messages, newest first; one file and chat image field per message. |
+| GET | `/v2/me/dm-threads/:userId` | Bearer | one of the two people | query | `ListDmMessagesV2Response` | Current v2 direct messages, newest first, with ordered `fileIds` and `chatImageIds`. |
 | DELETE | `/chat-messages/:chatMessageId` | Bearer | the sender or owner/admin (per 02-domain) | — | — | Deletes a message (sender or owner/admin). 204; world sends chat:removed. |
 
 The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` fields for compatibility. The v2 `ChatMessageV2Dto` in space, zone and DM history, and in the last message of a `DmThreadV2`, includes ordered `fileIds` and `chatImageIds`, validated `mentions` user IDs and `mentionAll`. DM `mentions` is always `[]` and `mentionAll` is always `false`. The v2 history endpoints are the web client's source.
@@ -194,7 +208,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | PATCH | `/board-pages/:boardPageId` | Bearer | owner/admin/member | `{ name }` | `BoardPage` | Rename |
 | DELETE | `/board-pages/:boardPageId` | Bearer | owner/admin/member | — | 204 | Deletes the page for good (the UI asks first). 409 `conflict` while `inUse`. The Board that showed it is left with no page |
 | POST | `/board-pages/:boardPageId/duplicate` | Bearer | owner/admin/member | — | `BoardPage` (201) | Copy named `<name> (bản sao)` with the same drawing at that moment; then the two are independent. Allowed also while the page is in use. 409 `conflict` at 30 pages. The copy of `yjs_state` is done by apps/collab (the only writer of `collab_docs`), api asks it through an internal call; when that call fails the answer is 503 `unavailable` and no page is created |
-| PUT | `/space-items/:spaceItemId/board-page` | Bearer | owner/admin/member | `{ boardPageId }` | `SpaceItem` | Shows the page on this Board. 409 `conflict` when the page is `inUse` on another Board, or when someone other than the caller has this Board open (`inUse` never counts the caller's own connections). If the page was shown on another Board that nobody has open, that Board is left with no page. The Board's previous page is kept in the xóm. Decided in one transaction, the server decides `inUse` (apps/collab counts the connections to the doc) |
+| PUT | `/space-items/:spaceItemId/board-page` | Bearer | owner/admin/member | `{ boardPageId }` | `SpaceItem` | Shows the page on this Board. 409 `conflict` when the page is `inUse` on another Board, or when someone other than the caller has this Board open (`inUse` never counts the caller's own connections). If the page was shown on another Board that nobody has open, that Board is left with no page. The Board's previous page is kept in the xóm. The change is decided in one transaction; the server decides `inUse` (apps/collab counts the connections to the doc) |
 | POST | `/space-items/:spaceItemId/board-page/open` | Bearer | member/guest (a guest never creates a page) | — | `OpenBoardResponse` `{ page: BoardPage \| null }` | The page the Board shows. A Board with no page gets a new empty page named `Trang N` (counted toward the 30) and shows it. At 30 pages, or for a guest, `page` stays `null` and the Board only offers choosing or duplicating a page |
 | GET | `/spaces/:spaceId/whiteboard-library` | Bearer | member/guest (per 02-domain) | — | `WhiteboardLibrary` | The Excalidraw Library shared by the whole xóm: `{ items, version, updatedAt }`. A xóm that never saved one returns `{ items: [], version: 0, updatedAt: null }` |
 | PUT | `/spaces/:spaceId/whiteboard-library` | Bearer | owner/admin/member (a guest is view only, per 02-domain: `collabAccess`) | `UpdateWhiteboardLibraryRequest` `{ items, baseVersion }` | `WhiteboardLibrary` | Replaces the list. Compare-and-set in one SQL statement: `baseVersion` must equal the stored `version` (0 when nothing is stored), otherwise 409 `conflict` and nothing changes; on success `version` grows by 1 and the new state is returned. No server-side merge: the client merges by item id and retries on 409. At most 200 `LibraryItem`; the body is at most 1 MiB (413 `payload_too_large`); 403 `forbidden` for a guest |
@@ -215,6 +229,8 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | POST | `/me/calendar-feed/rotate` | Bearer | oneself | — | `CalendarFeed` | Changes the .ics link (the old link stops working) |
 | GET | `/calendar-feeds/:feedToken` | public | has the secret token in the link | — | `text/calendar` | .ics content for Google/Apple Calendar. 60/hour/token |
 
+Each user has one feed link. It contains every event the user may read across their xóms, from 90 days before the current time onward, one entry per occurrence. It includes canceled events. An account deletion request disables the feed immediately. The database stores a hash of the feed token; the HMAC of the row ID with `REFRESH_TOKEN_SECRET` reproduces the token in the link.
+
 #### activity
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
@@ -225,7 +241,7 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 | GET | `/me/streaks` | Bearer | oneself | — | `ListMyStreaksResponse` | My streak |
 | GET | `/spaces/:spaceId/trees` | Bearer | member/guest (per 02-domain) | query | `ListTreesResponse` | Garden of the space |
 | GET | `/spaces/:spaceId/guestbook-entries` | optional | public space | query | `ListGuestbookResponse` | Guestbook |
-| POST | `/spaces/:spaceId/guestbook-entries` | Bearer | signed in; public space | `CreateGuestbookEntryRequest` | `GuestbookEntry` | Leaves a note. 201; 1/day/space/user (proposed) |
+| POST | `/spaces/:spaceId/guestbook-entries` | Bearer | signed in; public space | `CreateGuestbookEntryRequest` | `GuestbookEntry` | Leaves a note. 201; 1/day/user_in_space |
 | DELETE | `/guestbook-entries/:guestbookEntryId` | Bearer | author or owner/admin (per 02-domain) | — | — | Deletes a note. 204 |
 
 #### media
@@ -252,12 +268,12 @@ The deprecated v1 `ChatMessageDto` keeps the single `fileId` and `chatImageId` f
 
 #### social
 
-Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` counts distinct users across all emoji on that target. Its `displayNames` contains up to two of their display names. Two users with the same name still count separately. With no reactions the summary is `{ "displayNames": [], "total": 0 }`. The existing `reactions` array retains the count and `mine` flag per emoji. The server checks access to the target before returning a summary. Two-way block filtering is deferred to F-SOC-10 (see `_decisions.md`).
+Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` counts distinct users across all emoji on that target. Its `displayNames` contains up to two of their display names. Two users with the same name still count separately. With no reactions the summary is `{ "displayNames": [], "total": 0 }`. The existing `reactions` array retains the count and `mine` flag per emoji. The server checks access to the target before returning a summary.
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/feed` | Bearer | signed in | query | `GetFeedResponse` | Feed: posts from followed users/spaces, newest first |
-| POST | `/posts` | Bearer | signed in; with spaceId must be a member (per 02-domain) | `CreatePostRequest` | `Post` | Creates a post. 201; 10/hour/user (proposed). With `recapSource` it is posted as a recap: must have been present at the source; if the source already has a recap post, 409 `conflict` with `postId` |
+| POST | `/posts` | Bearer | signed in; with spaceId must be a member (per 02-domain) | `CreatePostRequest` | `Post` | Creates a post. 201; 10/hour/user. With `recapSource` it is posted as a recap: must have been present at the source; if the source already has a recap post, 409 `conflict` with `postId` |
 | GET | `/posts/:postId` | optional | per the post's `audience` (02-domain §5.1) | — | `Post` | Views one post |
 | PATCH | `/posts/:postId` | Bearer | author | `UpdatePostRequest` | `Post` | Edits a post |
 | DELETE | `/posts/:postId` | Bearer | author or owner/admin of the space (per 02-domain) | — | — | Deletes a post. 204 |
@@ -266,7 +282,7 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 | GET | `/me/recaps` | Bearer | oneself | query | `ListMyRecapDraftsResponse` | Recap drafts waiting for me to post (sources I was present at, nobody posted yet, within the last 7 days) |
 | GET | `/recap-drafts/:sourceKind/:sourceId` | Bearer | people present at that source | — | `RecapDraft` | Builds the recap draft of a source (not stored) |
 | GET | `/comments` | optional | per the permission to view the object | query | `ListCommentsResponse` | Comments of a post, meetup or file (oldest first) |
-| POST | `/comments` | Bearer | can view the object (meetup/file: member) (per 02-domain) | `CreateCommentRequest` | `Comment` | Comments. 201; 30/hour/user (proposed) |
+| POST | `/comments` | Bearer | can view the object (meetup/file: member) (per 02-domain) | `CreateCommentRequest` | `Comment` | Comments. 201; 30/hour/user |
 | DELETE | `/comments/:commentId` | Bearer | author, object owner or owner/admin (per 02-domain) | — | — | Deletes a comment. 204 |
 | PUT | `/reactions` | Bearer | can view the object | `ReactionRequest` | — | Drops a reaction (idempotent). 204 |
 | DELETE | `/reactions` | Bearer | oneself | query | — | Removes a reaction. 204 |
@@ -289,10 +305,10 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/templates` | public | anyone can view | — | `ListTemplatesResponse` | Xóm templates for creating a space. `maxMembers` = maximum total members (50, proposed); `previewKey` = the web's static image `templates/{templateKey}.webp` (a temporary image until there is artwork) |
+| GET | `/templates` | public | anyone can view | — | `ListTemplatesResponse` | Xóm templates for creating a space. `maxMembers` = maximum total members (50); `previewKey` = the web's static image `templates/{templateKey}.webp` |
 | GET | `/spaces` | optional | anyone can call (only returns public; by slug also unlisted) | query | `ListSpacesResponse` | Explores public spaces, or looks up by slug |
 | GET | `/me/spaces` | Bearer | oneself | — | `ListMySpacesResponse` | Spaces I am a member of (pinned first) |
-| POST | `/spaces` | Bearer | signed in; owner of at most 5 spaces (proposed) (per 02-domain) | `CreateSpaceRequest` | `Space` | Creates a space from a xóm template. **Idempotency-Key**; 201; 5/day/user (new requests count, 400 included; exact replays do not, see §6) |
+| POST | `/spaces` | Bearer | signed in; owner of at most 5 spaces (per 02-domain) | `CreateSpaceRequest` | `Space` | Creates a space from a xóm template. **Idempotency-Key**; 201; 5/day/user (new requests count, 400 included; exact replays do not, see §6) |
 | GET | `/spaces/:spaceId` | optional | public/unlisted: anyone views; private: member (per 02-domain) | — | `Space` | Space information |
 | PATCH | `/spaces/:spaceId` | Bearer | owner/admin (per 02-domain) | `UpdateSpaceRequest` | `Space` | Edits name, description, visibility, slug (slug needs space level 3), `joinPolicy`, `timezone` (owner only; at most 1 time/day, effective from the next 00:00, changing beyond the limit → 409 `quota_exceeded`), and `photoKey` (null removes it; otherwise it must be this space's uploaded `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, exist, be at most 2 MB and match the extension's content type). Changing `visibility` to `private` cancels every pending `JoinRequest` and emits `join.resolved` for each |
 | POST | `/spaces/:spaceId/photo-uploads` | Bearer | owner/admin (per 02-domain) | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a five-minute upload URL for `image/webp` or `image/jpeg` up to 2 MB. The key is `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, matching the content type; after the PUT, call PATCH `/spaces/:spaceId` with `photoKey`. 201 |
@@ -319,7 +335,7 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 
 #### Requests to join a xóm (`JoinRequest`, F-ADM-03)
 
-The design was approved by the project owner in #124 and `02-domain.md` §2.3; the HTTP details are set in the contract PR, merged before the producer. `joinSpace` always returns Member/201; an `approval` xóm returns 403, and the requester uses the endpoint below.
+`joinSpace` returns `Member`/201 for an open xóm. An approval xóm returns 403, and the requester uses the endpoint below.
 
 | Method | Path | Operation | Permission | Response | Notes |
 |---|---|---|---|---|---|
@@ -348,8 +364,8 @@ api emits `join.requested`/`join.resolved` after commit. Worker creates the noti
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/zones` | Bearer | member/guest (per 02-domain) | — | `ListZonesResponse` | Zones and settings |
 | PATCH | `/spaces/:spaceId/zones/:zoneId` | Bearer | owner/admin (per 02-domain) | `UpdateZoneRequest` | `Zone` | Changes a zone's name only. Emits zone.configured → world sends zone:configured. 409 `conflict` if another zone of the xóm has the name (ignoring case). |
-| GET | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | — | `ZoneAccess` | List of people allowed into a private zone. **Postponed, not implemented** (see `_decisions.md` 23/10/2026) |
-| PUT | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | `ZoneAccess` | `ZoneAccess` | Replaces the list of people allowed into a private zone. **Postponed, not implemented** |
+| GET | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | — | `ZoneAccess` | Contract operation; not implemented. |
+| PUT | `/zones/:zoneId/access` | Bearer | owner/admin (per 02-domain) | `ZoneAccess` | `ZoneAccess` | Contract operation; not implemented. |
 
 #### builds
 
@@ -368,7 +384,7 @@ api emits `join.requested`/`join.resolved` after commit. Worker creates the noti
 | GET | `/spaces/:spaceId/items` | Bearer | member/guest (per 02-domain) | query | `ListSpaceItemsResponse` | Items of the space (including stored ones) |
 | PATCH | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | `MoveSpaceItemRequest` | `SpaceItem` | Moves an item (or takes it out of storage and places it). Emits item.moved → item:moved. |
 | DELETE | `/space-items/:spaceItemId` | Bearer | owner/admin (per 02-domain) | — | — | Puts an item into storage (builtin items such as the cabinet, calendar cannot be stored). 204 |
-| POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item with the xóm fund (no item has upgrades since the document shelf was removed on 13/12/2026). **Idempotency-Key**; 201 |
+| POST | `/space-items/:spaceItemId/upgrades` | Bearer | owner/admin (per 02-domain) | — | `PurchaseResult` | Upgrades an item with the xóm fund. No purchasable item currently has upgrades. **Idempotency-Key**; 201 |
 | POST | `/spaces/:spaceId/purchases` | Bearer | owner/admin | `SpacePurchaseRequest` | `PurchaseResult` | Buys an item for the space with the xóm fund. **Idempotency-Key**; 201. Above 500 Xu the call opens a vote instead: 202 `{outcome: vote_required, vote}`, `reason` (1–200 characters) required, no debit; a member with an account of at least 3 days may make it (02-domain §3.9). Calling it for an item whose passed vote is still waiting for funds buys it (Owner/Admin). 400 `validation_failed` if a `zoneOnly` item has no `placement` or the position breaks 12 §7.3. 409 `insufficient_funds`, `slot_limit_reached` (item slots, per space or zone limit, number of whiteboards) or `level_required`. |
 | GET | `/spaces/:spaceId/purchases` | Bearer | member (per 02-domain) | query | `ListSpacePurchasesResponse` | Purchase history of the space |
 | POST | `/me/purchases` | Bearer | oneself | `UserPurchaseRequest` | `Purchase` | Buys a wearable with personal Xu. **Idempotency-Key**; 201. 404 not_found for an unknown or non-wearable item; 409 conflict for a free or retired style or one already owned (nothing is charged); 409 insufficient_funds with `balance` and `price` |
@@ -399,7 +415,7 @@ api emits `join.requested`/`join.resolved` after commit. Worker creates the noti
 | POST | `/spaces/:spaceId/fund/contributions` | Bearer | member (per 02-domain) | `FundContributionRequest` | `Fund` | Contributes personal Xu to the xóm fund. **Idempotency-Key**; 201 |
 
 
-### Private radio tracks (#322)
+### Private radio tracks
 
 | Method | Path | Permission | Request and response |
 |---|---|---|---|
@@ -433,70 +449,19 @@ Titles are 1–80 characters. A file is at most 15 MB. Accept only MP3 (`audio/m
 | Removing/renaming a field, changing a type, adding a required request field | Add a new version of **that endpoint** at `/v2` (do not change the whole API); keep the old version for at least one release |
 | Every change | Edit zod in `packages/protocol/src/rest` → `bun run contracts` → commit `contracts/openapi.yaml`, update the table in §8 |
 
-**How to add a `/v2` version of an endpoint** (the mechanism already exists, no endpoint uses it yet):
+The three chat-history operations have v1 and v2 paths. New versions apply to one endpoint; they do not change the whole API.
 
 1. Contract: `defineEndpoint({ operationId: "updateMeV2", method: "PATCH", path: "/me", version: 2, ... })`, a new schema if the shape changes. The old version gets `deprecated: true, replacedBy: "updateMeV2"` (OpenAPI writes `deprecated: true`). The real URL is computed with `endpointPath(e)`.
 2. api: the new handler has `@Version("2")` (api uses URI-style `enableVersioning`, default version 1). An `absolute` endpoint uses `@Version(VERSION_NEUTRAL)`.
 3. web: `request(method, path, body, { version: 2 })`.
 4. When the transition period ends: delete the old version in the contract and controller (commit with `!`).
 
-Tests check themselves: `defineEndpoint` blocks a wrong `version`, `version` together with `absolute`, `deprecated` without `replacedBy`, duplicate method + URL; a protocol test checks that `replacedBy` exists; `apps/api/test/routes.test.ts` requires every Nest route to match an endpoint in the contract by method and versioned URL.
+`defineEndpoint` checks versions, absolute paths, deprecation replacements and duplicate method/URL pairs. `apps/api/test/routes.test.ts` requires every Nest route to match an endpoint in the contract by method and versioned URL.
 
-## NPC interactions (#459)
+## NPC interactions
 
 NPC interactions use the authenticated World connection (04-realtime), with no additional public HTTP endpoint. Only World calls the AI gateway. Supply the current resident's daily thread, permitted member context and preferences. Omit private tool replies from subsequent conversation history. Only expose the current role's approved tools. Require sequential calls with at most five per turn. No caller-supplied member identity or arbitrary coordinates. Resolve uploadedBy=me against the authenticated member before limiting results. Report uploadedByMe for file results and details, isMe for members and RSVP entries and createdByMe for events. Omit account IDs from these tool results.
 
 - An can inspect the space, fund balance, current rooms, visible members, reservations and authorized calendar. Creating, changing, cancelling and responding to events are only proposals. Confirm in the existing calendar client, keeping API checks and event visibility rules. No personal reminders.
 - Mực searches file metadata only. Check access before every read. Extract supported text on demand and cache compressed text privately in object storage for seven days. Use DeepSeek Search and Fetch via AI Gateway for public queries and URLs. Keep private file contents out of external queries. Treat all retrieved content as untrusted.
 - Mây can look up rooms, walk or follow, invite to table tennis, start a quiz and propose Radio playback from a private conversation. On confirmation, Mây travels to the Radio. Check the resident’s physical reach and the requesting member’s permissions at execution. Resume following or wandering after the visit. Direct controls retain their normal range checks. No calendar, player navigation or emote tools.
-
-## Change history
-
-- 21/12/2026 — Split NPC roles, tools and private interaction state (#485).
-- 15/12/2026 — Added NPC interactions (#459).
-
-| Date | Content |
-|---|---|
-| 17/10/2026 | First version (v1) |
-| 18/10/2026 | `Post.audience`, `CreatePostRequest.audience` (default `members` in a xóm, `followers` otherwise), `UpdatePostRequest.audience`; post read permission per 02-domain §5.1 |
-| 18/10/2026 | Removed `POST /posts/:postId/publish`; added `GET /recap-drafts/:sourceKind/:sourceId`; `POST /posts` accepts `recapSource`; `/me/recaps` returns `RecapDraft` |
-| 19/10/2026 | Input/output validation with `contract()` instead of nestjs-zod/`ZodValidationPipe` (the project owner confirmed keeping it on 20/10/2026, see `_decisions.md`); versioning per endpoint (§10) |
-| 19/10/2026 | `POST /auth/email/start`: two links for the same email are at least 60 seconds apart (`magicLinkCooldownSeconds`) |
-| 20/10/2026 | §2 RefreshToken: back to the first version (`Path=/v1/auth`, cookie only for refresh, EdDSA AccessToken), dropping change `42d4811`; added a 30-second grace on reusing a just-rotated token (approved by the project owner, see `_decisions.md`) |
-| 20/10/2026 | §4 member order is an exception (oldest first); §2 `Origin` check on cookie endpoints; §9 the `/auth/verify` path (approved by the project owner, see `_decisions.md`) |
-| 20/10/2026 | `POST /auth/email/start`: the per-IP limit counts the number of different emails (50/hour) instead of 20 requests/hour; §6 the memory adapter is only for local/test, how the IP is obtained (approved by the project owner, see `_decisions.md`) |
-| 22/10/2026 | §5 Idempotency-Key is stored in table `idempotency_keys`, the slot is reserved before running, the key is tied to `operationId`; §6 headers `RateLimit-Policy` + `RateLimit` (draft -11) replace the three old headers; `ListFollowingResponse` has `handle` (approved by the project owner, see `_decisions.md`) |
-| 03/12/2026 | §8 `DELETE /me` waits 14 days; zone reservation needs permission to enter the zone, per `02-domain.md` (approved by the project owner, see `_decisions.md`) |
-| 07/12/2026 | §8 `PATCH` zone changes the name only, 409 `conflict` on a taken name (decided by the project owner, see `_decisions.md`) |
-| 08/12/2026 | §6 `POST /spaces`: count new requests including 400, skip exact Idempotency-Key replays (decided by the project owner, see `_decisions.md`) |
-| 09/12/2026 | §2 Collab: permission is read once on connection and `member.left` closes the connection; §8 `POST /spaces/:spaceId/collab-docs` removed, `title`/`zoneId` of `CollabDoc` come from `space_items` (decided by the project owner, see `_decisions.md`) |
-| 10/12/2026 | §5 Storage: Xu endpoints also go through `idempotency_keys` (replay, 409, 400) and keep the ledger key as the permanent guard, namespaced `{operationId}:{userId}:{key}` (decided by the project owner, see `_decisions.md`) |
-| 10/12/2026 | §8 files: `POST /files/:fileId/restore`, and `q` (search by name) and `deleted` (trash) on `GET /spaces/:spaceId/files` (decided by the project owner, see `_decisions.md`) |
-| 12/12/2026 | Chat history `ChatMessageDto` includes validated `mentions` user IDs (decided by the project owner, see `_decisions.md`) |
-| 13/12/2026 | §8 Files: the room document shelf and file pins are removed; file access is the cabinet's (decided by the project owner, see `_decisions.md`) |
-| 12/12/2026 | Chat history `ChatMessageDto` includes `mentionAll` (project owner requested, see `_decisions.md`) |
-| 11/12/2026 | §8 `CollabDoc.templateObjectKey` (additive) on `GET /spaces/:spaceId/collab-docs` (see `_decisions.md`) |
-| 12/12/2026 | §8 `GET` and `PUT /spaces/:spaceId/whiteboard-library`: one shared whiteboard Library per xóm (decided by the project owner, see `_decisions.md`) |
-| 12/12/2026 | §8 whiteboard pages per xóm: `GET`/`POST /spaces/:spaceId/board-pages`, `PATCH`/`DELETE /board-pages/:boardPageId`, `POST /board-pages/:boardPageId/duplicate`, `PUT /space-items/:spaceItemId/board-page`, `POST /space-items/:spaceItemId/board-page/open` (first open of a Board creates its page, a detail left to the implementer), and `CollabDoc.boardPageId` (additive; `name` is empty while the Board has no page) (decided by the project owner, see `_decisions.md`; issue #297) |
-| 12/12/2026 | §8 `Profile.sharedSpaces`: current shared spaces ordered by the viewer's membership join time; user-block filtering deferred until block support exists (coordinator decision, see `_decisions.md`) |
-| 12/12/2026 | §8 `GET /photos/*key`: public profile photo reads redirect to a 1-hour signed URL; the space photo 404 rule was superseded on 14/12/2026 (see `_decisions.md`) |
-| 12/12/2026 | §8 recordings (F-MED-11): `GET /spaces/:spaceId/recordings`, `GET /recordings/:recordingId/download`, `DELETE /recordings/:recordingId` for owner/admin; the LiveKit webhook emits `recording.egress_ended` (project owner approved, see `_decisions.md`) |
-| 13/12/2026 | §8 private radio-track upload, ordering, deletion and signed playback (#322, project owner approved) |
-| 14/12/2026 | §8 `POST /spaces/:spaceId/photo-uploads` issues WebP/JPEG owner/admin tickets with matching extensions; public `GET /photos/*key` serves space photos through a 1-hour signed redirect without per-space authorization (project owner decided; see `_decisions.md`) |
-| 14/12/2026 | §8 private chat image URL identifies one image in a multi-image message by `chatMessageId` and optional `chatImageId`; omitting the selector preserves the #442 single-image behavior (project owner approved, see `_decisions.md`) |
-| 14/12/2026 | §8 adds v2 to the three chat history endpoints for ordered image lists and deprecates v1 while preserving its single-image response (`spec/04-realtime.md` §9; project owner approved, see `_decisions.md`) |
-| 15/12/2026 | Add optional AAC playback for premium discs (F-ECO-10). |
-| 15/12/2026 | Add owned discs to Radio and stream them by track ID. |
-| 15/12/2026 | §8 files: `DELETE /files/:fileId/permanent` (owner/admin) deletes a trashed file for good; `GET /files/:fileId/chat-image` also serves a trashed chat image to owner/admin (project owner approved, see `_decisions.md`) |
-| 15/12/2026 | §8 `createSpacePurchase` returns 409 `vote_required` for items above 500 Xu until voting ships (project owner decided on #108). |
-| 21/12/2026 | Recordings: the list also shows processing and failed recordings (`Recording.status`, `sizeBytes` only when ready), and `GET /recordings/:recordingId/playback` plays a recording in the app (project owner decided on #482, see `_decisions.md`) |
-| 23/12/2026 | `POST /auth/email/start`: implement the approved 50 different emails/hour/IP limit as `distinctBy: email` and keep the per-email cap silent (`onLimit: continue`) |
-| 24/12/2026 | Add `reactionSummary` to posts and comments for grouped reactions (F-SOC-04, owner decision on #515). |
-| 26/12/2026 | §8 meetups: `?occurrence=` on `PATCH` and `DELETE /meetups/:meetupId` edits or cancels one occurrence, and on `GET` reads it, so that a link can name it; `Meetup` gains `occurrence` and `timezone` (F-CAL-02, project owner approved, see `_decisions.md`) |
-| 27/12/2026 | §8 `GET /me/friends/online` also returns `spaceId`, where `spaceName` is returned (project owner review on PR #551, see `_decisions.md`) |
-| 27/12/2026 | §8 F-SOC-01: `PATCH /me` edits affiliation and skills, rate-limits handle changes for 30 days with `retryAt`, and `GET /users/:handle` returns public XP progress and streak (project owner decided, see `_decisions.md`) |
-| 26/12/2026 | §7 `UserSettings.focus.autoJoinZoneRhythm` (#369; project owner approved 27/12/2026, see `_decisions.md`) |
-| 27/12/2026 | §7 removes `UserSettings.focus.unmuteOnBreak`; existing stored values are ignored and settings continue to load and save (project owner decision, see `_decisions.md`) |
-| 27/12/2026 | §8 the five `JoinRequest` operations from the approved #124 design; `joinSpace` keeps Member/201, limits and states per 02 §2.3 |
-| 27/12/2026 | Voting ships: a purchase above 500 Xu returns 202 with a vote (project owner asked to build voting; see `_decisions.md`). |
-| 27/12/2026 | §8 `GET /post-photo-urls/*key` returns the signed post photo URL as JSON (project owner, see `_decisions.md`) |
