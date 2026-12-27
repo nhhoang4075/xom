@@ -5,16 +5,8 @@ export const LOCK_INDICATOR_OFFSET_PX = 12;
 
 export function lockIndicatorPoints(
   locked: boolean,
-  level: ZoomLevel,
+  _level: ZoomLevel,
   points: SignPoints,
 ): readonly SignPoint[] {
-  if (!locked) return [];
-  const candidates = level === "near" ? [points.door, points.label] : [points.label];
-  return candidates.filter(
-    (point, index) => candidates.findIndex((candidate) => samePoint(candidate, point)) === index,
-  );
-}
-
-function samePoint(left: SignPoint, right: SignPoint): boolean {
-  return left.x === right.x && left.y === right.y;
+  return locked ? [points.label] : [];
 }

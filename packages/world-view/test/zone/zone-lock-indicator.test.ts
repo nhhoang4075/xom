@@ -7,11 +7,8 @@ describe("zone lock indicator points (spec/12 §6)", () => {
     label: { x: 30, y: 40 },
   };
 
-  test("near shows a lock at the door and label anchors for a locked zone", () => {
-    expect(lockIndicatorPoints(true, "near", points)).toEqual([points.door, points.label]);
-  });
-
-  test("mid and overview show a lock at the label anchor", () => {
+  test("every zoom shows one lock at the label anchor for a locked zone; the door has the OPEN/CLSD sign", () => {
+    expect(lockIndicatorPoints(true, "near", points)).toEqual([points.label]);
     expect(lockIndicatorPoints(true, "mid", points)).toEqual([points.label]);
     expect(lockIndicatorPoints(true, "far", points)).toEqual([points.label]);
   });
@@ -20,10 +17,5 @@ describe("zone lock indicator points (spec/12 §6)", () => {
     expect(lockIndicatorPoints(false, "near", points)).toEqual([]);
     expect(lockIndicatorPoints(false, "mid", points)).toEqual([]);
     expect(lockIndicatorPoints(false, "far", points)).toEqual([]);
-  });
-
-  test("a zone without a separate door point gets one near indicator", () => {
-    const labelOnly = { door: points.label, label: points.label };
-    expect(lockIndicatorPoints(true, "near", labelOnly)).toEqual([points.label]);
   });
 });

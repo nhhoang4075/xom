@@ -7,7 +7,7 @@ Purpose: pure rules for the marks of a zone on the map. Nothing here imports Pha
 | File | What it does |
 |---|---|
 | `event-sign.ts` | The live event sign of a zone (F-CAL-05, `spec/12-world.md` §6): `eventSignContent` (near: "Đang có lịch: <title>", with " · <time>" when `eventTime` is set, which the host does for a private event the player may not view, mid: "Đang có lịch", far: the calendar icon), `eventSignPoint`, `signPointsOf` (where the sign of each zone goes), `fitText` (cuts a long name with "…") and `signText` (cuts the name only, never the time) |
-| `zone-lock-indicator.ts` | `lockIndicatorPoints`: for a locked zone, returns its door and label anchors at near zoom and its label anchor at mid and overview zoom; duplicate fallback points collapse to one icon |
+| `zone-lock-indicator.ts` | `lockIndicatorPoints`: for a locked zone, returns its label anchor at every zoom (the door has the OPEN/CLSD sign) zoom; duplicate fallback points collapse to one icon |
 | `publishing-count.ts` | `publishingCountInZone`: counts avatars publishing media in a zone for the overview meeting chip (`spec/12-world.md` §6) |
 
 ## Non-obvious rules
@@ -19,4 +19,4 @@ Purpose: pure rules for the marks of a zone on the map. Nothing here imports Pha
 
 ## Testing
 
-`test/zone/event-sign.test.ts` covers event sign content and position. `test/zone/zone-lock-indicator.test.ts` covers the ZoneLock anchors by zoom, unlocked visibility and the fallback when the door and label points match.
+`test/zone/event-sign.test.ts` covers event sign content and position. `test/zone/zone-lock-indicator.test.ts` covers the ZoneLock label anchor, unlocked visibility and the fallback when the door and label points match.
