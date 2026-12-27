@@ -1,19 +1,26 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { getWearable } from "@xom/core/catalog/wearables";
-import type { Me } from "@xom/protocol";
-import { Button, Card, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
+import { getWearable, type LookLayer } from "@xom/core/catalog/wearables";
+import type { Look, Me } from "@xom/protocol";
+import { Button, Card, EmptyState, Icon, SegmentedControl, Skeleton, Tabs } from "@xom/ui";
 import { Backpack, House, Newspaper } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { PostCard } from "#src/app/home/_components/post-card.tsx";
 import { Avatar } from "#src/components/avatar.tsx";
+import { LookFigure } from "#src/components/look-figure.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
+import { ALL_LAYERS } from "#src/components/wearable-shop/look-layers.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { withStyle } from "#src/lib/look/look-options.ts";
+import { HEAD_CROP } from "#src/lib/look/portrait.ts";
 import styles from "./profile-tabs.module.css";
 
-type Props = { userId: string; me: Me | null | undefined };
+const FULL_CROP = { top: 8, height: 56 };
+
+type Props = { userId: string; me: Me | null | undefined; look: Look };
 
 function ProfilePosts({ userId, me }: Props) {
   const key = ["profile-posts", userId, me?.userId ?? "anonymous"];
@@ -72,7 +79,7 @@ function ProfileSpaces({ userId, me }: Props) {
   });
   const list = spaces.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div className={styles.grid}>
+    <div className={styles.spaceGrid}>
       {spaces.isPending ? <Skeleton /> : null}
       {spaces.isError ? (
         <Button onClick={() => void spaces.refetch()}>Không tải được xóm. Thử lại</Button>
@@ -97,29 +104,46 @@ function ProfileSpaces({ userId, me }: Props) {
   );
 }
 
-function ProfileItems({ userId, me }: Props) {
+function ProfileItems({ userId, me, look }: Props) {
+  const [layer, setLayer] = useState<LookLayer>("hair");
   const items = useQuery({
     queryKey: ["profile-items", userId, me?.userId ?? "anonymous"],
     queryFn: () => api.userItems(userId),
     enabled: me !== undefined,
   });
+  const owned = (items.data?.items ?? []).flatMap(({ itemKey }) => {
+    const wearable = getWearable(itemKey);
+    return wearable && wearable.layer === layer ? [wearable] : [];
+  });
   return (
     <div className={styles.list}>
+      <SegmentedControl<LookLayer>
+        label="Loại đồ"
+        value={layer}
+        onValueChange={setLayer}
+        options={ALL_LAYERS}
+      />
       {items.isPending ? <Skeleton /> : null}
       {items.isError ? (
         <Button onClick={() => void items.refetch()}>Không tải được bộ sưu tập. Thử lại</Button>
       ) : null}
-      {items.isSuccess && !items.data.items.length ? (
-        <EmptyState illustration={<Icon icon={Backpack} size={24} />} message="Chưa có đồ nào" />
+      {items.isSuccess && !owned.length ? (
+        <EmptyState illustration={<Icon icon={Backpack} size={24} />} message="Chưa có đồ nào ở loại này" />
       ) : null}
-      {items.data?.items.map(({ itemKey }) => (
-        <Card key={itemKey}>
-          <div className={styles.item}>
-            <Icon icon={Backpack} size={24} />
-            {getWearable(itemKey)?.name ?? itemKey}
-          </div>
-        </Card>
-      ))}
+      {owned.length ? (
+        <div className={styles.grid}>
+          {owned.map((wearable) => (
+            <Card key={wearable.itemKey} className={styles.itemCard}>
+              <LookFigure
+                look={withStyle(look, wearable.layer, wearable)}
+                crop={wearable.layer === "outfit" ? FULL_CROP : HEAD_CROP}
+                className={styles.itemFigure}
+              />
+              <span className={styles.itemName}>{wearable.name}</span>
+            </Card>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
