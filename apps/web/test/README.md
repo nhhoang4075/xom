@@ -6,6 +6,8 @@ Tests of the web app that need no browser. `onboarding.test.ts` and `onboarding-
 
 `table-tennis-dialog.test.tsx`, `table-tennis-guide.test.tsx` and `table-tennis-spectator.test.tsx` render the table tennis dialog, the guide with its local practice, and the spectator view with its watch flow.
 
+`meetup-attendance.test.tsx` covers the attendance list of a finished event, its occurrence parameter, the events that do not count attendance and the retry.
+
 `push/web-push.test.ts` covers Web Push support, browser state and VAPID key conversion.
 
 `npc-dialog-proposal.test.tsx` closes and reopens the NPC dialog: a calendar proposal card stays, and a confirmed one stays confirmed.

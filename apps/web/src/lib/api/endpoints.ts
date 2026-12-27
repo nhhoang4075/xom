@@ -33,6 +33,7 @@ import type {
   MarkNotificationsReadRequest,
   Me,
   Meetup,
+  MeetupAttendance,
   MeetupRsvp,
   Member,
   MemberSettings,
@@ -371,6 +372,11 @@ export const api = {
   setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
     request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
   listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
+  listAttendance: (meetupId: string, occurrence?: string) =>
+    request<{ items: MeetupAttendance[] }>(
+      "GET",
+      `/meetups/${seg(meetupId)}/attendance${occurrenceQuery(occurrence)}`,
+    ),
   getCalendarFeed: () => request<CalendarFeed>("GET", "/me/calendar-feed"),
   rotateCalendarFeed: () => request<CalendarFeed>("POST", "/me/calendar-feed/rotate"),
   listComments: (targetKind: "post" | "meetup" | "file", targetId: string, cursor?: string) => {
