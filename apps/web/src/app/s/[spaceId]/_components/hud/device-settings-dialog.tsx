@@ -42,7 +42,6 @@ export function DeviceSettingsDialog({
             checked={settings.skipPrejoin}
             onCheckedChange={(skipPrejoin) => patch({ skipPrejoin })}
           />
-          <p className={styles.hint}>Vào thẳng xóm trên thiết bị này, không hỏi lại.</p>
         </div>
         <div className={styles.group}>
           <span className={styles.label}>Chất lượng gửi đi</span>

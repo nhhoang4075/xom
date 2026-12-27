@@ -5,7 +5,7 @@
   max-height: 420px;
   overflow: hidden;
   border-radius: var(--xom-radius-md);
-  background: var(--xom-color-bg-muted, var(--xom-color-surface));
+  background: var(--xom-color-surface-sunken);
 }
 .photo {
   display: block;
