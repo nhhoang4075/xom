@@ -169,7 +169,7 @@ export function isValidTimeZone(tz: string): boolean {
 }
 
 export async function updateUserSettings(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   userId: string,
   patch: z.output<typeof UpdateUserSettingsRequest>,
 ): Promise<UserSettings> {
@@ -177,7 +177,7 @@ export async function updateUserSettings(
     throw new AppError("validation_failed", "Múi giờ không hợp lệ.", { field: "timeZone" });
   }
 
-  return await deps.db.transaction(async (tx) => {
+  const saved = await deps.db.transaction(async (tx) => {
     const user = await getUserById(deps, userId);
     if (!user) throw notFound("Không tìm thấy tài khoản.");
 
@@ -238,4 +238,16 @@ export async function updateUserSettings(
 
     return mergeUserSettingsWithDefaults(newStored, newRev, now);
   });
+
+  if (patch.privacy?.showFocusing !== undefined) {
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "privacy.changed",
+      v: 1,
+      t: deps.clock.now().getTime(),
+      spaceId: null,
+      data: { userId },
+    });
+  }
+  return saved;
 }

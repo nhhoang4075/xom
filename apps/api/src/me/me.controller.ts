@@ -138,7 +138,11 @@ export class MeController {
   async updateSettings(@Req() req: Request, @AuthUserId() userId: string) {
     const body = contract("updateMySettings").body(req.body);
     return contract("updateMySettings").response(
-      await updateUserSettings({ db: this.db, clock: this.clock }, userId, body),
+      await updateUserSettings(
+        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+        userId,
+        body,
+      ),
     );
   }
 

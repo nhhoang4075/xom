@@ -137,7 +137,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/photos/*key` | public | valid user profile or space photo key | path key | — | Accepts `users/{userId}/photo/{uuidv7}.webp` or `.jpg` and `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`; redirects (302) to a 1-hour signed read URL using the extension-matched content type and sets `Cache-Control: public, max-age=1800`. No database read or per-space authorization is needed. Uses the default anonymous limit of 60/minute/IP (§6). |
 | GET | `/photos/*key` (post photo) | optional | per the audience of the post that holds the key (02-domain §5.1); before it is attached to a post, only its uploader | path key | — | Accepts `users/{userId}/posts/{uuidv7}.webp` or `.jpg`. Unlike profile and space photos, the server checks `canReadPost` and returns 404 when the viewer may not read the post (owner decision 23/12/2026, see `_decisions.md`); then 302 to a 1-hour signed read URL, `Cache-Control: private, max-age=1800`. |
 | GET | `/me/settings` | Bearer | oneself | — | `UserSettings` | Account settings (defaults merged) |
-| PATCH | `/me/settings` | Bearer | oneself | `UpdateUserSettingsRequest` | `UserSettings` | Partially edits account settings. Deep merge. revision mismatch → 409 conflict with the current version in details. |
+| PATCH | `/me/settings` | Bearer | oneself | `UpdateUserSettingsRequest` | `UserSettings` | Partially edits account settings. Deep merge. revision mismatch → 409 conflict with the current version in details. Emits privacy.changed when `privacy.showFocusing` is sent → world updates the live presence. |
 | GET | `/me/items` | Bearer | oneself | — | `ListMyItemsResponse` | My items (owned wearables) |
 
 #### users

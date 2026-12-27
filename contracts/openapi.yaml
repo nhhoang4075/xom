@@ -590,7 +590,7 @@ paths:
       tags:
         - me
       summary: Update part of the account settings
-      description: "Minimum permission: self.\n\nDeep merge. Mismatched revision → 409 conflict with the current version in details."
+      description: "Minimum permission: self.\n\nDeep merge. Mismatched revision → 409 conflict with the current version in details. Publishes privacy.changed when privacy.showFocusing is sent; world updates the live presence activity."
       x-xom-auth: user
       security:
         - bearer: []
@@ -7873,6 +7873,7 @@ components:
         - $ref: "#/components/schemas/MemberLeftBusEvent"
         - $ref: "#/components/schemas/SpaceDeletedBusEvent"
         - $ref: "#/components/schemas/LookChangedBusEvent"
+        - $ref: "#/components/schemas/PrivacyChangedBusEvent"
         - $ref: "#/components/schemas/ChatRemovedBusEvent"
         - $ref: "#/components/schemas/PostCreatedBusEvent"
         - $ref: "#/components/schemas/CommentCreatedBusEvent"
@@ -14438,6 +14439,46 @@ components:
         - type
         - state
       description: "Set your own status: busy (do not disturb), away (the client has seen no input for > 10 minutes), online."
+    PrivacyChangedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: privacy.changed
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+          required:
+            - userId
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: A user saved a privacy setting that world applies to a live avatar; world reloads the stored value.
     Profile:
       type: object
       properties:

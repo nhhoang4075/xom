@@ -535,7 +535,8 @@ export const usersEndpoints = [
     permission: "self",
     body: UpdateUserSettingsRequest,
     response: UserSettings,
-    notes: "Deep merge. Mismatched revision → 409 conflict with the current version in details.",
+    notes:
+      "Deep merge. Mismatched revision → 409 conflict with the current version in details. Publishes privacy.changed when privacy.showFocusing is sent; world updates the live presence activity.",
   }),
   defineEndpoint({
     operationId: "listMyItems",

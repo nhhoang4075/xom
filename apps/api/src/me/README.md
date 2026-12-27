@@ -20,7 +20,7 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | `POST /v1/me/photo-uploads` | Returns a signed upload URL for the avatar in the object store. |
 | `POST /v1/me/post-photo-uploads` | Returns a signed upload URL for a post photo. |
 | `GET /v1/me/settings` | Account settings, with defaults merged in. |
-| `PATCH /v1/me/settings` | Partial edit, deep-merged. |
+| `PATCH /v1/me/settings` | Partial edit, deep-merged. Publishes `privacy.changed` when `privacy.showFocusing` is sent. |
 | `POST /v1/push-subscriptions` | Registers this browser; an existing endpoint transfers to the signed-in user. |
 | `DELETE /v1/push-subscriptions` | Deletes this browser's subscription only if it belongs to the signed-in user. |
 | `GET /v1/me/wallets` | Xu, XP, user level, XP of the next level and the Xu earned today (`getMyWallets`). |

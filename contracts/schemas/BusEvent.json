@@ -75,6 +75,9 @@
       "$ref": "LookChangedBusEvent.json"
     },
     {
+      "$ref": "PrivacyChangedBusEvent.json"
+    },
+    {
       "$ref": "ChatRemovedBusEvent.json"
     },
     {

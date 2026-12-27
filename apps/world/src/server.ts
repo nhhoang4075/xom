@@ -49,6 +49,7 @@ import { createMembershipCheck } from "./membership.ts";
 import { createMessageHandler } from "./message-handler.ts";
 import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
 import { createPresenceWriter, startPresenceRefresh } from "./presence-writer.ts";
+import { createPrivacySync } from "./privacy-sync.ts";
 import { createRecordingBusPublisher } from "./recording-bus.ts";
 import { createRecordingEgressCheck } from "./recording-egress-check.ts";
 import { createRecordingEgressFinisher, createRecordingEgressSync } from "./recording-egress-sync.ts";
@@ -555,6 +556,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     const onZoneConfigured = createZoneAccessSync({ db, log, now, runtimes });
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
+    const onPrivacyChanged = createPrivacySync({ db, now, runtimes, userConns });
     const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
     const onMeetupReminded = createMeetupReminderSync({ db, runtimes, now, encode, sendBytes });
     const onMeetupEvent = createMeetupSync({ runtimes, now, encode, sendBytes });
@@ -573,6 +575,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "member.left",
           "zone.configured",
           "look.changed",
+          "privacy.changed",
           "wallet.changed",
           "space.level_changed",
           "chat.removed",
@@ -652,6 +655,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
         await onZoneSettings(busEvent);
         await onZoneConfigured(busEvent);
         await onLookChanged(busEvent);
+        await onPrivacyChanged(busEvent);
       },
     );
     const onNotificationCreated = createNotificationSync({ db, userTopic });

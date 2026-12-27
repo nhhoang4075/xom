@@ -38,6 +38,7 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 - `checkUserLook(deps, userId, look)` loads the user's `user_items` and runs `checkLook` with them: a part is replaced by the default of its layer, and the reason is returned in `issues` (`unknown_item`, `not_wearable`, `wrong_layer`, `unknown_variant`, `not_owned`). `not_owned` only applies to items with a price above 0; no item has one yet.
 - `updateMyLook` (`PUT /me/look`) runs `checkUserLook` first. Any issue rejects the request and nothing is written or published: `forbidden` when every issue is `not_owned`, otherwise `validation_failed`; both carry `details.issues` (`path` is `look.<layer>`, `message` is the reason).
 - `look.changed` (`spaceId` null) is published after the row is written. If publishing fails the request fails; sending the same look again publishes it again.
+- `privacy.changed` (`spaceId` null) is published after the row is written whenever the patch carries `privacy.showFocusing`, so World can update a live avatar; if publishing fails the request fails, and saving the value again publishes it again.
 - `loadUserLook` returns the current look of an account, or `null` if it no longer exists; the world uses it when it receives `look.changed`.
 - `getMe`, `getProfile` and `loadMemberProfile` (`../world/members.ts`) read the look through `lookOf`; the world never sends an invalid look.
 
