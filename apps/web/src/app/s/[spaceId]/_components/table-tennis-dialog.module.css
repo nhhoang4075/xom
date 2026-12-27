@@ -239,9 +239,18 @@
   border: 2px solid var(--xom-color-surface);
   border-radius: var(--xom-radius-full);
   left: 0;
-  transform: translateX(calc(var(--x) * 1cqw - 50%));
-  transition: transform 67ms linear;
+  transform: translateX(calc(var(--paddle-x) * 1cqw - 50%));
   box-shadow: var(--xom-shadow-xs);
+}
+
+.paddle[data-side="self"],
+.paddleName[data-side="self"] {
+  --paddle-x: var(--near-x, 50);
+}
+
+.paddle[data-side="opponent"],
+.paddleName[data-side="opponent"] {
+  --paddle-x: var(--far-x, 50);
 }
 
 .paddle[data-side="opponent"] {
@@ -302,8 +311,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   left: 0;
-  transform: translateX(calc(var(--x) * 1cqw - 50%));
-  transition: transform 67ms linear;
+  transform: translateX(calc(var(--paddle-x) * 1cqw - 50%));
   pointer-events: none;
 }
 
@@ -325,11 +333,9 @@
   opacity: var(--shadow-opacity);
   top: 0;
   left: 0;
-  transform: translate(calc(var(--x) * 1cqw - 50%), calc(var(--y) * 1cqh - 50%)) scale(var(--shadow-scale));
+  transform: translate(calc(var(--ball-x) * 1cqw - 50%), calc(var(--ball-y) * 1cqh - 50%))
+    scale(var(--shadow-scale));
   pointer-events: none;
-  transition:
-    transform 67ms linear,
-    opacity 67ms linear;
 }
 
 .ball {
@@ -343,9 +349,8 @@
   box-shadow: var(--xom-shadow-xs);
   top: 0;
   left: 0;
-  transform: translate(calc(var(--x) * 1cqw - 50%), calc(var(--y) * 1cqh - 50% - var(--ball-lift)))
+  transform: translate(calc(var(--ball-x) * 1cqw - 50%), calc(var(--ball-y) * 1cqh - 50% - var(--ball-lift)))
     scale(var(--ball-scale));
-  transition: transform 67ms linear;
 }
 
 .ball[data-shot="smash"] {
@@ -747,10 +752,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :global(:root:not([data-motion="normal"])) .paddle,
-  :global(:root:not([data-motion="normal"])) .paddleName,
-  :global(:root:not([data-motion="normal"])) .ball,
-  :global(:root:not([data-motion="normal"])) .ballShadow,
   :global(:root:not([data-motion="normal"])) .serveDot,
   :global(:root:not([data-motion="normal"])) .pip,
   :global(:root:not([data-motion="normal"])) .railThumb {
@@ -768,10 +769,6 @@
   }
 }
 
-:global(:root[data-motion="reduce"]) .paddle,
-:global(:root[data-motion="reduce"]) .paddleName,
-:global(:root[data-motion="reduce"]) .ball,
-:global(:root[data-motion="reduce"]) .ballShadow,
 :global(:root[data-motion="reduce"]) .serveDot,
 :global(:root[data-motion="reduce"]) .pip,
 :global(:root[data-motion="reduce"]) .railThumb {

@@ -45,6 +45,8 @@ async function withBrowser(run: (browser: Window) => Promise<void>) {
     MutationObserver: browser.MutationObserver,
     CustomEvent: browser.CustomEvent,
     getComputedStyle: browser.getComputedStyle.bind(browser),
+    requestAnimationFrame: (draw: FrameRequestCallback) => setTimeout(() => draw(performance.now()), 16),
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   const previous = Object.fromEntries(
@@ -100,7 +102,12 @@ test("a spectator sees both named paddles, resumes after reconnect and stops cle
       });
       api = spectator;
       return spectator.view ? (
-        <TableTennisSpectatorDialog match={spectator.view} connected={connected} onClose={spectator.stop} />
+        <TableTennisSpectatorDialog
+          match={spectator.view}
+          motion={spectator.motion}
+          connected={connected}
+          onClose={spectator.stop}
+        />
       ) : null;
     }
 

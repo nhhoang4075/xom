@@ -53,6 +53,8 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     MutationObserver: browser.MutationObserver,
     CustomEvent: browser.CustomEvent,
     getComputedStyle: browser.getComputedStyle.bind(browser),
+    requestAnimationFrame: (draw: FrameRequestCallback) => setTimeout(() => draw(performance.now()), 16),
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   const previous = Object.fromEntries(
@@ -61,9 +63,10 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 
-  const [{ createRoot }, { TableTennisDialog }] = await Promise.all([
+  const [{ createRoot }, { TableTennisDialog }, { TableTennisMotion }] = await Promise.all([
     import("react-dom/client"),
     import("#src/app/s/[spaceId]/_components/table-tennis-dialog.tsx"),
+    import("#src/lib/world/table-tennis-track.ts"),
   ]);
   const container = browser.document.createElement("div");
   browser.document.body.append(container);
@@ -72,9 +75,18 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
   const swings: number[] = [];
   const rematches: string[] = [];
   let leaves = 0;
+  const motion = new TableTennisMotion();
+  const show = async (state: TableTennisMatch) => {
+    motion.record(state, performance.now());
+    await act(async () => {
+      root.render(render(state));
+      await Bun.sleep(250);
+    });
+  };
   const render = (state: TableTennisMatch, connected = true) => (
     <TableTennisDialog
       match={state}
+      motion={motion}
       userId={match.north?.userId ?? ""}
       connected={connected}
       onAim={(_, x) => {
@@ -92,7 +104,7 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
     />
   );
   try {
-    await act(async () => root.render(render(match)));
+    await show(match);
     const input = browser.document.querySelector("input");
     expect(input?.type).toBe("range");
     if (!input) throw new Error("Paddle control missing");
@@ -237,22 +249,20 @@ test("the table tennis court accepts keyboard and touch input and offers rematch
       lastBounce: { x: 300, y: 500, seq: 4 },
       south: match.south ? { ...match.south, swingSeq: 2 } : null,
     };
-    await act(async () => root.render(render(rallying)));
+    await show(rallying);
     const doc = browser.document;
     expect(rallyChip()?.textContent).toBe("x6");
-    const ball = doc.querySelector("[data-shot]") as unknown as {
-      style: CSSStyleDeclaration;
-      dataset: DOMStringMap;
-    };
+    const ball = doc.querySelector("[data-shot]") as unknown as { dataset: DOMStringMap };
+    const drawn = (courtEl as unknown as { style: CSSStyleDeclaration }).style;
     expect(ball.dataset.shot).toBe("spin");
     expect(ball.dataset.spin).toBe("left");
-    expect(ball.style.getPropertyValue("--ball-lift")).toBe(`${(160 / 180) * 22}px`);
-    expect(ball.style.getPropertyValue("--shadow-scale")).toBe("0.55");
-    expect(ball.style.getPropertyValue("--y")).toBe(`${((1600 - 600) / 1600) * 100}`);
+    expect(drawn.getPropertyValue("--ball-lift")).toBe(`${(160 / 180) * 22}px`);
+    expect(drawn.getPropertyValue("--shadow-scale")).toBe("0.55");
+    expect(drawn.getPropertyValue("--ball-y")).toBe(`${((1600 - 600) / 1600) * 100}`);
     expect(doc.querySelector("span[style*='--x: 30'][style*='--y: 68.75']")).not.toBeNull();
     expect(doc.querySelector("[data-side=opponent][data-swung]")).not.toBeNull();
     expect(doc.querySelector("[data-side=self][data-swung]")).not.toBeNull();
-    await act(async () => root.render(render({ ...rallying, lastShot: "smash", rally: 2 })));
+    await show({ ...rallying, ball: { ...rallying.ball, y: 646 }, lastShot: "smash", rally: 2 });
     expect(doc.querySelector("[data-shot=smash]")).not.toBeNull();
     expect(rallyChip()).toBeUndefined();
 

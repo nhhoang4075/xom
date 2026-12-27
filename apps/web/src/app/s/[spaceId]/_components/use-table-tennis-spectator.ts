@@ -1,5 +1,6 @@
 import { type ClientMessage, type ServerMessage, TABLE_TENNIS_MAX_SPECTATORS } from "@xom/protocol/realtime";
 import { useCallback, useRef, useState } from "react";
+import { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
 import type { ToastFn } from "#src/providers/toast.tsx";
 import type { TableTennisSpectatorMatch } from "./table-tennis-spectator-dialog.tsx";
 
@@ -26,6 +27,7 @@ export function useTableTennisSpectator({
   onClosed: () => void;
 }) {
   const [view, setView] = useState<TableTennisSpectatorMatch | null>(null);
+  const [motion] = useState(() => new TableTennisMotion());
   const watching = useRef<string | null>(null);
   const last = useRef<TableTennisSpectatorMatch | null>(null);
 
@@ -33,9 +35,10 @@ export function useTableTennisSpectator({
     const open = last.current !== null;
     watching.current = null;
     last.current = null;
+    motion.clear();
     setView(null);
     if (open) onClosed();
-  }, [onClosed]);
+  }, [motion, onClosed]);
 
   const watch = useCallback(
     (tableKey: string) => {
@@ -64,6 +67,7 @@ export function useTableTennisSpectator({
       if (msg.type === "table_tennis:spectator_state") {
         if (msg.match.tableKey !== watching.current) return true;
         last.current = msg.match;
+        motion.record(msg.match, performance.now());
         setView(msg.match);
         return true;
       }
@@ -86,8 +90,8 @@ export function useTableTennisSpectator({
       }
       return false;
     },
-    [clear, toast],
+    [clear, motion, toast],
   );
 
-  return { view, watching, watch, stop, resume, handle };
+  return { view, motion, watching, watch, stop, resume, handle };
 }

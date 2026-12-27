@@ -3,6 +3,7 @@
 import type { ServerMessage } from "@xom/protocol/realtime";
 import { Dialog } from "@xom/ui";
 import { Pause, Play, Trophy, WifiOff } from "lucide-react";
+import type { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
 import type { CourtStatus } from "./table-tennis-court.tsx";
 import { TableTennisCourt } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
@@ -31,10 +32,12 @@ export function spectatorStatus(match: TableTennisSpectatorMatch, connected: boo
 
 export function TableTennisSpectatorDialog({
   match,
+  motion,
   connected,
   onClose,
 }: {
   match: TableTennisSpectatorMatch;
+  motion: TableTennisMotion;
   connected: boolean;
   onClose: () => void;
 }) {
@@ -67,12 +70,11 @@ export function TableTennisSpectatorDialog({
           <div className={styles.playArea}>
             <div className={styles.surface}>
               <TableTennisCourt
-                near={{ x: match.south.x, swingSeq: match.south.swingSeq, name: match.south.name }}
-                far={{ x: match.north.x, swingSeq: match.north.swingSeq, name: match.north.name }}
+                near={{ swingSeq: match.south.swingSeq, name: match.south.name }}
+                far={{ swingSeq: match.north.swingSeq, name: match.north.name }}
                 flip={false}
-                ball={live ? match.ball : null}
-                lastShot={match.lastShot}
-                lastBounce={match.lastBounce}
+                motion={motion}
+                live={connected}
                 rally={match.rally}
                 status={spectatorStatus(match, connected)}
               />
