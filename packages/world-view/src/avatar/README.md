@@ -7,6 +7,7 @@ Purpose: pure level-of-detail and occlusion rules for what is drawn with an avat
 | File | What it does |
 |---|---|
 | `label-rules.ts` | `nameVisible`, `bubbleAlive`, `bubbleVisible`, `bubbleLines`, `bubbleText`, `labelExpired` and their constants |
+| `avatar-alpha.ts` | `avatarAlpha`: the fade-in alpha, lowered for a dimmed avatar (connection lost). |
 | `focus-icon.ts` | `focusIconVisible(level, presence, activity)`: when the headphones icon of a `focusing` avatar shows |
 | `level-animation.ts` | `avatarAnimationKey(lookKey, level, walking, direction)`, the reduced walk (`MID_WALK_COLUMNS`, `MID_WALK_FPS`, `reducedWalkFrames`, `reducedWalkKey`) |
 | `hover.ts` | `hoveredTarget(pointer, targets, zoom)`: which avatar dot the pointer is on at far zoom |

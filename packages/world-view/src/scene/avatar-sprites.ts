@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { worldAssetUrl } from "#src/assets/asset-url.ts";
+import { avatarAlpha } from "#src/avatar/avatar-alpha.ts";
 import { focusIconVisible } from "#src/avatar/focus-icon.ts";
 import { hoveredTarget, type WorldPointer } from "#src/avatar/hover.ts";
 import { avatarAnimationKey } from "#src/avatar/level-animation.ts";
@@ -128,7 +129,8 @@ export class AvatarSprites {
       const depth = worldDepth(x, y, 0, band);
       const near = level !== "far";
       const drawn = near && !entry.waiting;
-      const alpha = entry.readyAt === null ? 1 : Math.min(1, (now - entry.readyAt) / FADE_IN_MS);
+      const fadeIn = entry.readyAt === null ? 1 : Math.min(1, (now - entry.readyAt) / FADE_IN_MS);
+      const alpha = avatarAlpha(fadeIn, a.dimmed === true);
       entry.sprite.setPosition(x, y).setDepth(depth).setVisible(drawn).setAlpha(alpha);
       entry.shadow
         .setPosition(x, y - SHADOW_LIFT)
@@ -172,7 +174,7 @@ export class AvatarSprites {
     scale: number,
     near: boolean,
   ): void {
-    entry.dot.setVisible(!near);
+    entry.dot.setVisible(!near).setAlpha(avatarAlpha(1, a.dimmed === true));
     if (near || !a.isSelf) entry.ring?.setVisible(false);
     if (near) return;
     const band = this.band(x, y, a.elevation);
