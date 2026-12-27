@@ -241,7 +241,8 @@ describe("completeFile", () => {
       const key = `spaces/${spaceId}/files/${fileId}`;
       putObject(keyOf(uploadUrl), body);
       expect(await codeOf(completeFile(deps, memberId, fileId))).toBe(code);
-      expect(await rowOf(fileId)).toBeNull();
+      expect((await rowOf(fileId))?.deletedAt).not.toBeNull();
+      expect(await codeOf(completeFile(deps, memberId, fileId))).toBe("not_found");
       expect(objectExists(key)).toBe(false);
       expect(objectExists(keyOf(uploadUrl))).toBe(false);
     }
@@ -257,7 +258,7 @@ describe("completeFile", () => {
       .where(eq(schema.files.id, filler.fileId));
     putObject(keyOf(uploadUrl), PDF);
     expect(await codeOf(completeFile(deps, memberId, fileId))).toBe("quota_exceeded");
-    expect(await rowOf(fileId)).toBeNull();
+    expect((await rowOf(fileId))?.deletedAt).not.toBeNull();
   });
 
   test("at xóm level 3 the real size is checked against 3 GB", async () => {
@@ -272,7 +273,7 @@ describe("completeFile", () => {
     await setFileSize(filler.fileId, 3 * GB - 2 * PDF.length + 1);
     putObject(keyOf(second.uploadUrl), PDF);
     expect(await codeOf(completeFile(deps, memberId, second.fileId))).toBe("quota_exceeded");
-    expect(await rowOf(second.fileId)).toBeNull();
+    expect((await rowOf(second.fileId))?.deletedAt).not.toBeNull();
   });
 
   test("someone else gets 404 for a pending file", async () => {
@@ -585,6 +586,33 @@ describe("purgeExpiredFiles", () => {
     clock.advance(30 * DAY + 1);
     await purgeExpiredFiles(deps);
     expect(objectExists(keyOf(uploadUrl))).toBe(false);
+  });
+
+  test("an upload URL written again after completion or rejection is cleared once it has expired", async () => {
+    const { spaceId, memberId } = await seed();
+    const done = await createFile(deps, memberId, spaceId, pdfRequest("done.pdf"));
+    putObject(keyOf(done.uploadUrl), PDF);
+    await completeFile(capture().d, memberId, done.fileId);
+    const refused = await createFile(deps, memberId, spaceId, pdfRequest("refused.pdf"));
+    putObject(keyOf(refused.uploadUrl), new TextEncoder().encode("PK\u0003\u0004 not a pdf"));
+    await codeOf(completeFile(deps, memberId, refused.fileId));
+    putObject(keyOf(done.uploadUrl), PDF);
+    putObject(keyOf(refused.uploadUrl), PDF);
+
+    await purgeExpiredFiles(deps);
+    expect(objectExists(keyOf(done.uploadUrl))).toBe(true);
+
+    clock.advance(60 * 60 * 1000 + 1);
+    await purgeExpiredFiles(deps);
+    expect(objectExists(keyOf(done.uploadUrl))).toBe(false);
+    expect(objectExists(keyOf(refused.uploadUrl))).toBe(false);
+    expect(objectExists(`spaces/${spaceId}/files/${done.fileId}`)).toBe(true);
+    expect((await getFileQuota(deps, memberId, spaceId, {})).usedBytes).toBe(PDF.length);
+
+    clock.advance(23 * 60 * 60 * 1000);
+    await purgeExpiredFiles(deps);
+    expect(await rowOf(refused.fileId)).toBeNull();
+    expect(await rowOf(done.fileId)).not.toBeNull();
   });
 
   test("an upload left pending for more than 24 hours loses its object and its row", async () => {

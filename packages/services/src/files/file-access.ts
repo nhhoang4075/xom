@@ -1,7 +1,7 @@
 import type { Role } from "@xom/core/rules";
 import { maxSpaceBytes } from "@xom/core/rules/files";
 import { type DbOrTx, schema } from "@xom/db";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { readSpaceLevel } from "#src/economy/space-level.ts";
 import type { FileRow } from "#src/files/file-dto.ts";
 import type { Deps } from "#src/shared/deps.ts";
@@ -41,9 +41,11 @@ export async function usedSpaceBytes(deps: { db: DbOrTx }, spaceId: string, exce
     .select({ used: sql<string>`coalesce(sum(${files.sizeBytes}), 0)` })
     .from(files)
     .where(
-      exceptFileId
-        ? sql`${files.spaceId} = ${spaceId} and ${files.id} <> ${exceptFileId}`
-        : eq(files.spaceId, spaceId),
+      and(
+        eq(files.spaceId, spaceId),
+        or(isNotNull(files.completedAt), isNull(files.deletedAt)),
+        exceptFileId ? ne(files.id, exceptFileId) : undefined,
+      ),
     );
   return Number(row?.used ?? 0);
 }

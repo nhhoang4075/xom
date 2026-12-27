@@ -88,14 +88,16 @@ export async function createFile(
 }
 
 async function discard(
-  deps: Pick<Deps, "db" | "objectStore">,
+  deps: Pick<Deps, "db" | "clock" | "objectStore">,
   file: FileRow,
   error: AppError,
 ): Promise<never> {
   await deps.objectStore.delete(fileUploadKey(file.objectKey));
+  const now = deps.clock.now();
   const dropped = await deps.db
-    .delete(files)
-    .where(and(eq(files.id, file.id), isNull(files.completedAt)))
+    .update(files)
+    .set({ deletedAt: now, updatedAt: now })
+    .where(and(eq(files.id, file.id), isNull(files.completedAt), isNull(files.deletedAt)))
     .returning({ id: files.id });
   if (dropped.length > 0) await deps.objectStore.delete(file.objectKey);
   throw error;
