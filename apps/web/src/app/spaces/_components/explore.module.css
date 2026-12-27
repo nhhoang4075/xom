@@ -14,10 +14,6 @@
   width: 100%;
 }
 
-.filters .field :global(.xom-field-control) {
-  pointer-events: none;
-}
-
 .chip {
   display: inline-flex;
   align-items: center;

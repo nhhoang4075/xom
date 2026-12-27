@@ -161,10 +161,10 @@ export const api = {
     request<MemberSettings>("PATCH", `/spaces/${seg(spaceId)}/members/me/settings`, patch),
   createSpace: (body: CreateSpaceRequest) =>
     request<Space>("POST", "/spaces", body, { headers: { "Idempotency-Key": crypto.randomUUID() } }),
-  discoverSpaces: (cursor?: string) =>
+  discoverSpaces: (cursor?: string, q?: string) =>
     request<{ items: Space[]; nextCursor: string | null }>(
       "GET",
-      `/spaces?limit=12${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      `/spaces?limit=12${q ? `&q=${encodeURIComponent(q)}` : ""}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
     ),
   joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
   createJoinRequest: (spaceId: string) =>

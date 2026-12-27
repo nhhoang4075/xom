@@ -6,6 +6,7 @@ React hooks shared by several routes.
 
 | File | Responsibility |
 | --- | --- |
+| `use-debounced-value.ts` | `useDebouncedValue`: the value after it has stopped changing for the given delay. |
 | `use-optimistic-patch.ts` | `useOptimisticPatch`: optimistic save on top of `useQuery` and `useMutation` with a `scope`, so saves run one after another (spec/10-ui.md section 6.3). |
 | `use-optimistic-action.ts` | `useOptimisticAction`: scoped optimistic actions with rollback and the shared retry toast. |
 | `use-notification-read.ts` | `useNotificationRead`: marks one or all notifications as read with an optimistic cache update. |

@@ -4,22 +4,28 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { Button, Card, CardTray, EmptyState, Field, Icon, Skeleton } from "@xom/ui";
 import { ChevronDown, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
 import { Soon } from "#src/components/soon.tsx";
+import { useDebouncedValue } from "#src/hooks/use-debounced-value.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./explore.module.css";
 import { SpaceCard } from "./space-card.tsx";
 
+const SEARCH_DELAY_MS = 300;
+
 export function Explore() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [text, setText] = useState("");
+  const q = useDebouncedValue(text.trim(), SEARCH_DELAY_MS);
   const spaces = useInfiniteQuery({
-    queryKey: ["spaces", "discover"],
-    queryFn: ({ pageParam }) => api.discoverSpaces(pageParam),
+    queryKey: ["spaces", "discover", q],
+    queryFn: ({ pageParam }) => api.discoverSpaces(pageParam, q),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     retry: 1,
@@ -44,16 +50,18 @@ export function Explore() {
         <h1 className={page.title4xl}>Tìm một xóm để ghé thăm</h1>
       </div>
       <div className={styles.filters}>
-        <Soon className={styles.search}>
+        <div className={styles.search}>
           <Field
             className={styles.field}
             type="search"
             label="Tìm xóm"
             hideLabel
-            disabled
-            placeholder="Tìm theo tên hoặc mô tả xóm"
+            maxLength={100}
+            placeholder="Tìm theo tên xóm"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
           />
-        </Soon>
+        </div>
         <Soon>
           <button type="button" className={`${styles.chip} ${styles.on}`} disabled>
             Mẫu xóm: Tất cả
@@ -91,7 +99,9 @@ export function Explore() {
           <Card>
             <EmptyState
               illustration={<Icon icon={Search} size={24} />}
-              message="Chưa có xóm công khai nào"
+              message={
+                q ? "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" : "Chưa có xóm công khai nào"
+              }
               action={{ label: "Tạo xóm", onClick: () => router.push("/spaces/new") }}
             />
           </Card>
