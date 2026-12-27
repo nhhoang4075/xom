@@ -1,6 +1,6 @@
-import type { Role } from "@xom/core/rules";
+import { canSeePresence, DEFAULT_PRESENCE_AUDIENCE, type Role } from "@xom/core/rules";
 import { templateBuiltinItems, templateMap } from "@xom/core/sim";
-import { type DbOrTx, schema } from "@xom/db";
+import { type DbOrTx, listFriendMemberships, schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
@@ -11,7 +11,7 @@ import { creatorTimezone, effectiveSpaceTimezone } from "#src/spaces/space-timez
 
 import { TEMPLATE_KEYS } from "./templates.ts";
 
-const { spaces, spaceItems, spaceMembers, zones } = schema;
+const { spaces, spaceItems, spaceMembers, zones, userSettings } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
 export type SpaceRow = typeof spaces.$inferSelect;
 
@@ -352,14 +352,32 @@ export async function updateMemberSettings(
 /**
  * Xem một xóm. Xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại.
  */
-async function onlineMemberCount(deps: Pick<Deps, "db" | "presenceStore">, spaceId: string): Promise<number> {
+async function onlineMemberCount(
+  deps: Pick<Deps, "db" | "presenceStore">,
+  spaceId: string,
+  viewerId: string,
+): Promise<number> {
   const members = await deps.db
-    .select({ userId: spaceMembers.userId })
+    .select({
+      userId: spaceMembers.userId,
+      audience: sql<string | null>`${userSettings.settings} #>> '{privacy,presenceVisibleTo}'`,
+    })
     .from(spaceMembers)
+    .leftJoin(userSettings, eq(userSettings.userId, spaceMembers.userId))
     .where(eq(spaceMembers.spaceId, spaceId));
+  const friends = new Set((await listFriendMemberships(deps.db, viewerId)).map(({ user }) => user.id));
+  const visible = members.filter(
+    ({ userId, audience }) =>
+      userId === viewerId ||
+      canSeePresence({
+        visibleTo: audience ?? DEFAULT_PRESENCE_AUDIENCE,
+        isFriend: friends.has(userId),
+        sharesSpace: true,
+      }),
+  );
   const records = await deps.presenceStore.getMany(
     spaceId,
-    members.map((member) => member.userId),
+    visible.map((member) => member.userId),
   );
   return [...records.values()].filter((record) => record.state !== "offline").length;
 }
@@ -375,6 +393,6 @@ export async function getSpace(
   if (space.visibility === "private" && !role) throw notFound("Không tìm thấy xóm.");
   const view = await toSpace(deps, space, role);
   const { db, presenceStore } = deps;
-  if (!role || !presenceStore) return view;
-  return { ...view, onlineCount: await onlineMemberCount({ db, presenceStore }, spaceId) };
+  if (!viewerId || !role || !presenceStore) return view;
+  return { ...view, onlineCount: await onlineMemberCount({ db, presenceStore }, spaceId, viewerId) };
 }
