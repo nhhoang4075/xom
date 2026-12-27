@@ -12,10 +12,11 @@ import type { BusEvent } from "@xom/protocol/bus";
 import { SQL } from "bun";
 import type { WorkerDeps } from "#src/consumer.ts";
 import { chatMentionNotifier } from "#src/consumers/chat-mention-notifier.ts";
+import { notificationPushNotifier } from "#src/consumers/notification-push-notifier.ts";
 
 const DB = "xom_test_notif_dm";
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
-const { notifications, userSettings, users } = schema;
+const { follows, notifications, pushSubscriptions, spaceMembers, spaces, userSettings, users } = schema;
 const bus = new MemoryEventBus();
 const clock = new FakeClock(new Date("2026-12-12T00:00:00.000Z"));
 const pushRequests: BusEvent[] = [];
@@ -126,5 +127,63 @@ describe("direct message notifications", () => {
     expect(await rowsOf(pushOnly)).toHaveLength(0);
     expect(await rowsOf(off)).toHaveLength(0);
     expect(pushRequests.map((event) => (event.data as { userId: string }).userId)).toEqual([pushOnly]);
+  });
+});
+
+describe("direct message push while busy", () => {
+  async function busyRecipient() {
+    const recipientId = await makeUser();
+    const spaceId = Bun.randomUUIDv7();
+    await deps.db.transaction(async (tx) => {
+      await tx
+        .insert(spaces)
+        .values({ id: spaceId, name: "Busy", templateKey: "team_office", createdBy: recipientId });
+      await tx.insert(spaceMembers).values({ spaceId, userId: recipientId, role: "owner" });
+    });
+    await deps.db.insert(pushSubscriptions).values({
+      userId: recipientId,
+      endpoint: `https://fcm.googleapis.com/${recipientId}`,
+      p256dh: "p256dh",
+      auth: "auth",
+    });
+    await deps.presenceStore.set(spaceId, recipientId, { state: "busy", connectedAt: clock.now().getTime() });
+    return recipientId;
+  }
+
+  async function pushesFor(senderId: string, recipientId: string) {
+    const notifier = new FakeNotifier();
+    await notificationPushNotifier.handle(
+      {
+        busEventId: Bun.randomUUIDv7(),
+        type: "notification.created",
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: null,
+        data: {
+          notificationId: Bun.randomUUIDv7(),
+          userId: recipientId,
+          kind: "chat_dm",
+          data: { senderId, actorId: senderId, chatMessageId: Bun.randomUUIDv7() },
+        },
+      },
+      { ...deps, notifier },
+    );
+    return notifier.sent.length;
+  }
+
+  test("drops the push when the sender is not a friend", async () => {
+    const senderId = await makeUser();
+    const recipientId = await busyRecipient();
+    expect(await pushesFor(senderId, recipientId)).toBe(0);
+  });
+
+  test("still pushes a message from a friend", async () => {
+    const senderId = await makeUser();
+    const recipientId = await busyRecipient();
+    await deps.db.insert(follows).values([
+      { followerId: senderId, targetKind: "user", targetUserId: recipientId },
+      { followerId: recipientId, targetKind: "user", targetUserId: senderId },
+    ]);
+    expect(await pushesFor(senderId, recipientId)).toBe(1);
   });
 });
