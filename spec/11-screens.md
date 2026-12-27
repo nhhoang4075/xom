@@ -101,7 +101,7 @@ Search box + filters (space template, crowded, has events this week); grid of x�
 
 | Step | Content |
 |---|---|
-| 1. Pick a space template | 4 large cards with map pictures: Văn phòng nhóm (Team office) · Nhà CLB (Club house) · Dãy lớp (Classroom row) · Nhà chung (Shared house) (per `12-world.md` §8), each card states "hợp với" (suits) and the list of rooms |
+| 1. Pick a space template | Show only Văn phòng nhóm (Team office) and Nhà CLB (Club house) with a map preview for the available template (per `12-world.md` §8), each card states "hợp với" (suits) and the list of rooms |
 | 2. Information | Xóm name, description, visibility (public / unlisted / private) |
 | 3. Invite | Invite link (copy), invite by `@handle`, can be skipped |
 
@@ -442,3 +442,4 @@ In “Người”, select the pin by An, Mực or Mây to walk towards the NPC. 
 | 27/12/2026 | 3.3 | S5 and S18 show and edit the F-SOC-01 profile fields, XP bar and streak; S18 shows the next handle change date (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.5 | S5: the profile has no "Nhắn tin" button and no shared-xóm hint; "Bạn bè" opens the friends list (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.5 | S11: one note per note board, route state `?note=:id` and the formatting bar (F-COL-02, see `_decisions.md`) |
+| 27/12/2026 | 3.6 | S7: show only the team office and club house in the picker (project owner decided, see `_decisions.md`). |

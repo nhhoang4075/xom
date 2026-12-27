@@ -1834,3 +1834,7 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
   2. Any member of the xóm can open the notes of private zones. Notes have no `zone_access` check, because private zones are postponed (decision of 23/10/2026).
 - **Existing xóms:** when an item is in the way at tile 22 the migration uses tile 17, then 15. When all three are taken it adds no board, because items must not overlap (review of PR #612).
 - **Filled in while building:** the doc name uses the `spaceItemId` of the board; the route state is `?note=:id`; a formatting bar sits above the text; on phones the video column moves to the bottom right corner so that it does not cover the note.
+
+## 27/12/2026 — Space creation template choices
+
+The project owner reduced the S7 picker from four choices to two to remove the classroom row and shared house placeholders. Keep the team office and club house. The template catalog itself is unchanged.

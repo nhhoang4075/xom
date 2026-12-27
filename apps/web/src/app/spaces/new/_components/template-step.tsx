@@ -1,11 +1,11 @@
 import { Badge, Button, Card, Icon } from "@xom/ui";
-import { ArrowRight, Building2, GraduationCap, House, Users } from "lucide-react";
+import { ArrowRight, Building2, Users } from "lucide-react";
 import page from "#src/components/page.module.css";
 import { SOON_LABEL } from "#src/components/soon.tsx";
 import styles from "./template-step.module.css";
 import { SPACE_TEMPLATES } from "./templates.ts";
 
-const icons = { team_office: Building2, club_house: Users, class_hall: GraduationCap, cozy_house: House };
+const icons = { team_office: Building2, club_house: Users };
 
 export function TemplateStep({
   selected,

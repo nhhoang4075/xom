@@ -19,20 +19,4 @@ export const SPACE_TEMPLATES = [
     size: "70 × 45 ô",
     available: false,
   },
-  {
-    templateKey: "class_hall",
-    name: "Dãy lớp",
-    suits: "Lớp học, giờ hỏi đáp, nhóm môn học",
-    rooms: ["Phòng chung", "Phòng nhóm 1", "Phòng nhóm 2", "Phòng nhóm 3", "Phòng đọc", "Phòng tiếp"],
-    size: "64 × 42 ô",
-    available: false,
-  },
-  {
-    templateKey: "cozy_house",
-    name: "Nhà chung",
-    suits: "Nhóm bạn, tụ tập, vui chơi",
-    rooms: ["Bếp", "Phòng chơi", "Góc yên lặng"],
-    size: "50 × 36 ô",
-    available: false,
-  },
 ] as const;
