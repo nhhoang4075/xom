@@ -256,7 +256,7 @@ async function callGateway(
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
-      max_tokens: 4096,
+      max_tokens: 8192,
       temperature: 0,
       response_format: { type: "json_schema", json_schema: responseSchema },
       tools: [tool],

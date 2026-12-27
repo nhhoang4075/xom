@@ -56,5 +56,5 @@ test("the NPC gateway leaves room for a long Vietnamese reply", async () => {
   });
 
   expect(answer).toEqual({ type: "text", text: "Ván sau tớ không nhường đâu nhé." });
-  expect(body.max_tokens).toBe(2048);
+  expect(body.max_tokens).toBe(8192);
 });
