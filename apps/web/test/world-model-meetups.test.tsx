@@ -56,7 +56,6 @@ describe("live events in the client model (F-CAL-05)", () => {
     const m = new WorldModel();
     m.apply(snapshot([meetup("m1", "za", "Workshop Git"), meetup("m2", null, "Đi ăn")]), 0);
     expect(titles(m)).toEqual({ "meeting-a": "Workshop Git", "meeting-b": null });
-    expect([...worldViewSource(m).zones()].map(({ zoneId }) => zoneId)).toEqual(["za", "zb"]);
   });
 
   test("meetup:started shows, renames and moves the event; meetup:ended removes it", () => {

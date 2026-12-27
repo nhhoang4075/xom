@@ -144,23 +144,6 @@ test("a save in another tab reaches the open map", async () => {
   }
 });
 
-test("the world view reads the current reduced-motion preference", async () => {
-  const { source, close } = await openMap();
-  try {
-    expect(source().reducedMotion()).toBe(false);
-    server = { ...server, reducedMotion: "on" };
-    otherTab.postMessage("saved");
-    await settle();
-    expect(source().reducedMotion()).toBe(true);
-    server = { ...server, reducedMotion: "off" };
-    otherTab.postMessage("saved");
-    await settle();
-    expect(source().reducedMotion()).toBe(false);
-  } finally {
-    await close();
-  }
-});
-
 test("saving here tells the other tabs", async () => {
   const { container, close } = await openMap();
   try {

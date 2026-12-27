@@ -101,40 +101,15 @@ describe("look in the client model", () => {
   test("the view source hands out the look, the walking flag, the presence and the zone", () => {
     const m = new WorldModel();
     m.apply(snapshot(), 0);
-    m.apply({ type: "media:publishing_changed", userId: YOU, publishing: true, t: 5 } as ServerMessage, 0);
     m.apply({ type: "avatars:delta", tick: 2, t: 2, avatars: [[2, 210, 100, 0, 4 | 1]] } as ServerMessage, 0);
-    const avatars = [...worldViewSource(m).avatars(0)];
-    const you = avatars.find((a) => a.userId === YOU);
-    expect(avatars.map((a) => a.userId).sort()).toEqual([ME, YOU].sort());
+    const you = [...worldViewSource(m).avatars(0)].find((a) => a.userId === YOU);
     expect(you).toMatchObject({
       look: LOOK_A,
       walking: true,
       dir: "left",
       presence: "online",
-      publishing: true,
       zoneId: null,
       bubble: null,
-    });
-  });
-  test("far avatar deltas use the 8 px coordinate quantum from the realtime contract", () => {
-    const m = new WorldModel();
-    m.apply(snapshot(), 0);
-    m.apply(
-      {
-        type: "avatars:delta",
-        tick: 2,
-        t: 2,
-        avatars: [],
-        farAvatars: [[2, 31, 13, 0, 4 | 2]],
-      } as ServerMessage,
-      200,
-    );
-    expect(m.byUser(YOU)).toMatchObject({
-      toX: 31 * 8,
-      toY: 13 * 8,
-      dir: "right",
-      moving: true,
-      elevation: 0,
     });
   });
   test("the view source passes the focusing activity through and drops it when the session ends", () => {

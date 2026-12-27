@@ -22,7 +22,7 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | `dot-texture.ts` | The shared white dot texture of the far zoom level (tinted by presence) |
 | `path-overlay.ts` | `PathOverlay`: faint dots (own-avatar colour, alpha 0.5, shadow depth) along `WorldViewSource.path()`, and a marker at its end (where the walk will stop): four corners that close in when the destination changes, then pulse slowly; still under reduced motion |
 | `lock-signs.ts`, `lock-sign-points.ts` | OPEN/CLSD sign on the wall beside each meeting room door, following ZoneLocked |
-| `zone-overlay.ts` | Locked area tint, the ZoneLock indicator at the zone label anchor (the door has the OPEN/CLSD sign), and the overview `🎥 N` chip counted from publishing avatars in the zone |
+| `zone-overlay.ts` | Locked area tint only (floor level). Zones are not drawn: no tint, outline or name on the map |
 | `event-signs.ts` | `EventSigns`: the sign of each zone whose `eventTitle` is set (F-CAL-05), one HTML tag per zone from `NameTags.createSign`, so the browser draws the text sharp at a constant size. Rules in `src/zone/` |
 | `depth.ts` | `DEPTH` values of each layer group, `worldDepth(x, y, layer, elevation)` and `itemDepth(item)`. A draw band adds `ELEVATION_DEPTH_STEP` (10000) per level; bands up to 8 stay below `over`. `floorDepth(y, elevation, band)` places marks lying on a floor (shadows, path dots, destination marker): on the ground at the shadow depth, on a raised floor just above the tile row they lie on |
 | `draw-band.ts` | `drawBandOf(map)`: the band of a point at an elevation. Non-zero only where the floor has walkable room under it (a bridge); on a solid platform front and back follow `y` (spec/12 §3.2) |
@@ -39,7 +39,7 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | over layer (lintels, roofs, canopies) | 100000 |
 | occlusion copy of an avatar | 100001 |
 | collision debug overlay | 150000 (foot boxes 150001), above the sorted world, below the indicators |
-| indicators (names, bubbles, padlocks, event signs and meeting chips) | 200000 and above, constant on-screen size: name 200000, own name 200001, bubble 200002, own bubble 200003 (`indicatorDepth`) |
+| indicators (names, bubbles, lock icons) | 200000 and above, constant on-screen size: name 200000, own name 200001, bubble 200002, own bubble 200003 (`indicatorDepth`) |
 
 The walls row of `spec/12-world.md` §5 (fixed depth 3) predates the decision of 30/11/2026 that each wall cell is an item sorted by its `sortY` (§4.3a); the code follows the decision. Wall-hung items were at fixed depth 4 above the walls; under y-sorted walls they would be hidden, so they keep the order "over their wall" by taking the wall's line.
 
@@ -67,7 +67,8 @@ The walls row of `spec/12-world.md` §5 (fixed depth 3) predates the decision of
 - The look cache runs once per frame at the end of `AvatarSprites.update`: at most 2 bakes, then the 60 s texture expiry. A texture is acquired when a sprite shows it and released when the sprite changes look or the avatar leaves.
 - Missing avatar sheets print one `console.info` line per file and the avatar stays grey. `bun run assets:build` lists the catalog files that have no source art.
 - The bubble is a white rounded box (radius 10), at most 2 lines at `near`, 1 line at `mid`, none at `far`, 4 s (`src/avatar/README.md`). It is hidden and destroyed when it ends, not only made invisible.
-- The zone overlay shows the number of avatars publishing media in each zone only at overview zoom. It hides chips when no avatar in that zone is publishing media.
+- Zone labels show the text `· đã khoá` ("locked") when a zone is locked. This is end-user UI text and stays in Vietnamese.
+- Zone overlay redraws only when the live zone state changed, and re-places the labels for the current zoom.
 
 ## Testing
 

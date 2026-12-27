@@ -12,9 +12,4 @@ export class ZoomState {
     this.current = stepStop(ZOOM_STOPS, this.current, direction).zoom;
     return this.current;
   }
-
-  resetNear(): number {
-    this.current = defaultZoom();
-    return this.current;
-  }
 }
