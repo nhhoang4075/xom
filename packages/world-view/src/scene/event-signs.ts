@@ -54,7 +54,7 @@ export class EventSigns {
       const scale = indicatorScale(zoom);
       this.signOf(zone.mapKey, eventSignContent(level, zone.eventTitle, zone.eventTime))
         .setPosition(x, y - SIGN_LIFT_PX * scale)
-        .setScale(scale);
+        .setScale(scale / resolution());
     }
     for (const mapKey of this.shown.keys()) if (!live.has(mapKey)) this.remove(mapKey);
   }
@@ -88,12 +88,16 @@ export class EventSigns {
       content.kind === "text"
         ? signText(content, TEXT_MAX_WIDTH_PX, (value) => g.measureText(value).width)
         : null;
-    canvas.width =
+    const width =
       text === null ? SIGN_HEIGHT_PX : 2 * Math.ceil(g.measureText(text).width / 2 + SIGN_PADDING_PX);
-    canvas.height = SIGN_HEIGHT_PX;
+    const ratio = resolution();
+    canvas.width = width * ratio;
+    canvas.height = SIGN_HEIGHT_PX * ratio;
+    g.scale(ratio, ratio);
+    g.font = font;
     g.fillStyle = this.colors.event;
     g.beginPath();
-    g.roundRect(0, 0, canvas.width, canvas.height, SIGN_HEIGHT_PX / 2);
+    g.roundRect(0, 0, width, SIGN_HEIGHT_PX, SIGN_HEIGHT_PX / 2);
     g.fill();
     if (text === null) this.drawIcon(g);
     else {
@@ -101,7 +105,7 @@ export class EventSigns {
       g.fillStyle = this.colors.eventText;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillText(text, canvas.width / 2, canvas.height / 2 + 1);
+      g.fillText(text, width / 2, SIGN_HEIGHT_PX / 2 + 1);
     }
     return canvas;
   }
@@ -122,5 +126,7 @@ export class EventSigns {
     return styles.getPropertyValue("--xom-font-sans").trim() || FONT_FALLBACK;
   }
 }
+
+const resolution = (): number => Math.max(2, Math.ceil(window.devicePixelRatio || 1));
 
 const textureKey = (mapKey: string): string => `event-sign-${mapKey}`;
