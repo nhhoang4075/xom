@@ -20,6 +20,11 @@ export class LeadController {
     return this.currentLead;
   }
 
+  reset(): void {
+    this.lastLate = 0;
+    this.changeLead(INITIAL_LEAD);
+  }
+
   recordPong(stats: PongStats): number {
     if (stats.late > this.lastLate) {
       this.lastLate = stats.late;

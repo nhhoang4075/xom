@@ -25,6 +25,7 @@ export class TickRunner {
 
   resync(): void {
     this.nextTick = null;
+    this.stopsOwed = 0;
   }
 
   run(now: number): void {

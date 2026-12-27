@@ -15,7 +15,6 @@ import {
   type DoorZoneSubject,
   LeadController,
   MAX_NEARBY_INTERACTABLES,
-  type MapInteractable,
   type NearbyInteractable,
   nearbyInteractables,
   type PathContext,
@@ -630,7 +629,8 @@ export class WorldModel {
               distancePx: 0,
             }
           : null;
-        this.clock.recordTick(msg.t, msg.tick);
+        this.clock.reset(msg.t, msg.tick);
+        this.lead.reset();
         this.recordingPrompt = null;
         this.recorders.clear();
         for (const recorder of msg.recorders ?? []) this.recorders.set(recorder.spaceItemId, recorder);
