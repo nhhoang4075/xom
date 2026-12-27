@@ -1381,6 +1381,74 @@ describe("reward BusEvents", () => {
     }
   });
 
+  test("coalesces space quest progress every five seconds for current members only", async () => {
+    const env = await mkEnv();
+    const other = await mkEnv();
+    const owner = await enter(env, env.owner);
+    const member = await enter(env, env.a);
+    const outsider = await enter(other, other.owner);
+    const { connectionToken } = await issueConnectionToken(deps, env.b, env.spaceId);
+    const unjoined = await openSocket(wsUrl(connectionToken));
+    const questId = Bun.randomUUIDv7();
+    const secondQuestId = Bun.randomUUIDv7();
+    const t = clock.now().getTime();
+    const progress = (coins: number, id = questId): Extract<BusEvent, { type: "quest.progressed" }> => ({
+      type: "quest.progressed",
+      busEventId: Bun.randomUUIDv7(),
+      v: 1,
+      t,
+      spaceId: env.spaceId,
+      data: { scope: "space", questId: id, progress: { coins }, target: { coins: 1500 }, completed: false },
+    });
+    const first = progress(1200);
+    const next = progress(1300);
+    const complete = progress(1500);
+    complete.data.completed = true;
+    const personal = progress(90, Bun.randomUUIDv7());
+    personal.data.scope = "user";
+    try {
+      for (const busEvent of [
+        personal,
+        { ...progress(80), spaceId: null },
+        first,
+        next,
+        complete,
+        next,
+        { ...progress(10), t: t - 1 },
+        progress(100, secondQuestId),
+        { ...progress(200), spaceId: other.spaceId },
+      ])
+        await eventBus.publish(busEvent);
+      await outsider.waitFor("quest:progressed", (m) => m.progress.coins === 200);
+      await member.waitFor("quest:progressed", (m) => m.questId === secondQuestId);
+      unjoined.send({ type: "connection:ping", clientT: 1 });
+      await unjoined.waitFor("connection:pong");
+      expect(unjoined.of("quest:progressed")).toBeEmpty();
+      clock.advance(4999);
+      world.tickOnce();
+      owner.send({ type: "connection:ping", clientT: 2 });
+      await owner.waitFor("connection:pong");
+      expect(owner.of("quest:progressed").map((m) => m.progress.coins)).toEqual([1200, 100]);
+
+      clock.advance(1);
+      world.tickOnce();
+      for (const client of [owner, member]) {
+        expect(await client.waitFor("quest:progressed", (m) => m.completed)).toEqual({
+          type: "quest:progressed",
+          questId,
+          progress: { coins: 1500 },
+          target: { coins: 1500 },
+          completed: true,
+          t,
+        });
+        expect(client.of("quest:progressed").map((m) => m.progress.coins)).toEqual([1200, 100, 1500]);
+      }
+      expect(outsider.of("quest:progressed").map((m) => m.progress.coins)).toEqual([200]);
+    } finally {
+      for (const client of [owner, member, outsider, unjoined]) client.ws.close();
+    }
+  });
+
   test("routes wallet changes by owner to joined sockets and deduplicates BusEvents", async () => {
     const env = await mkEnv();
     const other = await mkEnv();
@@ -1450,74 +1518,6 @@ describe("reward BusEvents", () => {
       expect(unjoined.of("wallet:changed")).toHaveLength(0);
     } finally {
       for (const client of [personal, personalOtherSpace, member, otherMember, unjoined]) client.ws.close();
-    }
-  });
-
-  test("coalesces space quest progress every five seconds for current members only", async () => {
-    const env = await mkEnv();
-    const other = await mkEnv();
-    const owner = await enter(env, env.owner);
-    const member = await enter(env, env.a);
-    const outsider = await enter(other, other.owner);
-    const { connectionToken } = await issueConnectionToken(deps, env.b, env.spaceId);
-    const unjoined = await openSocket(wsUrl(connectionToken));
-    const questId = Bun.randomUUIDv7();
-    const secondQuestId = Bun.randomUUIDv7();
-    const t = clock.now().getTime();
-    const progress = (coins: number, id = questId): Extract<BusEvent, { type: "quest.progressed" }> => ({
-      type: "quest.progressed",
-      busEventId: Bun.randomUUIDv7(),
-      v: 1,
-      t,
-      spaceId: env.spaceId,
-      data: { scope: "space", questId: id, progress: { coins }, target: { coins: 1500 }, completed: false },
-    });
-    const first = progress(1200);
-    const next = progress(1300);
-    const complete = progress(1500);
-    complete.data.completed = true;
-    const personal = progress(90, Bun.randomUUIDv7());
-    personal.data.scope = "user";
-    try {
-      for (const busEvent of [
-        personal,
-        { ...progress(80), spaceId: null },
-        first,
-        next,
-        complete,
-        next,
-        { ...progress(10), t: t - 1 },
-        progress(100, secondQuestId),
-        { ...progress(200), spaceId: other.spaceId },
-      ])
-        await eventBus.publish(busEvent);
-      await outsider.waitFor("quest:progressed", (m) => m.progress.coins === 200);
-      await member.waitFor("quest:progressed", (m) => m.questId === secondQuestId);
-      unjoined.send({ type: "connection:ping", clientT: 1 });
-      await unjoined.waitFor("connection:pong");
-      expect(unjoined.of("quest:progressed")).toBeEmpty();
-      clock.advance(4999);
-      world.tickOnce();
-      owner.send({ type: "connection:ping", clientT: 2 });
-      await owner.waitFor("connection:pong");
-      expect(owner.of("quest:progressed").map((m) => m.progress.coins)).toEqual([1200, 100]);
-
-      clock.advance(1);
-      world.tickOnce();
-      for (const client of [owner, member]) {
-        expect(await client.waitFor("quest:progressed", (m) => m.completed)).toEqual({
-          type: "quest:progressed",
-          questId,
-          progress: { coins: 1500 },
-          target: { coins: 1500 },
-          completed: true,
-          t,
-        });
-        expect(client.of("quest:progressed").map((m) => m.progress.coins)).toEqual([1200, 100, 1500]);
-      }
-      expect(outsider.of("quest:progressed").map((m) => m.progress.coins)).toEqual([200]);
-    } finally {
-      for (const client of [owner, member, outsider, unjoined]) client.ws.close();
     }
   });
 
