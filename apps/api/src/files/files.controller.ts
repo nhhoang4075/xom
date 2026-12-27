@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, Header, HttpCode, Inject, Post, Req } from "@nestjs/common";
+import { createDocumentExtractor } from "@xom/adapters/documents/extractor";
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
@@ -11,6 +12,7 @@ import {
   getChatImage,
   getFile,
   getFileDownload,
+  getFilePreview,
   getFileQuota,
   listSpaceFiles,
   purgeFile,
@@ -21,6 +23,8 @@ import type { Request } from "express";
 import { CLOCK, DB, EVENT_BUS, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
+
+const documents = createDocumentExtractor();
 
 @Controller()
 export class FilesController {
@@ -90,6 +94,13 @@ export class FilesController {
   async download(@Req() req: Request, @AuthUserId() actor: string) {
     const { fileId } = contract("getFileDownload").params(req.params);
     return contract("getFileDownload").response(await getFileDownload(this.deps, actor, fileId));
+  }
+
+  @Get("files/:fileId/preview")
+  async preview(@Req() req: Request, @AuthUserId() actor: string) {
+    const { fileId } = contract("getFilePreview").params(req.params);
+    const result = await getFilePreview({ ...this.deps, documents }, actor, fileId);
+    return contract("getFilePreview").response(result);
   }
 
   @Delete("files/:fileId")

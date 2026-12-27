@@ -55,6 +55,7 @@ Biome `noRestrictedImports` blocks: SDKs, `drizzle-orm`, `@nestjs/*`, `hono`, `b
 | `MediaClient` (browser) | livekit-client, @livekit/track-processors (camera background) | coloured box with a name |
 | `Recorder` | LiveKit Egress → R2 | empty file |
 | `ObjectStore` | R2 (S3 API) | disk directory, memory |
+| `DocumentExtractor` | text from txt, md, docx, pptx, xlsx and the names in a zip, inside the process | the same |
 | `HumanCheck` | Turnstile | always passes |
 | `IdentityProvider` | Google OAuth, email magic link | pick an existing user |
 | `Mailer` | email service over an **HTTPS API** (Resend proposed). No SMTP: Railway blocks outbound SMTP on the Free/Trial/Hobby plans, only opens it from the Pro plan | print the link to the console |

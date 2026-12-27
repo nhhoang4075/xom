@@ -149,7 +149,7 @@ export function CabinetPanel({
           ) : (
             <List className={styles.list}>
               {visibleFiles.map((file) => (
-                <CabinetFileRow key={file.fileId} file={file} actions={rowActions?.(file)} />
+                <CabinetFileRow key={file.fileId} file={file} actions={rowActions?.(file)} preview />
               ))}
             </List>
           )}

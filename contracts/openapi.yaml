@@ -1384,6 +1384,49 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/files/{fileId}/preview":
+    get:
+      operationId: getFilePreview
+      tags:
+        - files
+      summary: "Text preview of a text, Office or zip file"
+      description: "Minimum permission: can view the cabinet/shelf that holds the file.\n\nRecords file_opens, publishes file.opened, like the download."
+      x-xom-auth: user
+      x-xom-rate-limit:
+        - limit: 30
+          window: minute
+          scope: user
+      security:
+        - bearer: []
+      parameters:
+        - name: fileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FilePreview"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   "/v1/files/{fileId}/chat-image":
     get:
       operationId: getChatImage
@@ -10030,6 +10073,17 @@ components:
         - spaceId
         - data
       description: File được ghim lên tường zone.
+    FilePreview:
+      type: object
+      properties:
+        text:
+          type: string
+        truncated:
+          type: boolean
+      required:
+        - text
+        - truncated
+      description: Text extracted from a cabinet file; truncated when only the beginning is included.
     FileQuota:
       type: object
       properties:

@@ -1,11 +1,11 @@
-import { gunzipSync, gzipSync, inflateRawSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import type { Clock } from "@xom/core/ports/clock";
 import type { ObjectStore } from "@xom/core/ports/object-store";
+import { cleanText, decodeText, extractDocxText } from "#src/documents/office-text.ts";
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_CHARS = 80_000;
 const MAX_DOCUMENT_CACHE_BYTES = 1024 * 1024;
-const MAX_DOCX_XML_BYTES = 5 * 1024 * 1024;
 const MAX_PDF_PAGES = 200;
 const DOCUMENT_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -43,114 +43,6 @@ interface CachedDocumentText {
   version: 1;
   createdAt: number;
   text: string;
-}
-
-function decodeText(bytes: Uint8Array): string {
-  return new TextDecoder("utf-8", { fatal: false }).decode(bytes).replace(/^\uFEFF/, "");
-}
-
-function cleanText(text: string): string {
-  const normalized = text.normalize("NFC");
-  const cleaned = Array.from(normalized).filter((character) => {
-    const code = character.codePointAt(0) ?? 0;
-    return code === 9 || code === 10 || code === 13 || !(code <= 31 || (code >= 127 && code <= 159));
-  });
-  return cleaned.join("").trim().slice(0, MAX_DOCUMENT_TEXT_CHARS);
-}
-
-function decodeXmlText(value: string): string {
-  return value.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_entity, code: string) => {
-    if (code === "amp") return "&";
-    if (code === "lt") return "<";
-    if (code === "gt") return ">";
-    if (code === "quot") return '"';
-    if (code === "apos") return "'";
-    const point = code.startsWith("#x")
-      ? Number.parseInt(code.slice(2), 16)
-      : Number.parseInt(code.slice(1), 10);
-    return Number.isFinite(point) && point >= 0 && point <= 0x10ffff ? String.fromCodePoint(point) : "";
-  });
-}
-
-function readDocxDocumentXml(bytes: Uint8Array): Uint8Array {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const minimumEndRecord = 22;
-  const maximumCommentBytes = 65_535;
-  const start = Math.max(0, bytes.length - minimumEndRecord - maximumCommentBytes);
-  let endRecord = -1;
-  for (let offset = bytes.length - minimumEndRecord; offset >= start; offset -= 1) {
-    if (view.getUint32(offset, true) === 0x06054b50) {
-      endRecord = offset;
-      break;
-    }
-  }
-  if (endRecord < 0) throw new Error("The file is not a supported DOCX file.");
-  if (view.getUint16(endRecord + 4, true) !== 0 || view.getUint16(endRecord + 6, true) !== 0)
-    throw new Error("The DOCX archive uses multiple disks.");
-  const entries = view.getUint16(endRecord + 10, true);
-  const directorySize = view.getUint32(endRecord + 12, true);
-  const directoryOffset = view.getUint32(endRecord + 16, true);
-  if (
-    view.getUint16(endRecord + 8, true) !== entries ||
-    entries > 10_000 ||
-    directoryOffset + directorySize > endRecord
-  )
-    throw new Error("The DOCX archive directory is invalid.");
-
-  let offset = directoryOffset;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  for (let index = 0; index < entries; index += 1) {
-    if (offset + 46 > directoryOffset + directorySize || view.getUint32(offset, true) !== 0x02014b50)
-      throw new Error("The DOCX archive directory is invalid.");
-    const flags = view.getUint16(offset + 8, true);
-    const method = view.getUint16(offset + 10, true);
-    const compressedSize = view.getUint32(offset + 20, true);
-    const uncompressedSize = view.getUint32(offset + 24, true);
-    const nameLength = view.getUint16(offset + 28, true);
-    const extraLength = view.getUint16(offset + 30, true);
-    const commentLength = view.getUint16(offset + 32, true);
-    const localOffset = view.getUint32(offset + 42, true);
-    const entryEnd = offset + 46 + nameLength + extraLength + commentLength;
-    if (entryEnd > directoryOffset + directorySize) throw new Error("The DOCX archive directory is invalid.");
-    const name = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLength));
-    if (name === "word/document.xml") {
-      if (
-        (flags & 1) !== 0 ||
-        uncompressedSize > MAX_DOCX_XML_BYTES ||
-        compressedSize > bytes.length ||
-        (method !== 0 && method !== 8) ||
-        localOffset + 30 > bytes.length ||
-        view.getUint32(localOffset, true) !== 0x04034b50
-      )
-        throw new Error("The DOCX document entry is not supported.");
-      const localNameLength = view.getUint16(localOffset + 26, true);
-      const localExtraLength = view.getUint16(localOffset + 28, true);
-      const bodyOffset = localOffset + 30 + localNameLength + localExtraLength;
-      const bodyEnd = bodyOffset + compressedSize;
-      if (bodyOffset > bytes.length || bodyEnd > bytes.length)
-        throw new Error("The DOCX document entry is invalid.");
-      const compressed = bytes.subarray(bodyOffset, bodyEnd);
-      const xml =
-        method === 0 ? compressed : inflateRawSync(compressed, { maxOutputLength: MAX_DOCX_XML_BYTES });
-      if (xml.length !== uncompressedSize) throw new Error("The DOCX document entry is incomplete.");
-      return xml;
-    }
-    offset = entryEnd;
-  }
-  throw new Error("The DOCX file has no readable document text.");
-}
-
-function extractDocxText(bytes: Uint8Array): string {
-  const xml = decodeText(readDocxDocumentXml(bytes));
-  return xml
-    .split(/<\/w:p\s*>/)
-    .map((paragraph) =>
-      [...paragraph.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t\s*>/g)]
-        .map((match) => decodeXmlText(match[1] ?? ""))
-        .join(""),
-    )
-    .filter(Boolean)
-    .join("\n");
 }
 
 async function extractPdfText(bytes: Uint8Array): Promise<string> {
@@ -261,7 +153,7 @@ export async function readLibrarianDocument(
     : isDocx
       ? extractDocxText(bytes)
       : await extractPdfText(bytes);
-  const text = cleanText(extracted);
+  const text = cleanText(extracted).slice(0, MAX_DOCUMENT_TEXT_CHARS);
   try {
     await writeCachedText(objectStore, clock, document.cacheKey, text);
   } catch {}

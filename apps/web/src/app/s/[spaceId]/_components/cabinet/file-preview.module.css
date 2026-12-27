@@ -1,0 +1,15 @@
+.frame {
+  display: block;
+  width: 100%;
+  height: 60vh;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-sm);
+}
+
+.text {
+  margin: 0;
+  font-family: var(--xom-font-sans);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}

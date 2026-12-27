@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "FilePreview.json",
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "truncated": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "text",
+    "truncated"
+  ],
+  "description": "Text extracted from a cabinet file; truncated when only the beginning is included."
+}
