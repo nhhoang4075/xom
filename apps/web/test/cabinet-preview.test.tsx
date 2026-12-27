@@ -101,8 +101,9 @@ test("a PDF opens in a full size preview with its new tab action in the header",
     await pressRow(file("application/pdf", "bai-bao.pdf"), true, (_body, page) => {
       expect(page.querySelector(".xom-dialog")?.getAttribute("data-size")).toBe("full");
       const link = page.querySelector(".xom-dialog-header a");
-      expect(link?.textContent).toBe("Mở trong tab mới");
-      expect(link?.getAttribute("data-variant")).toBe("secondary");
+      expect(link?.textContent).toBe("");
+      expect(link?.getAttribute("aria-label")).toBe("Mở trong tab mới");
+      expect(link?.getAttribute("data-variant")).toBe("icon");
       expect(link?.getAttribute("target")).toBe("_blank");
       expect(page.querySelector(".xom-dialog-body iframe")).not.toBeNull();
     });

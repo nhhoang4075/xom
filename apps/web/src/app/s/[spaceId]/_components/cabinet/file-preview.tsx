@@ -1,5 +1,5 @@
 import type { FileDto, FilePreview as FilePreviewDto } from "@xom/protocol";
-import { Dialog, Icon, Lightbox } from "@xom/ui";
+import { Dialog, Icon, Lightbox, Tooltip } from "@xom/ui";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -47,19 +47,21 @@ export function FilePreview({
       size="full"
       headerAction={
         loaded.url ? (
-          <a
-            className="xom-btn"
-            data-variant="secondary"
-            data-size="sm"
-            href={loaded.url}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className="xom-btn-content">
-              <Icon icon={ExternalLink} size={16} />
-              Mở trong tab mới
-            </span>
-          </a>
+          <Tooltip content="Mở trong tab mới">
+            <a
+              className="xom-btn"
+              data-variant="icon"
+              data-size="sm"
+              href={loaded.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Mở trong tab mới"
+            >
+              <span className="xom-btn-content">
+                <Icon icon={ExternalLink} size={16} />
+              </span>
+            </a>
+          </Tooltip>
         ) : null
       }
       open
