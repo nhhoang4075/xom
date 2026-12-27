@@ -61,6 +61,7 @@ export async function getCommentTarget(
   if (!file.completedAt || file.deletedAt || file.zoneId !== null || !file.uploadedBy) {
     throw notFound("Không tìm thấy nội dung.");
   }
+  if (file.hiddenAt && !can(role, "file.hide")) throw notFound("Không tìm thấy nội dung.");
   if (!can(role, "file.view")) throw forbidden("Bạn không xem được file này.");
   if (intent === "comment" && !can(role, "file.upload")) {
     throw forbidden("Chỉ thành viên mới có thể bình luận.");

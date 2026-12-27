@@ -246,6 +246,15 @@
   min-width: 0;
 }
 
+.quote {
+  display: -webkit-box;
+  margin: var(--xom-space-1) 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .inviteDetails {
   flex-wrap: wrap;
   margin-top: var(--xom-space-1);

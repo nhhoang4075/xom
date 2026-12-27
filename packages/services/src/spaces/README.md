@@ -20,6 +20,9 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 | `invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite` | Invite links and codes. |
 | `join-requests.ts` | `createJoinRequest`, `listJoinRequests`, `getMyJoinRequest`, `resolveJoinRequest`, `cancelJoinRequest` | Asking to join an `approval` xóm (F-ADM-03). |
 | `join-request-ending.ts` | `cancelPendingJoinRequests`, `publishJoinResolved` (internal) | Ends pending requests inside the caller's transaction and publishes `join.resolved` after it. |
+| `bans.ts` | `banMember`, `unbanMember`, `listSpaceBans` | Bans (F-ADM-05). |
+| `reports.ts` | `createReport`, `listSpaceReports`, `resolveReport` | Reports and their queue (F-ADM-05). |
+| `report-targets.ts` | `findReportTargetSpace`, `removeReportTarget`, `loadReportPreviews` (internal) | Finding, removing and previewing reported content through the use cases that own it. |
 
 ## Membership guard
 
@@ -100,7 +103,20 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `resolveJoinRequest` locks the xóm, then the request, and checks the role again. Repeating the same decision returns the earlier result and publishes nothing; any other ended request is `conflict`. Approving also checks the ban, the visibility, the policy and the member limit: when full it gives `quota_exceeded` and the request stays pending. After the policy changed to `open`, a pending request can only be rejected; the person joins by themselves.
 - `cancelJoinRequest` sets `resolvedBy` to the requester. An automatic cancel (`joinSpace`, `acceptInvite`, change to `private`) leaves it null.
 - Events are published after the commit; a failure is logged and does not fail the request.
-- `banMember` and `deleteSpace` have no service yet. They must call `cancelPendingJoinRequests` in their transaction (spec/02 §2.3).
+- `deleteSpace` has no service yet. It must call `cancelPendingJoinRequests` in its transaction (spec/02 §2.3).
+
+## Bans
+
+- `banMember` locks the `spaces` row, checks `member.ban` against the target's role (a person who is not a member counts as `guest`), then writes `space_bans`, removes the membership and `zone_access`, and cancels the pending join request, all in one transaction. After the commit it publishes `member.left` with reason `banned` and `join.resolved`; a bus failure is logged and does not fail the request. Banning again keeps the first reason.
+- `joinSpace`, `acceptInvite` and `createJoinRequest` check the ban under the same lock, before the membership.
+- `unbanMember` does not restore the membership and succeeds when there is no ban.
+
+## Reports
+
+- `createReport` finds the target the way the reporter would read it, so content they cannot view is `not_found`. The report belongs to the xóm that holds the content; direct messages, people, xóm and posts outside a xóm have no `space_id`.
+- A file is locked while its open reports are counted (`reportHidesFile` in core), so parallel reports cannot miss the limit. `files.hidden_at` is cleared by the decision.
+- `resolveReport` with `removeTarget` calls the delete use case of the content first, which checks permission and publishes its event. Content that is already gone counts as removed. The decision then closes every open report of the same target.
+- Guestbook entries cannot be viewed yet, so reporting one is `not_found`.
 
 ## Testing
 
@@ -110,3 +126,4 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `test/spaces/members-cursor.test.ts`: cursor paging. Two members joined at the same instant are ordered by user id; a feed cursor is refused by `listMembers`.
 - `test/spaces/discovery.test.ts` and `test/spaces/templates.test.ts`: discovery, join and the member limit, open zones, the template list.
 - `test/spaces/join-requests.test.ts`: the join request flow.
+- `test/spaces/bans.test.ts` and `test/spaces/reports.test.ts`: bans and reports.

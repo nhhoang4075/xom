@@ -3,13 +3,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Post } from "@xom/protocol";
 import { Button, Card, ConfirmDialog, Icon, Menu, Popover } from "@xom/ui";
-import { Ellipsis, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react";
+import { Ellipsis, Flag, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { CommentThread } from "#src/components/comment-thread.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
+import { ReportDialog } from "#src/components/report-dialog.tsx";
 import { useOptimisticAction } from "#src/hooks/use-optimistic-action.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import {
@@ -45,6 +46,8 @@ export function PostCard({
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const mine = post.author.userId === me.userId;
   const change = (next: (post: Post) => Post) =>
     queryClient.setQueryData<FeedData>(feedKey, (data) => data && mapPost(data, post.postId, next));
   const setMine = (emoji: string, mine: boolean) =>
@@ -100,26 +103,28 @@ export function PostCard({
               <time dateTime={post.createdAt}>{formatRelativeDate(post.createdAt)}</time>
             </span>
           </div>
-          {post.author.userId === me.userId ? (
-            <Menu
-              align="end"
-              trigger={
-                <Button variant="icon" aria-label="Thao tác với bài đăng">
-                  <Icon icon={Ellipsis} size={16} />
-                </Button>
-              }
-              items={[
-                { key: "edit", label: "Sửa", icon: Pencil, onSelect: () => setEditing(true) },
-                {
-                  key: "delete",
-                  label: "Xoá",
-                  icon: Trash2,
-                  danger: true,
-                  onSelect: () => setDeleting(true),
-                },
-              ]}
-            />
-          ) : null}
+          <Menu
+            align="end"
+            trigger={
+              <Button variant="icon" aria-label="Thao tác với bài đăng">
+                <Icon icon={Ellipsis} size={16} />
+              </Button>
+            }
+            items={
+              mine
+                ? [
+                    { key: "edit", label: "Sửa", icon: Pencil, onSelect: () => setEditing(true) },
+                    {
+                      key: "delete",
+                      label: "Xoá",
+                      icon: Trash2,
+                      danger: true,
+                      onSelect: () => setDeleting(true),
+                    },
+                  ]
+                : [{ key: "report", label: "Báo cáo", icon: Flag, onSelect: () => setReporting(true) }]
+            }
+          />
         </header>
         {editing ? (
           <PostEditForm
@@ -221,6 +226,9 @@ export function PostCard({
         onOpenChange={setDeleting}
         onConfirm={() => remove.mutate()}
       />
+      {reporting ? (
+        <ReportDialog targetKind="post" targetId={post.postId} onClose={() => setReporting(false)} />
+      ) : null}
     </Card>
   );
 }

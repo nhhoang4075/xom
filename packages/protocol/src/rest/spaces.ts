@@ -286,6 +286,16 @@ export const BanRequest = named(
 );
 /** Kiểu của {@link BanRequest}. */
 export type BanRequest = z.input<typeof BanRequest>;
+export const SpaceBan = named(
+  "SpaceBan",
+  z.object({
+    user: UserSummary,
+    bannedBy: UserSummary.nullable(),
+    reason: z.string().max(500).nullable(),
+    createdAt: IsoDateTime,
+  }),
+);
+export type SpaceBan = z.output<typeof SpaceBan>;
 
 /**
  * Một món trong catalog đồ vật: giá (Xu), kích thước (ô), cấp xóm tối thiểu và đóng góp vào sao xóm.
@@ -869,6 +879,18 @@ export const spacesEndpoints = [
       "A full xóm (50 members of every role): 409 quota_exceeded. The pending JoinRequest of the caller becomes cancelled in the same transaction; publishes join.resolved after commit.",
   }),
   defineEndpoint({
+    operationId: "listSpaceBans",
+    method: "GET",
+    path: "/spaces/:spaceId/bans",
+    tag: "moderation",
+    summary: "People banned from the space, newest first",
+    auth: "user",
+    permission: "owner/admin (per 02-domain)",
+    params: SpaceParams,
+    query: CursorQuery,
+    response: page(SpaceBan),
+  }),
+  defineEndpoint({
     operationId: "banMember",
     method: "POST",
     path: "/spaces/:spaceId/bans",
@@ -881,7 +903,7 @@ export const spacesEndpoints = [
     response: null,
     status: 204,
     notes:
-      "The pending JoinRequest of the banned user becomes cancelled in the same transaction; publishes join.resolved after commit.",
+      "Works for a member with a lower role and for a user who is not a member. The pending JoinRequest of the banned user becomes cancelled in the same transaction; publishes member.left and join.resolved after commit. Banning again keeps the first reason.",
   }),
   defineEndpoint({
     operationId: "unbanMember",

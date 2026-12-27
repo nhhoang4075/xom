@@ -72,6 +72,7 @@ export const FileDto = named(
     pinned: z.boolean(),
     openCount: z.int().nonnegative(),
     thanksCount: z.int().nonnegative(),
+    hiddenAt: IsoDateTime.nullable(),
     createdAt: IsoDateTime,
   }),
 );

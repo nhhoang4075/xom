@@ -59,6 +59,16 @@
         }
       ]
     },
+    "targetPreview": {
+      "anyOf": [
+        {
+          "$ref": "ReportTargetPreview.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "reporter": {
       "$ref": "UserSummary.json"
     },
@@ -95,6 +105,7 @@
     "spaceId",
     "reason",
     "note",
+    "targetPreview",
     "reporter",
     "state",
     "createdAt",

@@ -2,7 +2,9 @@
 
 import type { FileDto, Space } from "@xom/protocol";
 import { Button, Dialog, Icon, Menu, type MenuItem } from "@xom/ui";
-import { Download, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
+import { Download, Flag, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { ReportDialog } from "#src/components/report-dialog.tsx";
 import { useFileActions } from "#src/hooks/use-file-actions.ts";
 import { canDeleteFile, canRestoreFile } from "#src/lib/files/can-delete-file.ts";
 
@@ -21,6 +23,7 @@ export function FileRowActions({
 }) {
   const actions = useFileActions({ onChanged });
   const pending = actions.isPending(file.fileId);
+  const [reporting, setReporting] = useState(false);
   const items: MenuItem[] = trash
     ? canRestoreFile(role)
       ? [
@@ -41,6 +44,9 @@ export function FileRowActions({
           disabled: pending,
           onSelect: () => void actions.download(file),
         },
+        ...(file.uploader.userId === selfUserId
+          ? []
+          : [{ key: "report", label: "Báo cáo", icon: Flag, onSelect: () => setReporting(true) }]),
         ...(canDeleteFile(file, selfUserId, role)
           ? [
               {
@@ -98,6 +104,14 @@ export function FileRowActions({
           </>
         }
       />
+      {reporting ? (
+        <ReportDialog
+          targetKind="file"
+          targetId={file.fileId}
+          onClose={() => setReporting(false)}
+          onReported={() => void onChanged?.()}
+        />
+      ) : null}
     </>
   );
 }

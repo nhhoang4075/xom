@@ -79,6 +79,7 @@ export async function searchDocuments(
     eq(files.spaceId, spaceId),
     isNull(files.zoneId),
     isNull(files.deletedAt),
+    can(role, "file.hide") ? undefined : isNull(files.hiddenAt),
     isNotNull(files.completedAt),
     isNotNull(files.uploadedBy),
     filter.uploadedBy === "me" ? eq(files.uploadedBy, actorId) : undefined,

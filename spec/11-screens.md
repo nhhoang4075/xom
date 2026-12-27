@@ -228,7 +228,7 @@ Dialog 560: name, kind (segmented with icons), date, start–end time in the xó
 
 ### S14 · Xóm administration
 
-A page with tabs: Xóm (overview: member count, founding date, online statistics by hour and weekly gatherings; name, description, visibility, join policy, vanity link from level 3, delete the xóm) · Thành viên (Members) (photo, name, role, join date, latest activity; change role, remove, ban) · Yêu cầu tham gia (Join requests) (pending requests, newest first; reject or accept) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, fixed mode and privacy status; only the owner and admins can rename a room) · Kiểm duyệt (Moderation) (reports of posts and documents). Room modes and zone access are not editable here; private zones and access lists are deferred.
+A page with tabs: Xóm (overview: member count, founding date, online statistics by hour and weekly gatherings; name, description, visibility, join policy, vanity link from level 3, delete the xóm) · Thành viên (Members) (photo, name, role, join date, latest activity; change role, remove, ban) · Yêu cầu tham gia (Join requests) (pending requests, newest first; reject or accept) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, fixed mode and privacy status; only the owner and admins can rename a room) · Kiểm duyệt (Moderation) (open reports of posts, comments, messages and documents: the content, reason and reporter; Bỏ qua (Dismiss), Gỡ nội dung (Remove content); below them the banned people with Bỏ cấm (Unban); both wait for the server). Room modes and zone access are not editable here; private zones and access lists are deferred.
 
 ### S15 · Map editor (P1)
 

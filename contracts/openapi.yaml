@@ -5044,7 +5044,7 @@ paths:
       tags:
         - moderation
       summary: "Report a file, post, comment, message, user, guestbook entry or space"
-      description: "Minimum permission: can view the target."
+      description: "Minimum permission: can view the target.\n\nOne report per person and target: 409 conflict. spaceId is the space that contains the file, post, comment or message, otherwise null (system administration). A file is hidden (File.hiddenAt) by a report from its owner/admin, or by open reports from 3 people."
       x-xom-auth: user
       x-xom-rate-limit:
         - limit: 10
@@ -5148,7 +5148,7 @@ paths:
       tags:
         - moderation
       summary: Handle a report (remove the content or dismiss)
-      description: "Minimum permission: owner/admin of the space that contains the target."
+      description: "Minimum permission: owner/admin of the space that contains the target.\n\nThe decision applies to every open report of the same target and shows a hidden file again. removeTarget deletes the content first and needs state resolved. The same decision again returns the report; another decision: 409 conflict."
       x-xom-auth: user
       security:
         - bearer: []
@@ -6366,12 +6366,65 @@ paths:
         "500":
           $ref: "#/components/responses/E500"
   "/v1/spaces/{spaceId}/bans":
+    get:
+      operationId: listSpaceBans
+      tags:
+        - moderation
+      summary: "People banned from the space, newest first"
+      description: "Minimum permission: owner/admin (per 02-domain)."
+      x-xom-auth: user
+      security:
+        - bearer: []
+      parameters:
+        - name: spaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListSpaceBansResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
     post:
       operationId: banMember
       tags:
         - moderation
       summary: Cấm một user khỏi space
-      description: "Minimum permission: owner/admin.\n\nThe pending JoinRequest of the banned user becomes cancelled in the same transaction; publishes join.resolved after commit."
+      description: "Minimum permission: owner/admin.\n\nWorks for a member with a lower role and for a user who is not a member. The pending JoinRequest of the banned user becomes cancelled in the same transaction; publishes member.left and join.resolved after commit. Banning again keeps the first reason."
       x-xom-auth: user
       security:
         - bearer: []
@@ -9933,6 +9986,12 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        hiddenAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            - type: "null"
         createdAt:
           type: string
           format: date-time
@@ -9950,6 +10009,7 @@ components:
         - pinned
         - openCount
         - thanksCount
+        - hiddenAt
         - createdAt
     FileAddedBusEvent:
       type: object
@@ -12493,6 +12553,22 @@ components:
             $ref: "#/components/schemas/MeetupRsvp"
       required:
         - items
+    ListSpaceBansResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpaceBan"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListSpaceChatResponse:
       type: object
       properties:
@@ -16345,6 +16421,10 @@ components:
             - type: string
               maxLength: 1000
             - type: "null"
+        targetPreview:
+          anyOf:
+            - $ref: "#/components/schemas/ReportTargetPreview"
+            - type: "null"
         reporter:
           $ref: "#/components/schemas/UserSummary"
         state:
@@ -16370,10 +16450,22 @@ components:
         - spaceId
         - reason
         - note
+        - targetPreview
         - reporter
         - state
         - createdAt
         - resolvedAt
+    ReportTargetPreview:
+      type: object
+      properties:
+        author:
+          $ref: "#/components/schemas/UserSummary"
+        text:
+          type: string
+          maxLength: 300
+      required:
+        - author
+        - text
     ResolveJoinRequestRequest:
       type: object
       properties:
@@ -16396,9 +16488,6 @@ components:
         removeTarget:
           default: false
           type: boolean
-        note:
-          type: string
-          maxLength: 1000
       required:
         - state
     RewardGrantedBusEvent:
@@ -16924,6 +17013,29 @@ components:
         - memberCount
         - onlineCount
         - myRole
+        - createdAt
+    SpaceBan:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        bannedBy:
+          anyOf:
+            - $ref: "#/components/schemas/UserSummary"
+            - type: "null"
+        reason:
+          anyOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - user
+        - bannedBy
+        - reason
         - createdAt
     SpaceDeletedBusEvent:
       type: object

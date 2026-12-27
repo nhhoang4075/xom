@@ -25,6 +25,8 @@ export type CursorKind =
   | "space_purchases"
   | "focus_sessions"
   | "join_requests"
+  | "space_bans"
+  | "reports"
   | "search";
 
 const enc = new TextEncoder();

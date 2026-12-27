@@ -297,9 +297,9 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/reports` | Bearer | can view the object | `CreateReportRequest` | `Report` | Reports a file, post, comment, message, user, guestbook, space. 201; 10/hour/user |
+| POST | `/reports` | Bearer | can view the object | `CreateReportRequest` | `Report` | Reports a file, post, comment, message, user, guestbook, space. 201; 10/hour/user; 409 when the same person reports it again |
 | GET | `/spaces/:spaceId/reports` | Bearer | owner/admin (per 02-domain) | query | `ListSpaceReportsResponse` | Pending reports in the space |
-| PATCH | `/reports/:reportId` | Bearer | owner/admin of the space containing the object (per 02-domain) | `ResolveReportRequest` | `Report` | Handles a report (remove the content or dismiss) |
+| PATCH | `/reports/:reportId` | Bearer | owner/admin of the space containing the object (per 02-domain) | `ResolveReportRequest` | `Report` | Handles a report (remove the content or dismiss). Applies to every open report of the same content; the same decision again returns the report, another one is 409 |
 
 #### spaces
 
@@ -355,7 +355,8 @@ api emits `join.requested`/`join.resolved` after commit. Worker creates the noti
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/bans` | Bearer | owner/admin (per 02-domain) | `BanRequest` | — | Bans a user from the space. 204. Cancels their pending `JoinRequest` and emits `join.resolved` |
+| GET | `/spaces/:spaceId/bans` | Bearer | owner/admin (per 02-domain) | query | `ListSpaceBansResponse` | People banned from the space (`SpaceBan`), newest first, cursor |
+| POST | `/spaces/:spaceId/bans` | Bearer | owner/admin (per 02-domain) | `BanRequest` | — | Bans a user from the space. 204. Cancels their pending `JoinRequest` and emits `member.left` and `join.resolved` |
 | DELETE | `/spaces/:spaceId/bans/:userId` | Bearer | owner/admin (per 02-domain) | — | — | Lifts a ban. 204 |
 
 #### zones

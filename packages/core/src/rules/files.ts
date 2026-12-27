@@ -1,5 +1,6 @@
 import { FILE_CONTENT_TYPES } from "@xom/protocol";
 import { FILES } from "./limits.ts";
+import { can, type Role } from "./permissions.ts";
 import { SPACE_LEVELS, type SpaceLevelDef } from "./progression.ts";
 
 export type FileContentType = (typeof FILE_CONTENT_TYPES)[number];
@@ -131,4 +132,8 @@ export function fileContentDisposition(contentType: FileContentType, name: strin
   const kind = INLINE_TYPES.has(contentType) ? "inline" : "attachment";
   const fallback = name.replace(/[^\x20-\x7e]|["\\]/g, "_");
   return `${kind}; filename="${fallback}"; filename*=UTF-8''${encodeRfc5987(name)}`;
+}
+
+export function reportHidesFile(openReports: number, reporterRole: Role): boolean {
+  return can(reporterRole, "file.hide") || openReports >= FILES.autoHideReports;
 }

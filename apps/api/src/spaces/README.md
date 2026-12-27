@@ -8,9 +8,9 @@ Purpose: create and read spaces, manage members and their settings, and invites.
 | --- | --- |
 | `spaces.controller.ts` | All space, member and invite routes. |
 | `join-requests.controller.ts` | The five join request routes (F-ADM-03). |
+| `bans.controller.ts` | Listing, adding and lifting bans (F-ADM-05). |
+| `reports.controller.ts` | Creating, listing and resolving reports (F-ADM-05). |
 | `spaces.module.ts` | Lists the controllers. |
-
-Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-PR list names. They are not documented here.
 
 ## Endpoints (all under `/v1`)
 
@@ -40,6 +40,12 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 | `GET /spaces/:spaceId/join-requests/me` | user | The caller's latest request, or 404. |
 | `PATCH /join-requests/:joinRequestId` | user | Owner/Admin approve or reject. |
 | `DELETE /join-requests/:joinRequestId` | user | The requester cancels. Answers 204. |
+| `GET /spaces/:spaceId/bans` | user | Banned people for Owner/Admin, paged with a cursor. |
+| `POST /spaces/:spaceId/bans` | user | Bans a person with a lower role or without membership. Answers 204. |
+| `DELETE /spaces/:spaceId/bans/:userId` | user | Lifts a ban. Answers 204. |
+| `POST /reports` | user | Reports content the caller can view. 201; 409 for a repeat; 10 per hour. |
+| `GET /spaces/:spaceId/reports` | user | Reports by `state` for Owner/Admin, paged with a cursor. |
+| `PATCH /reports/:reportId` | user | Owner/Admin dismiss, or resolve and optionally remove the content. |
 
 ## Notes
 

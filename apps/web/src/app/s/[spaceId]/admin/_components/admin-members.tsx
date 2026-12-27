@@ -3,8 +3,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { can, type Role } from "@xom/core/rules";
 import type { Member } from "@xom/protocol";
-import { Button, Dialog, EmptyState, Field, Icon, Menu, type MenuItem, Select, Skeleton } from "@xom/ui";
-import { Ellipsis, UserCog, UserMinus, Users } from "lucide-react";
+import {
+  Button,
+  Dialog,
+  EmptyState,
+  Field,
+  Icon,
+  Menu,
+  type MenuItem,
+  Select,
+  Skeleton,
+  TextareaField,
+} from "@xom/ui";
+import { Ban, Ellipsis, UserCog, UserMinus, Users } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -14,6 +25,28 @@ import styles from "./space-admin.module.css";
 
 const assignableRoles = ["admin", "member", "guest"] as const;
 
+type Action = "role" | "remove" | "ban";
+type ActionInput = { role?: Exclude<Role, "owner">; reason?: string };
+
+const actionText: Record<Action, { title: string; confirm: string; describe: (name: string) => string }> = {
+  role: {
+    title: "Đổi vai trò",
+    confirm: "Lưu vai trò",
+    describe: (name) => `Đổi vai trò của ${name} trong xóm.`,
+  },
+  remove: {
+    title: "Mời ra khỏi xóm",
+    confirm: "Mời ra khỏi xóm",
+    describe: (name) => `${name} sẽ rời xóm và mất quyền truy cập của thành viên.`,
+  },
+  ban: {
+    title: "Cấm khỏi xóm",
+    confirm: "Cấm khỏi xóm",
+    describe: (name) =>
+      `${name} sẽ rời xóm và không vào lại được, kể cả bằng lời mời, cho đến khi được bỏ cấm.`,
+  },
+};
+
 function MemberAction({
   action,
   member,
@@ -21,13 +54,14 @@ function MemberAction({
   onClose,
   onSave,
 }: {
-  action: "role" | "remove";
+  action: Action;
   member: Member;
   role: Role;
   onClose: () => void;
-  onSave: (role?: Exclude<Role, "owner">) => Promise<void>;
+  onSave: (input: ActionInput) => Promise<void>;
 }) {
   const [nextRole, setNextRole] = useState<Exclude<Role, "owner"> | "">("");
+  const [reason, setReason] = useState("");
   const save = useMutation({ mutationFn: onSave, onSuccess: onClose });
   const options = assignableRoles
     .filter(
@@ -35,7 +69,7 @@ function MemberAction({
         newRole !== member.role && can(role, "member.set_role", { targetRole: member.role, newRole }),
     )
     .map((value) => ({ value, label: roleLabels[value] }));
-  const removing = action === "remove";
+  const text = actionText[action];
 
   return (
     <Dialog
@@ -43,32 +77,38 @@ function MemberAction({
       onOpenChange={(open) => {
         if (!open && !save.isPending) onClose();
       }}
-      title={removing ? "Mời ra khỏi xóm" : "Đổi vai trò"}
-      description={
-        removing
-          ? `${member.user.displayName} sẽ rời xóm và mất quyền truy cập của thành viên.`
-          : `Đổi vai trò của ${member.user.displayName} trong xóm.`
-      }
+      title={text.title}
+      description={text.describe(member.user.displayName)}
       actions={
         <>
           <Button disabled={save.isPending} onClick={onClose}>
             Hủy
           </Button>
           <Button
-            variant={removing ? "danger" : "primary"}
-            disabled={!removing && !nextRole}
+            variant={action === "role" ? "primary" : "danger"}
+            disabled={action === "role" && !nextRole}
             loading={save.isPending}
             onClick={() => {
-              if (action === "remove") save.mutate(undefined);
-              else if (nextRole) save.mutate(nextRole);
+              if (action === "role") {
+                if (nextRole) save.mutate({ role: nextRole });
+              } else save.mutate(reason.trim() ? { reason: reason.trim() } : {});
             }}
           >
-            {save.isPending ? "Đang lưu…" : removing ? "Mời ra khỏi xóm" : "Lưu vai trò"}
+            {save.isPending ? "Đang lưu…" : text.confirm}
           </Button>
         </>
       }
     >
-      {removing ? null : (
+      {action === "ban" ? (
+        <TextareaField
+          label="Lý do (không bắt buộc)"
+          maxLength={500}
+          value={reason}
+          disabled={save.isPending}
+          onChange={(event) => setReason(event.target.value)}
+        />
+      ) : null}
+      {action === "role" ? (
         <Select
           label="Vai trò mới"
           placeholder="Chọn vai trò"
@@ -77,7 +117,7 @@ function MemberAction({
           onValueChange={setNextRole}
           disabled={save.isPending}
         />
-      )}
+      ) : null}
       <AdminSaveError error={save.error} />
     </Dialog>
   );
@@ -95,7 +135,7 @@ export function AdminMembers({
   queryKey: readonly string[];
 }) {
   const [search, setSearch] = useState("");
-  const [selection, setSelection] = useState<{ action: "role" | "remove"; member: Member }>();
+  const [selection, setSelection] = useState<{ action: Action; member: Member }>();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const members = useQuery({
@@ -124,7 +164,7 @@ export function AdminMembers({
 
   async function saveMember(
     { member, action }: NonNullable<typeof selection>,
-    nextRole?: Exclude<Role, "owner">,
+    { role: nextRole, reason }: ActionInput,
   ) {
     const userId = member.user.userId;
     if (action === "role") {
@@ -135,12 +175,15 @@ export function AdminMembers({
       );
       toast.success("Đã đổi vai trò");
     } else {
-      await api.removeMember(spaceId, userId);
+      if (action === "ban") await api.banMember(spaceId, { userId, ...(reason && { reason }) });
+      else await api.removeMember(spaceId, userId);
       queryClient.setQueryData<Member[]>(queryKey, (list) =>
         list?.filter((item) => item.user.userId !== userId),
       );
       void queryClient.invalidateQueries({ queryKey: ["spaceAdmin", actorId, spaceId, "space"] });
-      toast.success("Đã mời thành viên ra khỏi xóm");
+      if (action === "ban")
+        void queryClient.invalidateQueries({ queryKey: ["spaceAdmin", actorId, spaceId, "bans"] });
+      toast.success(action === "ban" ? "Đã cấm khỏi xóm" : "Đã mời thành viên ra khỏi xóm");
     }
   }
 
@@ -203,6 +246,15 @@ export function AdminMembers({
                     onSelect: () => setSelection({ action: "remove", member }),
                   });
                 }
+                if (user.userId !== actorId && can(actorRole, "member.ban", target)) {
+                  actions.push({
+                    key: "ban",
+                    label: "Cấm khỏi xóm",
+                    icon: Ban,
+                    danger: true,
+                    onSelect: () => setSelection({ action: "ban", member }),
+                  });
+                }
                 return (
                   <tr key={user.userId}>
                     <th scope="row" className={styles.person}>
@@ -253,7 +305,7 @@ export function AdminMembers({
           {...selection}
           role={actorRole}
           onClose={() => setSelection(undefined)}
-          onSave={(role) => saveMember(selection, role)}
+          onSave={(input) => saveMember(selection, input)}
         />
       )}
     </>

@@ -1,4 +1,4 @@
-import { can, canEnterPrivateZone } from "@xom/core/rules";
+import { can, canEnterPrivateZone, type Role } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { ChatMessageV2Dto, DmThreadV2 } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
@@ -6,7 +6,7 @@ import { and, asc, desc, eq, exists, inArray, isNull, notExists, or, sql } from 
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
-import { requireMember } from "#src/spaces/spaces.ts";
+import { getRole, requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
 const { chatMessageFiles, chatMessageImages, chatMessages, users, zones, zoneAccess } = schema;
@@ -86,6 +86,50 @@ function toChatMessageDto(
   };
 }
 
+async function requireZoneChat(
+  deps: Pick<Deps, "db">,
+  actorId: string,
+  role: Role,
+  spaceId: string,
+  zoneId: string,
+): Promise<void> {
+  const [zone] = await deps.db
+    .select({ id: zones.id, privacy: zones.privacy })
+    .from(zones)
+    .where(and(eq(zones.id, zoneId), eq(zones.spaceId, spaceId)))
+    .limit(1);
+  if (!zone) throw notFound("Không tìm thấy phòng.");
+  if (zone.privacy === "private" && !canEnterPrivateZone(role, false)) {
+    const [access] = await deps.db
+      .select({ userId: zoneAccess.userId })
+      .from(zoneAccess)
+      .where(and(eq(zoneAccess.zoneId, zone.id), eq(zoneAccess.userId, actorId)))
+      .limit(1);
+    if (!canEnterPrivateZone(role, !!access)) throw forbidden("Bạn không có quyền xem chat phòng này.");
+  }
+}
+
+export async function findVisibleChatMessage(
+  deps: Pick<Deps, "db">,
+  viewerId: string,
+  chatMessageId: string,
+): Promise<ChatRow> {
+  const [row] = await deps.db
+    .select()
+    .from(chatMessages)
+    .where(and(eq(chatMessages.id, chatMessageId), isNull(chatMessages.deletedAt)))
+    .limit(1);
+  if (!row) throw notFound("Không tìm thấy tin nhắn.");
+  if (row.channel === "dm") {
+    if (viewerId !== row.dmUserLow && viewerId !== row.dmUserHigh) throw notFound("Không tìm thấy tin nhắn.");
+    return row;
+  }
+  const role = row.spaceId ? await getRole(deps, row.spaceId, viewerId) : null;
+  if (!row.spaceId || !role) throw notFound("Không tìm thấy tin nhắn.");
+  if (row.zoneId) await requireZoneChat(deps, viewerId, role, row.spaceId, row.zoneId);
+  return row;
+}
+
 export async function listSpaceChat(
   deps: { db: Deps["db"]; config: Pick<Deps["config"], "cursorSecret"> },
   actorId: string,
@@ -103,20 +147,7 @@ export async function listSpaceChat(
     if (!query.zoneId) {
       throw new AppError("validation_failed", "Cần chọn phòng khi xem lịch sử chat phòng.");
     }
-    const [zone] = await deps.db
-      .select({ id: zones.id, privacy: zones.privacy })
-      .from(zones)
-      .where(and(eq(zones.id, query.zoneId), eq(zones.spaceId, spaceId)))
-      .limit(1);
-    if (!zone) throw notFound("Không tìm thấy phòng.");
-    if (zone.privacy === "private" && !canEnterPrivateZone(role, false)) {
-      const [access] = await deps.db
-        .select({ userId: zoneAccess.userId })
-        .from(zoneAccess)
-        .where(and(eq(zoneAccess.zoneId, zone.id), eq(zoneAccess.userId, actorId)))
-        .limit(1);
-      if (!canEnterPrivateZone(role, !!access)) throw forbidden("Bạn không có quyền xem chat phòng này.");
-    }
+    await requireZoneChat(deps, actorId, role, spaceId, query.zoneId);
   }
 
   const after = query.cursor

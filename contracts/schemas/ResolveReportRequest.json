@@ -13,10 +13,6 @@
     "removeTarget": {
       "default": false,
       "type": "boolean"
-    },
-    "note": {
-      "type": "string",
-      "maxLength": 1000
     }
   },
   "required": [

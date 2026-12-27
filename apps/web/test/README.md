@@ -15,3 +15,5 @@ Tests of the web app that need no browser. `onboarding.test.ts` and `onboarding-
 `join-request.test.tsx` covers asking to join, cancelling, and the admin tab that waits for the server (F-ADM-03).
 
 `camera-background.test.ts` covers the stored camera background, its image files and switching itself off (F-MED-04).
+
+`moderation.test.tsx` covers the report queue and the ban list of the admin page, which wait for the server (F-ADM-05).
