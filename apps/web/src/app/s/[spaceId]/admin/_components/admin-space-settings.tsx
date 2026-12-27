@@ -15,6 +15,11 @@ const visibilityOptions = (["public", "unlisted", "private"] as const).map((valu
   label: visibilityLabels[value],
 }));
 
+const joinPolicyOptions = [
+  { value: "open", label: "Vào ngay" },
+  { value: "approval", label: "Cần được duyệt" },
+] as const;
+
 export function AdminSpaceSettings({ space, queryKey }: { space: Space; queryKey: readonly string[] }) {
   const [draft, setDraft] = useState<UpdateSpaceRequest>({});
   const queryClient = useQueryClient();
@@ -22,11 +27,14 @@ export function AdminSpaceSettings({ space, queryKey }: { space: Space; queryKey
   const name = draft.name ?? space.name;
   const description = draft.description ?? space.description;
   const visibility = draft.visibility ?? space.visibility;
+  const currentPolicy = space.joinPolicy ?? "open";
+  const joinPolicy = draft.joinPolicy ?? currentPolicy;
   const timezone = draft.timezone ?? space.timezone ?? "";
   const input = UpdateSpaceRequest.safeParse({
     ...(name.trim() === space.name ? {} : { name }),
     ...(description === space.description ? {} : { description }),
     ...(visibility === space.visibility ? {} : { visibility }),
+    ...(visibility === "private" || joinPolicy === currentPolicy ? {} : { joinPolicy }),
     ...(timezone.trim() && timezone.trim() !== space.timezone ? { timezone: timezone.trim() } : {}),
   });
   const dirty = input.success && Object.keys(input.data).length > 0;
@@ -78,6 +86,20 @@ export function AdminSpaceSettings({ space, queryKey }: { space: Space; queryKey
           hint={visibility === "private" ? "Chỉ người có lời mời mới vào được." : undefined}
           disabled={save.isPending}
         />
+        {visibility === "private" ? null : (
+          <Select
+            label="Cách vào xóm"
+            options={joinPolicyOptions}
+            value={joinPolicy}
+            onValueChange={(next) => setDraft({ ...draft, joinPolicy: next })}
+            hint={
+              joinPolicy === "approval"
+                ? "Chủ xóm hoặc quản lý duyệt từng người. Người có lời mời vào được ngay."
+                : undefined
+            }
+            disabled={save.isPending}
+          />
+        )}
         {space.myRole === "owner" && (
           <Field
             label="Múi giờ"

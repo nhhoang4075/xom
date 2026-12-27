@@ -52,6 +52,14 @@ test("a mention uses its channel for text and its payload ids for the xóm chat 
   );
 });
 
+test("a new join request opens the requests tab of the xóm administration", () => {
+  const spaceId = "0194ef12-9a6b-7b39-ae29-31e62581c26d";
+  expect(notificationTarget(notification("join.requested", { spaceId }))).toBe(
+    `/s/${spaceId}/admin?tab=join-requests`,
+  );
+  expect(notificationTarget(notification("join.resolved", { spaceId }))).toBe(`/s/${spaceId}`);
+});
+
 test("a notification without a xóm id has no invented target", () => {
   expect(
     notificationTarget(notification("mention", { chatMessageId: "0194ef12-9a6b-7b39-ae29-31e62581c26f" })),

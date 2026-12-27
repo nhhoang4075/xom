@@ -1699,5 +1699,6 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 
 - **Original:** "Scope of the first version" (24/10/2026) moved the request/approval flow to a later version and paused its contract PR (#134); `01-product.md` said "designed separately, not implemented".
 - **Decided:** build it now, from the design approved on 24/10/2026 (#124): contract first, then service, API and web. `createJoinRequest` declares its 5 per minute per user as a structured `rateLimit`; the 24-hour wait after a rejection is a service rule. `resolvedBy` of a request the requester cancels is the requester; it is null only for an automatic cancel or a deleted account.
+- **Replaces:** `joinPolicy: approval` is accepted by `updateSpace`; the 400 `validation_failed` of "`joinPolicy: approval`" above is removed.
 - **Who:** project owner on 27/12/2026 ([comment](https://github.com/nhhoang4075/xom/pull/134#issuecomment-8110784826)); the contract details come from the review of #134 on 30/11/2026.
 - **Reason:** the deadline is near and the v1 deferral no longer applies.

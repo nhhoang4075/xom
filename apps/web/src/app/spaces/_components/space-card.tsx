@@ -4,6 +4,7 @@ import type { Space } from "@xom/protocol";
 import { Button, Card } from "@xom/ui";
 import { useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
+import { JoinRequestAction } from "#src/components/join-request-action.tsx";
 import { joinStateOf } from "./join-state.ts";
 import styles from "./space-card.module.css";
 
@@ -48,7 +49,7 @@ export function SpaceCard({ space, joining, onJoin }: SpaceCardProps) {
         ) : null}
         {state === "approval" ? (
           <>
-            <span className={styles.note}>Cần được duyệt</span>
+            <JoinRequestAction spaceId={space.spaceId} size="sm" />
             <Button size="sm" onClick={open}>
               Vào xem
             </Button>

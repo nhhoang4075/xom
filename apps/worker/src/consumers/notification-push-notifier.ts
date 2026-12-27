@@ -168,7 +168,9 @@ export function notificationPushPayload(event: PushEvent, actorDisplayName?: str
         ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}`
         : kind === "meetup_starting" && zoneId && meetupId && typeof startsAt === "number"
           ? `${spacePath}?goToMeetup=${encodeURIComponent(meetupId)}&startsAt=${startsAt}`
-          : spacePath;
+          : kind === "join.requested"
+            ? `${spacePath}/admin?tab=join-requests`
+            : spacePath;
 
   return { title: "Xóm", body, url, pushDeliveryId, kind, data };
 }

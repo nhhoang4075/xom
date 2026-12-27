@@ -24,6 +24,8 @@ Shared UI components of the web app that are not tied to one route.
 | `notification-bell.tsx`, `notification-row.tsx` | `NotificationBell` and `NotificationRow`: unread count, recent notifications, and read/navigation actions. |
 | `soon-menu-item.ts` | `soonMenuItem`: a disabled menu item that shows "Sắp có". |
 | `form-message.tsx` | `FormError` and `Hint` text. |
+| `join-request-action.tsx` | `JoinRequestAction`: asks to join an `approval` xóm, or shows the pending request with its age and "Huỷ yêu cầu"; waits for the server (F-ADM-03). |
+| `join-request-action.module.css` | Its styles. |
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |
 | `*.module.css` | Styles of the component with the same name. |
 | `space-pinned-badge.tsx` | `SpacePinnedBadge`: the "Đã ghim" badge next to a space name when the member pinned it (renders nothing when not pinned). |

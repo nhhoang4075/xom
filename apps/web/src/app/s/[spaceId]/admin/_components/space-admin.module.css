@@ -323,4 +323,13 @@
   .listRow {
     gap: var(--xom-space-2);
   }
+
+  .requestRow {
+    flex-wrap: wrap;
+  }
+
+  .requestRow .rowButtons {
+    flex: 1 0 100%;
+    justify-content: flex-end;
+  }
 }

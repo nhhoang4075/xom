@@ -6,6 +6,7 @@ import { readSpaceLevels } from "#src/economy/space-level.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
+import { cancelPendingJoinRequests, publishJoinResolved } from "./join-request-ending.ts";
 import { toMember } from "./members.ts";
 import { memberCounts, toSpace } from "./spaces.ts";
 import { maxMembersOf } from "./templates.ts";
@@ -78,8 +79,12 @@ export async function listSpaces(
   };
 }
 
-export async function joinSpace(deps: Pick<Deps, "db">, userId: string, spaceId: string): Promise<Member> {
-  return deps.db.transaction(async (tx) => {
+export async function joinSpace(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  userId: string,
+  spaceId: string,
+): Promise<Member> {
+  const { joined, cancelled } = await deps.db.transaction(async (tx) => {
     const [space] = await tx
       .select()
       .from(spaces)
@@ -106,12 +111,15 @@ export async function joinSpace(deps: Pick<Deps, "db">, userId: string, spaceId:
         throw new AppError("quota_exceeded", "Xóm đã đủ số thành viên tối đa.");
     }
     await tx.insert(spaceMembers).values({ spaceId, userId, role: "member" }).onConflictDoNothing();
+    const cancelled = await cancelPendingJoinRequests({ db: tx, clock: deps.clock }, spaceId, userId);
     const [member] = await tx
       .select({ user: schema.users, role: spaceMembers.role, joinedAt: spaceMembers.createdAt })
       .from(spaceMembers)
       .innerJoin(schema.users, eq(schema.users.id, spaceMembers.userId))
       .where(and(eq(spaceMembers.spaceId, spaceId), eq(spaceMembers.userId, userId)));
     if (!member) throw notFound("Không tìm thấy thành viên.");
-    return toMember(member);
+    return { joined: toMember(member), cancelled };
   });
+  await publishJoinResolved(deps, cancelled);
+  return joined;
 }

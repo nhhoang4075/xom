@@ -13,6 +13,7 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | `meetup-rewards.ts` | Consumes `meetup.ended` and rewards on-time attendees and the host through `rewardMeetup`. Attendance is saved before the event is published. |
 | `chat-mention-notifier.ts` | Consumes `chat.sent` and creates a mention notification for each eligible recipient. |
 | `space-event-notifier.ts` | Consumes member, reward, quest, area and vote-opened events and creates notifications for eligible recipients. |
+| `join-request-notifier.ts` | Consumes `join.requested` and `join.resolved` and notifies the Owner/Admins or the requester. |
 | `meetup-reminder-scheduler.ts` | Consumes `meetup.created`, `meetup.updated` and `meetup.cancelled`, reads the current event and adds or removes one reminder job per occurrence. An event created or moved to less than 10 minutes ahead (30 s tolerance) gets no reminder. The recovery scan in `jobs/meetup-reminder.ts` follows the same rule by reading when the event was last saved. |
 | `notification-push-notifier.ts` | Consumes `notification.created` and `notification.push_requested`, checks account, member, and available per-space presence settings, and sends each eligible push through `Notifier`. |
 | `focus-check-notifier.ts` | Consumes `focus.check_requested` and notifies the person of the focus check-in. |

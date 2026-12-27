@@ -55,12 +55,13 @@ describe("F-ADM-01 PATCH /spaces/:spaceId", () => {
     expect(await codeOf(updateSpace(run(), f.owner, f.spaceId, { slug: null }))).toBe("no error");
   });
 
-  test("joinPolicy: open on public or unlisted; refused on private and refused as approval for now", async () => {
+  test("joinPolicy: open on public or unlisted; approval too; refused on private", async () => {
     const f = await fixture();
     expect((await updateSpace(run(), f.admin, f.spaceId, { joinPolicy: "open" })).joinPolicy).toBe("open");
-    expect(await codeOf(updateSpace(run(), f.owner, f.spaceId, { joinPolicy: "approval" }))).toBe(
-      "validation_failed",
+    expect((await updateSpace(run(), f.owner, f.spaceId, { joinPolicy: "approval" })).joinPolicy).toBe(
+      "approval",
     );
+    expect((await updateSpace(run(), f.owner, f.spaceId, { joinPolicy: "open" })).joinPolicy).toBe("open");
     expect(
       await codeOf(updateSpace(run(), f.owner, f.spaceId, { visibility: "private", joinPolicy: "open" })),
     ).toBe("validation_failed");

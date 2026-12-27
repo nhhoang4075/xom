@@ -1,8 +1,12 @@
 "use client";
 
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Button } from "@xom/ui";
 import { useRouter } from "next/navigation";
-import { Soon } from "#src/components/soon.tsx";
+import { FormError } from "#src/components/form-message.tsx";
+import { JoinRequestAction } from "#src/components/join-request-action.tsx";
+import { ApiError } from "#src/lib/api/client.ts";
+import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./loading-cover.module.css";
 
 export type SpaceErrorKind =
@@ -39,7 +43,29 @@ export function spaceErrorKind(detail: string | undefined): SpaceErrorKind {
   return "unavailable";
 }
 
-export function SpaceError({ kind }: { kind: SpaceErrorKind }) {
+function JoinFromLink({ spaceId }: { spaceId: string }) {
+  const space = useQuery({ queryKey: ["spaces", spaceId], queryFn: () => api.space(spaceId), retry: 1 });
+  const join = useMutation({
+    mutationFn: () => api.joinSpace(spaceId),
+    onSuccess: () => window.location.reload(),
+  });
+  if (!space.data || space.data.visibility === "private") return null;
+  if (space.data.joinPolicy === "approval") return <JoinRequestAction spaceId={spaceId} />;
+  return (
+    <>
+      <Button variant="accent" loading={join.isPending} onClick={() => join.mutate()}>
+        Tham gia xóm
+      </Button>
+      {join.error ? (
+        <FormError>
+          {join.error instanceof ApiError ? join.error.message : "Không tham gia được, thử lại sau"}
+        </FormError>
+      ) : null}
+    </>
+  );
+}
+
+export function SpaceError({ kind, spaceId }: { kind: SpaceErrorKind; spaceId: string }) {
   const router = useRouter();
   const reloadable = kind === "protocol_mismatch" || kind === "replaced";
   return (
@@ -55,11 +81,7 @@ export function SpaceError({ kind }: { kind: SpaceErrorKind }) {
           <Button variant={reloadable ? "secondary" : "primary"} onClick={() => router.push("/")}>
             Về trang chính
           </Button>
-          {kind === "forbidden" ? (
-            <Soon>
-              <Button disabled>Xin tham gia</Button>
-            </Soon>
-          ) : null}
+          {kind === "forbidden" ? <JoinFromLink spaceId={spaceId} /> : null}
         </div>
       </div>
     </div>

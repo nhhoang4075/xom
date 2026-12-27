@@ -23,7 +23,8 @@ export type CursorKind =
   | "comments"
   | "fund_ledger"
   | "space_purchases"
-  | "focus_sessions";
+  | "focus_sessions"
+  | "join_requests";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

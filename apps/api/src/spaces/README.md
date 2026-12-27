@@ -7,7 +7,8 @@ Purpose: create and read spaces, manage members and their settings, and invites.
 | File | Responsibility |
 | --- | --- |
 | `spaces.controller.ts` | All space, member and invite routes. |
-| `spaces.module.ts` | Lists `SpacesController`. |
+| `join-requests.controller.ts` | The five join request routes (F-ADM-03). |
+| `spaces.module.ts` | Lists the controllers. |
 
 Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-PR list names. They are not documented here.
 
@@ -17,11 +18,11 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 | --- | --- | --- |
 | `GET /templates` | public | The four templates (`listTemplates`). |
 | `GET /spaces` | optional | Discovers public spaces, or finds one by exact `slug` (also unlisted). Signed cursor. |
-| `POST /spaces/:spaceId/members` | user | Joins a public or unlisted space without an invite; answers `Member`/201. Full space: 409 `quota_exceeded`. |
+| `POST /spaces/:spaceId/members` | user | Joins a public or unlisted space without an invite; answers `Member`/201. Full space: 409 `quota_exceeded`; `approval` space: 403. |
 | `GET /spaces/:spaceId/zones` | user | Zones of the space, for members. |
 | `POST /spaces` | user | Creates a space; the creator becomes `owner`. Needs an `Idempotency-Key` (handled by `IdempotencyInterceptor`). |
 | `GET /spaces/:spaceId` | optional | Space info. Who may see it depends on `visibility` and the viewer. |
-| `PATCH /spaces/:spaceId` | user | Edits name, description, visibility, slug (403 `level_required` until space level 3), `joinPolicy` (`open` only for now), `timezone` (owner only, once a day, 409 `quota_exceeded`) and the photo. Answers the `Space`. |
+| `PATCH /spaces/:spaceId` | user | Edits name, description, visibility, slug (403 `level_required` until space level 3), `joinPolicy`, `timezone` (owner only, once a day, 409 `quota_exceeded`) and the photo. Answers the `Space`. |
 | `POST /spaces/:spaceId/photo-uploads` | user | Owner/Admin upload ticket for a WebP or JPEG space photo, with a 2 MB limit and a five-minute expiry. The extension matches the content type. 201. |
 | `PATCH /spaces/:spaceId/zones/:zoneId` | user | Renames a zone; owner or admin. 409 if the name is taken. |
 | `GET /spaces/:spaceId/members` | user | Members, filtered by `role`, paged with a cursor. |
@@ -33,7 +34,12 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 | `POST /spaces/:spaceId/invites` | user | Creates an invite link or code. |
 | `DELETE /spaces/:spaceId/invites/:inviteId` | user | Revokes an invite. Answers 204. |
 | `GET /invites/:code` | public | Previews an invite (space name and so on) before accepting. |
-| `POST /invites/:code/accept` | user | The signed-in person joins the space. |
+| `POST /invites/:code/accept` | user | The signed-in person joins the space. Full space: 409 `quota_exceeded`. |
+| `POST /spaces/:spaceId/join-requests` | user | Asks to join an `approval` space; a repeat returns the pending request. 201. |
+| `GET /spaces/:spaceId/join-requests` | user | Requests by `state` for Owner/Admin, paged with a cursor. |
+| `GET /spaces/:spaceId/join-requests/me` | user | The caller's latest request, or 404. |
+| `PATCH /join-requests/:joinRequestId` | user | Owner/Admin approve or reject. |
+| `DELETE /join-requests/:joinRequestId` | user | The requester cancels. Answers 204. |
 
 ## Notes
 
@@ -43,4 +49,4 @@ Not on `main`: `bans.controller.ts` and `reports.controller.ts`, which the open-
 
 ## Testing
 
-`test/api.test.ts` covers discovery and join, that the deferred zone access routes are not installed (404, also for the owner), space creation, the invite flow, member lists, idempotent replay and conflict, the endpoint rate limit, and rollback on a failed idempotency completion.
+`test/api.test.ts` covers discovery and join, the join request routes, that the deferred zone access routes are not installed (404, also for the owner), space creation, the invite flow, member lists, idempotent replay and conflict, the endpoint rate limit, and rollback on a failed idempotency completion.

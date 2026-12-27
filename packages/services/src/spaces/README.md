@@ -17,6 +17,8 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 | `zones.ts` | `renameZone` | Renames a zone and publishes `zone.configured`. |
 | `member-left.ts` | `publishMemberLeft` (internal) | Publishes the `member.left` BusEvent after a removal or leave. |
 | `invites.ts` | `createInvite`, `listInvites`, `revokeInvite`, `previewInvite`, `acceptInvite` | Invite links and codes. |
+| `join-requests.ts` | `createJoinRequest`, `listJoinRequests`, `getMyJoinRequest`, `resolveJoinRequest`, `cancelJoinRequest` | Asking to join an `approval` xóm (F-ADM-03). |
+| `join-request-ending.ts` | `cancelPendingJoinRequests`, `publishJoinResolved` (internal) | Ends pending requests inside the caller's transaction and publishes `join.resolved` after it. |
 
 ## Membership guard
 
@@ -44,7 +46,7 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - One transaction locks the `spaces` row (`FOR UPDATE`), so two changes at once cannot both pass the once-a-day limit. Missing or deleted xóm: `not_found`; an outsider of a private xóm: `not_found`; another outsider, `member` or `guest`: `forbidden` (`space.update`, owner and admin).
 - `name`, `description`, `visibility`: owner and admin.
 - `slug`: needs xóm level 3 (spec/05 §8). The xóm level stays 1 until GAM-01 (not in v1), so any new slug gives 403 `level_required`; sending the current slug changes nothing.
-- `joinPolicy`: only for `public` and `unlisted` (spec/02 §2.3); with `private` (stored or sent in the same request) it gives `validation_failed`. `approval` gives `validation_failed` too: TODO(spec/02 §2.3) the approval flow (#124) is not in v1.
+- `joinPolicy`: only for `public` and `unlisted` (spec/02 §2.3); with `private` (stored or sent in the same request) it gives `validation_failed`. Changing to `private` cancels every pending join request in the same transaction; changing to `open` approves nobody.
 - `timezone`: owner only (`forbidden` for admin). The rule is `requestSpaceTimezone` in `packages/core`: at most once per day of the effective time zone, over the limit 409 `quota_exceeded`; the new value is stored in `pending_timezone` with `timezone_effective_at` = the next 00:00 of the old time zone, and `timezone_changed_at` = now. The response shows the time zone still in effect. A xóm with no time zone takes the requested one at once.
 - `photoKey`: `null` removes the photo; otherwise it must be `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg` for this space, exist in the object store, be at most 2 MB and have the matching `image/webp` or `image/jpeg` content type, else `validation_failed`. After the commit the old object is deleted; a failed delete is only logged.
 - `createSpacePhotoUpload` issues a five-minute ticket to an owner or admin, using the shared `PhotoUploadRequest` schema and 2 MB photo limit. The key extension matches the MIME type.
@@ -92,7 +94,15 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `listInvites` shows only live invites (not revoked, not expired, uses left) and needs `space.update`.
 - `revokeInvite` sets `revokedAt`. It needs `space.update`; an invite of another space gives `not_found`.
 - `previewInvite` shows the space name, member count and role for a code, with a `valid` flag. No membership needed. Unknown code or space: `not_found`.
-- `acceptInvite` makes the user a member and increments `useCount`, in one transaction that locks the invite row (`FOR UPDATE`), so parallel accepts never exceed `maxUses`. An existing member gets their row back without using a slot. Errors: unknown code or space `not_found`; banned (`space_bans`) `forbidden`; revoked, expired or used up `gone`.
+- `acceptInvite` makes the user a member and increments `useCount`, in one transaction that locks the invite row (`FOR UPDATE`), so parallel accepts never exceed `maxUses`; it then locks the `spaces` row and refuses with `quota_exceeded` when the xóm is full. The person's pending join request is cancelled in the same transaction. An existing member gets their row back without using a slot. Errors: unknown code or space `not_found`; banned (`space_bans`) `forbidden`; revoked, expired or used up `gone`.
+
+## Join requests
+
+- `createJoinRequest` locks the `spaces` row, then checks in this order: private or missing `not_found`; banned `forbidden`; already a member or policy `open` `conflict`; a pending request is returned as it is; a rejection less than 24 hours old gives `rate_limited` with `retryAfterMs`. Only a new row publishes `join.requested`.
+- `resolveJoinRequest` locks the xóm, then the request, and checks the role again. Repeating the same decision returns the earlier result and publishes nothing; any other ended request is `conflict`. Approving also checks the ban, the visibility, the policy and the member limit: when full it gives `quota_exceeded` and the request stays pending. After the policy changed to `open`, a pending request can only be rejected; the person joins by themselves.
+- `cancelJoinRequest` sets `resolvedBy` to the requester. An automatic cancel (`joinSpace`, `acceptInvite`, change to `private`) leaves it null.
+- Events are published after the commit; a failure is logged and does not fail the request.
+- `banMember` and `deleteSpace` have no service yet. They must call `cancelPendingJoinRequests` in their transaction (spec/02 §2.3).
 
 ## Testing
 
@@ -101,3 +111,4 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `test/spaces/member-left.test.ts`: `member.left` from `removeMember`.
 - `test/spaces/members-cursor.test.ts`: cursor paging. Two members joined at the same instant are ordered by user id; a feed cursor is refused by `listMembers`.
 - `test/spaces/discovery.test.ts` and `test/spaces/templates.test.ts`: discovery, join and the member limit, open zones, the template list.
+- `test/spaces/join-requests.test.ts`: the join request flow.
