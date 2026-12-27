@@ -28,6 +28,19 @@ const INLINE_TYPES: ReadonlySet<FileContentType> = new Set([
   "image/gif",
 ]);
 
+const TEXT_PREVIEW_TYPES: ReadonlySet<string> = new Set<FileContentType>([
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "text/plain",
+  "text/markdown",
+  "application/zip",
+]);
+
+export function hasTextPreview(contentType: string): boolean {
+  return TEXT_PREVIEW_TYPES.has(contentType);
+}
+
 const ZIP_TYPES: ReadonlySet<FileContentType> = new Set([
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",

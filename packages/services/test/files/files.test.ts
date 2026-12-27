@@ -15,6 +15,7 @@ import {
   getChatImage,
   getFile,
   getFileDownload,
+  getFilePreview,
   getFileQuota,
   listSpaceFiles,
   purgeExpiredFiles,
@@ -367,6 +368,58 @@ describe("getFileQuota", () => {
       await setFundTotal(spaceId, total);
       expect(await maxBytes()).toBe(max);
     }
+  });
+});
+
+describe("getFilePreview", () => {
+  const documents = {
+    extract: async (contentType: string, bytes: Uint8Array) => ({
+      text: `${contentType}:${bytes.length}`,
+      truncated: false,
+    }),
+  };
+
+  async function uploadedText(spaceId: string, userId: string) {
+    const { d } = capture();
+    const body = new TextEncoder().encode("Xin chào");
+    const { fileId } = await createFile(d, userId, spaceId, {
+      ...pdfRequest("ghi chú.txt", body.length),
+      contentType: "text/plain",
+    });
+    putObject(`spaces/${spaceId}/files/${fileId}`, body);
+    await completeFile(d, userId, fileId);
+    return { fileId, size: body.length };
+  }
+
+  test("returns the extracted text and counts as opening the file", async () => {
+    const { spaceId, memberId, otherId } = await seed();
+    const { fileId, size } = await uploadedText(spaceId, memberId);
+    const { d, events } = capture();
+    expect(await getFilePreview({ ...d, documents }, otherId, fileId)).toEqual({
+      text: `text/plain:${size}`,
+      truncated: false,
+    });
+    expect(events.map((e) => e.type)).toEqual(["file.opened"]);
+  });
+
+  test("people outside the xóm, deleted files and types without text get no preview", async () => {
+    const pub = await seed("public");
+    const { fileId } = await uploadedText(pub.spaceId, pub.memberId);
+    const pdf = await uploaded(pub.spaceId, pub.memberId);
+    const d = { ...capture().d, documents };
+    expect(await codeOf(getFilePreview(d, pub.strangerId, fileId))).toBe("not_found");
+    expect(await codeOf(getFilePreview(d, pub.memberId, pdf))).toBe("not_found");
+    await deleteFile(capture().d, pub.memberId, fileId);
+    expect(await codeOf(getFilePreview(d, pub.memberId, fileId))).toBe("not_found");
+  });
+
+  test("a file that cannot be read is reported and not counted as opened", async () => {
+    const { spaceId, memberId, otherId } = await seed();
+    const { fileId } = await uploadedText(spaceId, memberId);
+    const { d, events } = capture();
+    const broken = { extract: () => Promise.reject(new Error("damaged")) };
+    expect(await codeOf(getFilePreview({ ...d, documents: broken }, otherId, fileId))).toBe("conflict");
+    expect(events).toEqual([]);
   });
 });
 

@@ -1,11 +1,18 @@
+import type { DocumentExtractor } from "@xom/core/ports/document-extractor";
 import { can, FILES, type Role } from "@xom/core/rules";
-import { fileContentDisposition, isFileContentType, isRestorable } from "@xom/core/rules/files";
+import {
+  fileContentDisposition,
+  hasTextPreview,
+  isFileContentType,
+  isRestorable,
+} from "@xom/core/rules/files";
 import { schema } from "@xom/db";
 import {
   CHAT_IMAGE_CONTENT_TYPES,
   type DownloadUrl,
   type FILE_SOURCES,
   type FileDto,
+  type FilePreview,
   type FileQuota,
 } from "@xom/protocol";
 import { and, desc, eq, gt, isNotNull, isNull, type SQL, sql } from "drizzle-orm";
@@ -19,12 +26,13 @@ import {
 import { type FileRow, toFileDto, toFileDtos } from "#src/files/file-dto.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
-import { forbidden, notFound } from "#src/shared/errors.ts";
+import { conflict, forbidden, notFound } from "#src/shared/errors.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 
 const { files, fileOpens } = schema;
 
 const GET_TTL_SECONDS = FILES.presignedGetTtlMs / 1000;
+const TEXT_PREVIEW_READ_BYTES = 400 * 1024;
 
 export interface ListSpaceFilesQuery {
   zoneId?: string | undefined;
@@ -151,18 +159,11 @@ export async function getChatImage(
   return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
 }
 
-export async function getFileDownload(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "objectStore" | "eventBus">,
+async function recordOpen(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  file: FileRow,
   actorId: string,
-  fileId: string,
-): Promise<DownloadUrl> {
-  const file = await viewableFile(deps, actorId, fileId);
-  if (!isFileContentType(file.mime)) throw notFound(FILE_NOT_FOUND);
-  const signed = await deps.objectStore.presignGet(file.objectKey, {
-    contentType: file.mime,
-    contentDisposition: fileContentDisposition(file.mime, file.name),
-    ttlSeconds: GET_TTL_SECONDS,
-  });
+): Promise<void> {
   const uploaderId = file.uploadedBy;
   if (uploaderId && uploaderId !== actorId) {
     const now = deps.clock.now();
@@ -181,5 +182,38 @@ export async function getFileDownload(
         data: { fileId: file.id, userId: actorId, uploaderId },
       });
   }
+}
+
+export async function getFilePreview(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "objectStore" | "eventBus"> & { documents: DocumentExtractor },
+  actorId: string,
+  fileId: string,
+): Promise<FilePreview> {
+  const file = await viewableFile(deps, actorId, fileId);
+  if (!hasTextPreview(file.mime)) throw notFound(FILE_NOT_FOUND);
+  const plain = file.mime.startsWith("text/");
+  const readBytes = plain ? Math.min(file.sizeBytes, TEXT_PREVIEW_READ_BYTES) : file.sizeBytes;
+  const bytes = await deps.objectStore.readHead(file.objectKey, readBytes);
+  if (!bytes) throw notFound(FILE_NOT_FOUND);
+  const preview = await deps.documents.extract(file.mime, bytes).catch(() => {
+    throw conflict("Không đọc được nội dung tài liệu này.");
+  });
+  await recordOpen(deps, file, actorId);
+  return { text: preview.text, truncated: preview.truncated || readBytes < file.sizeBytes };
+}
+
+export async function getFileDownload(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "objectStore" | "eventBus">,
+  actorId: string,
+  fileId: string,
+): Promise<DownloadUrl> {
+  const file = await viewableFile(deps, actorId, fileId);
+  if (!isFileContentType(file.mime)) throw notFound(FILE_NOT_FOUND);
+  const signed = await deps.objectStore.presignGet(file.objectKey, {
+    contentType: file.mime,
+    contentDisposition: fileContentDisposition(file.mime, file.name),
+    ttlSeconds: GET_TTL_SECONDS,
+  });
+  await recordOpen(deps, file, actorId);
   return { url: signed.url, expiresAt: signed.expiresAt.toISOString() };
 }

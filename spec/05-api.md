@@ -163,6 +163,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 | GET | `/spaces/:spaceId/file-quota` | Bearer | member (per 02-domain) | query | `FileQuota` | Capacity used |
 | GET | `/files/:fileId` | Bearer | member/guest of the file's space | — | `File` | File information |
 | GET | `/files/:fileId/download` | Bearer | member/guest of the file's space | — | `DownloadUrl` | Short-lived signed download URL. Writes file_opens, emits file.opened. |
+| GET | `/files/:fileId/preview` | Bearer | member/guest of the file's space | — | `FilePreview` | Text of a txt, md, docx, pptx or xlsx file, or the file names in a zip, extracted by the server, at most 80 000 characters. Writes file_opens, emits file.opened. 30/minute/user. 404 for other types; 409 when the content cannot be read. |
 | GET | `/files/:fileId/chat-image` | Bearer | can view the cabinet that holds the image | — | `DownloadUrl` | 5-minute inline URL for a verified chat image. No `file.opened` event. A chat image in the trash (within 30 days) can be read by owner/admin (`file.restore`) so the trash can show a thumbnail. |
 | POST | `/chat-images` | Bearer | authenticated Room member or eligible DM sender | `CreateChatImageRequest` | `CreateChatImageResponse` | Reserve a private upload for the intended zone or peer. Same image MIME and 25 MB file limit; never writes the cabinet. |
 | POST | `/chat-images/:chatImageId/complete` | Bearer | the uploader | — | `ChatImage` | Check size and media signature; only verified bytes become readable after message binding. |

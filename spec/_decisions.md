@@ -1709,3 +1709,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided:** F-MED-04 is P0 and built now, with both blur and image. The library is `@livekit/track-processors` (MediaPipe based), kept in `packages/adapters` behind the port and loaded only when the effect is turned on. The image is `image:<key>` alongside `backgroundBlur`, added to the contract as `DeviceSettings.backgroundImage`.
 - **Who:** project owner nhhoang4075, 27/12/2026 ([comment on #240](https://github.com/nhhoang4075/xom/issues/240)). The later proposal in that issue to write the processing in-house is withdrawn.
 - **Implementer's choice:** three built-in images; 24 FPS is measured over 5 seconds after a 2 second start; the switch stays off with "Máy này chưa đủ mạnh cho làm mờ nền" until the page is reloaded.
+
+## 27/12/2026 — Preview of cabinet files (project owner approved)
+
+- **Original:** the cabinet lists, uploads and downloads files; only images from chat open in place.
+- **Decided:** pressing a file previews it. Images and PDF use the signed download URL; txt, md, docx, pptx, xlsx and zip show plain text from `GET /files/:fileId/preview`. A preview counts as opening the file.
+- **Who:** asked for by BienKieu1411 on 27/12/2026, who chose plain text for Word, Excel and PowerPoint; approved by project owner nhhoang4075 on 27/12/2026.
+- **Reason:** reading a document meant downloading it. Text extracted on the server sends no private file to a third party and needs no storage CORS change.

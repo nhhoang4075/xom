@@ -101,6 +101,12 @@ export const DownloadUrl = named(
   "Short-lived signed GET URL (5 minutes, proposed) at files.xom.app.",
 );
 export type DownloadUrl = z.output<typeof DownloadUrl>;
+export const FilePreview = named(
+  "FilePreview",
+  z.object({ text: z.string(), truncated: z.boolean() }),
+  "Text extracted from a cabinet file; truncated when only the beginning is included.",
+);
+export type FilePreview = z.output<typeof FilePreview>;
 export const FileQuota = named(
   "FileQuota",
   z.object({
@@ -537,6 +543,19 @@ export const activityEndpoints = [
     params: FileParams,
     response: DownloadUrl,
     notes: "Records file_opens, publishes file.opened.",
+  }),
+  defineEndpoint({
+    operationId: "getFilePreview",
+    method: "GET",
+    path: "/files/:fileId/preview",
+    tag: tagF,
+    summary: "Text preview of a text, Office or zip file",
+    auth: "user",
+    permission: "can view the cabinet/shelf that holds the file",
+    params: FileParams,
+    response: FilePreview,
+    rateLimit: [{ limit: 30, window: "minute", scope: "user" }],
+    notes: "Records file_opens, publishes file.opened, like the download.",
   }),
   defineEndpoint({
     operationId: "getChatImage",
