@@ -298,7 +298,6 @@ Daily caps; diminishing returns after 3 hours; count limits per reason; idempote
 | A person entering the zone | Sees "Nhịp 50/10 · còn 23 phút" (Rhythm 50/10, with the time left in the phase; "Nghỉ · còn 5 phút" during a break), chooses **Nhập nhịp** (Join the rhythm) themselves |
 | Joining midway | Enters the running cycle; without a focus session yet, starts a session with the zone's rhythm, counting work minutes from joining |
 | Leaving the zone | Leaves the rhythm; the focus session keeps running, switching to `free` (proposed) |
-| Break time | The mic opens by itself for those who joined if the setting "Tự mở mic giờ nghỉ" (Open mic automatically at breaks) is on; it turns off again when the break ends |
 | Who stops | The starter; Owner/Admin; anyone in the zone once the starter has left the zone |
 | Automatic stop | Nobody in the zone is joined to the rhythm any more, or after 8 hours (proposed) |
 
@@ -505,7 +504,6 @@ Keys and values exactly follow the contract `UserSettings` in `packages/protocol
 | | `privacy.showFocusing` | bool | `true` |
 | Focus | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
 | | `focus.checkViaPush` | bool | `true` |
-| | `focus.unmuteOnBreak` | bool | `false` |
 | | `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask`. Read only by the web, on entering a zone with a rhythm (§4.2) |
 | Notifications | `notifications[kind][channel]` | bool; `kind` belongs to `NOTIFICATION_KINDS`, `channel` is `in_app` · `push` · `email` | table 6.4 |
 
@@ -684,3 +682,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.14 | 21/12/2026 | §2.1 and §5: the recorder goes ahead when someone asks; anyone who refuses is moved out of the zone, no answer counts as consent and only real people count; the video is a speaker view (project owner decided on #482, see `_decisions.md`) |
 | 1.15 | 27/12/2026 | §4.4: editing the whole series changes only the occurrences that have not started (F-CAL-02, project owner decided, see `_decisions.md`) |
 | 1.16 | 27/12/2026 | §6.1: `focus.autoJoinZoneRhythm` moves from "Not yet in the contract" to the main table (#369; project owner approved 27/12/2026, see `_decisions.md`) |
+| 1.17 | 27/12/2026 | §4.2 removes automatic microphone behavior at shared rhythm breaks; §6.1 removes `focus.unmuteOnBreak` (project owner decision, see `_decisions.md`) |

@@ -1,7 +1,6 @@
 import { type Rhythm, type RhythmPhase, rhythmPhaseAt } from "@xom/core/rules/focus";
 import type { FocusSessionBrief, ServerMessage, UserSettings, ZoneRhythm } from "@xom/protocol";
 import { focusTotalText } from "#src/lib/focus-board.ts";
-import type { RhythmBreak } from "#src/lib/media/types.ts";
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = {
   free: "Tự do",
@@ -60,17 +59,6 @@ export function joinsRhythmOnEntry(
   return (
     setting === "always" && !!zoneRhythm && userId !== null && !zoneRhythm.participantIds.includes(userId)
   );
-}
-
-export function joinedRhythmBreak(
-  zoneRhythm: ZoneRhythm | null | undefined,
-  userId: string | null,
-  now: number,
-): RhythmBreak | null {
-  if (!zoneRhythm || userId === null || !zoneRhythm.participantIds.includes(userId)) return null;
-  if (zoneRhythm.phase !== "break") return null;
-  const info = rhythmPhaseAt(zoneRhythm.rhythm, zoneRhythm.startedAt, now);
-  return info.phase === "break" ? { zoneId: zoneRhythm.zoneId, endsAt: info.phaseEndsAt } : null;
 }
 
 type WalletChange = Extract<ServerMessage, { type: "wallet:changed" }>;

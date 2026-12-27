@@ -17742,8 +17742,6 @@ components:
                 - 50_10
             checkViaPush:
               type: boolean
-            unmuteOnBreak:
-              type: boolean
             autoJoinZoneRhythm:
               type: string
               enum:
@@ -17959,8 +17957,6 @@ components:
                 - 50_10
             checkViaPush:
               type: boolean
-            unmuteOnBreak:
-              type: boolean
             autoJoinZoneRhythm:
               type: string
               enum:
@@ -17970,7 +17966,6 @@ components:
           required:
             - defaultRhythm
             - checkViaPush
-            - unmuteOnBreak
             - autoJoinZoneRhythm
         display:
           type: object

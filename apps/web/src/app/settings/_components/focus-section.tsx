@@ -37,14 +37,6 @@ export function FocusSection({
           onCheckedChange={(checkViaPush) => saveSettingChange({ focus: { checkViaPush } })}
         />
       </SettingRow>
-      <SettingRow title="Tự mở micro khi nghỉ" hint="Chỉ trong giờ nghỉ của nhịp chung." control="switch">
-        <Switch
-          label="Tự mở micro khi nghỉ"
-          hideLabel
-          checked={settings.focus.unmuteOnBreak}
-          onCheckedChange={(unmuteOnBreak) => saveSettingChange({ focus: { unmuteOnBreak } })}
-        />
-      </SettingRow>
       <SettingRow
         title="Tham gia nhịp chung"
         hint="Khi bạn vào một phòng đang có nhịp chung."
