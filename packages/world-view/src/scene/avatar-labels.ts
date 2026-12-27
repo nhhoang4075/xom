@@ -50,7 +50,7 @@ export class AvatarLabel {
   }
 
   private updateName(input: LabelInput): void {
-    if (!nameVisible(input.level, input, input.display)) {
+    if (!nameVisible(input.level, input)) {
       this.name.hide();
       return;
     }

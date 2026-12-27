@@ -59,7 +59,6 @@ export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt">
   },
   display: {
     showChatBubbles: true,
-    showNamesAtMidZoom: true,
   },
   reducedMotion: "system",
 };
@@ -131,10 +130,6 @@ export function mergeUserSettingsWithDefaults(
         typeof sDisplay.showChatBubbles === "boolean"
           ? sDisplay.showChatBubbles
           : DEFAULT_USER_SETTINGS.display.showChatBubbles,
-      showNamesAtMidZoom:
-        typeof sDisplay.showNamesAtMidZoom === "boolean"
-          ? sDisplay.showNamesAtMidZoom
-          : DEFAULT_USER_SETTINGS.display.showNamesAtMidZoom,
     },
     reducedMotion: (s.reducedMotion as UserSettings["reducedMotion"]) ?? DEFAULT_USER_SETTINGS.reducedMotion,
     updatedAt: typeof updatedAt === "string" ? updatedAt : updatedAt.toISOString(),

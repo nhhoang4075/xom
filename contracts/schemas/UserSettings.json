@@ -175,14 +175,10 @@
       "properties": {
         "showChatBubbles": {
           "type": "boolean"
-        },
-        "showNamesAtMidZoom": {
-          "type": "boolean"
         }
       },
       "required": [
-        "showChatBubbles",
-        "showNamesAtMidZoom"
+        "showChatBubbles"
       ]
     },
     "reducedMotion": {

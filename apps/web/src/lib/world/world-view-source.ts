@@ -4,7 +4,7 @@ import type { BubbleView, WorldModel } from "#src/lib/world/model.ts";
 const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
   bubble ? { text: bubble.text, at: bubble.at } : null;
 
-const DEFAULT_DISPLAY: MapDisplaySettings = { showChatBubbles: true, showNamesAtMidZoom: true };
+const DEFAULT_DISPLAY: MapDisplaySettings = { showChatBubbles: true };
 
 export function worldViewSource(
   model: WorldModel,

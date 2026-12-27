@@ -128,9 +128,6 @@
       "properties": {
         "showChatBubbles": {
           "type": "boolean"
-        },
-        "showNamesAtMidZoom": {
-          "type": "boolean"
         }
       }
     },

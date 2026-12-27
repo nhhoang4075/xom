@@ -20,21 +20,6 @@ export function DisplaySection({
           onCheckedChange={(showChatBubbles) => saveSettingChange({ display: { showChatBubbles } })}
         />
       </SettingRow>
-      <SettingRow
-        title="Tên trên bản đồ"
-        hint="Tên trên đầu nhân vật khi ở mức thu phóng vừa."
-        control="segmented"
-      >
-        <SegmentedControl
-          label="Tên trên bản đồ"
-          value={settings.display.showNamesAtMidZoom ? "show" : "hide"}
-          onValueChange={(value) => saveSettingChange({ display: { showNamesAtMidZoom: value === "show" } })}
-          options={[
-            { value: "show", label: "Hiển thị" },
-            { value: "hide", label: "Không hiện" },
-          ]}
-        />
-      </SettingRow>
     </>
   );
 }

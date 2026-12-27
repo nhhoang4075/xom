@@ -46,7 +46,7 @@ beforeEach(() => {
     revision: 1,
     theme: "light",
     reducedMotion: "system",
-    display: { showChatBubbles: true, showNamesAtMidZoom: true },
+    display: { showChatBubbles: true },
   } as UserSettings;
   setGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input), "http://localhost:3000").pathname;
@@ -117,16 +117,13 @@ async function openMap() {
   return { container, source, close };
 }
 
-test("each switch changes what the open map reads, on the same view source", async () => {
+test("the switch changes what the open map reads, on the same view source", async () => {
   const { container, source, close } = await openMap();
   try {
-    expect(source().display()).toEqual({ showChatBubbles: true, showNamesAtMidZoom: true });
+    expect(source().display()).toEqual({ showChatBubbles: true });
     await act(async () => click(container, '[role="switch"]'));
     await settle();
-    expect(source().display()).toEqual({ showChatBubbles: false, showNamesAtMidZoom: true });
-    await act(async () => click(container, 'input[value="hide"]'));
-    await settle();
-    expect(source().display()).toEqual({ showChatBubbles: false, showNamesAtMidZoom: false });
+    expect(source().display()).toEqual({ showChatBubbles: false });
   } finally {
     await close();
   }
@@ -135,10 +132,10 @@ test("each switch changes what the open map reads, on the same view source", asy
 test("a save in another tab reaches the open map", async () => {
   const { source, close } = await openMap();
   try {
-    server = { ...server, revision: 2, display: { showChatBubbles: false, showNamesAtMidZoom: false } };
+    server = { ...server, revision: 2, display: { showChatBubbles: false } };
     otherTab.postMessage("saved");
     await settle();
-    expect(source().display()).toEqual({ showChatBubbles: false, showNamesAtMidZoom: false });
+    expect(source().display()).toEqual({ showChatBubbles: false });
   } finally {
     await close();
   }

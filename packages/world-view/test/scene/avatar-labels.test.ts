@@ -35,18 +35,16 @@ const input: LabelInput = {
   focusing: false,
   bubble: { text: "Chào", at: 0 },
   now: 1000,
-  display: { showChatBubbles: true, showNamesAtMidZoom: true },
+  display: { showChatBubbles: true },
 };
 
-test("each display switch hides and restores its own part of a label already on the map", () => {
+test("the chat bubble switch hides and restores the bubble of a label already on the map", () => {
   const { shown, tags } = fakeTags();
   const label = new AvatarLabel(tags);
   label.update(input);
   expect([...shown].sort()).toEqual(["bubble", "name"]);
-  label.update({ ...input, display: { showChatBubbles: false, showNamesAtMidZoom: true } });
+  label.update({ ...input, display: { showChatBubbles: false } });
   expect([...shown]).toEqual(["name"]);
-  label.update({ ...input, display: { showChatBubbles: true, showNamesAtMidZoom: false } });
-  expect([...shown]).toEqual(["bubble"]);
   label.update(input);
   expect([...shown].sort()).toEqual(["bubble", "name"]);
 });

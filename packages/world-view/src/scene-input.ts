@@ -52,7 +52,6 @@ export interface SpaceItemSnapshot {
 
 export interface MapDisplaySettings {
   showChatBubbles: boolean;
-  showNamesAtMidZoom: boolean;
 }
 
 export interface WorldViewSource {
