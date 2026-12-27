@@ -9,6 +9,7 @@ import { createPortal } from "react-dom";
 import { Avatar } from "#src/components/avatar.tsx";
 import { FormError } from "#src/components/form-message.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
+import { reactionSummaryLabel } from "#src/lib/feed.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import styles from "./comment-thread.module.css";
 
@@ -129,11 +130,15 @@ export function CommentThread({
         </>
       ) : null}
       {oldestFirst ? more : null}
-      {loaded.map((comment) => (
-        <Line key={comment.commentId} author={comment.author} text={comment.text}>
-          {formatRelativeDate(comment.createdAt)}
-        </Line>
-      ))}
+      {loaded.map((comment) => {
+        const reactedBy = reactionSummaryLabel(comment.reactionSummary);
+        return (
+          <Line key={comment.commentId} author={comment.author} text={comment.text}>
+            <span>{formatRelativeDate(comment.createdAt)}</span>
+            {reactedBy ? <span>Cảm xúc: {reactedBy}</span> : null}
+          </Line>
+        );
+      })}
       {oldestFirst ? null : more}
       {outgoing
         .filter((item) => !item.saved || !loadedIds.has(item.saved.commentId))

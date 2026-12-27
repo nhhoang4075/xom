@@ -53,3 +53,11 @@ export function countNewPosts(shown: readonly Post[], latest: readonly Post[]): 
   const newestShown = shown.reduce((max, post) => (post.createdAt > max ? post.createdAt : max), "");
   return latest.filter((post) => !known.has(post.postId) && post.createdAt > newestShown).length;
 }
+
+export function reactionSummaryLabel({ displayNames, total }: Post["reactionSummary"]): string | null {
+  if (total === 0) return null;
+  if (displayNames.length === 0) return `${total} người`;
+  const others = total - displayNames.length;
+  if (others > 0) return `${displayNames.join(", ")} và ${others} người khác`;
+  return displayNames.join(" và ");
+}
