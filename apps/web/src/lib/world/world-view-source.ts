@@ -18,6 +18,8 @@ export function worldViewSource(model: WorldModel): WorldViewSource {
             itemKey: item.itemKey,
             tx: item.tx,
             ty: item.ty,
+            dir: item.dir,
+            builtin: item.builtin,
             active: item.state?.function === "radio" && item.state.playing,
           },
         ];

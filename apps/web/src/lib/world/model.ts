@@ -1,5 +1,6 @@
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
 import { isEmoteKey } from "@xom/core/rules/emote";
+import { purchasedItemShapes } from "@xom/core/rules/item-placement";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
   AutoWalk,
@@ -326,6 +327,7 @@ export class WorldModel {
       syncDoors: (x, y, elevation) => this.syncDoorsAround(x, y, elevation),
     });
     this.syncAreas();
+    this.syncPlacedShapes();
     const me = this.self;
     if (this.ready && me)
       this.predictor.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), this.localNow, me.elevation);
@@ -333,6 +335,14 @@ export class WorldModel {
 
   private syncAreas(): void {
     for (const a of this.areas) if (a.state === "unlocked") this.map?.unlockArea(a.areaKey);
+  }
+
+  private syncPlacedShapes(): void {
+    this.map?.setPlacedShapes([...this.placedPurchases.values()].flatMap(purchasedItemShapes));
+  }
+
+  get walkMap(): SimMap | null {
+    return this.map;
   }
 
   advance(now: number): void {
@@ -591,6 +601,7 @@ export class WorldModel {
         this.areas = msg.areas;
         this.zoneAccess = msg.zoneAccess ?? null;
         this.syncAreas();
+        this.syncPlacedShapes();
         const me = this.self;
         if (me) this.predictor?.reset(me.toX, me.toY, this.mapZoneIdOf(me.zoneId), now, me.elevation);
         return "state";
@@ -599,6 +610,8 @@ export class WorldModel {
         const { spaceItem } = msg;
         if (spaceItem.builtin || spaceItem.stored) return "none";
         this.placedPurchases.set(spaceItem.spaceItemId, spaceItem);
+        this.syncPlacedShapes();
+        this.autoWalk.refresh();
         return "state";
       }
       case "item:state_changed": {

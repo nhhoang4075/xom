@@ -4,10 +4,10 @@ import {
   type ItemPlacementPosition,
   itemFootprint,
   placementColliders,
+  shapesAtTile,
   templateItemPlacement,
 } from "@xom/core/rules/item-placement";
-import { createMap, TILE_PX, templateMap } from "@xom/core/sim";
-import { placeShapes } from "@xom/core/sim/shapes";
+import { createMap, templateMap } from "@xom/core/sim";
 import { type DbOrTx, schema } from "@xom/db";
 import { and, eq, isNull } from "drizzle-orm";
 import { AppError } from "#src/shared/errors.ts";
@@ -72,7 +72,7 @@ export async function validateItemPlacement(
       const colliders = placementColliders(definition);
       if (!colliders)
         throw new AppError("unavailable", "Existing placement collision shapes are unavailable.");
-      existingColliders.push(...placeShapes(colliders, { x: at.tx * TILE_PX, y: (at.ty + 1) * TILE_PX }));
+      existingColliders.push(...shapesAtTile(colliders, at));
     }
   }
 
@@ -83,7 +83,7 @@ export async function validateItemPlacement(
     position: placement,
     existingItems,
     existingColliders,
-    colliders: placeShapes(shapes, { x: placement.tx * TILE_PX, y: (placement.ty + 1) * TILE_PX }),
+    colliders: shapesAtTile(shapes, placement),
   });
   if (!result.ok)
     throw new AppError("validation_failed", "The item cannot be placed at this position.", {

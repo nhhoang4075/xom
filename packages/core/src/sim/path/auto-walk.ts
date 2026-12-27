@@ -44,6 +44,10 @@ export class AutoWalk {
     return this.plan();
   }
 
+  refresh(): void {
+    if (this.walking && this.destination) this.walkTo(this.destination);
+  }
+
   cancel(): void {
     this.waypoints = [];
     this.destination = null;

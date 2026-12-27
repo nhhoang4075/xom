@@ -15,9 +15,17 @@ export type MoveOutState = OccupancyState & SpawnState;
 const MAX_SEARCH_TILES = 4096;
 
 export function moveOutOfZone(state: MoveOutState, av: Avatar, now: number, r: SimResult): void {
-  if (!av.zoneId) return;
+  if (av.zoneId) relocate(state, av, null, now, r);
+}
+
+export function moveOffPlacedShapes(state: MoveOutState, av: Avatar, now: number, r: SimResult): void {
+  relocate(state, av, av.zoneId, now, r);
+}
+
+function relocate(state: MoveOutState, av: Avatar, zoneId: string | null, now: number, r: SimResult): void {
+  const near = nearestFreeTile(state, av, zoneId);
   const position =
-    nearestTileOutside(state, av) ??
+    near ??
     pickPosition(
       state,
       { userId: av.userId, role: av.role, zoneAccess: [...av.zoneAccess], savedPosition: null },
@@ -25,16 +33,17 @@ export function moveOutOfZone(state: MoveOutState, av: Avatar, now: number, r: S
     ) ??
     joinPosition(state, { userId: av.userId, role: av.role, savedPosition: null });
   clearInputs(av);
-  exitZone(state, av, now, r);
+  if (!near || zoneId !== av.zoneId) exitZone(state, av, now, r);
   av.x = position.x;
   av.y = position.y;
   av.elevation = position.elevation;
   av.moving = false;
 }
 
-function nearestTileOutside(
+function nearestFreeTile(
   state: MoveOutState,
   av: Avatar,
+  zoneId: string | null,
 ): { x: number; y: number; elevation: number } | null {
   const { map } = state;
   const walls = { map, currentZoneId: null, entry: () => ({ allow: true as const }) };
@@ -54,7 +63,7 @@ function nearestTileOutside(
     if (head > 0 && !free) continue;
     if (
       free &&
-      map.zoneIdAt(tx, ty) === null &&
+      map.zoneIdAt(tx, ty) === zoneId &&
       !occupied.has(`${tx}:${ty}`) &&
       !overlapsAnotherAvatar(state, x, y, av.userId)
     )

@@ -1,7 +1,7 @@
 import type { SimMap } from "#src/sim/map.ts";
 import { canStand, type MovementMap, type StandContext } from "#src/sim/movement.ts";
 
-type StandStateMap = Pick<SimMap, "areas" | "doors" | "zones">;
+type StandStateMap = Pick<SimMap, "areas" | "doors" | "zones" | "placedShapesRevision">;
 
 interface StandSource {
   view: MovementMap;
@@ -38,6 +38,7 @@ export function standStateKey(ctx: StandContext, layout: readonly number[]): str
   const { map, doorOpen } = source;
   return JSON.stringify([
     mapId(map),
+    map.placedShapesRevision,
     layout,
     ctx.currentZoneId,
     map.areas.map((a) => a.unlocked),

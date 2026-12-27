@@ -17,7 +17,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 | `focus-board.ts` | Rows of the focus time board (7 days, or 8 weeks from Monday) from `FocusStats`, and `focusTotalText` for minutes as hours and minutes. |
 | `theme.ts` | Applies theme and reduced-motion settings to `<html>`, and reads and writes the `xom_theme` cookie. |
 | `notifications/` | Maps notification kinds to display text, icons and targets; groups by date; updates notification query caches. |
-| `economy/` | `wallet-cache.ts`: query keys of the personal wallets and the xóm fund, and `cacheWalletChanged`, which writes the balance from `wallet:changed` into those caches and refreshes them (and the ledgers). `fund-display.ts`: pure helpers for the "Quỹ xóm" and "Ví" panels (ledger labels, level progress, contribution input check). |
+| `economy/` | `wallet-cache.ts`: query keys of the personal wallets and the xóm fund, and `cacheWalletChanged`, which writes the balance from `wallet:changed` into those caches and refreshes them (and the ledgers). `fund-display.ts`: pure helpers for the "Quỹ xóm" and "Ví" panels (ledger labels, level progress, contribution input check). `space-shop.ts`: filter, buy state, messages and purchase attempts of the "Đồ trong xóm" tab. |
 | `push/` | Pure Web Push support, state and VAPID key helpers. The payload contract is `WebPushPayload` from `@xom/protocol`. |
 
 ## Subfolders

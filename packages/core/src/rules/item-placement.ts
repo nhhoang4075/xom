@@ -1,11 +1,12 @@
+import type { SpaceItem } from "@xom/protocol";
 import type { DIRS } from "@xom/protocol/enums";
 import type { CollisionShape } from "@xom/protocol/world";
-import type { FurnitureItem } from "#src/catalog/items.ts";
+import { type FurnitureItem, getFurniture } from "#src/catalog/items.ts";
 import { type SimMap, TILE_PX, type TileRect } from "#src/sim/map.ts";
 import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
 import teamOfficePlacement from "#src/sim/maps/team-office.placement.json";
 import { footBox } from "#src/sim/movement.ts";
-import { type Box, boxOverlapsShape, type PlacedShape } from "#src/sim/shapes.ts";
+import { type Box, boxOverlapsShape, type PlacedShape, placeShapes } from "#src/sim/shapes.ts";
 
 export interface ItemPlacementGeometry {
   floor: readonly string[];
@@ -23,7 +24,7 @@ export interface ItemPlacementPosition {
   dir: Dir;
 }
 
-type PlacementFailure = "direction" | "floor" | "door" | "overlap" | "wall" | "zone" | "path";
+export type PlacementFailure = "direction" | "floor" | "door" | "overlap" | "wall" | "zone" | "path";
 
 export function templateItemPlacement(templateKey: string): ItemPlacementGeometry | undefined {
   return templateKey === "team_office" ? teamOfficePlacement : undefined;
@@ -47,6 +48,22 @@ export function placementColliders(item: FurnitureItem): readonly CollisionShape
       .default;
   }
   return DECOR_COLLIDERS[item.itemKey];
+}
+
+export function shapesAtTile(
+  colliders: readonly CollisionShape[],
+  { tx, ty }: Pick<ItemPlacementPosition, "tx" | "ty">,
+): PlacedShape[] {
+  return placeShapes(colliders, { x: tx * TILE_PX, y: (ty + 1) * TILE_PX });
+}
+
+export function purchasedItemShapes(
+  item: Pick<SpaceItem, "itemKey" | "tx" | "ty" | "stored" | "builtin">,
+): PlacedShape[] {
+  if (item.builtin || item.stored || item.tx === null || item.ty === null) return [];
+  const definition = getFurniture(item.itemKey);
+  const colliders = definition && placementColliders(definition);
+  return colliders ? shapesAtTile(colliders, { tx: item.tx, ty: item.ty }) : [];
 }
 
 const WALL_ITEM_HEIGHT: Partial<Record<string, number>> = {

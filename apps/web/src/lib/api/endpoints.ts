@@ -25,6 +25,7 @@ import type {
   FundContributionRequest,
   Invite,
   InvitePreview,
+  Item,
   LedgerEntry,
   ListOnlineFriendsResponse,
   ListUserItemsResponse,
@@ -43,6 +44,7 @@ import type {
   Post,
   Profile,
   Purchase,
+  PurchaseResult,
   PushSubscriptionRequest,
   RadioPlaylist,
   RadioTrack,
@@ -52,6 +54,8 @@ import type {
   RenameBoardPageRequest,
   ShowBoardPageRequest,
   Space,
+  SpaceItem,
+  SpacePurchaseRequest,
   UpdateLookRequest,
   UpdateMeetupRequest,
   UpdateMemberRequest,
@@ -168,6 +172,13 @@ export const api = {
     ),
   contributeToFund: (spaceId: string, body: FundContributionRequest, idempotencyKey: string) =>
     request<Fund>("POST", `/spaces/${seg(spaceId)}/fund/contributions`, body, {
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  furniture: () => request<{ items: Item[] }>("GET", "/items?kind=furniture"),
+  spaceItems: (spaceId: string) =>
+    request<{ items: SpaceItem[] }>("GET", `/spaces/${seg(spaceId)}/items?stored=false`),
+  buySpaceItem: (spaceId: string, body: SpacePurchaseRequest, idempotencyKey: string) =>
+    request<PurchaseResult>("POST", `/spaces/${seg(spaceId)}/purchases`, body, {
       headers: { "Idempotency-Key": idempotencyKey },
     }),
   updateSpace: (spaceId: string, patch: UpdateSpaceRequest) =>

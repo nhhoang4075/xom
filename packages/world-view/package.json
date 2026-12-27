@@ -12,7 +12,8 @@
     ".": "./src/index.ts",
     "./look": "./src/look/preview.ts",
     "./assets": "./src/assets/asset-url.ts",
-    "./emote": "./src/emote/emote-art.ts"
+    "./emote": "./src/emote/emote-art.ts",
+    "./space-items": "./src/scene/space-item-art.ts"
   },
   "scripts": {
     "maps:build": "bun run scripts/maps-build.ts",

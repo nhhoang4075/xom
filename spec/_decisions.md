@@ -111,7 +111,7 @@ The owner requested a month view alongside the weekly list so people can browse 
 - Dũng owns the purchase implementation. Biên's read-only PR #277 is a separate prerequisite.
 - Until voting ships, the API returns 409 `vote_required` for an item priced above 500 Xu. It writes no ledger entry, changes no balance, and creates no item or vote.
 - The server validates placement supplied at purchase time and World announces the placed item to the whole xóm. A purchase without placement creates a stored item. The map editor and taking items out of storage are deferred. [Owner decision](https://github.com/nhhoang4075/xom/issues/108#issuecomment-7701496628)
-- **Placeable decor** (project owner nhhoang4075, 27/12/2026, comment on PR #541): `potted_plant`, `floor_lamp`, `big_plant`, `bench` and `sofa` can be placed on the `team_office` map, the only template that will be built. **Shape values chosen by the implementer (proposed):** a rectangle inset 2 px from each side of the footprint, from y = 4 to y = 24 (world px from the bottom left). The server uses the shapes to validate a placement; World does not yet block movement with purchased items.
+- **Placeable decor** (project owner nhhoang4075, 27/12/2026, comment on PR #541): `potted_plant`, `floor_lamp`, `big_plant`, `bench` and `sofa` can be placed on the `team_office` map, the only template that will be built. **Shape values chosen by the implementer (proposed):** a rectangle inset 2 px from each side of the footprint, from y = 4 to y = 24 (world px from the bottom left). The server uses the shapes to validate a placement, and World and the web prediction block movement with them (#564).
 
 ## Product scope
 

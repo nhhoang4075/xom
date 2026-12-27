@@ -90,6 +90,18 @@ describe("a path reflects the state at the time of the search", () => {
     expect(w.arrives(ctx)).toBe(true);
   });
 
+  test("an item placed in the way and taken out again", () => {
+    const w = world();
+    const ctx = w.context();
+    expect(w.arrives(ctx)).toBe(true);
+    w.map.setPlacedShapes([
+      { type: "rect", x: GAP.tx * TILE_PX, y: GAP.ty * TILE_PX, w: TILE_PX, h: TILE_PX },
+    ]);
+    expect(w.arrives(ctx)).toBe(false);
+    w.map.setPlacedShapes([]);
+    expect(w.arrives(ctx)).toBe(true);
+  });
+
   test("a subject that loses access to a zone, also for a context made before", () => {
     const w = world();
     const ctx = w.context();
@@ -125,6 +137,8 @@ describe("standStateKey", () => {
     w.map.setDoorOpen("gate", false);
     seen.push(key());
     w.map.unlockArea("east");
+    seen.push(key());
+    w.map.setPlacedShapes([{ type: "rect", x: 0, y: 0, w: TILE_PX, h: TILE_PX }]);
     seen.push(key());
     w.state.allowed = false;
     seen.push(key());

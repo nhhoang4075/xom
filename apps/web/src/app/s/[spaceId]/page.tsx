@@ -6,6 +6,7 @@ import { can } from "@xom/core/rules/permissions";
 import { createMap, type MapInteractable, templateMap } from "@xom/core/sim";
 import type {
   FocusSessionBrief,
+  Item,
   MeetupRsvpCounts,
   Member,
   NpcKey,
@@ -32,6 +33,7 @@ import {
 import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
+import { spaceShopQueryKeys } from "#src/lib/economy/space-shop.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { currentMeetupZone, goToHref, readGoToRoute } from "#src/lib/go-to-route.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
@@ -91,6 +93,7 @@ import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { FundPanel } from "./_components/economy/fund-panel.tsx";
+import { SpaceItemShop } from "./_components/economy/space-item-shop.tsx";
 import { WalletPanel } from "./_components/economy/wallet-panel.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
@@ -112,6 +115,7 @@ import { useSidePanel } from "./_components/hud/use-side-panel.ts";
 import { VideoGridOverlay } from "./_components/hud/video-grid-overlay.tsx";
 import { VideoStrip } from "./_components/hud/video-strip.tsx";
 import { InteractPrompt } from "./_components/interact-prompt.tsx";
+import { ItemPlacingLayer } from "./_components/item-placing-layer.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
 import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
@@ -239,6 +243,10 @@ export default function SpacePage() {
   const [, setRev] = useState(0);
   const pingSelection = useMemo(() => new MapPingSelection(), []);
   const [pingArmed, setPingArmed] = useState(false);
+  const [placingItem, setPlacingItem] = useState<Item | null>(null);
+  const [placingPoint, setPlacingPoint] = useState<MapPoint | null>(null);
+  const placingRef = useRef(false);
+  placingRef.current = placingItem !== null;
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [statusDetail, setStatusDetail] = useState<string | undefined>();
   const [space, setSpace] = useState<Space | null>(null);
@@ -334,11 +342,24 @@ export default function SpacePage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const stopPlacing = useCallback(() => {
+    setPlacingItem(null);
+    setPlacingPoint(null);
+    requestAnimationFrame(focusMap);
+  }, [focusMap]);
+  const onWorldTap = useCallback(
+    (point: MapPoint) => {
+      if (placingRef.current && !pingSelection.armed) setPlacingPoint(point);
+      else onMapTap(point);
+    },
+    [onMapTap, pingSelection],
+  );
   const updateTableTennis = useCallback(
     (match: TableTennisMatch | null) => {
       tableTennisRef.current = match;
       setTableTennis(match);
       if (match) {
+        setPlacingItem(null);
         cancelPing();
         heldKeys.releaseAll();
         model.autoWalk.cancel();
@@ -376,6 +397,17 @@ export default function SpacePage() {
   >(() => new Map());
   const meetupRsvpRevision = useRef(0);
   const { panel, toggle: togglePanel, open: openPanel, closeToOpener } = useSidePanel(focusMap);
+  const startPlacing = useCallback(
+    (item: Item) => {
+      cancelPing();
+      model.autoWalk.cancel();
+      setPlacingPoint(null);
+      setPlacingItem(item);
+      closeToOpener();
+      requestAnimationFrame(focusMap);
+    },
+    [cancelPing, closeToOpener, focusMap, model],
+  );
   const previousMeetupLink = useRef<{ meetupId: string; occurrence: string | null } | null>(null);
   useEffect(() => {
     const previous = previousMeetupLink.current;
@@ -620,6 +652,7 @@ export default function SpacePage() {
   useEffect(() => {
     if (!meId) return;
     cancelPing();
+    setPlacingItem(null);
     model.clearMapPings();
     updateTableTennis(null);
     pendingTableTennisLeave.current = null;
@@ -829,6 +862,8 @@ export default function SpacePage() {
         }
         if (msg.type === "chat:removed" && msg.channel === "dm") dmStore.remove(msg.chatMessageId);
         if (msg.type === "wallet:changed") cacheWalletChanged(queryClient, spaceId, msg);
+        if (msg.type === "item:placed")
+          void queryClient.invalidateQueries({ queryKey: spaceShopQueryKeys.placed(spaceId) });
         if (msg.type === "notification:created") {
           cacheNotificationCreated(queryClient, msg);
           const notification = notificationViewFromCreated(msg.notification);
@@ -1218,10 +1253,23 @@ export default function SpacePage() {
               myLook={me?.look}
               canvasRef={canvasRef}
               viewRef={viewRef}
-              onMapTap={onMapTap}
+              onMapTap={onWorldTap}
               pingArmed={pingArmed}
             />
             <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
+            {placingItem && space ? (
+              <ItemPlacingLayer
+                key={placingItem.itemKey}
+                spaceId={spaceId}
+                templateKey={space.templateKey}
+                item={placingItem}
+                point={placingPoint}
+                onPoint={setPlacingPoint}
+                onDone={stopPlacing}
+                model={model}
+                viewRef={viewRef}
+              />
+            ) : null}
             {!radioOpen && (
               <InteractPrompt
                 model={model}
@@ -1520,7 +1568,16 @@ export default function SpacePage() {
                 }
                 backDisabled={panel === "chat" && dmUploading}
                 onClose={closeToOpener}
-                shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
+                shop={
+                  <RadioDiscShop
+                    key={spaceId}
+                    spaceId={spaceId}
+                    visible={panel === "shop"}
+                    items={
+                      <SpaceItemShop spaceId={spaceId} myRole={space?.myRole ?? null} onPick={startPlacing} />
+                    }
+                  />
+                }
                 chat={
                   <ChatPanel
                     spaceId={spaceId}

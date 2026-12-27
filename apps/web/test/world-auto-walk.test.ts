@@ -138,3 +138,79 @@ test("a table tennis invitation walks the member into the southern interaction a
   if (!me || !south) throw new Error("Missing player or table");
   expect(pointInShape(south, me.x, me.y - 1)).toBe(true);
 });
+
+describe("placed items on the way", () => {
+  const row = home.y + TILE_PX + 8;
+  const from = { x: home.x + 2 * TILE_PX, y: row };
+  const to = { x: from.x + 9 * TILE_PX, y: row };
+  const sofa = {
+    spaceItemId: uid(50),
+    itemKey: "sofa",
+    function: null,
+    tx: Math.floor(from.x / TILE_PX) + 4,
+    ty: Math.floor(row / TILE_PX),
+    dir: "down" as const,
+    zoneId: null,
+    stored: false,
+    level: 1,
+    builtin: false,
+    placedBy: ME,
+    state: null,
+  };
+  const placeOnServer = (w: ReturnType<typeof setup>) => {
+    for (const o of w.sim.placeItem(sofa, 1_000_000).out) w.client.apply(o.message, 0);
+  };
+  const gap = (w: ReturnType<typeof setup>) => {
+    const server = w.sim.avatarOf(ME);
+    const mine = w.client.predictor?.simulated;
+    return Math.hypot((server?.x ?? 0) - (mine?.x ?? 0), (server?.y ?? 0) - (mine?.y ?? 0));
+  };
+  const walk = (w: ReturnType<typeof setup>) => {
+    for (let i = 0; i < 600 && w.client.autoWalk.walking; i++) {
+      w.tick();
+      expect(gap(w)).toBeLessThan(1);
+    }
+  };
+
+  test("click-to-walk goes round a sofa and the prediction agrees with the server", () => {
+    const w = setup();
+    w.client.walkTo(from);
+    walk(w);
+    placeOnServer(w);
+    expect(w.client.walkTo(to)).toBe(true);
+    expect(w.client.autoWalk.route().some((point) => Math.abs(point.y - row) > 8)).toBe(true);
+    walk(w);
+    expect(Math.abs((w.sim.avatarOf(ME)?.x ?? 0) - to.x)).toBeLessThan(8);
+  });
+
+  test("a sofa placed during a walk changes the route at once", () => {
+    const w = setup();
+    w.client.walkTo(from);
+    walk(w);
+    w.client.walkTo(to);
+    const before = w.client.autoWalk.route();
+    placeOnServer(w);
+    expect(w.client.autoWalk.walking).toBe(true);
+    expect(w.client.autoWalk.route()).not.toEqual(before);
+    walk(w);
+    expect(Math.abs((w.sim.avatarOf(ME)?.x ?? 0) - to.x)).toBeLessThan(8);
+  });
+
+  test("a reconnect snapshot replaces the placed items, and a map set later still has them", () => {
+    const w = setup();
+    const snapshot = w.sim.snapshot(ME, 1_000_000);
+    const foot = {
+      left: sofa.tx * TILE_PX + 8,
+      right: sofa.tx * TILE_PX + 30,
+      top: sofa.ty * TILE_PX + 10,
+      bottom: sofa.ty * TILE_PX + 24,
+    };
+    w.client.apply({ ...snapshot, spaceItems: [sofa] }, 0);
+    expect(w.client.walkMap?.overlapsObstacle(foot)).toBe(true);
+    const map = createMap(TEAM_OFFICE_MAP_DATA);
+    w.client.setMap(map);
+    expect(map.overlapsObstacle(foot)).toBe(true);
+    w.client.apply(snapshot, 0);
+    expect(map.overlapsObstacle(foot)).toBe(false);
+  });
+});

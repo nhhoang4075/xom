@@ -44,6 +44,8 @@ export interface SpaceItemSnapshot {
   itemKey: string;
   tx: number;
   ty: number;
+  dir: (typeof DIRS)[number];
+  builtin: boolean;
   active: boolean;
 }
 

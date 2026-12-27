@@ -102,6 +102,8 @@ export interface SimMap {
   readonly doors: readonly MapDoor[];
   readonly interactables: readonly MapInteractable[];
   overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean, elevation?: number): boolean;
+  setPlacedShapes(shapes: readonly PlacedShape[]): void;
+  readonly placedShapesRevision: number;
   setDoorOpen(doorKey: string, open: boolean): boolean;
   isDoorOpen(doorKey: string): boolean;
   isDoorClosedOn(doorKey: string, box: Box): boolean;
@@ -187,6 +189,8 @@ export function createMap(data: MapData): SimMap {
       }
   });
   const isDoorOpen = (doorKey: string) => doorOpen.get(doorKey) ?? false;
+  let placedShapes: readonly PlacedShape[] = [];
+  let placedShapesRevision = 0;
 
   return {
     mapKey: data.mapKey,
@@ -227,6 +231,8 @@ export function createMap(data: MapData): SimMap {
     doors: data.doors ?? [],
     interactables: data.interactables ?? [],
     overlapsObstacle(box, doorOpen = isDoorOpen, elevation = GROUND_ELEVATION) {
+      if (elevation === GROUND_ELEVATION && placedShapes.some((shape) => boxOverlapsShape(box, shape)))
+        return true;
       if (obstacles.length === 0) return false;
       const tx0 = clampTx(Math.floor(box.left / TILE_PX));
       const tx1 = clampTx(Math.floor(box.right / TILE_PX));
@@ -243,6 +249,13 @@ export function createMap(data: MapData): SimMap {
             if (obstacleBlocks(o, doorOpen) && boxOverlapsShape(box, o.shape)) return true;
           }
       return false;
+    },
+    setPlacedShapes(shapes) {
+      placedShapes = [...shapes];
+      placedShapesRevision++;
+    },
+    get placedShapesRevision() {
+      return placedShapesRevision;
     },
     setDoorOpen(doorKey, open) {
       const cur = doorOpen.get(doorKey);

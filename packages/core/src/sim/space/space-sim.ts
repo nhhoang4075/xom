@@ -2,14 +2,17 @@ import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
 import { isEmoteKey } from "#src/rules/emote.ts";
 import { focusCheckPending, type Rhythm } from "#src/rules/focus.ts";
+import { purchasedItemShapes } from "#src/rules/item-placement.ts";
 import { can } from "#src/rules/permissions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { setLook } from "#src/sim/avatar/avatar-look.ts";
+import { moveOffPlacedShapes } from "#src/sim/avatar/avatar-move-out.ts";
 import { setActivity, setPresence, setPublishing } from "#src/sim/avatar/avatar-presence.ts";
 import { unstuck as unstuckAvatar } from "#src/sim/avatar/avatar-unstuck.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
+import { GROUND_ELEVATION } from "#src/sim/elevation.ts";
 import {
   confirmFocusCheck,
   replaceFocusSession,
@@ -19,9 +22,11 @@ import {
   transferFocusTracker,
 } from "#src/sim/focus/sim-focus.ts";
 import { createMap, type MapZoneData, type SimMap, TILE_PX, type ZoneMode } from "#src/sim/map.ts";
+import { footBox } from "#src/sim/movement.ts";
 import { answerRecording, type RecorderItem, requestRecording } from "#src/sim/recorder/recorder-ask.ts";
 import { finishRecording, recordingStarted, stopRecording } from "#src/sim/recorder/recorder-run.ts";
 import { recordingById } from "#src/sim/recorder/recorder-types.ts";
+import { boxOverlapsShape } from "#src/sim/shapes.ts";
 import { TableTennis } from "#src/sim/table-tennis/table-tennis.ts";
 import { setRole, setZoneAccess } from "#src/sim/zone/zone-access.ts";
 import { removeChat, seedZoneHistory, sendChat } from "#src/sim/zone/zone-chat.ts";
@@ -140,6 +145,11 @@ export class SpaceSim {
       ],
       doorHooks: opts.doorHooks,
     };
+    this.syncPlacedShapes();
+  }
+
+  private syncPlacedShapes(): void {
+    this.map.setPlacedShapes(this.state.spaceItems.flatMap(purchasedItemShapes));
   }
 
   setSpaceLevel(spaceLevel: number, now: number): SimResult {
@@ -163,10 +173,14 @@ export class SpaceSim {
   placeItem(spaceItem: Msg<"item:placed">["spaceItem"], now: number): SimResult {
     if (spaceItem.stored || this.itemOf(spaceItem.spaceItemId)) return emptyResult();
     this.state.spaceItems.push(spaceItem);
-    return {
-      out: [{ to: { kind: "space" }, message: { type: "item:placed", spaceItem, t: now } }],
-      facts: [],
-    };
+    this.syncPlacedShapes();
+    const r = emptyResult();
+    r.out.push({ to: { kind: "space" }, message: { type: "item:placed", spaceItem, t: now } });
+    const shapes = purchasedItemShapes(spaceItem);
+    for (const av of this.state.avatars.values())
+      if (av.elevation === GROUND_ELEVATION && shapes.some((shape) => boxOverlapsShape(footBox(av), shape)))
+        moveOffPlacedShapes(this.state, av, now, r);
+    return r;
   }
 
   hasAvatar(userId: string): boolean {
