@@ -408,6 +408,7 @@ export const api = {
     return request<{ items: Comment[]; nextCursor: string | null }>("GET", `/comments?${params.toString()}`);
   },
   createComment: (body: CreateCommentRequest) => request<Comment>("POST", "/comments", body),
+  deleteComment: (commentId: string) => request<void>("DELETE", `/comments/${seg(commentId)}`),
   feed: (cursor?: string) =>
     request<{ items: Post[]; nextCursor: string | null }>(
       "GET",

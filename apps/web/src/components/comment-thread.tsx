@@ -1,8 +1,8 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import type { Comment, Me } from "@xom/protocol";
-import { Button, Field, Icon, Skeleton } from "@xom/ui";
+import { Button, ConfirmDialog, Field, Icon, Skeleton } from "@xom/ui";
 import { ArrowUp } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -13,6 +13,8 @@ import { reactionSummaryLabel } from "#src/lib/feed.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import styles from "./comment-thread.module.css";
 
+type CommentPage = { items: Comment[]; nextCursor: string | null };
+
 type Outgoing = { localId: string; text: string; failed: boolean; saved: Comment | null };
 
 export function CommentThread({
@@ -20,6 +22,7 @@ export function CommentThread({
   targetId,
   me,
   onAdded,
+  onDeleted,
   oldestFirst = false,
   readOnly = false,
   className,
@@ -29,6 +32,7 @@ export function CommentThread({
   targetId: string;
   me: Me;
   onAdded?: () => void;
+  onDeleted?: () => void;
   oldestFirst?: boolean;
   readOnly?: boolean;
   className?: string | undefined;
@@ -59,6 +63,46 @@ export function CommentThread({
       update(localId, { failed: true });
     }
   }
+
+  const client = useQueryClient();
+  const [confirming, setConfirming] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteFailed, setDeleteFailed] = useState(false);
+
+  async function remove(commentId: string) {
+    setDeleting(true);
+    setDeleteFailed(false);
+    try {
+      await api.deleteComment(commentId);
+      const queryKey = ["comments", targetKind, targetId];
+      await client.cancelQueries({ queryKey });
+      client.setQueryData<InfiniteData<CommentPage>>(queryKey, (data) =>
+        data
+          ? {
+              ...data,
+              pages: data.pages.map((page) => ({
+                ...page,
+                items: page.items.filter((comment) => comment.commentId !== commentId),
+              })),
+            }
+          : data,
+      );
+      setOutgoing((list) => list.filter((item) => item.saved?.commentId !== commentId));
+      onDeleted?.();
+    } catch {
+      setDeleteFailed(true);
+    } finally {
+      setDeleting(false);
+      setConfirming(null);
+    }
+  }
+
+  const removeButton = (commentId: string) =>
+    readOnly ? null : (
+      <Button variant="ghost" size="sm" aria-label="Xoá bình luận" onClick={() => setConfirming(commentId)}>
+        Xoá
+      </Button>
+    );
 
   const end = useRef<HTMLDivElement>(null);
   const sent = outgoing.length;
@@ -136,6 +180,7 @@ export function CommentThread({
           <Line key={comment.commentId} author={comment.author} text={comment.text}>
             <span>{formatRelativeDate(comment.createdAt)}</span>
             {reactedBy ? <span>Cảm xúc: {reactedBy}</span> : null}
+            {comment.author.userId === me.userId ? removeButton(comment.commentId) : null}
           </Line>
         );
       })}
@@ -149,13 +194,30 @@ export function CommentThread({
                 Chưa gửi được · Gửi lại
               </Button>
             ) : item.saved ? (
-              formatRelativeDate(item.saved.createdAt)
+              <>
+                <span>{formatRelativeDate(item.saved.createdAt)}</span>
+                {removeButton(item.saved.commentId)}
+              </>
             ) : (
               "Đang gửi"
             )}
           </Line>
         ))}
       <div ref={end} />
+      {deleteFailed ? <FormError>Không xoá được bình luận</FormError> : null}
+      <ConfirmDialog
+        title="Xoá bình luận?"
+        description="Bình luận sẽ không còn hiển thị."
+        confirmLabel="Xoá"
+        cancelLabel="Huỷ"
+        tone="danger"
+        open={confirming !== null}
+        loading={deleting}
+        onConfirm={() => void (confirming && remove(confirming))}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setConfirming(null);
+        }}
+      />
       {composer && composerTarget !== undefined
         ? composerTarget && createPortal(composer, composerTarget)
         : composer}

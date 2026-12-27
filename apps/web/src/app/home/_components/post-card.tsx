@@ -228,6 +228,7 @@ export function PostCard({
             targetId={post.postId}
             me={me}
             onAdded={() => change((current) => ({ ...current, commentCount: current.commentCount + 1 }))}
+            onDeleted={() => change((current) => ({ ...current, commentCount: current.commentCount - 1 }))}
           />
         ) : null}
       </article>
