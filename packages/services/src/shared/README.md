@@ -11,6 +11,7 @@ Purpose: the pieces every use case uses: the error type, the configuration and d
 | `cursor.ts` | `encodeCursor`, `decodeCursor`, `CursorKind` | Signed keyset cursors for lists (kinds: `members`, `feed`, `followers`, `following`, `spaces`, `collab_docs`, `ledger`, `fund_ledger`, `space_purchases`). |
 | `idempotency.ts` | `reserveIdempotency`, `completeIdempotency`, `IdempotencyParams`, `StoredResponse` | Idempotency keys of HTTP writes. |
 | `hash.ts` | `sha256Hex`, `hmacSha256Base64Url`, `canonicalJson` | Hashing helpers. |
+| `stable-bus-event-id.ts` | `stableBusEventId` | UUIDv7 for an event that may be published again: the time part of a source UUIDv7 and a hash of the name. |
 | `time.ts` | `addSeconds` | Returns a new date `d` plus `s` seconds. |
 
 ## Errors
