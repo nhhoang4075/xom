@@ -103,4 +103,18 @@ describe("stored focus.autoJoinZoneRhythm on read", () => {
     expect(read({ defaultRhythm: "25_5" })).toBe("ask");
     expect(read({ autoJoinZoneRhythm: "always" })).toBe("always");
   });
+
+  test("ignores the removed microphone setting in stored settings", () => {
+    const settings = mergeUserSettingsWithDefaults(
+      { focus: { unmuteOnBreak: true, autoJoinZoneRhythm: "always" } },
+      1,
+      new Date("2026-12-08T00:00:00.000Z"),
+    );
+
+    expect(settings.focus).toEqual({
+      defaultRhythm: "free",
+      checkViaPush: true,
+      autoJoinZoneRhythm: "always",
+    });
+  });
 });

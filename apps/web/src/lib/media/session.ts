@@ -30,7 +30,6 @@ import type {
   MediaRoomStatus,
   MediaSessionDeps,
   MediaSnapshot,
-  RhythmBreak,
 } from "#src/lib/media/types.ts";
 
 type Granted = Extract<ServerMessage, { type: "media:granted" }>;
@@ -68,10 +67,6 @@ function sameMembers(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
   return true;
 }
 
-function sameBreak(a: RhythmBreak | null, b: RhythmBreak | null): boolean {
-  return a?.zoneId === b?.zoneId && a?.endsAt === b?.endsAt;
-}
-
 export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   rooms: { space: "idle", zone: "idle" },
   activeRoom: null,
@@ -100,10 +95,6 @@ export class MediaSession {
   private lastPublishingSentAt: number | null = null;
   private desiredMic = false;
   private desiredCamera = false;
-  private rhythmBreak: RhythmBreak | null = null;
-  private breakMicSettled = false;
-  private breakMicOpen = false;
-  private breakMicDeclined: RhythmBreak | null = null;
   private actualMic = false;
   private actualCamera = false;
   private actualScreenShare = false;
@@ -150,10 +141,6 @@ export class MediaSession {
     this.awaitingToken = null;
     this.desiredMic = false;
     this.desiredCamera = false;
-    this.rhythmBreak = null;
-    this.breakMicSettled = false;
-    this.breakMicOpen = false;
-    this.breakMicDeclined = null;
     this.actualScreenShare = false;
     this.pendingScreenShare = null;
     this.refresh();
@@ -182,40 +169,9 @@ export class MediaSession {
   async toggleMic(): Promise<void> {
     if (!this.canPublish()) return;
     this.desiredMic = !this.desiredMic;
-    this.breakMicOpen = false;
-    if (this.rhythmBreak && !this.desiredMic) this.breakMicDeclined = this.rhythmBreak;
     this.clearError("microphone");
     this.evaluateRoom(this.deps.now());
     await this.applyLocal();
-  }
-
-  async setRhythmBreak(next: RhythmBreak | null): Promise<void> {
-    if (sameBreak(this.rhythmBreak, next)) return;
-    const closed = this.closeBreakMic();
-    this.rhythmBreak = next;
-    this.breakMicSettled = sameBreak(this.breakMicDeclined, next);
-    const opened = this.openBreakMic();
-    if (!closed && !opened) return;
-    this.evaluateRoom(this.deps.now());
-    await this.applyLocal();
-  }
-
-  private openBreakMic(): boolean {
-    const grant = this.slots.zone.grant;
-    if (!this.rhythmBreak || this.breakMicSettled || grant?.zoneId !== this.rhythmBreak.zoneId) return false;
-    this.breakMicSettled = true;
-    if (!grant.canPublish || this.desiredMic) return false;
-    this.desiredMic = true;
-    this.breakMicOpen = true;
-    this.clearError("microphone");
-    return true;
-  }
-
-  private closeBreakMic(): boolean {
-    if (!this.breakMicOpen) return false;
-    this.breakMicOpen = false;
-    this.desiredMic = false;
-    return true;
   }
 
   async toggleCamera(): Promise<void> {
@@ -457,10 +413,6 @@ export class MediaSession {
     const slot = this.slots[kind];
     const previous = slot.grant;
     slot.grant = grant;
-    if (kind === "zone") {
-      if (previous?.zoneId !== grant.zoneId) this.closeBreakMic();
-      this.openBreakMic();
-    }
     if (kind === "space" && this.active === "zone") return;
     if (this.active === kind && this.standby) {
       this.refresh();
@@ -492,7 +444,6 @@ export class MediaSession {
   }
 
   private leaveZone(): void {
-    this.closeBreakMic();
     this.teardown("zone");
     this.slots.zone.grant = null;
     if (!this.slots.space.grant) {
@@ -759,7 +710,6 @@ export class MediaSession {
   private deviceFailed(device: MediaDeviceKind, code: MediaClientErrorCode): void {
     if (device === "microphone") {
       this.desiredMic = false;
-      this.breakMicOpen = false;
       this.actualMic = false;
     } else if (device === "camera") {
       this.desiredCamera = false;

@@ -111,9 +111,6 @@
         "checkViaPush": {
           "type": "boolean"
         },
-        "unmuteOnBreak": {
-          "type": "boolean"
-        },
         "autoJoinZoneRhythm": {
           "type": "string",
           "enum": [

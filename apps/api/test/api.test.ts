@@ -1110,7 +1110,6 @@ describe("api over HTTP", () => {
       focus: {
         defaultRhythm: "free",
         checkViaPush: true,
-        unmuteOnBreak: false,
         autoJoinZoneRhythm: "ask",
       },
       display: {

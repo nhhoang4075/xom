@@ -40,6 +40,11 @@ test("requests take a canonical name or an alias and store the canonical name", 
   expect(UserSettings.shape.timeZone.safeParse("Moon/Crater").success).toBe(false);
 });
 
+test("settings patches ignore the removed microphone setting from older clients", () => {
+  const legacyPatch: unknown = { focus: { unmuteOnBreak: true, checkViaPush: false } };
+  expect(UpdateUserSettingsRequest.parse(legacyPatch)).toEqual({ focus: { checkViaPush: false } });
+});
+
 test("alias table covers the old names Intl lists, each pointing at a listed canonical name", () => {
   expect(TIMEZONE_ALIASES).toMatchObject({
     "Asia/Saigon": "Asia/Ho_Chi_Minh",

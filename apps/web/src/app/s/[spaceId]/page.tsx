@@ -61,7 +61,6 @@ import {
   type FocusSummary,
   focusRewardNotice,
   isFocusCoinReward,
-  joinedRhythmBreak,
   joinsRhythmOnEntry,
   PendingFocusSummary,
 } from "#src/lib/world/focus-session-display.ts";
@@ -1176,18 +1175,6 @@ export default function SpacePage() {
     setEnteredRhythmZoneId(null);
     if (joinsOnEntry) joinRhythm();
   }, [entryReady, joinsOnEntry, joinRhythm]);
-  const rhythmBreak = accountSettings?.focus.unmuteOnBreak
-    ? joinedRhythmBreak(zone?.zoneRhythm, model.selfUserId, serverNow)
-    : null;
-  const rhythmBreakZoneId = rhythmBreak?.zoneId ?? null;
-  const rhythmBreakEndsAt = rhythmBreak?.endsAt ?? null;
-  useEffect(() => {
-    void mediaSession.setRhythmBreak(
-      rhythmBreakZoneId !== null && rhythmBreakEndsAt !== null
-        ? { zoneId: rhythmBreakZoneId, endsAt: rhythmBreakEndsAt }
-        : null,
-    );
-  }, [mediaSession, rhythmBreakZoneId, rhythmBreakEndsAt]);
   const knocksForMe = model.knocks.filter((k) => k.zoneId === zoneId && k.expiresAt > serverNow - 1000);
   const myKnock = model.myKnock;
   const myKnockZone = myKnock ? model.zones.get(myKnock.zoneId) : undefined;

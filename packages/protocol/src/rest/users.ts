@@ -226,7 +226,6 @@ export const UserSettings = named(
     focus: z.object({
       defaultRhythm: Rhythm,
       checkViaPush: z.boolean(),
-      unmuteOnBreak: z.boolean(),
       autoJoinZoneRhythm: z.enum(["ask", "always", "never"]),
     }),
     display: z.object({ showChatBubbles: z.boolean(), showNamesAtMidZoom: z.boolean() }),

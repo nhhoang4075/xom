@@ -3,6 +3,12 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## No automatic microphone at shared rhythm breaks (project owner, 27/12/2026)
+
+- **Original:** `02-domain.md` §4.2 and `UserSettings.focus.unmuteOnBreak` allowed the web to open a joined person's microphone during a shared rhythm break and close it when the break ended.
+- **Decided** (project owner nhhoang4075, 27/12/2026, verbatim): “Bỏ cái mở mic đi, không làm cái đến nghỉ tự mở mic”. Xóm no longer opens anyone's microphone at break time.
+- **Reason:** No reason was given beyond the owner's choice.
+
 ## Entering a friend's xóm from the home page (project owner review 27/12/2026, PR #551)
 
 - **Original:** `11-screens.md` S4 says a click on an online friend enters their xóm, but `05-api.md` returned only `spaceName` from `GET /me/friends/online`, so the web had no xóm to enter.

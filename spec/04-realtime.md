@@ -330,7 +330,7 @@ Shared rhythm (`ZoneRhythm`, Redis `rhythm:{zoneId}`):
 | Start | `rhythm:start {rhythm: "25_5" \| "50_10"}` | A person in the zone; the starter joins automatically. The zone already has a rhythm → `rhythm_active` |
 | Join/leave | `rhythm:join` / `rhythm:leave` | Joining midway enters the running cycle. Leaving the zone leaves automatically |
 | Turn off | `rhythm:stop` | The person who started it, Owner/Admin, or anyone in the zone once the starter has left (`02-domain.md` §2.1); an empty zone turns it off by itself |
-| State | `rhythm:state {zoneId, zoneRhythm}` | Sent to people in the zone whenever it changes (start, stop, join, leave, phase change). The client counts down by itself from `startedAt`; `phase`, `phaseEndsAt` for quick display. Break time: the client opens the mic by itself if `UserSettings.focus.unmuteOnBreak` |
+| State | `rhythm:state {zoneId, zoneRhythm}` | Sent to people in the zone whenever it changes (start, stop, join, leave, phase change). The client counts down by itself from `startedAt`; `phase`, `phaseEndsAt` for quick display. |
 
 Joining a shared rhythm (`rhythm:join`, or the rhythm that starts for its starter) also starts a focus session that follows the zone's cycle when the person has none (`02-domain.md` §4.2); an existing session keeps its own ids and takes the zone's rhythm. The user setting `focus.autoJoinZoneRhythm` (ask every time, always join, never join) decides whether the web sends `rhythm:join`; the server never joins a person by itself.
 
@@ -517,3 +517,4 @@ A calendar proposal with action `update` carries the full resulting meetup in `e
 | 48 | 27/12/2026 | §6: `meetup:starting` also goes to invitees who have not answered, matching 02-domain §4.4 (project owner decided, see `_decisions.md`) |
 | 49 | 26/12/2026 | §6, §8 and §11: people without `meetup.view` get a live `invited` event with `title` and `hostId` null in `space:snapshot`, `zone:entered` and `meetup:started`. Two required fields change type, so `PROTOCOL_VERSION` becomes 8 (project owner review on #518, see `_decisions.md`) |
 | 50 | 27/12/2026 | §13 adds the BusEvent `focus.check_requested` from world, so that worker can notify and push the focus check-in (project owner approved, see `_decisions.md`) |
+| 51 | 27/12/2026 | §10 removes automatic microphone behavior at shared rhythm breaks; no realtime message changes, so `PROTOCOL_VERSION` stays 8 (project owner decision, see `_decisions.md`) |
