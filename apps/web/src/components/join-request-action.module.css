@@ -1,0 +1,20 @@
+.pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--xom-text-sm);
+}
+
+.status strong {
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.sent {
+  color: var(--xom-color-text-muted);
+}

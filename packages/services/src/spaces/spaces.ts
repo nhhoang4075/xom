@@ -1,6 +1,6 @@
 import type { Role } from "@xom/core/rules";
 import { templateBuiltinItems, templateMap } from "@xom/core/sim";
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
@@ -69,7 +69,7 @@ export async function toSpace(
 }
 
 /** Vai trò của user trong xóm, hoặc `null` nếu không phải thành viên. */
-export async function getRole(deps: Pick<Deps, "db">, spaceId: string, userId: string): Promise<Role | null> {
+export async function getRole(deps: { db: DbOrTx }, spaceId: string, userId: string): Promise<Role | null> {
   const [m] = await deps.db
     .select({ role: spaceMembers.role })
     .from(spaceMembers)
@@ -79,7 +79,7 @@ export async function getRole(deps: Pick<Deps, "db">, spaceId: string, userId: s
 }
 
 /** Tìm xóm còn sống (chưa bị xoá mềm `deletedAt`), hoặc `null`. */
-export async function findSpace(deps: Pick<Deps, "db">, spaceId: string): Promise<SpaceRow | null> {
+export async function findSpace(deps: { db: DbOrTx }, spaceId: string): Promise<SpaceRow | null> {
   const [s] = await deps.db
     .select()
     .from(spaces)
@@ -94,7 +94,7 @@ export async function findSpace(deps: Pick<Deps, "db">, spaceId: string): Promis
  * Có xóm nhưng không phải thành viên: nếu xóm riêng tư (`private`) thì `not_found` (404) để không lộ sự tồn tại của xóm (spec/05 §3); xóm công khai/unlisted thì `forbidden` (403).
  */
 export async function requireMember(
-  deps: Pick<Deps, "db">,
+  deps: { db: DbOrTx },
   spaceId: string,
   userId: string,
 ): Promise<{ space: SpaceRow; role: Role }> {

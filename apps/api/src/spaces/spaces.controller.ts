@@ -62,7 +62,13 @@ export class SpacesController {
   @HttpCode(201)
   async join(@Req() req: Request, @AuthUserId() actor: string) {
     const { spaceId } = contract("joinSpace").params(req.params);
-    return contract("joinSpace").response(await joinSpace({ db: this.db }, actor, spaceId));
+    return contract("joinSpace").response(
+      await joinSpace(
+        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+        actor,
+        spaceId,
+      ),
+    );
   }
 
   @Get("spaces/:spaceId/zones")
@@ -101,6 +107,8 @@ export class SpacesController {
         {
           db: this.db,
           clock: this.clock,
+          ids: this.ids,
+          eventBus: this.eventBus,
           objectStore: this.objectStore,
           logger: { warn: (message, error) => this.logger.warn(message, { err: error }) },
         },
@@ -244,7 +252,11 @@ export class SpacesController {
   async accept(@Req() req: Request, @AuthUserId() actor: string) {
     const { code } = contract("acceptInvite").params(req.params);
     return contract("acceptInvite").response(
-      await acceptInvite({ db: this.db, clock: this.clock }, actor, code),
+      await acceptInvite(
+        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
+        actor,
+        code,
+      ),
     );
   }
 }

@@ -2,13 +2,15 @@ import type { Role } from "@xom/core/rules";
 import { can } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { CreateInviteRequest, Invite, InvitePreview, Member } from "@xom/protocol";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Deps } from "#src/shared/deps.ts";
-import { forbidden, gone, notFound } from "#src/shared/errors.ts";
+import { AppError, forbidden, gone, notFound } from "#src/shared/errors.ts";
 import { addSeconds } from "#src/shared/time.ts";
+import { cancelPendingJoinRequests, publishJoinResolved } from "#src/spaces/join-request-ending.ts";
 import { loadMember, toMember } from "#src/spaces/members.ts";
 import { findSpace, memberCount, requireMember } from "#src/spaces/spaces.ts";
+import { maxMembersOf } from "#src/spaces/templates.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
 const { spaceInvites, spaceMembers, spaceBans, users } = schema;
@@ -138,12 +140,12 @@ export async function previewInvite(deps: Pick<Deps, "db" | "clock">, code: stri
  * Đã là thành viên thì trả luôn dòng của họ, không tốn lượt. Lỗi: mã/xóm không có `not_found`; bị cấm (`space_bans`) `forbidden`; thu hồi, hết hạn hoặc hết lượt `gone`.
  */
 export async function acceptInvite(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
   userId: string,
   code: string,
 ): Promise<Member> {
   const now = deps.clock.now();
-  const spaceId = await deps.db.transaction(async (tx) => {
+  const { spaceId, cancelled } = await deps.db.transaction(async (tx) => {
     // lock the invite row so concurrent accepts cannot exceed max_uses
     const [i] = await tx
       .select()
@@ -153,17 +155,17 @@ export async function acceptInvite(
       .limit(1);
     if (!i) throw notFound("Không tìm thấy lời mời.");
     const [space] = await tx
-      .select({ id: schema.spaces.id })
+      .select({ templateKey: schema.spaces.templateKey })
       .from(schema.spaces)
       .where(and(eq(schema.spaces.id, i.spaceId), isNull(schema.spaces.deletedAt)))
-      .limit(1);
+      .for("update");
     if (!space) throw notFound("Không tìm thấy lời mời.");
     const [existing] = await tx
       .select({ role: spaceMembers.role })
       .from(spaceMembers)
       .where(and(eq(spaceMembers.spaceId, i.spaceId), eq(spaceMembers.userId, userId)))
       .limit(1);
-    if (existing) return i.spaceId;
+    if (existing) return { spaceId: i.spaceId, cancelled: [] };
     const [ban] = await tx
       .select({ userId: spaceBans.userId })
       .from(spaceBans)
@@ -171,13 +173,23 @@ export async function acceptInvite(
       .limit(1);
     if (ban) throw forbidden("Bạn đã bị cấm khỏi xóm này.");
     if (!inviteUsable(i, now)) throw gone("Lời mời đã hết hạn, bị thu hồi hoặc hết lượt dùng.");
+    const [total] = await tx
+      .select({ value: count() })
+      .from(spaceMembers)
+      .where(eq(spaceMembers.spaceId, i.spaceId));
+    if ((total?.value ?? 0) >= maxMembersOf(space.templateKey))
+      throw new AppError("quota_exceeded", "Xóm đã đủ số thành viên tối đa.");
     await tx.insert(spaceMembers).values({ spaceId: i.spaceId, userId, role: i.role, inviteId: i.id });
     await tx
       .update(spaceInvites)
       .set({ useCount: sql`${spaceInvites.useCount} + 1` })
       .where(eq(spaceInvites.id, i.id));
-    return i.spaceId;
+    return {
+      spaceId: i.spaceId,
+      cancelled: await cancelPendingJoinRequests({ db: tx, clock: deps.clock }, i.spaceId, userId),
+    };
   });
+  await publishJoinResolved(deps, cancelled);
   const m = await loadMember(deps, spaceId, userId);
   if (!m) throw notFound();
   return toMember(m);

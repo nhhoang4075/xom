@@ -8,6 +8,7 @@ import { readSpaceLevel } from "#src/economy/space-level.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, isUniqueViolation, notFound } from "#src/shared/errors.ts";
 import { PHOTO_MAX_BYTES } from "#src/users/profile.ts";
+import { cancelPendingJoinRequests, publishJoinResolved } from "./join-request-ending.ts";
 import { spaceTimezoneColumns, spaceTimezoneState } from "./space-timezone.ts";
 import { toSpace } from "./spaces.ts";
 
@@ -31,7 +32,7 @@ function spacePhotoContentType(spaceId: string, key: string): "image/webp" | "im
 }
 
 export async function updateSpace(
-  deps: Pick<Deps, "db" | "clock" | "objectStore"> & { logger: Pick<Logger, "warn"> },
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore"> & { logger: Pick<Logger, "warn"> },
   actorId: string,
   spaceId: string,
   input: z.output<typeof UpdateSpaceRequest>,
@@ -69,11 +70,6 @@ export async function updateSpace(
     if (input.joinPolicy !== undefined) {
       if ((input.visibility ?? space.visibility) === "private")
         throw new AppError("validation_failed", "Xóm riêng tư chỉ vào được bằng lời mời.", {
-          field: "joinPolicy",
-        });
-      // TODO(spec/02 §2.3): accept approval once the join request flow of #124 is built
-      if (input.joinPolicy === "approval")
-        throw new AppError("validation_failed", "Chưa hỗ trợ duyệt người xin vào xóm.", {
           field: "joinPolicy",
         });
       set.joinPolicy = input.joinPolicy;
@@ -118,7 +114,7 @@ export async function updateSpace(
       set.photoKey = input.photoKey;
     }
 
-    if (Object.keys(set).length === 0) return { row: space, role, oldPhotoKey: null };
+    if (Object.keys(set).length === 0) return { row: space, role, oldPhotoKey: null, cancelled: [] };
     const stored = spaceTimezoneState(space);
     if (stored && set.timezone === undefined) {
       const settled = settleSpaceTimezone(stored, now.getTime());
@@ -135,8 +131,13 @@ export async function updateSpace(
         throw error;
       });
     if (!row) throw notFound("Không tìm thấy xóm.");
-    return { row, role, oldPhotoKey: set.photoKey !== undefined ? space.photoKey : null };
+    const cancelled =
+      row.visibility === "private"
+        ? await cancelPendingJoinRequests({ db: tx, clock: deps.clock }, spaceId)
+        : [];
+    return { row, role, oldPhotoKey: set.photoKey !== undefined ? space.photoKey : null, cancelled };
   });
+  await publishJoinResolved(deps, result.cancelled);
   if (result.oldPhotoKey) {
     try {
       await deps.objectStore.delete(result.oldPhotoKey);

@@ -41,12 +41,8 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--xom-space-2);
   margin-top: auto;
-}
-
-.note {
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
 }

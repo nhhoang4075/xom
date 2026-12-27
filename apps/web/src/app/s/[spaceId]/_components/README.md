@@ -9,7 +9,7 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `world-map.tsx` | `WorldMap`: mounts the Phaser world view (`@xom/world-view`) and gives its canvas the role, focus and label of spec/10-ui.md sections 7.1 and 7.2. The scene reads the `WorldModel` every frame; React only mounts and unmounts it. |
 | `world-map.css` | Map canvas styles. |
 | `loading-cover.tsx` | Cover with the xóm name and a moving bar until the first snapshot and the space are loaded. |
-| `space-error.tsx` | Full-screen errors: not a member, removed, not found, cannot enter, cannot load; always with a way back. |
+| `space-error.tsx` | Full-screen errors: not a member, removed, not found, cannot enter, cannot load; always with a way back. A non-member can join an `open` xóm or ask to join an `approval` one here. |
 | `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms (locked, live event) and people present (spec/10-ui.md section 7.2). |
 | `recorder-notices.tsx` | Shows pending and live recorder state across the space. Only a targeted consent request opens the timed dialog. Closing it declines the request. |
 | `recordings-panel.tsx` | Shows finished recordings under Thêm → Bản ghi. Fetches a fresh signed URL on each download and handles guest, denied, loading, empty and error states. |

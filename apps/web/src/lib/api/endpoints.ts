@@ -25,6 +25,7 @@ import type {
   FundContributionRequest,
   Invite,
   InvitePreview,
+  JoinRequest,
   LedgerEntry,
   ListOnlineFriendsResponse,
   ListUserItemsResponse,
@@ -50,6 +51,7 @@ import type {
   ReactionRequest,
   RecordingDto,
   RenameBoardPageRequest,
+  ResolveJoinRequestRequest,
   ShowBoardPageRequest,
   Space,
   UpdateLookRequest,
@@ -154,6 +156,18 @@ export const api = {
       `/spaces?limit=12${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
     ),
   joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
+  createJoinRequest: (spaceId: string) =>
+    request<JoinRequest>("POST", `/spaces/${seg(spaceId)}/join-requests`),
+  myJoinRequest: (spaceId: string) => request<JoinRequest>("GET", `/spaces/${seg(spaceId)}/join-requests/me`),
+  joinRequests: (spaceId: string, cursor?: string) =>
+    request<{ items: JoinRequest[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/join-requests?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    ),
+  resolveJoinRequest: (joinRequestId: string, body: ResolveJoinRequestRequest) =>
+    request<JoinRequest>("PATCH", `/join-requests/${seg(joinRequestId)}`, body),
+  cancelJoinRequest: (joinRequestId: string) =>
+    request<void>("DELETE", `/join-requests/${seg(joinRequestId)}`),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
   fund: (spaceId: string) => request<Fund>("GET", `/spaces/${seg(spaceId)}/fund`),
   fundLedger: (spaceId: string, cursor?: string) =>

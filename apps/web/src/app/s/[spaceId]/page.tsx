@@ -1187,9 +1187,9 @@ export default function SpacePage() {
     changePositionOpen && changePositionError === CHANGE_POSITION_CONNECTION_ERROR;
 
   if (!me) return <main className="center">Đang tải…</main>;
-  if (loadError) return <SpaceError kind="load_failed" />;
+  if (loadError) return <SpaceError kind="load_failed" spaceId={spaceId} />;
   if (status === "closed" && statusDetail && !preserveChangePositionDialog) {
-    return <SpaceError kind={spaceErrorKind(statusDetail)} />;
+    return <SpaceError kind={spaceErrorKind(statusDetail)} spaceId={spaceId} />;
   }
 
   const bandText =

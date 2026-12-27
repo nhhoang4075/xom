@@ -124,6 +124,7 @@ export function notificationTarget(notification: NotificationView): string | nul
   const goTo = notificationGoTo(notification);
   if (goTo) return goTo;
   const spacePath = `/s/${encodeURIComponent(spaceId)}`;
+  if (notification.kind === "join.requested") return `${spacePath}/admin?tab=join-requests`;
   if (notification.kind !== "mention") return spacePath;
   const chatMessageId = dataId(notification, "chatMessageId");
   return chatMessageId ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}` : spacePath;

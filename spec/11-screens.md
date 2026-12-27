@@ -95,7 +95,7 @@ On another person's profile, "Nhắn tin" starts a DM through the most recent sh
 
 ### S6 · Explore xóms
 
-Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow, after v1), "Vào xem" (Take a look) (enters as a guest if the xóm is public) and "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the card says "Cần được duyệt" instead; a member sees "Vào xóm"). Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
+Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow, after v1), "Vào xem" (Take a look) (enters as a guest if the xóm is public) and "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the button is "Xin tham gia" (Ask to join); while the request is pending the card shows "Đang chờ duyệt" (Waiting for approval), "đã gửi N ngày trước" (sent N days ago) and "Huỷ yêu cầu" (Cancel the request); a member sees "Vào xóm"). A non-member who opens the link of a public or unlisted xóm gets the same choice, with "Tham gia xóm" for an `open` one. Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
 
 ### S7 · Create a xóm
 
@@ -233,7 +233,7 @@ Dialog 560: name, kind (segmented with icons), date, start–end time, repeat (n
 
 ### S14 · Xóm administration
 
-A page with vertical tabs: Xóm (Xóm) (overview: member count, founding date, online statistics by hour, weekly gatherings, F-ADM-06; then name, description, visibility, vanity link from level 3, delete the xóm) · Thành viên (Members) (table: photo, name, role, join date, latest activity; change role, remove, ban) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, public/private, mode, allowed list; **only the owner and admins rename rooms**; room names do not change with events, an event only shows "Đang có lịch: …" (Scheduled now: …) on the room chip) · Kiểm duyệt (Moderation) (reports of posts, documents).
+A page with vertical tabs: Xóm (Xóm) (overview: member count, founding date, online statistics by hour, weekly gatherings, F-ADM-06; then name, description, visibility, how to join (open / needs approval), vanity link from level 3, delete the xóm) · Thành viên (Members) (table: photo, name, role, join date, latest activity; change role, remove, ban) · Yêu cầu tham gia (Join requests) (pending requests, newest first: photo, name, how long ago; Từ chối (Reject), Chấp nhận (Accept), waiting for the server) · Lời mời (Invites) (link, expiry, number of uses) · Phòng (Rooms) (room name, public/private, mode, allowed list; **only the owner and admins rename rooms**; room names do not change with events, an event only shows "Đang có lịch: …" (Scheduled now: …) on the room chip) · Kiểm duyệt (Moderation) (reports of posts, documents).
 
 ### S15 · Map editor (P1)
 
@@ -436,3 +436,4 @@ In “Người”, select the pin by An, Mực or Mây to walk towards the NPC. 
 | 23/12/2026 | 2.9 | S11 page picker: click the row to use a page here (no pin button); "Đang bận" replaces the other board's name (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.0 | S19: two tabs, "Đã sở hữu" and "Cửa hàng"; the shop keeps bought styles, marked "Đã mua"; the in-space shop shows no balance and keeps the preview in place (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.1 | S18 removes automatic microphone behavior at shared rhythm breaks from focus settings (project owner decision, see `_decisions.md`) |
+| 27/12/2026 | 3.2 | S6 and S14: asking to join an `approval` xóm, the "Yêu cầu tham gia" tab and the join policy setting, from the design approved in #124 (F-ADM-03, see `_decisions.md`) |

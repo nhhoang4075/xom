@@ -11,6 +11,7 @@ Purpose: check the worker consumer registry, bus dispatch, chat mention notifica
 | `jobs/file-cleanup.test.ts` | `startFileCleanup` runs at startup, logs the purged counts and re-enqueues at the next full hour with a per-hour job id; in local mode it runs once. The purge itself is tested in `packages/services/test/files/files.test.ts`. |
 | `chat-mention-notifier.test.ts` | `chat.sent` version 2 dispatch, mention recipients, sender exclusion, mentionAll audiences, account and member settings, payload contents, dedupe keys and replay behavior. |
 | `space-event-notifier.test.ts` | Member join, reward, completed quest, area unlock and opened vote recipients, settings, payloads, dedupe keys and replay behavior. |
+| `join-request-notifier.test.ts` | Recipients of `join.requested` and `join.resolved`, muted xóm, push-only settings, no notification for `cancelled`, dedupe on replay. |
 
 ## Notes
 

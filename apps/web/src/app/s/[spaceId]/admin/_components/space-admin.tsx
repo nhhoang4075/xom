@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { can } from "@xom/core/rules";
 import type { Space } from "@xom/protocol";
 import { EmptyState, Icon, Skeleton } from "@xom/ui";
-import { ArrowLeft, Flag, House, Link2, Map as MapIcon, Shield, Users } from "lucide-react";
+import { ArrowLeft, Flag, House, Link2, Map as MapIcon, Shield, UserPlus, Users } from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "#src/components/avatar.tsx";
 import page from "#src/components/page.module.css";
@@ -12,6 +12,7 @@ import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { AdminInvites } from "./admin-invites.tsx";
+import { AdminJoinRequests } from "./admin-join-requests.tsx";
 import { AdminMembers } from "./admin-members.tsx";
 import { AdminRooms } from "./admin-rooms.tsx";
 import { AdminSpaceSettings } from "./admin-space-settings.tsx";
@@ -21,6 +22,7 @@ import styles from "./space-admin.module.css";
 const tabs = [
   { id: "space", label: "Xóm", icon: House },
   { id: "members", label: "Thành viên", icon: Users },
+  { id: "join-requests", label: "Yêu cầu tham gia", icon: UserPlus },
   { id: "invites", label: "Lời mời", icon: Link2 },
   { id: "rooms", label: "Phòng", icon: MapIcon },
   { id: "moderation", label: "Kiểm duyệt", icon: Flag },
@@ -139,6 +141,9 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
             actorId={me.userId}
             queryKey={[...key, "members"]}
           />
+        )}
+        {active.id === "join-requests" && (
+          <AdminJoinRequests spaceId={spaceId} adminKey={key} queryKey={[...key, "joinRequests"]} />
         )}
         {active.id === "invites" && (
           <AdminInvites spaceId={spaceId} actorRole={space.myRole} queryKey={[...key, "invites"]} />

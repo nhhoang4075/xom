@@ -540,6 +540,51 @@ describe("api over HTTP", () => {
     ).toBe(404);
   });
 
+  test("join requests: ask, list, approve, cancel (F-ADM-03)", async () => {
+    const owner = await login("join-owner@ex.vn");
+    const asker = await login("join-asker@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "join-request-space" },
+      json: { name: "Xóm cần duyệt", templateKey: "team_office", visibility: "public" },
+    });
+    const spaceId = created.body.spaceId as string;
+    const updated = await owner.http(`/spaces/${spaceId}`, {
+      method: "PATCH",
+      json: { joinPolicy: "approval" },
+    });
+    expect(updated.status).toBe(200);
+    expect(updated.body.joinPolicy).toBe("approval");
+
+    const path = `/spaces/${spaceId}/join-requests`;
+    expect((await client()(path, { method: "POST" })).status).toBe(401);
+    expect((await asker.http(`/spaces/${spaceId}/members`, { method: "POST" })).status).toBe(403);
+    expect((await asker.http(`${path}/me`)).status).toBe(404);
+    const first = await asker.http(path, { method: "POST" });
+    expect(first.status).toBe(201);
+    expect(first.body.state).toBe("pending");
+    const firstPath = `/join-requests/${first.body.joinRequestId}`;
+    expect((await asker.http(firstPath, { method: "DELETE" })).status).toBe(204);
+    expect((await asker.http(`${path}/me`)).body.state).toBe("cancelled");
+
+    const second = await asker.http(path, { method: "POST" });
+    const secondPath = `/join-requests/${second.body.joinRequestId}`;
+    expect((await asker.http(path)).status).toBe(403);
+    const listed = await owner.http(path);
+    expect(listed.status).toBe(200);
+    expect(listed.body.items.map((item: { joinRequestId: string }) => item.joinRequestId)).toEqual([
+      second.body.joinRequestId,
+    ]);
+    expect((await owner.http(secondPath, { method: "PATCH", json: { decision: "pending" } })).status).toBe(
+      400,
+    );
+    const approved = await owner.http(secondPath, { method: "PATCH", json: { decision: "approved" } });
+    expect(approved.status).toBe(200);
+    expect(approved.body.state).toBe("approved");
+    expect((await asker.http(`/spaces/${spaceId}`)).body.myRole).toBe("member");
+    expect((await asker.http(path, { method: "POST" })).status).toBe(409);
+  });
+
   test("login, me, space, invite, members, connection token, logout", async () => {
     const owner = await login("owner@ex.vn");
     expect(owner.auth.user.email).toBe("owner@ex.vn");
