@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import type { FileDto } from "@xom/protocol";
 import { Window } from "happy-dom";
 import { act } from "react";
-import { CabinetFileRow } from "#src/app/s/[spaceId]/_components/cabinet/cabinet-file-row.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { previewKind } from "#src/lib/files/preview-kind.ts";
 
@@ -27,7 +26,11 @@ const file = (contentType: string, name: string) =>
     createdAt: "2026-12-27T09:00:00.000Z",
   }) as unknown as FileDto;
 
-async function pressRow(row: FileDto, preview: boolean, check: (body: () => string) => void) {
+async function pressRow(
+  row: FileDto,
+  preview: boolean,
+  check: (body: () => string, page: Window["document"]) => void,
+) {
   const browser = new Window({ url: "http://localhost" });
   const globals: Record<string, unknown> = {
     window: browser,
@@ -57,6 +60,7 @@ async function pressRow(row: FileDto, preview: boolean, check: (body: () => stri
   for (const [key, value] of Object.entries(globals))
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
   const { createRoot } = await import("react-dom/client");
+  const { CabinetFileRow } = await import("#src/app/s/[spaceId]/_components/cabinet/cabinet-file-row.tsx");
   const host = browser.document.createElement("div");
   browser.document.body.appendChild(host);
   const root = createRoot(host as unknown as Element);
@@ -66,7 +70,7 @@ async function pressRow(row: FileDto, preview: boolean, check: (body: () => stri
       button.textContent?.includes(row.name),
     );
     await act(async () => target?.click());
-    check(() => browser.document.body.textContent ?? "");
+    check(() => browser.document.body.textContent ?? "", browser.document);
   } finally {
     await act(async () => root.unmount());
     browser.happyDOM.abort();
@@ -87,6 +91,23 @@ test("pressing a document shows its text", async () => {
     });
   } finally {
     api.filePreview = original;
+  }
+});
+
+test("a PDF opens in a full size preview with its new tab action in the header", async () => {
+  const original = api.fileDownloadUrl;
+  api.fileDownloadUrl = async () => ({ url: "about:blank" }) as Awaited<ReturnType<typeof original>>;
+  try {
+    await pressRow(file("application/pdf", "bai-bao.pdf"), true, (_body, page) => {
+      expect(page.querySelector(".xom-dialog")?.getAttribute("data-size")).toBe("full");
+      const link = page.querySelector(".xom-dialog-header a");
+      expect(link?.textContent).toBe("Mở trong tab mới");
+      expect(link?.getAttribute("data-variant")).toBe("secondary");
+      expect(link?.getAttribute("target")).toBe("_blank");
+      expect(page.querySelector(".xom-dialog-body iframe")).not.toBeNull();
+    });
+  } finally {
+    api.fileDownloadUrl = original;
   }
 });
 

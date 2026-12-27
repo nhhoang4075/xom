@@ -50,6 +50,18 @@
   width: var(--xom-size-dialog-width-wide);
 }
 
+.xom-dialog[data-size="full"] {
+  width: 100%;
+  height: 100%;
+}
+
+.xom-dialog[data-size="full"] .xom-dialog-content {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+
 .xom-dialog[data-state="open"] {
   animation: xom-dialog-rise var(--xom-duration-slow) var(--xom-ease-out);
 }

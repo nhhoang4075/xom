@@ -10,7 +10,7 @@
 |---|---|---|---|
 | `title` | `string` | required | Accessible name. |
 | `description` | `string` |  | Required by `ConfirmDialog`. |
-| `size` | `"md" \| "wide"` | `"md"` | 440 or 560 px. |
+| `size` | `"md" \| "wide" \| "full"` | `"md"` | 440 or 560 px. `full` fills the screen inside the scrim padding and lays the content out as a column, for reading a document. |
 | `trigger` | `ReactElement` |  | Optional; `open` and `onOpenChange` also work alone. |
 | `actions`, `headerAction`, `children`, `closeLabel`, `closeButtonSize`, `placement` |  | `headerAction` sits beside the title (for a small help button). `scrim="plain"` drops the background blur (cheaper over a live canvas). Close label defaults to `"Đóng"` and size to `"sm"`. `placement="left"` turns the dialog into a full-height drawer. | `Dialog` only. |
 | `confirmLabel`, `cancelLabel`, `onConfirm` |  | required | `ConfirmDialog` only. Name the action, for example "Xoá tài liệu" and "Giữ lại". |
