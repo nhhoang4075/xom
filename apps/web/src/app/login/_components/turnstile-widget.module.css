@@ -1,3 +1,8 @@
+.widget {
+  display: flex;
+  justify-content: center;
+}
+
 .failure {
   display: flex;
   align-items: center;
