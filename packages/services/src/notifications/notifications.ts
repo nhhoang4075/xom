@@ -10,7 +10,8 @@ import { toUserSummary } from "#src/users/profile.ts";
 const { notifications, users } = schema;
 
 function actorIdOf(payload: Record<string, unknown>): string | null {
-  return typeof payload.actorId === "string" ? payload.actorId : null;
+  const actorId = payload.actorId ?? payload.followerId;
+  return typeof actorId === "string" ? actorId : null;
 }
 
 export async function listNotifications(
