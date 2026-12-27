@@ -168,6 +168,7 @@ export function ChannelMessages({
         emptyHint={channel === "zone" ? "Hãy chào mọi người trong phòng." : "Hãy chào cả xóm."}
         onDelete={(id) => void removeMessage(id)}
         scrollKey={channel}
+        dividerAfterId={zoneId ? model.lastChatBeforeEntry.get(zoneId) : undefined}
       />
       {historyError ? <p className={styles.error}>{historyError}</p> : null}
     </>
