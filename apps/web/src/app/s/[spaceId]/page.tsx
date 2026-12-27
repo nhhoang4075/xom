@@ -70,7 +70,7 @@ import {
 import { IdlePresence } from "#src/lib/world/idle-presence.ts";
 import { HeldKeys, moveKey, steer } from "#src/lib/world/input.ts";
 import { INTERACTABLE_LABELS } from "#src/lib/world/interactable-labels.ts";
-import { canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
+import { canInteract, canMove, formatKnockSummary } from "#src/lib/world/map-controls.ts";
 import { MapPingSelection, type MapPoint } from "#src/lib/world/map-ping.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
 import { NpcChannel } from "#src/lib/world/npc-channel.ts";
@@ -1052,7 +1052,12 @@ export default function SpacePage() {
   );
   const interact = useCallback(
     (item: MapInteractable) => {
-      if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
+      if (
+        !model
+          .nearbyInteractables(Date.now())
+          .some((n) => n.interactable.interactableKey === item.interactableKey)
+      )
+        return;
       if (item.function === "recorder") {
         const spaceItemId = item.spaceItemId;
         if (!spaceItemId) return toast.info("Camera chưa sẵn sàng");
@@ -1095,7 +1100,7 @@ export default function SpacePage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== "KeyE" || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!canMove(document.activeElement, canvasRef.current)) return;
+      if (!canInteract(document.activeElement, canvasRef.current)) return;
       const nearest = model.nearbyInteractables(Date.now())[0];
       if (nearest) interact(nearest.interactable);
     };
@@ -1248,7 +1253,10 @@ export default function SpacePage() {
                 model={model}
                 viewRef={viewRef}
                 pendingRecorderSpaceItemIds={pendingRecorderRequestIds}
-                onInteract={interact}
+                onInteract={(item) => {
+                  interact(item);
+                  focusMapSoon();
+                }}
               />
             )}
             {status === "open" &&

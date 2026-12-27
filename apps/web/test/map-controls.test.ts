@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
+  canInteract,
   canMove,
   formatKnockSummary,
   handleKnockShortcut,
@@ -29,6 +30,23 @@ describe("map-controls", () => {
 
       expect(canMove(null, canvas)).toBe(false);
       expect(canMove(canvas, null)).toBe(false);
+    });
+  });
+
+  describe("canInteract", () => {
+    test("also accepts the focused row of the interaction prompt", () => {
+      const canvas = { tagName: "CANVAS" } as unknown as HTMLCanvasElement;
+      const row = {
+        tagName: "BUTTON",
+        closest: (selector: string) => (selector === "[data-interact-row]" ? row : null),
+      };
+      const other = { tagName: "BUTTON", closest: () => null };
+      expect(canInteract(canvas, canvas)).toBe(true);
+      expect(canInteract(row as unknown as Element, canvas)).toBe(true);
+      expect(canInteract(other as unknown as Element, canvas)).toBe(false);
+      const body = { tagName: "BODY", closest: () => null };
+      expect(canInteract(body as unknown as Element, canvas)).toBe(true);
+      expect(canInteract(null, canvas)).toBe(false);
     });
   });
 

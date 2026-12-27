@@ -10,6 +10,16 @@ export function canMove(
   return activeElement === canvasElement;
 }
 
+export function canInteract(
+  activeElement: Element | null | undefined,
+  canvasElement: HTMLCanvasElement | null | undefined,
+): boolean {
+  if (canMove(activeElement, canvasElement)) return true;
+  if (!activeElement || !canvasElement) return false;
+  if ((activeElement as { tagName?: string }).tagName === "BODY") return true;
+  return activeElement.closest("[data-interact-row]") != null;
+}
+
 export function handleKnockShortcut(
   e: { altKey: boolean; code: string; ctrlKey?: boolean; metaKey?: boolean; preventDefault: () => void },
   onAnswer: (accept: boolean) => void,
