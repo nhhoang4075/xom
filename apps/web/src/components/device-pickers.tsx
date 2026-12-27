@@ -14,12 +14,10 @@ export function DevicePickers({
   devices,
   settings,
   onChange,
-  blurHint,
 }: {
   devices: DeviceLists;
   settings: DeviceSettings;
   onChange: (patch: Partial<DeviceSettings>) => void;
-  blurHint?: string;
 }) {
   const phone = usePhone();
   const [canPickSpeaker, setCanPickSpeaker] = useState(true);
@@ -70,11 +68,7 @@ export function DevicePickers({
       </div>
       {phone ? null : (
         <>
-          <BackgroundBlurControl
-            settings={settings}
-            onChange={onChange}
-            {...(blurHint ? { hint: blurHint } : {})}
-          />
+          <BackgroundBlurControl settings={settings} onChange={onChange} />
           <div className={styles.row}>
             <span className={styles.label} aria-hidden="true">
               Ảnh nền

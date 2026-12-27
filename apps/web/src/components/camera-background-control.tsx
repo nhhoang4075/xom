@@ -1,16 +1,25 @@
 "use client";
 
 import { CAMERA_BACKGROUND_IMAGES, type DeviceSettings } from "@xom/protocol";
-import { SegmentedControl, Select, Switch } from "@xom/ui";
+import { Icon, SegmentedControl, Switch } from "@xom/ui";
+import { Ban, Check } from "lucide-react";
+import { useId } from "react";
 import { useCameraBackgroundStop } from "#src/hooks/use-camera-background-stop.ts";
 import {
   CAMERA_BACKGROUND_NAMES,
   CAMERA_BACKGROUND_STOP_TEXT,
   cameraBackgroundStop,
+  cameraBackgroundUrl,
 } from "#src/lib/media/camera-background.ts";
 import styles from "./camera-background-control.module.css";
 
-const NO_IMAGE = "none";
+const backgrounds = [
+  { image: null, name: "Không dùng" },
+  ...CAMERA_BACKGROUND_IMAGES.map((key) => ({
+    image: `image:${key}` as const,
+    name: CAMERA_BACKGROUND_NAMES[key],
+  })),
+];
 
 interface ControlProps {
   settings: DeviceSettings;
@@ -20,19 +29,25 @@ interface ControlProps {
 export function BackgroundBlurControl({
   settings,
   onChange,
-  hint,
   hideLabel,
-}: ControlProps & { hint?: string; hideLabel?: boolean }) {
+}: ControlProps & { hideLabel?: boolean }) {
+  const switchId = useId();
   const stop = useCameraBackgroundStop();
   const on = settings.backgroundBlur !== "off";
-  const text = stop ? CAMERA_BACKGROUND_STOP_TEXT[stop] : hint;
+  const text = stop ? CAMERA_BACKGROUND_STOP_TEXT[stop] : null;
 
   return (
     <div className={hideLabel ? `${styles.blur} ${styles.compact}` : styles.blur}>
+      {hideLabel ? null : (
+        <label className={styles.label} htmlFor={switchId}>
+          Làm mờ nền
+        </label>
+      )}
       <Switch
+        id={switchId}
+        className={styles.toggle}
         label="Làm mờ nền"
-        {...(hideLabel ? { hideLabel } : {})}
-        {...(text && !hideLabel ? { hint: text } : {})}
+        hideLabel
         checked={on}
         disabled={stop === "too_slow" || stop === "unsupported"}
         onCheckedChange={(checked) => {
@@ -51,6 +66,11 @@ export function BackgroundBlurControl({
           ]}
         />
       ) : null}
+      {text && !hideLabel ? (
+        <span className={styles.reason} role="status">
+          {text}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -61,24 +81,41 @@ export function BackgroundImageControl({
   className,
 }: ControlProps & { className?: string }) {
   const stop = useCameraBackgroundStop();
+  const group = useId();
   return (
-    <Select
-      label="Ảnh nền"
-      hideLabel
-      {...(className ? { className } : {})}
+    <fieldset
+      className={`${styles.images} ${className ?? ""}`}
+      aria-label="Ảnh nền"
       disabled={stop === "too_slow" || stop === "unsupported"}
-      options={[
-        { value: NO_IMAGE, label: "Không dùng" },
-        ...CAMERA_BACKGROUND_IMAGES.map((key) => ({ value: key, label: CAMERA_BACKGROUND_NAMES[key] })),
-      ]}
-      value={settings.backgroundImage?.slice("image:".length) ?? NO_IMAGE}
-      onValueChange={(value) => {
-        const key = CAMERA_BACKGROUND_IMAGES.find((image) => image === value);
-        cameraBackgroundStop.clear();
-        onChange(
-          key ? { backgroundImage: `image:${key}`, backgroundBlur: "off" } : { backgroundImage: null },
-        );
-      }}
-    />
+    >
+      {backgrounds.map(({ image, name }) => (
+        <label key={name} className={styles.choice} title={name}>
+          <input
+            type="radio"
+            name={group}
+            aria-label={name}
+            value={image ?? "none"}
+            checked={settings.backgroundImage === image}
+            onChange={() => {
+              cameraBackgroundStop.clear();
+              onChange(image ? { backgroundImage: image, backgroundBlur: "off" } : { backgroundImage: null });
+            }}
+          />
+          {image ? (
+            <span
+              className={styles.photo}
+              style={{ backgroundImage: `url(${cameraBackgroundUrl(image)})` }}
+            />
+          ) : (
+            <Icon icon={Ban} size={16} />
+          )}
+          {settings.backgroundImage === image && (
+            <span className={styles.check}>
+              <Icon icon={Check} size={16} />
+            </span>
+          )}
+        </label>
+      ))}
+    </fieldset>
   );
 }

@@ -15,7 +15,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: 540px 1fr;
+  grid-template-columns: minmax(0, 540px) minmax(320px, 1fr);
   gap: 48px;
   max-width: 1040px;
   margin: 0 auto;
@@ -35,6 +35,7 @@
 }
 
 .toggles {
+  justify-content: center;
   display: flex;
   align-items: center;
   gap: var(--xom-space-2);
@@ -54,6 +55,9 @@
 }
 
 .hint {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-2);
   font-size: var(--xom-text-xs);
   line-height: var(--xom-text-xs-lh);
 }
