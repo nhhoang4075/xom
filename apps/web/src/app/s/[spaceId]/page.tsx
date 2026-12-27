@@ -286,6 +286,7 @@ export default function SpacePage() {
   const [gridOpen, setGridOpen] = useState(false);
   const [gridShareId, setGridShareId] = useState<string | null>(null);
   const [changePositionOpen, setChangePositionOpen] = useState(false);
+  const [mapFailure, setMapFailure] = useState<"unsupported_browser" | "load_failed" | null>(null);
   const [changePositionWaiting, setChangePositionWaiting] = useState(false);
   const [changePositionError, setChangePositionError] = useState<string | null>(null);
   const [changePositionCooldownUntilMs, setChangePositionCooldownUntilMs] = useState(0);
@@ -1204,6 +1205,7 @@ export default function SpacePage() {
 
   if (!me) return <main className="center">Đang tải…</main>;
   if (loadError) return <SpaceError kind="load_failed" spaceId={spaceId} />;
+  if (mapFailure) return <SpaceError kind={mapFailure} spaceId={spaceId} />;
   if (status === "closed" && statusDetail && !preserveChangePositionDialog) {
     return <SpaceError kind={spaceErrorKind(statusDetail)} spaceId={spaceId} />;
   }
@@ -1227,6 +1229,7 @@ export default function SpacePage() {
               canvasRef={canvasRef}
               viewRef={viewRef}
               onMapTap={onMapTap}
+              onFail={setMapFailure}
               pingArmed={pingArmed}
             />
             <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />

@@ -17,7 +17,8 @@ export type SpaceErrorKind =
   | "protocol_mismatch"
   | "replaced"
   | "unavailable"
-  | "load_failed";
+  | "load_failed"
+  | "unsupported_browser";
 
 const TEXT: Record<SpaceErrorKind, string> = {
   forbidden: "Bạn chưa phải thành viên của xóm này.",
@@ -28,6 +29,7 @@ const TEXT: Record<SpaceErrorKind, string> = {
   replaced: "Bạn đã mở xóm này ở tab khác.",
   unavailable: "Không vào được xóm.",
   load_failed: "Không mở được xóm này.",
+  unsupported_browser: "Trình duyệt này không hỗ trợ WebGL nên không mở được bản đồ.",
 };
 
 export function spaceErrorKind(detail: string | undefined): SpaceErrorKind {
