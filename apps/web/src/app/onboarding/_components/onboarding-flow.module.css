@@ -1,3 +1,10 @@
 .narrow {
   max-width: 568px;
 }
+
+.header {
+  display: grid;
+  gap: var(--xom-space-4);
+  width: min(100%, 520px);
+  align-self: center;
+}

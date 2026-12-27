@@ -3,6 +3,7 @@ import { animationRow, FRAME_HEIGHT, FRAME_WIDTH } from "@xom/world-view/look";
 import { composeLook } from "./compose-look.ts";
 
 export const HEAD_CROP = { top: 8, height: 32 };
+export const PORTRAIT_CROP = { top: 18, height: 32 };
 const PORTRAIT_SIZE = 512;
 
 export async function lookPortrait(look: Look, background: string): Promise<Blob> {
@@ -18,9 +19,9 @@ export async function lookPortrait(look: Look, background: string): Promise<Blob
   context.drawImage(
     sheet,
     0,
-    animationRow("idle", "down") * FRAME_HEIGHT + HEAD_CROP.top,
+    animationRow("idle", "down") * FRAME_HEIGHT + PORTRAIT_CROP.top,
     FRAME_WIDTH,
-    HEAD_CROP.height,
+    PORTRAIT_CROP.height,
     0,
     0,
     PORTRAIT_SIZE,

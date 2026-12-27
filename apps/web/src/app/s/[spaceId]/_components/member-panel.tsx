@@ -6,6 +6,7 @@ import { MapPin, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
+import { PORTRAIT_CROP } from "#src/lib/look/portrait.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./member-panel.module.css";
 
@@ -99,11 +100,7 @@ export function MemberPanel({
                   description={group}
                   leading={
                     <span className={styles.portrait}>
-                      <LookFigure
-                        look={profile.look}
-                        crop={{ top: 18, height: 32 }}
-                        className={styles.figure}
-                      />
+                      <LookFigure look={profile.look} crop={PORTRAIT_CROP} className={styles.figure} />
                       <span
                         className={styles.dot}
                         data-presence={presence}
