@@ -14,6 +14,7 @@ import {
   FOCUS_END_REASONS,
   FOLLOW_TARGETS,
   ITEM_KINDS,
+  JOIN_REQUEST_STATES,
   NOTIFICATION_KINDS,
   POST_KINDS,
   QUEST_SCOPES,
@@ -380,6 +381,21 @@ export const MemberLeftEvent = defineBusEvent(
   {
     userId: Id,
     reason: z.enum(["left", "removed", "banned"]),
+  },
+);
+export const JoinRequestedEvent = defineBusEvent("join.requested", "api", "A new request to join a xóm.", {
+  joinRequestId: Id,
+  userId: Id,
+});
+export const JoinResolvedEvent = defineBusEvent(
+  "join.resolved",
+  "api",
+  "A request to join a xóm has ended.",
+  {
+    joinRequestId: Id,
+    userId: Id,
+    state: z.enum(JOIN_REQUEST_STATES).exclude(["pending"]),
+    resolvedBy: Id.nullable(),
   },
 );
 /**
@@ -766,6 +782,8 @@ export const BusEvent = named(
     MemberJoinedEvent,
     MemberUpdatedEvent,
     MemberLeftEvent,
+    JoinRequestedEvent,
+    JoinResolvedEvent,
     SpaceDeletedEvent,
     LookChangedEvent,
     PrivacyChangedEvent,

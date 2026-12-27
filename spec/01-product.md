@@ -216,7 +216,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 |---|---|---|---|---|---|
 | F-ADM-01 | P0 | Create a xóm from a template (office, classroom, café…); visibility public/unlisted/private | After creation you can enter ≤ 10 s; the xóm comes with a lobby, document cabinet, calendar board, whiteboard | 12-world | E1 |
 | F-ADM-02 | P0 | Roles owner/admin/member/guest. Per-zone access (`zone_access`, `private` zones): postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`); every zone is `open` to every member | Exactly the matrix in `02-domain.md §2` (roles) | | E2 |
-| F-ADM-03 | P0 | Invites: link/code, expiry, number of uses; xóm join policy `joinPolicy` (join by yourself or must be approved, 02 §2.3); the request/approval flow is designed separately, not implemented | Default 7 days, 100 uses (proposed); revocation takes effect immediately | F-ADM-02 | E1 |
+| F-ADM-03 | P0 | Invites: link/code, expiry, number of uses; xóm join policy `joinPolicy` (join by yourself or must be approved, 02 §2.3); with `approval`, a person asks and Owner/Admin approve or reject, 02 §2.3 | Default 7 days, 100 uses (proposed); revocation takes effect immediately | F-ADM-02 | E1 |
 | F-ADM-04 | P1 | Zone settings: name (F-WLD-06); `privacy` postponed, not done in this phase (project owner decided 23/10/2026, see `_decisions.md`) | Only Owner/Admin | F-WLD-06 | |
 | F-ADM-05 | P1 | Moderation: remove, ban from the xóm, mute, delete messages, hide files, view reports | Removed: leaves the xóm ≤ 2 s, can come back if an invite is still valid; banned: cannot come back | F-ADM-02 | E3 |
 | F-ADM-06 | P2 | Xóm statistics: number of people online by hour, total focus hours, number of gatherings, Xu in/out of the fund | Only Owner/Admin; data lags ≤ 1 hour | | E5 |
@@ -300,7 +300,7 @@ Decided by the project owner on 24/10/2026 (see `_decisions.md`): build the core
 
   Later: F-ECO-05 voting and so the purchase of items above 500 Xu, F-GAM-03, F-ECO-08–09, and other unscheduled P1/P2 of ECO and GAM.
 - **All P1 and P2 belong to later versions by default**, except explicitly scheduled features and the parts already finished, which stay in the code.
-- Parts already built that belong to later versions (wallet and ledger, follows and feed, pure-rule items in `packages/core`, moderation, the join request/approval flow in the contract…) **stay as they are**, not yet wired into the v1 UI.
+- Parts already built that belong to later versions (wallet and ledger, follows and feed, pure-rule items in `packages/core`, moderation…) **stay as they are**, not yet wired into the v1 UI.
 
 ## 5. Non-functional requirements
 
@@ -383,3 +383,4 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.18 | 15/12/2026 | F-FOC-03: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |
 | 0.19 | 21/12/2026 | F-MED-11: one person can record for the zone, anyone who refuses leaves the zone, no answer counts as consent, only real people count, the video is a speaker view and members watch it in the app (project owner decided on #482, see `_decisions.md`) |
 | 0.20 | 27/12/2026 | F-FOC-03 and F-ACC-10 no longer include automatic microphone behavior at shared rhythm breaks (project owner decision, see `_decisions.md`) |
+| 0.21 | 27/12/2026 | F-ADM-03: the join request flow is built now (project owner decided, see `_decisions.md`) |

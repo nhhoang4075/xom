@@ -4,6 +4,7 @@ import {
   AREA_STATES,
   BUILD_SOURCES,
   JOIN_POLICIES,
+  JOIN_REQUEST_STATES,
   QUEST_KINDS,
   QUEST_SCOPES,
   QUEST_STATES,
@@ -191,6 +192,29 @@ export const Member = named(
 );
 /** Kiểu của {@link Member}. */
 export type Member = z.output<typeof Member>;
+
+export const JoinRequestState = named("JoinRequestState", z.enum(JOIN_REQUEST_STATES));
+export type JoinRequestState = z.output<typeof JoinRequestState>;
+export const JoinRequest = named(
+  "JoinRequest",
+  z.object({
+    joinRequestId: Id,
+    spaceId: Id,
+    user: UserSummary,
+    state: JoinRequestState,
+    createdAt: IsoDateTime,
+    resolvedAt: IsoDateTime.nullable(),
+    resolvedBy: Id.nullable(),
+  }),
+);
+export type JoinRequest = z.output<typeof JoinRequest>;
+export const ResolveJoinRequestRequest = named(
+  "ResolveJoinRequestRequest",
+  z.strictObject({
+    decision: JoinRequestState.extract(["approved", "rejected"]),
+  }),
+);
+export type ResolveJoinRequestRequest = z.input<typeof ResolveJoinRequestRequest>;
 /** Body đổi vai trò của một thành viên (không đổi được thành `owner`; chuyển chủ dùng {@link TransferOwnershipRequest}). */
 export const UpdateMemberRequest = named("UpdateMemberRequest", z.object({ role: Role.exclude(["owner"]) }));
 /** Kiểu của {@link UpdateMemberRequest}. */
@@ -555,7 +579,7 @@ export const spacesEndpoints = [
     body: UpdateSpaceRequest,
     response: Space,
     notes:
-      "Time zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3).",
+      "Time zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3). Changing visibility to private cancels every pending JoinRequest in the same transaction and publishes join.resolved for each after commit; changing joinPolicy to open approves nobody.",
   }),
   defineEndpoint({
     operationId: "createSpacePhotoUpload",
@@ -583,6 +607,8 @@ export const spacesEndpoints = [
     params: SpaceParams,
     response: null,
     status: 204,
+    notes:
+      "Every pending JoinRequest of the xóm becomes cancelled in the same transaction; publishes join.resolved for each after commit.",
   }),
   defineEndpoint({
     operationId: "getWorld",
@@ -632,6 +658,79 @@ export const spacesEndpoints = [
     params: SpaceParams,
     response: Member,
     status: 201,
+    notes:
+      "Keeps Member/201; an approval xóm returns 403 and the requester uses createJoinRequest. Private or deleted: 404; 50 members already: 409 quota_exceeded; a current member calling again keeps their role even when the xóm is full.",
+  }),
+  defineEndpoint({
+    operationId: "createJoinRequest",
+    method: "POST",
+    path: "/spaces/:spaceId/join-requests",
+    tag: tagM,
+    summary: "Ask to join a xóm that needs approval",
+    auth: "user",
+    permission:
+      "a user who is not a member and not banned; a public or unlisted xóm with joinPolicy approval",
+    params: SpaceParams,
+    response: JoinRequest,
+    status: 201,
+    rateLimit: [{ limit: 5, window: "minute", scope: "user" }],
+    notes:
+      "A repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. The 24-hour wait after a rejection, counted from resolvedAt, is a service rule: a new request before then returns 429 rate_limited with retryAfterMs. Requests do not expire and take no role or reason. Publishes join.requested after commit.",
+  }),
+  defineEndpoint({
+    operationId: "listJoinRequests",
+    method: "GET",
+    path: "/spaces/:spaceId/join-requests",
+    tag: tagM,
+    summary: "List requests to join the xóm",
+    auth: "user",
+    permission: "owner/admin of the xóm",
+    params: SpaceParams,
+    query: z.object({ state: JoinRequestState.default("pending"), ...CursorQuery.shape }),
+    response: page(JoinRequest),
+    notes:
+      "Newest first by createdAt/id; HMAC cursor per spec/05 §4. Current permission is always checked, also when opened from an old notification.",
+  }),
+  defineEndpoint({
+    operationId: "getMyJoinRequest",
+    method: "GET",
+    path: "/spaces/:spaceId/join-requests/me",
+    tag: tagM,
+    summary: "My latest request to join the xóm",
+    auth: "user",
+    permission: "the requester; a public or unlisted xóm, or already a member",
+    params: SpaceParams,
+    response: JoinRequest,
+    notes:
+      "No request yet: 404. A deleted xóm, or a private one the requester is not a member of: 404. Returns the latest by createdAt/id and takes no userId from the client.",
+  }),
+  defineEndpoint({
+    operationId: "resolveJoinRequest",
+    method: "PATCH",
+    path: "/join-requests/:joinRequestId",
+    tag: tagM,
+    summary: "Approve or reject a request to join",
+    auth: "user",
+    permission: "owner/admin of the xóm of the request",
+    params: z.object({ joinRequestId: Id }),
+    body: ResolveJoinRequestRequest,
+    response: JoinRequest,
+    notes:
+      "Locks the xóm and the request and checks permission, ban and policy again. Approving adds the member and ends the request atomically; 50 members of every role at most, when full: 409 quota_exceeded and the request stays pending. Repeating the same decision returns the earlier result; already ended with another decision: 409 conflict. Publishes join.resolved after commit.",
+  }),
+  defineEndpoint({
+    operationId: "cancelJoinRequest",
+    method: "DELETE",
+    path: "/join-requests/:joinRequestId",
+    tag: tagM,
+    summary: "Cancel my request to join",
+    auth: "user",
+    permission: "the requester; someone else's request returns 404",
+    params: z.object({ joinRequestId: Id }),
+    response: null,
+    status: 204,
+    notes:
+      "pending becomes cancelled with resolvedBy set to the requester; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled.",
   }),
   defineEndpoint({
     operationId: "updateMember",
@@ -754,6 +853,8 @@ export const spacesEndpoints = [
     params: z.object({ code: z.string().min(6).max(32) }),
     response: Member,
     status: 201,
+    notes:
+      "A full xóm (50 members of every role): 409 quota_exceeded. The pending JoinRequest of the caller becomes cancelled in the same transaction; publishes join.resolved after commit.",
   }),
   defineEndpoint({
     operationId: "banMember",
@@ -767,6 +868,8 @@ export const spacesEndpoints = [
     body: BanRequest,
     response: null,
     status: 204,
+    notes:
+      "The pending JoinRequest of the banned user becomes cancelled in the same transaction; publishes join.resolved after commit.",
   }),
   defineEndpoint({
     operationId: "unbanMember",
