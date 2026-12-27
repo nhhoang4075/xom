@@ -1,24 +1,14 @@
 "use client";
 
 import type { Look } from "@xom/protocol";
-import {
-  ANIMATIONS,
-  animationRow,
-  createLookComposer,
-  type Direction,
-  FRAME_HEIGHT,
-  FRAME_WIDTH,
-  type LookComposer,
-} from "@xom/world-view/look";
+import { ANIMATIONS, animationRow, type Direction, FRAME_HEIGHT, FRAME_WIDTH } from "@xom/world-view/look";
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "#src/hooks/use-reduced-motion.ts";
-import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
+import { composeLook } from "#src/lib/look/compose-look.ts";
 
 export type FrameCrop = { top: number; height: number };
 
 const WHOLE_FRAME: FrameCrop = { top: 0, height: FRAME_HEIGHT };
-
-let composer: LookComposer | undefined;
 
 export function LookFigure({
   look,
@@ -41,8 +31,7 @@ export function LookFigure({
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
     let stale = false;
-    composer ??= createLookComposer(ASSETS_URL);
-    void composer(look).then((sheet) => {
+    void composeLook(look).then((sheet) => {
       const context = canvasRef.current?.getContext("2d");
       if (stale || !context) return;
       const row = animationRow("idle", direction);

@@ -93,6 +93,7 @@ import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { FundPanel } from "./_components/economy/fund-panel.tsx";
 import { WalletPanel } from "./_components/economy/wallet-panel.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
+import { CharacterReminder } from "./_components/hud/character-reminder.tsx";
 import { ConnectionNotice } from "./_components/hud/connection-notice.tsx";
 import { Dock } from "./_components/hud/dock.tsx";
 import { DoorNotice } from "./_components/hud/door-notice.tsx";
@@ -1423,6 +1424,7 @@ export default function SpacePage() {
                     onClose={closeFocusSummary}
                   />
                 ) : null}
+                {me.needsOnboarding ? <CharacterReminder spaceId={spaceId} inSpace={!loading} /> : null}
                 <MediaErrorNotice />
                 <NetworkHint />
                 {focusCheck &&

@@ -1,6 +1,6 @@
 # home
 
-Feed `/home` (S4, spec/11). Sign-in is required.
+Feed `/home` (S4, spec/11). Sign-in is required. A user whose `needsOnboarding` is true is sent to `/onboarding`.
 
 ## Files
 

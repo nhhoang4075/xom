@@ -12,8 +12,8 @@ Invite page `/invite/<code>` (S8, spec/11). Sign-in is required.
 
 1. `GET /invites/:code` shows the space name, member count and whether the invite is still valid.
 2. The accept button calls `POST /invites/:code/accept`.
-3. On success the page navigates to `/s/<spaceId>`.
+3. On success the page navigates to `/s/<spaceId>/prejoin`, through `/onboarding?next=…` when the user has no character yet.
 
 ## Testing
 
-No dedicated test file in this folder.
+`apps/web/test/onboarding-flow.test.tsx` covers where accepting leads.

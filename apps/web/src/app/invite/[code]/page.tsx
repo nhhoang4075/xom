@@ -13,6 +13,7 @@ import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { onboardingPath } from "#src/lib/onboarding.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import styles from "./page.module.css";
 
@@ -33,12 +34,13 @@ export default function InvitePage() {
   const missing = preview.error instanceof ApiError && preview.error.status === 404;
 
   async function accept() {
-    if (!preview.data) return;
+    if (!preview.data || !me) return;
     setBusy(true);
     setError(null);
     try {
       await api.acceptInvite(code);
-      router.replace(`/s/${preview.data.spaceId}/prejoin`);
+      const deviceCheck = `/s/${preview.data.spaceId}/prejoin`;
+      router.replace(me.needsOnboarding ? onboardingPath(deviceCheck) : deviceCheck);
     } catch (e) {
       if (e instanceof ApiError && e.status === 410) setExpired(true);
       else setError(e instanceof ApiError ? e.message : "Không vào được xóm");

@@ -5,14 +5,14 @@ import type { Look } from "@xom/protocol";
 import { SegmentedControl, type SegmentedOptions } from "@xom/ui";
 import { type ReactNode, useState } from "react";
 import { isOptional, withStyle, withVariant } from "#src/lib/look/look-options.ts";
+import { HEAD_CROP } from "#src/lib/look/portrait.ts";
 import { ColourSwatches } from "./colour-swatches.tsx";
 import styles from "./layer-picker.module.css";
 import { LookOption } from "./look-option.tsx";
 
-const HEAD = { top: 8, height: 32 };
 const CROPS: Record<LookLayer, { top: number; height: number }> = {
-  body: HEAD,
-  hair: HEAD,
+  body: HEAD_CROP,
+  hair: HEAD_CROP,
   outfit: { top: 8, height: 56 },
 };
 

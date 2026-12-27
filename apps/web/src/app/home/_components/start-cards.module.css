@@ -1,0 +1,30 @@
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--xom-space-3);
+}
+
+.link {
+  border-radius: var(--xom-radius-xl);
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+  text-decoration: none;
+}
+
+.card.card {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.link:hover .card {
+  border-color: var(--xom-color-border-strong);
+}
+
+@media (max-width: 479px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
