@@ -128,7 +128,7 @@ test("closing one conversation keeps the others open", () => {
 });
 
 test("Mây rests again when the last one talking leaves without owning it", () => {
-  const { actor, join } = setup();
+  const { actor, join, now } = setup();
   join(peer, 275, 1040);
   expect(actor.act(member, "talk")).toBe(true);
   expect(actor.act(peer, "talk")).toBe(true);
