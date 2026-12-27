@@ -1804,9 +1804,9 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided:** the room chip reads "Nhịp 50/10" and "Nghỉ" only. The dock clock still counts down.
 - **Who:** project owner in the chat, 27/12/2026: "Bỏ cái "còn... đi".
 
-## 27/12/2026 — Several members talk to a resident at once (proposed, awaiting the project owner)
+## 27/12/2026 — Several members talk to a resident at once
 
 - **Original:** a resident stops to talk to one nearby member; anyone else is turned away until that conversation ends or idles out (`02-domain.md`, NPC interactions).
-- **Proposed:** several nearby members talk at once, each with their own thread, daily quota and quiz. Actions that move the resident still serve one member at a time. While Mây walks to the table, waits or plays table tennis, only the player can talk to it, and inviting Mây ends the other open conversations.
-- **Who:** asked for by BienKieu1411 on 27/12/2026; needs the project owner's approval before merge.
+- **Decided:** several nearby members talk at once, each with their own thread, daily quota and quiz. Actions that move the resident still serve one member at a time. While Mây walks to the table, waits or plays table tennis, only the player can talk to it, and inviting Mây ends the other open conversations.
+- **Who:** asked for by BienKieu1411; approved by project owner nhhoang4075 on 27/12/2026 ([comment](https://github.com/nhhoang4075/xom/pull/587#issuecomment-8119520068)).
 - **Reason:** one open dialog blocked a resident for the whole xóm for up to 90 seconds.
