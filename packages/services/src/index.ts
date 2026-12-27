@@ -78,6 +78,7 @@ export * from "#src/social/online-friends.ts";
 export * from "#src/social/post-photos.ts";
 export * from "#src/social/posts.ts";
 export * from "#src/social/reactions.ts";
+export * from "#src/social/search.ts";
 export * from "#src/spaces/discovery.ts";
 export * from "#src/spaces/invites.ts";
 export * from "#src/spaces/join-requests.ts";

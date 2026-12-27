@@ -182,6 +182,24 @@ async function login(email: string) {
 }
 
 describe("api over HTTP", () => {
+  test("search returns public xóm to anonymous visitors, within a rate limit", async () => {
+    const owner = await login("search-owner@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "search-space-594" },
+      json: { name: "Xóm Tìm Được", templateKey: "team_office", visibility: "public" },
+    });
+    expect(created.status).toBe(201);
+    const anonymous = client();
+    const found = await anonymous(`/search?q=${encodeURIComponent("tìm được")}`);
+    expect(found.status).toBe(200);
+    expect(found.body.items.map((item: { spaceId?: string }) => item.spaceId)).toContain(
+      created.body.spaceId,
+    );
+    expect(found.headers.get("RateLimit-Policy")).toContain("q=30");
+    expect((await anonymous("/search")).status).toBe(400);
+  });
+
   test("post and comment reaction summaries follow changes to the post audience", async () => {
     const author = await login("summary-author@ex.vn");
     const reader = await login("summary-reader@ex.vn");

@@ -12,6 +12,8 @@ Shared UI components of the web app that are not tied to one route.
 | `follow-list-dialog.tsx` | `FollowListDialog` and `FollowListItem`: paginated list of followers, following or friends of a user; opened from a profile and from the "Bạn bè" row on `/home`. |
 | `retry-notice.tsx` | `RetryNotice`: a centered load-error line with a small "Thử lại" button, for panels and tabs that fetch their own data. |
 | `outside-bar.tsx` | `OutsideBar`: floating top bar with the logo and, when signed in, the account menu. Search is disabled until it exists. |
+| `outside-bar.tsx` | `OutsideBar`: floating top bar with the logo and, when signed in, the account menu and the search box. |
+| `quick-search.tsx` | `QuickSearch`: the top bar search box (Ctrl or Cmd K) for people and public xóm (F-SOC-07). |
 | `centered-card.tsx` | `CenteredCard`: the sign-in (400 px) and invite (420 px) card. |
 | `page.module.css` | Shared page width, type and layout classes of the outside screens. |
 | `volume-controls.tsx` | `VolumeControls`: the call, radio and effects volume sliders, shared by the settings page and the device settings dialog; effects volume 0 turns the effect sounds off. |

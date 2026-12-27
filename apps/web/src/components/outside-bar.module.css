@@ -47,6 +47,7 @@
 
 .search {
   display: flex;
+  cursor: pointer;
   align-items: center;
   gap: var(--xom-space-2);
   width: 240px;
