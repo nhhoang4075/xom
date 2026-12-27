@@ -80,6 +80,7 @@ import {
 } from "#src/lib/world/recorder-controls.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
+import { LeaveGuardProvider } from "#src/providers/leave-guard.tsx";
 import { MediaProvider } from "#src/providers/media-provider.tsx";
 import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
@@ -186,6 +187,10 @@ export default function SpacePage() {
   const [focusCheck, setFocusCheck] = useState<FocusCheck | null>(null);
   const [focusWaiting, setFocusWaiting] = useState(false);
   const focusCommandRef = useRef<FocusCommand | null>(null);
+  const isFocusing = useCallback(
+    () => focusSessionRef.current !== null || focusCommandRef.current?.action === "start",
+    [],
+  );
   const rhythmCommandRef = useRef<string | null>(null);
   const [rhythmWaiting, setRhythmWaiting] = useState(false);
   const summaryRef = useRef(new PendingFocusSummary());
@@ -904,11 +909,7 @@ export default function SpacePage() {
     });
     clientRef.current = client;
     client.start();
-    const unbindLifecycle = bindBfcacheLifecycle(
-      window,
-      client,
-      () => focusSessionRef.current !== null || focusCommandRef.current?.action === "start",
-    );
+    const unbindLifecycle = bindBfcacheLifecycle(window, client, isFocusing);
     if (process.env.NODE_ENV !== "production") {
       (window as unknown as { __xom?: unknown }).__xom = { model, client };
     }
@@ -933,6 +934,7 @@ export default function SpacePage() {
     cancelPing,
     focusMap,
     updateFocusSession,
+    isFocusing,
     showFocusSummary,
     toast,
     queryClient,
@@ -1185,432 +1187,436 @@ export default function SpacePage() {
   canPingRef.current = canPing;
 
   return (
-    <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
-      <div className={styles.screen}>
-        <main className={styles.stage} data-hud-hidden={hudHidden || undefined}>
-          <WorldMap
-            model={model}
-            spaceName={space?.name}
-            templateKey={space?.templateKey}
-            myLook={me?.look}
-            canvasRef={canvasRef}
-            viewRef={viewRef}
-            onMapTap={onMapTap}
-            pingArmed={pingArmed}
-          />
-          <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
-          {!radioOpen && (
-            <InteractPrompt
+    <LeaveGuardProvider spaceId={spaceId} isFocusing={isFocusing}>
+      <MediaProvider session={mediaSession} canUseKeys={canUseMediaKeys}>
+        <div className={styles.screen}>
+          <main className={styles.stage} data-hud-hidden={hudHidden || undefined}>
+            <WorldMap
               model={model}
-              viewRef={viewRef}
-              pendingRecorderSpaceItemIds={pendingRecorderRequestIds}
-              onInteract={interact}
-            />
-          )}
-          {status === "open" &&
-            model.role !== "guest" &&
-            !loading &&
-            !radioOpen &&
-            !tableTennis &&
-            !tableTennisOverlay &&
-            !hudHidden &&
-            [...model.npcs.entries()].map(([npcKey, npcState]) => {
-              const profile = NPC_PROFILES.find((candidate) => candidate.key === npcKey);
-              if (!profile) return null;
-              return (
-                <NpcDialog
-                  key={npcKey}
-                  profile={profile}
-                  state={npcState}
-                  open={activeNpcKey === npcKey}
-                  onOpenChange={(open) => {
-                    if (open) {
-                      if (activeNpcKey && activeNpcKey !== npcKey) npcChannel.cancel(activeNpcKey);
-                      setActiveNpcKey(npcKey);
-                    } else {
-                      setActiveNpcKey((current) => (current === npcKey ? null : current));
-                    }
-                  }}
-                  channel={npcChannel}
-                  heldKeys={heldKeys}
-                  model={model}
-                  viewRef={viewRef}
-                  canvasRef={canvasRef}
-                  focusMap={focusMapSoon}
-                  spaceId={spaceId}
-                  timeZone={timeZone}
-                  onMeetupApplied={() => setNpcMeetupRevision((revision) => revision + 1)}
-                />
-              );
-            })}
-          <CoffeeRadio
-            key={spaceId}
-            open={radioOpen}
-            onClose={closeRadio}
-            sendRadio={sendRadio}
-            pending={pendingRadio !== null}
-            model={model}
-            spaceId={spaceId}
-            role={space?.myRole ?? null}
-            connected={status === "open"}
-          />
-          <LockedDoorPrompt
-            model={model}
-            viewRef={viewRef}
-            onUnlock={() => clientRef.current?.unlockZone()}
-          />
-        </main>
-        <div aria-live="assertive" className="xom-visually-hidden">
-          {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}
-        </div>
-        {bandText ? <ConnectionNotice text={bandText} /> : null}
-        {tableTennis && !tableTennisGuide ? (
-          <TableTennisDialog
-            key={tableTennis.matchId}
-            match={tableTennis}
-            userId={me.userId}
-            connected={status === "open"}
-            onAim={aimTableTennis}
-            onSwing={swingTableTennis}
-            onLeave={leaveTableTennis}
-            onRematch={(matchId) => clientRef.current?.send({ type: "table_tennis:rematch", matchId })}
-            onGuide={() => setTableTennisGuide({ tableKey: null })}
-          />
-        ) : null}
-        {spectator.view && !tableTennis ? (
-          <TableTennisSpectatorDialog
-            match={spectator.view}
-            connected={status === "open"}
-            onClose={spectator.stop}
-          />
-        ) : null}
-        {tableTennisGuide ? (
-          <TableTennisGuide
-            onClose={() => closeTableTennisGuide(false)}
-            {...(tableTennisGuide.tableKey ? { onPlay: () => closeTableTennisGuide(true) } : {})}
-          />
-        ) : null}
-        <HudFrame
-          hidden={hudHidden}
-          panelOpen={panel !== null}
-          band={bandText !== ""}
-          start={
-            <>
-              <SpaceCard
-                spaceId={spaceId}
-                space={space ?? undefined}
-                fundOpen={panel === "fund"}
-                onOpenFund={(button) => togglePanel("fund", button)}
-              />
-              <RoomChip
-                zone={zone}
-                eventTitle={zone ? model.liveEventTitle(zone.zoneId) : null}
-                eventTime={zone ? model.liveEventTime(zone.zoneId) : null}
-                now={serverNow}
-                userId={model.selfUserId}
-                canStartRhythm={model.role !== "guest" && zone !== undefined}
-                canStopRhythm={canStopRhythm}
-                rhythmWaiting={rhythmWaiting || status !== "open"}
-                onStartRhythm={startRhythm}
-                onStopRhythm={stopRhythm}
-                onJoinRhythm={joinRhythm}
-                onLeaveRhythm={leaveRhythm}
-                onLock={() => {
-                  clientRef.current?.lockZone();
-                  if (zone) toast.success(`Đã khoá ${zone.name}`);
-                }}
-                onUnlock={() => clientRef.current?.unlockZone()}
-              />
-              <RecorderNotices
-                model={model}
-                now={model.estimatedServerNow(performance.now(), Date.now())}
-                connected={status === "open"}
-                pendingStopSpaceItemIds={pendingRecorderStopIds}
-                onStop={(spaceItemId) => sendRecorderAction("stop", spaceItemId)}
-                onAnswer={(prompt, accept) => {
-                  if (
-                    model.recordingPrompt !== prompt ||
-                    model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
-                  )
-                    return;
-                  if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
-                    toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
-                    return;
-                  }
-                  model.recordingPrompt = null;
-                  rerender();
-                }}
-              />
-            </>
-          }
-          boardOpen={boardId !== null}
-          boardSidebar={boardId !== null && boardSidebar}
-          strip={
-            boardId ? (
-              <VideoStrip me={me} />
-            ) : gridOpen ? null : (
-              <VideoStrip
-                me={me}
-                onOpenGrid={(shareUserId) => {
-                  setGridShareId(shareUserId ?? null);
-                  setGridOpen(true);
-                }}
-              />
-            )
-          }
-          overlay={
-            boardId ? (
-              <BoardOverlay
-                key={boardId}
-                me={me}
-                spaceId={spaceId}
-                boardId={boardId}
-                zoneName={(id) => model.zones.get(id)?.name}
-                onSidebarChange={setBoardSidebar}
-                onClose={closeBoard}
-              />
-            ) : gridOpen ? (
-              <VideoGridOverlay
-                me={me}
-                roomName={zone?.name ?? null}
-                shareUserId={gridShareId}
-                onClose={() => {
-                  setGridOpen(false);
-                  requestAnimationFrame(() =>
-                    document.querySelector<HTMLElement>("[data-video-grid-trigger]")?.focus(),
-                  );
-                }}
-              />
-            ) : null
-          }
-          trailing={
-            <AccountCluster
-              me={me}
-              walletOpen={panel === "wallet"}
-              onOpenWallet={(button) => togglePanel("wallet", button)}
-              presence={status === "open" ? model.self?.presence : undefined}
-              onSetPresence={(state) => {
-                const tracker = idlePresenceRef.current;
-                if (!tracker || tracker.current === state) return;
-                tracker.setManual(state, Date.now());
-                clientRef.current?.setPresence(state);
-              }}
-            />
-          }
-          notices={
-            <>
-              {focusSummary ? (
-                <FocusSummaryCard
-                  key={`${focusSummary.minutes}-${focusSummary.xu}`}
-                  summary={focusSummary}
-                  onClose={closeFocusSummary}
-                />
-              ) : null}
-              <MediaErrorNotice />
-              <NetworkHint />
-              {focusCheck &&
-              focusCheck.focusSessionId === focusSession?.focusSessionId &&
-              focusCheck.deadline > serverNow ? (
-                <FocusCheckNotice
-                  disabled={status !== "open"}
-                  onConfirm={() => {
-                    if (confirmFocusCheck()) focusMap();
-                  }}
-                />
-              ) : null}
-              {knocksForMe.length > 0 && zone ? (
-                <KnockCard
-                  knocks={knocksForMe.map((knock) => ({
-                    ...knock,
-                    photoKey:
-                      members.find((member) => member.user.userId === knock.userId)?.user.photoKey ?? null,
-                  }))}
-                  zoneName={zone.name}
-                  now={serverNow}
-                  shortcuts={!tableTennis && !tableTennisOverlay}
-                  onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
-                />
-              ) : null}
-              <DoorNotice
-                inZone={!!zone}
-                blocked={blocked}
-                blockedZoneName={blockedZone?.name}
-                myKnock={myKnock}
-                myKnockZoneName={myKnockZone?.name}
-                now={now}
-                onKnock={(blockedZoneId) => clientRef.current?.knock(blockedZoneId)}
-                onCancelKnock={(knockZoneId) => clientRef.current?.cancelKnock(knockZoneId)}
-                onOpenChat={() => openPanel("chat")}
-              />
-            </>
-          }
-          minimap={
-            <Minimap
-              model={model}
+              spaceName={space?.name}
               templateKey={space?.templateKey}
+              myLook={me?.look}
+              canvasRef={canvasRef}
               viewRef={viewRef}
-              active={!hudHidden}
-              walkEnabled={status === "open" && !loading && !tableTennis && !tableTennisOverlay}
-              onDestination={onMapTap}
+              onMapTap={onMapTap}
               pingArmed={pingArmed}
             />
-          }
-          dock={
-            <Dock
-              panel={panel}
-              unread={unread}
-              onToggle={togglePanel}
-              hudHidden={hudHidden}
-              onToggleHud={() => {
-                cancelPing();
-                setHudHidden(!hudHidden);
-              }}
-              pingArmed={pingArmed}
-              onTogglePing={canPing ? () => setPingArmed(pingSelection.toggle(zoneId)) : undefined}
-              onChangePosition={changePosition}
-              changePositionOpen={changePositionOpen}
-              onChangePositionOpenChange={handleChangePositionOpenChange}
-              changePositionWaiting={changePositionWaiting}
-              changePositionError={changePositionError}
-              changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
-              inZone={zoneId !== null}
-              onEmote={sendEmote}
-              focusSession={focusSession}
-              focusNow={serverNow}
-              focusWaiting={focusWaiting || status !== "open"}
-              zoneRhythm={focusZoneRhythm}
-              defaultRhythm={accountSettings?.focus.defaultRhythm ?? "free"}
-              onStartFocus={startFocus}
-              onStopFocus={stopFocus}
+            <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
+            {!radioOpen && (
+              <InteractPrompt
+                model={model}
+                viewRef={viewRef}
+                pendingRecorderSpaceItemIds={pendingRecorderRequestIds}
+                onInteract={interact}
+              />
+            )}
+            {status === "open" &&
+              model.role !== "guest" &&
+              !loading &&
+              !radioOpen &&
+              !tableTennis &&
+              !tableTennisOverlay &&
+              !hudHidden &&
+              [...model.npcs.entries()].map(([npcKey, npcState]) => {
+                const profile = NPC_PROFILES.find((candidate) => candidate.key === npcKey);
+                if (!profile) return null;
+                return (
+                  <NpcDialog
+                    key={npcKey}
+                    profile={profile}
+                    state={npcState}
+                    open={activeNpcKey === npcKey}
+                    onOpenChange={(open) => {
+                      if (open) {
+                        if (activeNpcKey && activeNpcKey !== npcKey) npcChannel.cancel(activeNpcKey);
+                        setActiveNpcKey(npcKey);
+                      } else {
+                        setActiveNpcKey((current) => (current === npcKey ? null : current));
+                      }
+                    }}
+                    channel={npcChannel}
+                    heldKeys={heldKeys}
+                    model={model}
+                    viewRef={viewRef}
+                    canvasRef={canvasRef}
+                    focusMap={focusMapSoon}
+                    spaceId={spaceId}
+                    timeZone={timeZone}
+                    onMeetupApplied={() => setNpcMeetupRevision((revision) => revision + 1)}
+                  />
+                );
+              })}
+            <CoffeeRadio
+              key={spaceId}
+              open={radioOpen}
+              onClose={closeRadio}
+              sendRadio={sendRadio}
+              pending={pendingRadio !== null}
+              model={model}
+              spaceId={spaceId}
+              role={space?.myRole ?? null}
+              connected={status === "open"}
             />
-          }
-          panel={
-            <SidePanel
-              open={panel}
-              onBack={
-                panel === "chat" && dmTarget
-                  ? () => setDmTarget(null)
-                  : panel === "calendar" && selectedMeetupId !== null
-                    ? () => selectMeetup(null)
-                    : undefined
-              }
-              backDisabled={panel === "chat" && dmUploading}
-              onClose={closeToOpener}
-              shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
-              chat={
-                <ChatPanel
+            <LockedDoorPrompt
+              model={model}
+              viewRef={viewRef}
+              onUnlock={() => clientRef.current?.unlockZone()}
+            />
+          </main>
+          <div aria-live="assertive" className="xom-visually-hidden">
+            {bandText || (knocksForMe.length > 0 && zone ? formatKnockSummary(knocksForMe, zone.name) : "")}
+          </div>
+          {bandText ? <ConnectionNotice text={bandText} /> : null}
+          {tableTennis && !tableTennisGuide ? (
+            <TableTennisDialog
+              key={tableTennis.matchId}
+              match={tableTennis}
+              userId={me.userId}
+              connected={status === "open"}
+              onAim={aimTableTennis}
+              onSwing={swingTableTennis}
+              onLeave={leaveTableTennis}
+              onRematch={(matchId) => clientRef.current?.send({ type: "table_tennis:rematch", matchId })}
+              onGuide={() => setTableTennisGuide({ tableKey: null })}
+            />
+          ) : null}
+          {spectator.view && !tableTennis ? (
+            <TableTennisSpectatorDialog
+              match={spectator.view}
+              connected={status === "open"}
+              onClose={spectator.stop}
+            />
+          ) : null}
+          {tableTennisGuide ? (
+            <TableTennisGuide
+              onClose={() => closeTableTennisGuide(false)}
+              {...(tableTennisGuide.tableKey ? { onPlay: () => closeTableTennisGuide(true) } : {})}
+            />
+          ) : null}
+          <HudFrame
+            hidden={hudHidden}
+            panelOpen={panel !== null}
+            band={bandText !== ""}
+            start={
+              <>
+                <SpaceCard
                   spaceId={spaceId}
-                  myRole={space?.myRole ?? null}
+                  space={space ?? undefined}
+                  fundOpen={panel === "fund"}
+                  onOpenFund={(button) => togglePanel("fund", button)}
+                />
+                <RoomChip
+                  zone={zone}
+                  eventTitle={zone ? model.liveEventTitle(zone.zoneId) : null}
+                  eventTime={zone ? model.liveEventTime(zone.zoneId) : null}
+                  now={serverNow}
+                  userId={model.selfUserId}
+                  canStartRhythm={model.role !== "guest" && zone !== undefined}
+                  canStopRhythm={canStopRhythm}
+                  rhythmWaiting={rhythmWaiting || status !== "open"}
+                  onStartRhythm={startRhythm}
+                  onStopRhythm={stopRhythm}
+                  onJoinRhythm={joinRhythm}
+                  onLeaveRhythm={leaveRhythm}
+                  onLock={() => {
+                    clientRef.current?.lockZone();
+                    if (zone) toast.success(`Đã khoá ${zone.name}`);
+                  }}
+                  onUnlock={() => clientRef.current?.unlockZone()}
+                />
+                <RecorderNotices
                   model={model}
-                  members={members}
-                  dmStore={dmStore}
-                  onSendDm={(toUserId, text, clientMsgId, chatImageIds) =>
-                    clientRef.current?.dm(toUserId, text, clientMsgId, chatImageIds) ?? false
-                  }
-                  onSend={(ch, text, mentions, mentionAll, fileIds, chatImageIds) => {
-                    const clientMsgId = clientRef.current?.chat(
-                      ch,
-                      text,
-                      mentions,
-                      mentionAll,
-                      fileIds,
-                      chatImageIds,
-                    );
-                    if (!clientMsgId) return false;
-                    model.addPendingChat(
-                      clientMsgId,
-                      ch,
-                      text,
-                      Date.now(),
-                      mentions,
-                      mentionAll,
-                      fileIds,
-                      chatImageIds,
-                    );
+                  now={model.estimatedServerNow(performance.now(), Date.now())}
+                  connected={status === "open"}
+                  pendingStopSpaceItemIds={pendingRecorderStopIds}
+                  onStop={(spaceItemId) => sendRecorderAction("stop", spaceItemId)}
+                  onAnswer={(prompt, accept) => {
+                    if (
+                      model.recordingPrompt !== prompt ||
+                      model.estimatedServerNow(performance.now(), Date.now()) >= prompt.expiresAt
+                    )
+                      return;
+                    if (!clientRef.current?.answerRecording(prompt.recordingId, accept)) {
+                      toast.error("Mất kết nối. Chưa gửi được câu trả lời.");
+                      return;
+                    }
+                    model.recordingPrompt = null;
                     rerender();
-                    return true;
-                  }}
-                  onRetry={(failedClientMsgId) => {
-                    const failed = model.pendingChat.find(
-                      (pending) => pending.clientMsgId === failedClientMsgId,
-                    );
-                    if (!failed) return;
-                    const clientMsgId = clientRef.current?.chat(
-                      failed.channel,
-                      failed.text,
-                      failed.mentions,
-                      failed.mentionAll,
-                      failed.fileIds,
-                      failed.chatImageIds,
-                    );
-                    if (!clientMsgId) return;
-                    if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();
-                  }}
-                  zoneName={zone?.name}
-                  visible={panel === "chat"}
-                  directTarget={dmTarget}
-                  onOpenUser={startDm}
-                  onDmUploading={setDmUploading}
-                  onActiveChannelChange={reportOpenChat}
-                />
-              }
-              people={
-                <MemberPanel
-                  model={model}
-                  members={members}
-                  onMessage={startDm}
-                  onFindNpc={(npcKey) => {
-                    const state = model.npcs.get(npcKey);
-                    const npc = state && model.byUser(state.userId);
-                    if (!npc) return;
-                    cancelPing();
-                    heldKeys.releaseAll();
-                    model.walkTo(model.positionOf(npc, performance.now()));
-                    closeToOpener();
-                    focusMapSoon();
                   }}
                 />
-              }
-              calendar={
-                <CalendarView
-                  selectedId={selectedMeetupId}
-                  setSelectedId={selectMeetup}
-                  linkedMeetupId={linkedMeetupId}
-                  linkedOccurrence={linkedOccurrence}
+              </>
+            }
+            boardOpen={boardId !== null}
+            boardSidebar={boardId !== null && boardSidebar}
+            strip={
+              boardId ? (
+                <VideoStrip me={me} />
+              ) : gridOpen ? null : (
+                <VideoStrip
+                  me={me}
+                  onOpenGrid={(shareUserId) => {
+                    setGridShareId(shareUserId ?? null);
+                    setGridOpen(true);
+                  }}
+                />
+              )
+            }
+            overlay={
+              boardId ? (
+                <BoardOverlay
+                  key={boardId}
                   me={me}
                   spaceId={spaceId}
-                  timeZone={timeZone}
-                  model={model}
-                  role={space?.myRole ?? null}
-                  visible={panel === "calendar"}
-                  rsvpUpdates={meetupRsvpUpdates}
-                  meetupRevision={npcMeetupRevision}
-                  onGoTo={goToZone}
+                  boardId={boardId}
+                  zoneName={(id) => model.zones.get(id)?.name}
+                  onSidebarChange={setBoardSidebar}
+                  onClose={closeBoard}
                 />
-              }
-              fund={<FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />}
-              wallet={<WalletPanel visible={panel === "wallet"} />}
-              recordings={
-                status === "open" && model.ready ? (
-                  <RecordingsPanel spaceId={spaceId} userId={model.selfUserId} myRole={model.role} />
-                ) : (
-                  <p role="status">Đang kết nối lại…</p>
-                )
-              }
-              cabinet={
-                <CabinetView
-                  spaceId={spaceId}
-                  selfUserId={model.selfUserId}
-                  role={space?.myRole ?? null}
-                  visible={panel === "cabinet"}
-                  refreshKey={cabinetRefreshKey}
+              ) : gridOpen ? (
+                <VideoGridOverlay
+                  me={me}
+                  roomName={zone?.name ?? null}
+                  shareUserId={gridShareId}
+                  onClose={() => {
+                    setGridOpen(false);
+                    requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>("[data-video-grid-trigger]")?.focus(),
+                    );
+                  }}
                 />
-              }
-            />
-          }
-        />
-        {loading ? <LoadingCover name={space?.name} connecting={status === "connecting"} /> : null}
-      </div>
-    </MediaProvider>
+              ) : null
+            }
+            trailing={
+              <AccountCluster
+                me={me}
+                walletOpen={panel === "wallet"}
+                onOpenWallet={(button) => togglePanel("wallet", button)}
+                presence={status === "open" ? model.self?.presence : undefined}
+                onSetPresence={(state) => {
+                  const tracker = idlePresenceRef.current;
+                  if (!tracker || tracker.current === state) return;
+                  tracker.setManual(state, Date.now());
+                  clientRef.current?.setPresence(state);
+                }}
+              />
+            }
+            notices={
+              <>
+                {focusSummary ? (
+                  <FocusSummaryCard
+                    key={`${focusSummary.minutes}-${focusSummary.xu}`}
+                    summary={focusSummary}
+                    onClose={closeFocusSummary}
+                  />
+                ) : null}
+                <MediaErrorNotice />
+                <NetworkHint />
+                {focusCheck &&
+                focusCheck.focusSessionId === focusSession?.focusSessionId &&
+                focusCheck.deadline > serverNow ? (
+                  <FocusCheckNotice
+                    disabled={status !== "open"}
+                    onConfirm={() => {
+                      if (confirmFocusCheck()) focusMap();
+                    }}
+                  />
+                ) : null}
+                {knocksForMe.length > 0 && zone ? (
+                  <KnockCard
+                    knocks={knocksForMe.map((knock) => ({
+                      ...knock,
+                      photoKey:
+                        members.find((member) => member.user.userId === knock.userId)?.user.photoKey ?? null,
+                    }))}
+                    zoneName={zone.name}
+                    now={serverNow}
+                    shortcuts={!tableTennis && !tableTennisOverlay}
+                    onAnswer={(userId, accept) => clientRef.current?.answerKnock(userId, accept)}
+                  />
+                ) : null}
+                <DoorNotice
+                  inZone={!!zone}
+                  blocked={blocked}
+                  blockedZoneName={blockedZone?.name}
+                  myKnock={myKnock}
+                  myKnockZoneName={myKnockZone?.name}
+                  now={now}
+                  onKnock={(blockedZoneId) => clientRef.current?.knock(blockedZoneId)}
+                  onCancelKnock={(knockZoneId) => clientRef.current?.cancelKnock(knockZoneId)}
+                  onOpenChat={() => openPanel("chat")}
+                />
+              </>
+            }
+            minimap={
+              <Minimap
+                model={model}
+                templateKey={space?.templateKey}
+                viewRef={viewRef}
+                active={!hudHidden}
+                walkEnabled={status === "open" && !loading && !tableTennis && !tableTennisOverlay}
+                onDestination={onMapTap}
+                pingArmed={pingArmed}
+              />
+            }
+            dock={
+              <Dock
+                panel={panel}
+                unread={unread}
+                onToggle={togglePanel}
+                hudHidden={hudHidden}
+                onToggleHud={() => {
+                  cancelPing();
+                  setHudHidden(!hudHidden);
+                }}
+                pingArmed={pingArmed}
+                onTogglePing={canPing ? () => setPingArmed(pingSelection.toggle(zoneId)) : undefined}
+                onChangePosition={changePosition}
+                changePositionOpen={changePositionOpen}
+                onChangePositionOpenChange={handleChangePositionOpenChange}
+                changePositionWaiting={changePositionWaiting}
+                changePositionError={changePositionError}
+                changePositionCooldownSeconds={changePositionCooldownSecondsRemaining}
+                inZone={zoneId !== null}
+                onEmote={sendEmote}
+                focusSession={focusSession}
+                focusNow={serverNow}
+                focusWaiting={focusWaiting || status !== "open"}
+                zoneRhythm={focusZoneRhythm}
+                defaultRhythm={accountSettings?.focus.defaultRhythm ?? "free"}
+                onStartFocus={startFocus}
+                onStopFocus={stopFocus}
+              />
+            }
+            panel={
+              <SidePanel
+                open={panel}
+                onBack={
+                  panel === "chat" && dmTarget
+                    ? () => setDmTarget(null)
+                    : panel === "calendar" && selectedMeetupId !== null
+                      ? () => selectMeetup(null)
+                      : undefined
+                }
+                backDisabled={panel === "chat" && dmUploading}
+                onClose={closeToOpener}
+                shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
+                chat={
+                  <ChatPanel
+                    spaceId={spaceId}
+                    myRole={space?.myRole ?? null}
+                    model={model}
+                    members={members}
+                    dmStore={dmStore}
+                    onSendDm={(toUserId, text, clientMsgId, chatImageIds) =>
+                      clientRef.current?.dm(toUserId, text, clientMsgId, chatImageIds) ?? false
+                    }
+                    onSend={(ch, text, mentions, mentionAll, fileIds, chatImageIds) => {
+                      const clientMsgId = clientRef.current?.chat(
+                        ch,
+                        text,
+                        mentions,
+                        mentionAll,
+                        fileIds,
+                        chatImageIds,
+                      );
+                      if (!clientMsgId) return false;
+                      model.addPendingChat(
+                        clientMsgId,
+                        ch,
+                        text,
+                        Date.now(),
+                        mentions,
+                        mentionAll,
+                        fileIds,
+                        chatImageIds,
+                      );
+                      rerender();
+                      return true;
+                    }}
+                    onRetry={(failedClientMsgId) => {
+                      const failed = model.pendingChat.find(
+                        (pending) => pending.clientMsgId === failedClientMsgId,
+                      );
+                      if (!failed) return;
+                      const clientMsgId = clientRef.current?.chat(
+                        failed.channel,
+                        failed.text,
+                        failed.mentions,
+                        failed.mentionAll,
+                        failed.fileIds,
+                        failed.chatImageIds,
+                      );
+                      if (!clientMsgId) return;
+                      if (model.retryPendingChat(failedClientMsgId, clientMsgId, Date.now())) rerender();
+                    }}
+                    zoneName={zone?.name}
+                    visible={panel === "chat"}
+                    directTarget={dmTarget}
+                    onOpenUser={startDm}
+                    onDmUploading={setDmUploading}
+                    onActiveChannelChange={reportOpenChat}
+                  />
+                }
+                people={
+                  <MemberPanel
+                    model={model}
+                    members={members}
+                    onMessage={startDm}
+                    onFindNpc={(npcKey) => {
+                      const state = model.npcs.get(npcKey);
+                      const npc = state && model.byUser(state.userId);
+                      if (!npc) return;
+                      cancelPing();
+                      heldKeys.releaseAll();
+                      model.walkTo(model.positionOf(npc, performance.now()));
+                      closeToOpener();
+                      focusMapSoon();
+                    }}
+                  />
+                }
+                calendar={
+                  <CalendarView
+                    selectedId={selectedMeetupId}
+                    setSelectedId={selectMeetup}
+                    linkedMeetupId={linkedMeetupId}
+                    linkedOccurrence={linkedOccurrence}
+                    me={me}
+                    spaceId={spaceId}
+                    timeZone={timeZone}
+                    model={model}
+                    role={space?.myRole ?? null}
+                    visible={panel === "calendar"}
+                    rsvpUpdates={meetupRsvpUpdates}
+                    meetupRevision={npcMeetupRevision}
+                    onGoTo={goToZone}
+                  />
+                }
+                fund={
+                  <FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />
+                }
+                wallet={<WalletPanel visible={panel === "wallet"} />}
+                recordings={
+                  status === "open" && model.ready ? (
+                    <RecordingsPanel spaceId={spaceId} userId={model.selfUserId} myRole={model.role} />
+                  ) : (
+                    <p role="status">Đang kết nối lại…</p>
+                  )
+                }
+                cabinet={
+                  <CabinetView
+                    spaceId={spaceId}
+                    selfUserId={model.selfUserId}
+                    role={space?.myRole ?? null}
+                    visible={panel === "cabinet"}
+                    refreshKey={cabinetRefreshKey}
+                  />
+                }
+              />
+            }
+          />
+          {loading ? <LoadingCover name={space?.name} connecting={status === "connecting"} /> : null}
+        </div>
+      </MediaProvider>
+    </LeaveGuardProvider>
   );
 }

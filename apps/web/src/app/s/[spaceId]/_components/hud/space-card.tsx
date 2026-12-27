@@ -7,6 +7,7 @@ import { Bug, ChevronDown, House, Link2, Shield } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
+import { useLeaveGuard } from "#src/providers/leave-guard.tsx";
 import { FundChip } from "./fund-chip.tsx";
 import surface from "./hud-surface.module.css";
 import { InviteDialog } from "./invite-dialog.tsx";
@@ -57,6 +58,7 @@ export function SpaceCard({
   onOpenFund?: (button: HTMLElement) => void;
 }) {
   const router = useRouter();
+  const guardLeave = useLeaveGuard();
   const collisionDebug = useCollisionDebug();
   const [inviteOpen, setInviteOpen] = useState(false);
   const name = space?.name;
@@ -70,7 +72,7 @@ export function SpaceCard({
             key: "admin",
             label: "Quản lý xóm",
             icon: Shield,
-            onSelect: () => router.push(`/s/${spaceId}/admin`),
+            onSelect: () => guardLeave(() => router.push(`/s/${spaceId}/admin`)),
           },
         ]
       : []),
@@ -84,7 +86,7 @@ export function SpaceCard({
           },
         ]
       : []),
-    { key: "home", label: "Về trang chính", icon: House, onSelect: () => router.push("/") },
+    { key: "home", label: "Về trang chính", icon: House, onSelect: () => guardLeave(() => router.push("/")) },
   ];
 
   return (
