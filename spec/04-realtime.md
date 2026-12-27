@@ -431,10 +431,12 @@ Minh (outside)          world                    An (in the zone)
 
 | Group | Events (source) |
 |---|---|
-| world | `zone.entered`, `zone.left`, `focus.started`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
+| world | `zone.entered`, `zone.left`, `focus.started`, `focus.check_requested`, `focus.ended`, `thanks.sent`, `chat.sent`, `recording.started`, `recording.stopped` |
 | collab | `collab.contributed` |
 | api | `focus.confirmed`, `chat.removed`, `file.added`, `file.opened`, `file.removed`, `item.purchased`, `item.moved`, `item.removed`, `item.upgraded`, `zone.configured`, `member.joined`, `member.updated`, `member.left`, `space.deleted`, `look.changed`, `privacy.changed`, `post.created`, `comment.created`, `reaction.added`, `follow.created`, `meetup.created`, `meetup.updated`, `meetup.cancelled`, `meetup.rsvp_changed`, `vote.opened`, `vote.closed`, `build.contributed`, `radio.playlist_changed`, `recording.egress_ended` |
 | worker | `gathering.ended`, `meetup.started`, `meetup.ended`, `meetup.reminded`, `reward.granted`, `wallet.changed`, `quest.progressed`, `area.unlocked`, `space.level_changed`, `notification.created`, `notification.push_requested` |
+
+`focus.check_requested {focusSessionId, userId, checkId, deadline}` is emitted once for each check-in, when it is first sent; a resend of the same `checkId` emits nothing. Worker turns it into the `focus_check` notification (`02-domain.md` §6.2) unless the `deadline` has passed.
 
 `thanks.sent` is emitted only by world (thanks need to know who is in the same zone, so there is only the `thanks:send` path); `wallet.changed` is emitted by both api (purchases, fund contributions) and worker (rewards). For manual fund contributions, API publishes both wallet changes from committed `wallet_changes` rows. For a level increase from either fund credit source, worker publishes `space.level_changed` from `wallets.pending_space_levels` in order. Both publishers poll at startup and every second and use stable BusEvent IDs with Redis deduplication. World forwards level increases to the whole space. See `06-data.md` §3.
 
@@ -514,3 +516,4 @@ A calendar proposal with action `update` carries the full resulting meetup in `e
 | 47 | 26/12/2026 | NPC interactions: defines the optional `changedFields` of a calendar proposal (which `event` fields an `update` changes, and what a missing value means). Additive under §14, so `PROTOCOL_VERSION` stays 7. |
 | 48 | 27/12/2026 | §6: `meetup:starting` also goes to invitees who have not answered, matching 02-domain §4.4 (project owner decided, see `_decisions.md`) |
 | 49 | 26/12/2026 | §6, §8 and §11: people without `meetup.view` get a live `invited` event with `title` and `hostId` null in `space:snapshot`, `zone:entered` and `meetup:started`. Two required fields change type, so `PROTOCOL_VERSION` becomes 8 (project owner review on #518, see `_decisions.md`) |
+| 50 | 27/12/2026 | §13 adds the BusEvent `focus.check_requested` from world, so that worker can notify and push the focus check-in (project owner approved, see `_decisions.md`) |

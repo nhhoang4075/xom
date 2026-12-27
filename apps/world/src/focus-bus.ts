@@ -35,6 +35,25 @@ export async function emitFocusBusEvents(
         log,
         retryOptions,
       );
+    } else if (fact.kind === "focus_check_requested") {
+      await publishWithRetry(
+        bus,
+        {
+          busEventId: newId(),
+          type: "focus.check_requested",
+          v: BUS_EVENT_VERSION,
+          t: fact.at,
+          spaceId,
+          data: {
+            focusSessionId: fact.focusSessionId,
+            userId: fact.userId,
+            checkId: fact.checkId,
+            deadline: fact.deadline,
+          },
+        },
+        log,
+        retryOptions,
+      );
     } else if (fact.kind === "focus_ended") {
       const published = await publishWithRetry(
         bus,

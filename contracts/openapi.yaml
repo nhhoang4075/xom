@@ -7852,6 +7852,7 @@ components:
         - $ref: "#/components/schemas/ZoneEnteredBusEvent"
         - $ref: "#/components/schemas/ZoneLeftBusEvent"
         - $ref: "#/components/schemas/FocusStartedBusEvent"
+        - $ref: "#/components/schemas/FocusCheckRequestedBusEvent"
         - $ref: "#/components/schemas/FocusEndedBusEvent"
         - $ref: "#/components/schemas/ThanksSentBusEvent"
         - $ref: "#/components/schemas/ChatSentBusEvent"
@@ -10002,6 +10003,61 @@ components:
         - deadline
         - t
       description: "Asks \"Vẫn đang tập trung chứ?\" (still focusing?) about once every 60 minutes."
+    FocusCheckRequestedBusEvent:
+      type: object
+      properties:
+        busEventId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        type:
+          type: string
+          const: focus.check_requested
+        v:
+          type: number
+          const: 1
+        t:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        spaceId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        data:
+          type: object
+          properties:
+            focusSessionId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            userId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            checkId:
+              type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            deadline:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - focusSessionId
+            - userId
+            - checkId
+            - deadline
+      required:
+        - busEventId
+        - type
+        - v
+        - t
+        - spaceId
+        - data
+      description: World hỏi thăm một phiên tập trung; worker ghi thông báo và gửi push.
     FocusConfirmMessage:
       type: object
       properties:

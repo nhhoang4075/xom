@@ -219,6 +219,15 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
     if (checkMsg?.type !== "focus:check") throw new Error("expected focus:check");
     expect(checkMsg.focusSessionId).toBe(sid);
     expect(checkMsg.deadline).toBe(T0 + FOCUS_CHECK_INTERVAL_MS + FOCUS_CHECK_TIMEOUT_MS);
+    expect(checkTick.facts).toContainEqual({
+      kind: "focus_check_requested",
+      focusSessionId: sid,
+      userId: AN,
+      checkId: checkMsg.checkId,
+      deadline: checkMsg.deadline,
+      at: T0 + FOCUS_CHECK_INTERVAL_MS,
+    });
+    expect(sim.tick(T0 + FOCUS_CHECK_INTERVAL_MS + 500).facts).toEqual([]);
 
     const wrongCheck = sim.handle(
       AN,

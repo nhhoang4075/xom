@@ -1666,3 +1666,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Who:** project owner in the chat, 27/12/2026: "Giao diện này chưa đẹp, dư thừa phần hiển thị xu, phần xem trước giữ cố định khi scroll đi, chỉ scroll phần bên dưới. Phần dưới làm thành 2 tab đơn giản thôi là Đã sở hữu và Cửa hàng".
 - **Reason:** "Diện mạo" and "Bộ sưu tập" listed overlapping items, and the balance and preview took the room needed for choosing.
 - **Also decided (27/12/2026):** a bought style stays in "Cửa hàng", marked "Đã mua". Owner: "trang phục từ cửa hàng đã mua vẫn hiện ở cửa hàng nhưng thêm phần UI thể hiện đã mua".
+
+## 27/12/2026 — BusEvent for the focus check-in notification
+
+- **Original:** `01-product.md` F-FOC-02 and F-NTF-02 want the check-in answered from a push notification, but `04-realtime.md` §13 had no event through which world, which raises the check-in, could reach worker, which writes notifications and sends push.
+- **Decided:** new BusEvent `focus.check_requested {focusSessionId, userId, checkId, deadline}` from world, emitted once per check-in. Worker writes the `focus_check` notification or, with in-app off, emits `notification.push_requested`.
+- **Who:** project owner in the chat, 27/12/2026: "đồng ý", to that proposal.
+- **Reason:** only worker writes notifications and sends push. **Cost:** one more name in the contract; world and worker both deploy.

@@ -47,6 +47,14 @@ export type SimFact =
       zoneId: string | null;
       startedAt: number;
     }
+  | {
+      kind: "focus_check_requested";
+      focusSessionId: string;
+      userId: string;
+      checkId: string;
+      deadline: number;
+      at: number;
+    }
   | { kind: "focus_confirmed"; focusSessionId: string; userId: string; lastConfirmedAt: number }
   | {
       kind: "focus_rhythm_changed";

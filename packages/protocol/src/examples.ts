@@ -524,6 +524,11 @@ export const busExamples: BusByType = {
     type: "collab.contributed",
     data: { collabDocId: ids.doc, kind: "board", userId: ids.an, zoneId: ids.zone },
   },
+  "focus.check_requested": {
+    ...env("focus.check_requested"),
+    type: "focus.check_requested",
+    data: { focusSessionId: ids.focus, userId: ids.an, checkId: ids.check, deadline: 1_790_000_600_000 },
+  },
   "focus.confirmed": {
     ...env("focus.confirmed", null),
     type: "focus.confirmed",

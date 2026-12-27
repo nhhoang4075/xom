@@ -139,6 +139,13 @@ export const FocusStartedEvent = defineBusEvent("focus.started", "world", "Phiê
   rhythm: Rhythm,
   zoneId: Id.nullable(),
 });
+export const FocusCheckRequestedEvent = defineBusEvent(
+  "focus.check_requested",
+  "world",
+  "World hỏi thăm một phiên tập trung; worker ghi thông báo và gửi push.",
+  { focusSessionId: Id, userId: Id, checkId: Id, deadline: EpochMs },
+);
+
 /**
  * `focus.ended`: phiên tập trung kết thúc; worker tính Xu, cây, chuỗi.
  * Nguồn phát: world. Người nhận: worker.
@@ -739,6 +746,7 @@ export const BusEvent = named(
     ZoneEnteredEvent,
     ZoneLeftEvent,
     FocusStartedEvent,
+    FocusCheckRequestedEvent,
     FocusEndedEvent,
     ThanksSentEvent,
     ChatSentEvent,
