@@ -35,14 +35,6 @@ export function ProfileHeader({
         <h1 className={styles.name}>{profile.displayName}</h1>
         <span className={styles.handle}>@{profile.handle}</span>
         {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
-        {profile.affiliation ? <p className={styles.affiliation}>{profile.affiliation}</p> : null}
-        {profile.skills.length > 0 ? (
-          <ul className={styles.skills} aria-label="Kỹ năng">
-            {profile.skills.map((skill) => (
-              <li key={skill}>{skill}</li>
-            ))}
-          </ul>
-        ) : null}
         <div className={styles.levelProgress}>
           <div className={styles.levelLabel}>
             <Badge tone="accent">Cấp {profile.userLevel}</Badge>

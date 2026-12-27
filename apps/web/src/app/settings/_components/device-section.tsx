@@ -29,7 +29,7 @@ export function DeviceSection() {
           onValueChange={(value) => patch({ cameraDeviceId: deviceIdOf(value) })}
         />
       </SettingRow>
-      <SettingRow title="Âm lượng" hint="Kéo hiệu ứng về 0 để tắt tiếng ping và các âm báo." control="action">
+      <SettingRow title="Âm lượng" control="action">
         <VolumeControls />
       </SettingRow>
       <SettingRow title="Micro" control="select">
@@ -76,11 +76,7 @@ export function DeviceSection() {
           </SettingRow>
         </>
       )}
-      <SettingRow
-        title="Chất lượng gửi đi"
-        hint="Mục Cao chỉ hiện trong cuộc gọi khi mạng đủ tốt, và tốn pin và dữ liệu hơn."
-        control="segmented"
-      >
+      <SettingRow title="Chất lượng gửi đi" control="segmented">
         <SendQualityControl
           network="unknown"
           value={settings.videoSend}

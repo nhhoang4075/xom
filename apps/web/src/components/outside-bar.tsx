@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Icon, Logo, Menu } from "@xom/ui";
+import { Button, Logo, Menu } from "@xom/ui";
 import { LogOut, Palette, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -15,6 +15,7 @@ export function OutsideBar() {
   const { me, logout } = useAuth();
   const router = useRouter();
   const path = usePathname();
+  const showFeed = me !== null;
 
   const link = (href: string, label: string) => (
     <Link href={href} className={styles.link} aria-current={path === href ? "page" : undefined}>
@@ -25,10 +26,10 @@ export function OutsideBar() {
   return (
     <header className={styles.wrap}>
       <div className={styles.bar}>
-        <Link href={me ? "/home" : "/"} className={styles.home}>
+        <Link href={showFeed ? "/home" : "/"} className={styles.home}>
           <Logo />
         </Link>
-        {me ? link("/home", "Bảng tin") : null}
+        {showFeed ? link("/home", "Bảng tin") : null}
         {link("/spaces", "Khám phá")}
         <span className={styles.spacer} />
         {me ? (

@@ -74,6 +74,11 @@ test("Ctrl K opens the search and the results link to the profile and the xóm",
     await act(async () => Bun.sleep(50));
     const links = [...browser.document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     expect(links).toEqual(["/u/lan", "/s/s1"]);
+    const clear = browser.document.querySelector('button[aria-label="Xóa từ khóa"]');
+    expect(clear).not.toBeNull();
+    await act(async () => (clear as unknown as HTMLElement | null)?.click());
+    expect(field()?.value).toBe("");
+    expect(browser.document.activeElement === field()).toBe(true);
   } finally {
     await act(async () => root.unmount());
     api.search = original;

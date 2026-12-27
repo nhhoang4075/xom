@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ErrorBody } from "#src/primitives.ts";
-import { defineEndpoint } from "#src/rest/define.ts";
+import { defineEndpoint, validateEndpoints } from "#src/rest/define.ts";
 import {
   apiPath,
   CreateBoardPageRequest,
@@ -97,7 +97,16 @@ describe("endpoint", () => {
       defineEndpoint({ ...base, operationId: "xAbs", path: "/x", version: 2, absolute: true }),
     ).toThrow();
     expect(() => defineEndpoint({ ...base, operationId: "xDep", path: "/x", deprecated: true })).toThrow();
-    expect(() => defineEndpoint({ ...base, operationId: "xDup", path: "/me" })).toThrow();
+  });
+  test("reloading a declaration leaves the registry intact and real collisions still fail", () => {
+    const login = endpointById("startEmailLogin");
+    const reloaded = defineEndpoint({ ...login });
+    expect(endpoints.filter((e) => e.operationId === login.operationId)).toEqual([login]);
+    validateEndpoints([reloaded]);
+    expect(() => validateEndpoints([login, reloaded])).toThrow("duplicate operationId");
+    expect(() => validateEndpoints([login, { ...login, operationId: "anotherLogin" }])).toThrow(
+      "duplicate URL",
+    );
   });
   test("path params match the params schema", () => {
     for (const e of endpoints) {
@@ -131,24 +140,10 @@ describe("DTO", () => {
     expect(UpdateUserSettingsRequest.safeParse({ theme: "pink" }).success).toBe(false);
     expect(UpdateMemberSettingsRequest.safeParse({ pinned: true }).success).toBe(true);
   });
-  test("UpdateMeRequest trims affiliation and skills and enforces the public profile limits", () => {
-    expect(UpdateMeRequest.parse({ affiliation: "  School  ", skills: ["  Math  "] })).toMatchObject({
-      affiliation: "School",
-      skills: ["Math"],
+  test("UpdateMeRequest ignores removed profile fields from older clients", () => {
+    expect(UpdateMeRequest.parse({ bio: "Hello", affiliation: "School", skills: ["Math"] })).toEqual({
+      bio: "Hello",
     });
-    expect(
-      UpdateMeRequest.safeParse({
-        affiliation: "x".repeat(80),
-        skills: Array.from({ length: 8 }, (_, index) => `${index}${"x".repeat(23)}`),
-      }).success,
-    ).toBe(true);
-    expect(UpdateMeRequest.safeParse({ affiliation: " ", skills: [] }).success).toBe(false);
-    expect(UpdateMeRequest.safeParse({ affiliation: "x".repeat(81) }).success).toBe(false);
-    expect(UpdateMeRequest.safeParse({ skills: ["x".repeat(25)] }).success).toBe(false);
-    expect(
-      UpdateMeRequest.safeParse({ skills: Array.from({ length: 9 }, (_, i) => `Skill ${i}`) }).success,
-    ).toBe(false);
-    expect(UpdateMeRequest.safeParse({ skills: ["TypeScript", "typescript"] }).success).toBe(false);
   });
   test("Profile sharedSpaces allows a nullable lastVisitedAt", () => {
     const sharedSpace = {

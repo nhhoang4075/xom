@@ -1,12 +1,16 @@
 "use client";
 
 import type { UserSummary } from "@xom/protocol";
+import { Button, Dialog, Icon } from "@xom/ui";
+import { ChevronRight, Users } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { RetryNotice } from "#src/components/retry-notice.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { mutualFriends } from "#src/lib/mutual-friends.ts";
+
+import styles from "./follow-list-dialog.module.css";
 
 export interface FollowListItem {
   id: string;
@@ -23,63 +27,13 @@ interface FollowListDialogProps {
 
 const LOAD_ERROR = "Không tải được danh sách";
 
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 export function FollowListDialog({ type, userId, onClose }: FollowListDialogProps) {
-  const dialogRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<FollowListItem[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const activeDialog = dialog as HTMLDivElement;
-
-    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusableElements = () =>
-      Array.from(activeDialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-    const focusables = focusableElements();
-    (focusables[0] ?? activeDialog).focus();
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key !== "Tab") return;
-
-      const currentFocusables = focusableElements();
-      const first = currentFocusables[0];
-      const last = currentFocusables.at(-1);
-      if (!first || !last) {
-        e.preventDefault();
-        activeDialog.focus();
-      } else if (
-        e.shiftKey &&
-        (document.activeElement === first || !activeDialog.contains(document.activeElement))
-      ) {
-        e.preventDefault();
-        last.focus();
-      } else if (
-        !e.shiftKey &&
-        (document.activeElement === last || !activeDialog.contains(document.activeElement))
-      ) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-      if (previouslyFocused?.isConnected) previouslyFocused.focus();
-    };
-  }, [onClose]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: `reloadKey` re-runs the load when the user presses retry
   useEffect(() => {
@@ -141,6 +95,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
   async function handleLoadMore() {
     if (!cursor || loadingMore || type === "friends") return;
     setLoadingMore(true);
+    setError(null);
     try {
       if (type === "followers") {
         const res = await api.followers(userId, cursor);
@@ -177,115 +132,87 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
   const title = type === "friends" ? "Bạn bè" : type === "followers" ? "Người theo dõi" : "Đang theo dõi";
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        inset: 0,
-        background: "rgba(0, 0, 0, 0.5)",
-        display: "grid",
-        placeItems: "center",
-        zIndex: "var(--xom-z-dialog, 500)",
-        padding: "var(--xom-space-4)",
+    <Dialog
+      open
+      title={title}
+      contentClassName={styles.content}
+      onOpenChange={(open) => {
+        if (!open) onClose();
       }}
     >
-      <div
-        ref={dialogRef}
-        className="card stack"
-        style={{
-          maxWidth: 480,
-          width: "100%",
-          maxHeight: "80vh",
-          overflowY: "auto",
-          padding: "var(--xom-space-5)",
-          gap: "var(--xom-space-4)",
-        }}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="follow-dialog-title"
-        tabIndex={-1}
-      >
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-          <h2 id="follow-dialog-title" style={{ margin: 0, fontSize: "var(--xom-text-lg)" }}>
-            {title}
-          </h2>
-          <button
-            type="button"
-            className="btn"
-            style={{ padding: "4px 8px", borderColor: "transparent", background: "transparent" }}
-            onClick={onClose}
-            aria-label="Đóng"
-          >
-            ✕
-          </button>
+      {loading ? (
+        <div className={styles.state} role="status">
+          Đang tải…
         </div>
-
-        {loading ? (
-          <p className="muted">Đang tải…</p>
-        ) : error && items.length === 0 ? (
+      ) : error && items.length === 0 ? (
+        <div className={styles.state}>
           <RetryNotice message={error} onRetry={() => setReloadKey((key) => key + 1)} />
-        ) : items.length === 0 ? (
-          <p className="muted">
+        </div>
+      ) : items.length === 0 ? (
+        <div className={styles.state}>
+          <span className={styles.illustration}>
+            <Icon icon={Users} size={24} />
+          </span>
+          <strong>
             {type === "friends"
-              ? "Chưa có bạn bè."
+              ? "Chưa có bạn bè"
               : type === "followers"
-                ? "Chưa có ai theo dõi."
-                : "Chưa theo dõi ai."}
-          </p>
-        ) : (
-          <ul className="list" style={{ gap: "var(--xom-space-2)" }}>
+                ? "Chưa có ai theo dõi"
+                : "Chưa theo dõi ai"}
+          </strong>
+          {type === "friends" ? <span>Hai người sẽ trở thành bạn bè khi theo dõi nhau.</span> : null}
+        </div>
+      ) : (
+        <>
+          <ul className={styles.list}>
             {items.map((item) => {
+              const identity = (
+                <>
+                  <Avatar userId={item.id} displayName={item.name} photoKey={item.photoKey} />
+                  <span className={styles.identity}>
+                    <strong>{item.name}</strong>
+                    {item.handle ? <span>@{item.handle}</span> : null}
+                  </span>
+                </>
+              );
               return (
-                <li
-                  key={item.id}
-                  className="row"
-                  style={{
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "var(--xom-space-2) 0",
-                  }}
-                >
-                  <div className="row" style={{ gap: "var(--xom-space-3)", alignItems: "center" }}>
-                    <Avatar userId={item.id} displayName={item.name} photoKey={item.photoKey} size={40} />
-                    <div>
-                      <strong>{item.name}</strong>
-                      {item.handle ? (
-                        <div className="muted" style={{ fontSize: "var(--xom-text-xs)" }}>
-                          @{item.handle}
-                        </div>
-                      ) : null}
-                    </div>
-                  </div>
-
+                <li key={item.id}>
                   {item.handle ? (
                     <Link
                       href={`/u/${item.handle}`}
-                      className="btn"
-                      style={{ fontSize: "var(--xom-text-xs)", padding: "4px 8px" }}
+                      className={styles.row}
                       onClick={onClose}
+                      aria-label={`Hồ sơ ${item.name} @${item.handle}`}
                     >
-                      Hồ sơ
+                      {identity}
+                      <Icon icon={ChevronRight} size={16} />
                     </Link>
-                  ) : null}
+                  ) : (
+                    <div className={styles.row}>{identity}</div>
+                  )}
                 </li>
               );
             })}
           </ul>
-        )}
-
-        {error && items.length > 0 ? <p className="error">{error}</p> : null}
-
-        {cursor && !loading && (
-          <button
-            type="button"
-            className="btn"
-            style={{ width: "100%", marginTop: "var(--xom-space-2)" }}
-            onClick={() => void handleLoadMore()}
-            disabled={loadingMore}
-          >
-            {loadingMore ? "Đang tải…" : "Xem thêm"}
-          </button>
-        )}
-      </div>
-    </div>
+          {error ? (
+            <RetryNotice
+              message={error}
+              onRetry={() => (cursor ? void handleLoadMore() : setReloadKey((key) => key + 1))}
+              loading={loadingMore}
+            />
+          ) : null}
+          {cursor && !error ? (
+            <Button
+              variant="ghost"
+              className={styles.more}
+              onClick={() => void handleLoadMore()}
+              loading={loadingMore}
+            >
+              Xem thêm
+            </Button>
+          ) : null}
+        </>
+      )}
+    </Dialog>
   );
 }

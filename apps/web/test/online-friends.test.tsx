@@ -35,7 +35,9 @@ test("a friend with a visible space links into it, a friend without one to their
 });
 
 test("says so when no friend is online", () => {
-  expect(render([])).toContain("Chưa có bạn bè nào online");
+  const html = render([]);
+  expect(html).toContain("Chưa có bạn bè nào online");
+  expect(html).not.toContain("Khám phá xóm");
 });
 
 test("refreshes within the 5 seconds of F-SOC-02", () => {

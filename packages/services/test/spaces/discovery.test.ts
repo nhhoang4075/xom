@@ -96,6 +96,61 @@ describe("F-ADM-01/03: discovery, join and open zones", () => {
     expect((await listSpaces(deps, null, query({ q: "Visible" }))).items).toEqual([]);
   });
 
+  test("discovery rates placed items only and counts visible live members per space", async () => {
+    await deps.db
+      .insert(schema.items)
+      .values({
+        itemKey: "painting",
+        kind: "furniture",
+        name: "Tranh",
+        price: 100,
+        footprintW: 1,
+        footprintH: 1,
+      })
+      .onConflictDoNothing();
+    const { spaceId, owner, member, admin, guest, outsider } = await fixture();
+    const other = await createSpace(deps, owner, {
+      name: "Second office",
+      templateKey: "team_office",
+      visibility: "public",
+      description: "",
+    });
+    await deps.db.insert(schema.spaceItems).values([
+      { id: deps.ids.uuid(), spaceId, itemKey: "painting", tx: 1, ty: 1 },
+      { id: deps.ids.uuid(), spaceId, itemKey: "painting", tx: 2, ty: 1 },
+      { id: deps.ids.uuid(), spaceId, itemKey: "painting", storedAt: deps.clock.now() },
+    ]);
+    for (const [userId, visibility] of [
+      [member, "everyone"],
+      [admin, "shared_spaces"],
+      [guest, "nobody"],
+    ] as const) {
+      const settings = { privacy: { presenceVisibleTo: visibility } };
+      await deps.db
+        .insert(schema.userSettings)
+        .values({ userId, settings })
+        .onConflictDoUpdate({ target: schema.userSettings.userId, set: { settings } });
+      await deps.presenceStore.set(spaceId, userId, { state: "away", connectedAt: 1 });
+    }
+    await deps.presenceStore.set(spaceId, owner, { state: "online", connectedAt: 1 });
+    const page = await listSpaces(deps, owner, query());
+    expect(endpointById("listSpaces").response.parse(page)).toEqual(page);
+    expect(page.items.find((s) => s.spaceId === spaceId)).toMatchObject({
+      onlineCount: 3,
+      stars: { total: 2, scenery: 7, utility: 20 },
+    });
+    expect(page.items.find((s) => s.spaceId === other.spaceId)).toMatchObject({
+      onlineCount: 0,
+      stars: { total: 1 },
+    });
+    const outside = await listSpaces(deps, outsider, query());
+    expect(outside.items.find((s) => s.spaceId === spaceId)?.onlineCount).toBe(1);
+    await deps.presenceStore.set(spaceId, member, { state: "offline", connectedAt: 1 });
+    expect(
+      (await listSpaces(deps, owner, query())).items.find((s) => s.spaceId === spaceId)?.onlineCount,
+    ).toBe(2);
+  });
+
   test("discovery page reports each space's own member count", async () => {
     const owner = (await signUp("counts")).user.id;
     const others = await Promise.all([signUp("c1"), signUp("c2"), signUp("c3")]);

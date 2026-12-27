@@ -83,8 +83,6 @@ export function toMe(u: UserRow): Me {
     displayName: u.displayName,
     photoKey: u.photoKey,
     bio: u.bio ?? "",
-    affiliation: u.affiliation,
-    skills: u.skills,
     handleChangedAt: u.handleChangedAt?.toISOString() ?? null,
     look: lookOf(u.id, stored),
     email: u.email ?? "",
@@ -135,8 +133,6 @@ export async function updateMe(
   if (patch.handle !== undefined) set.handle = patch.handle;
   if (patch.displayName !== undefined) set.displayName = patch.displayName;
   if (patch.bio !== undefined) set.bio = patch.bio;
-  if (patch.affiliation !== undefined) set.affiliation = patch.affiliation;
-  if (patch.skills !== undefined) set.skills = patch.skills;
   if (patch.photoKey !== undefined) {
     if (!deps.objectStore) {
       throw new Error("objectStore is required when patch.photoKey is provided");
@@ -298,8 +294,6 @@ export async function getProfile(
     displayName: u.displayName,
     photoKey: u.photoKey,
     bio: u.bio ?? "",
-    affiliation: u.affiliation,
-    skills: u.skills,
     look: lookOf(u.id, stored),
     ...xpProgress,
     streak: { current: currentStreak, alive: currentStreak > 0 },

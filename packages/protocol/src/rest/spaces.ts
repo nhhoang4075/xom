@@ -87,8 +87,8 @@ export const Space = named(
     spaceLevel: z.int().min(1).max(4),
     /** Sao xóm 1–5. */
     stars: z.object({
-      utility: z.number().min(0).max(5),
-      scenery: z.number().min(0).max(5),
+      utility: z.int().nonnegative(),
+      scenery: z.int().nonnegative(),
       total: z.number().min(1).max(5),
     }),
     memberCount: z.int().nonnegative(),

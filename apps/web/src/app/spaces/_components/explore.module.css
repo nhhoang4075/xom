@@ -1,13 +1,20 @@
+main.explore {
+  padding-top: var(--xom-space-8);
+  gap: var(--xom-space-6);
+}
+
 .filters {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   gap: var(--xom-space-3);
 }
 
+.filters h1 {
+  margin-right: auto;
+}
+
 .search {
-  width: 420px;
-  max-width: 100%;
+  width: min(36%, 340px);
 }
 
 .filters .field {
@@ -16,6 +23,22 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--xom-space-4);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--xom-space-5);
+}
+
+@media (max-width: 720px) {
+  main.explore {
+    padding: var(--xom-space-5) var(--xom-space-4);
+    gap: var(--xom-space-4);
+  }
+
+  .filters {
+    flex-wrap: wrap;
+  }
+
+  .search {
+    order: 1;
+    width: 100%;
+  }
 }

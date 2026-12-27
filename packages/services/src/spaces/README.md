@@ -6,6 +6,7 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 
 | File | Exports | Responsibility |
 | --- | --- | --- |
+| `space-stats.ts` | `readSpaceStats` | Batch space statistics for lists and details. |
 | `spaces.ts` | `createSpace`, `getSpace`, `listMySpaces`, `getMemberSettings`, `updateMemberSettings`, `requireMember`, `getRole`, `findSpace`, `TEMPLATE_KEYS`, `toSpace`, `memberCounts` | Space lifecycle, the membership guard and member settings. |
 | `templates.ts` | `listTemplates`, `maxMembersOf`, `TEMPLATE_KEYS` | The four public templates (`spec/12` §8) and each template's member limit. |
 | `discovery.ts` | `listSpaces`, `joinSpace` | Discovering public spaces and joining one without an invite. |
@@ -34,10 +35,7 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `createSpace` writes the `spaces` row, the owner's `space_members` row and one `zones` row per `zone:<key>` of the template map, and one built-in `space_items` row per `templateBuiltinItems` entry (`builtin`, `template_object_key`, tile, `dir`, `zone_id` from the zone rows just inserted), in one transaction. Default zone name comes from the template (`spec/06`).
   - Unknown template key: `validation_failed`.
   - Owner already has `maxOwnedSpaces` spaces: `quota_exceeded`.
-- `toSpace` returns `joinPolicy` from the row, and level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is 0 in lists; `getSpace` counts, for a member, the members with a live `PresenceStore` record whose presence audience lets that viewer see them. A caller that already counted the members passes the count, so a page of spaces is not one query per space.
-- `memberCounts` counts the members of many spaces in one `GROUP BY` query; a space with no members is missing from the result. `listMySpaces` and `listSpaces` use it.
-- `listMySpaces` shows pinned spaces first, then newest by join date.
-- `getSpace`: public and unlisted spaces are visible to anyone; a private one only to members, others get `not_found`.
+- `readSpaceStats` reads levels and member counts, rates placed items with `spaceStars`, and counts online members visible to the viewer according to presence privacy. API and World need the same presence store.
 - `toSpace` returns `joinPolicy` and the effective `timezone`: a pending time zone whose `timezone_effective_at` has passed is already the effective one when read (`settleSpaceTimezone`), even before a write stores it. A xóm with no time zone (a row inserted without one) has no `timezone` in the DTO.
 - `createSpace` stores the creator's effective time zone (`user_settings.settings.timeZone`). It is read with `matchTimeZone`, as `UserSettings` reads it: letter case is ignored and an alias becomes its canonical name (`asia/saigon` gives `Asia/Ho_Chi_Minh`); an unknown or missing value gives `Asia/Ho_Chi_Minh`, the default of `UserSettings.timeZone`. Migration `0017_backfill_space_timezone` applies the same rule once to every existing xóm, from its owner.
 

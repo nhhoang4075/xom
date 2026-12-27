@@ -39,8 +39,6 @@ export const Me = named(
     displayName: DisplayName,
     photoKey: PhotoKey.nullable(),
     bio: z.string().max(280),
-    affiliation: z.string().min(1).max(80).nullable(),
-    skills: z.array(z.string().min(1).max(24)).max(8),
     handleChangedAt: IsoDateTime.nullable(),
     look: Look,
     email: z.email(),
@@ -115,8 +113,6 @@ export const Profile = named(
   z.object({
     ...UserSummary.shape,
     bio: z.string().max(280),
-    affiliation: z.string().min(1).max(80).nullable(),
-    skills: z.array(z.string().min(1).max(24)).max(8),
     look: Look,
     userLevel: z.int().min(1),
     xpInLevel: z.int().nonnegative(),
@@ -137,22 +133,6 @@ export const Profile = named(
 );
 export type Profile = z.output<typeof Profile>;
 
-const Affiliation = z.string().trim().min(1).max(80);
-const Skill = z.string().trim().min(1).max(24);
-const Skills = z
-  .array(Skill)
-  .max(8)
-  .superRefine((skills, ctx) => {
-    const seen = new Set<string>();
-    skills.forEach((skill, index) => {
-      const normalized = skill.toLowerCase();
-      if (seen.has(normalized)) {
-        ctx.addIssue({ code: "custom", path: [index], message: "Skills must not repeat." });
-      }
-      seen.add(normalized);
-    });
-  });
-
 export const UpdateMeRequest = named(
   "UpdateMeRequest",
   z
@@ -161,8 +141,6 @@ export const UpdateMeRequest = named(
       displayName: DisplayName,
       bio: z.string().max(280),
       photoKey: PhotoKey.nullable(),
-      affiliation: Affiliation.nullable(),
-      skills: Skills,
     })
     .partial(),
 );

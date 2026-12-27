@@ -5,9 +5,9 @@ import page from "#src/components/page.module.css";
 import styles from "./settings-panel.module.css";
 
 const SCOPES = {
-  account: { icon: User, label: "Áp dụng trên mọi thiết bị", hint: null },
-  space: { icon: House, label: "Chỉ trong xóm này", hint: null },
-  device: { icon: Monitor, label: "Chỉ trên thiết bị này", hint: "Máy khác của bạn giữ cài đặt riêng." },
+  account: { icon: User, label: "Áp dụng trên mọi thiết bị" },
+  space: { icon: House, label: "Chỉ trong xóm này" },
+  device: { icon: Monitor, label: "Chỉ trên thiết bị này" },
 } as const;
 
 export type SettingsScope = keyof typeof SCOPES;
@@ -21,7 +21,7 @@ export function SettingsPanel({
   scope: SettingsScope;
   children: ReactNode;
 }) {
-  const { icon, label, hint } = SCOPES[scope];
+  const { icon, label } = SCOPES[scope];
 
   return (
     <CardTray>
@@ -35,7 +35,6 @@ export function SettingsPanel({
               <Icon icon={icon} size={16} />
               {label}
             </span>
-            {hint ? <p className={page.subtle}>{hint}</p> : null}
           </div>
           {children}
         </div>

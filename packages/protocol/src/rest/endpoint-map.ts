@@ -1,20 +1,25 @@
-import type { activityEndpoints } from "./activity.ts";
-import type { chatImageEndpoints } from "./chat-images.ts";
-import { endpoints } from "./define.ts";
-import type { radioDiscEndpoints } from "./radio-discs.ts";
-import type { radioTrackEndpoints } from "./radio-tracks.ts";
-import type { socialEndpoints } from "./social.ts";
-import type { spacesEndpoints } from "./spaces.ts";
-import type { usersEndpoints } from "./users.ts";
+import { activityEndpoints } from "./activity.ts";
+import { chatImageEndpoints } from "./chat-images.ts";
+import { type Endpoint, validateEndpoints } from "./define.ts";
+import { radioDiscEndpoints } from "./radio-discs.ts";
+import { radioTrackEndpoints } from "./radio-tracks.ts";
+import { socialEndpoints } from "./social.ts";
+import { spacesEndpoints } from "./spaces.ts";
+import { usersEndpoints } from "./users.ts";
 
-type AnyEndpoint =
-  | (typeof activityEndpoints)[number]
-  | (typeof chatImageEndpoints)[number]
-  | (typeof radioDiscEndpoints)[number]
-  | (typeof radioTrackEndpoints)[number]
-  | (typeof socialEndpoints)[number]
-  | (typeof spacesEndpoints)[number]
-  | (typeof usersEndpoints)[number];
+const declarations = [
+  ...usersEndpoints,
+  ...activityEndpoints,
+  ...chatImageEndpoints,
+  ...radioDiscEndpoints,
+  ...radioTrackEndpoints,
+  ...socialEndpoints,
+  ...spacesEndpoints,
+];
+validateEndpoints(declarations);
+export const endpoints: Endpoint[] = declarations;
+
+type AnyEndpoint = (typeof declarations)[number];
 
 export type EndpointMap = { [E in AnyEndpoint as E["operationId"]]: E };
 

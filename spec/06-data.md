@@ -64,7 +64,7 @@ Column names, index definitions and writer ownership are enumerated in §9.
 
 | Group | Tables | Data rules |
 |---|---|---|
-| Identity | users, user_settings, auth_identities, refresh_tokens, login_tokens, connection_tokens, idempotency_keys | Handles match ^[a-z0-9_]{3,30}$ and are unique. Email is lowercase and unique; it may be null on a deleted account. A handle change timestamp is persisted. Affiliation is 1–80 characters when set; skills has at most eight values, each 1–24 characters with no case-insensitive duplicates. Magic-link and refresh tokens store SHA-256 token hashes, not bearer values. |
+| Identity | users, user_settings, auth_identities, refresh_tokens, login_tokens, connection_tokens, idempotency_keys | Handles match ^[a-z0-9_]{3,30}$ and are unique. Email is lowercase and unique; it may be null on a deleted account. A handle change timestamp is persisted. Magic-link and refresh tokens store SHA-256 token hashes, not bearer values. |
 | Social | follows, posts, comments, reactions | A post has either a text source or one recap source. A recap source is unique while its post is not deleted. Comments target exactly one post, meetup or file. A reaction targets exactly one post or comment. |
 | Space | spaces, space_members, join_requests, space_invites, space_bans, zones, zone_access, zone_visits, space_areas, guestbook_entries | Each space has exactly one owner. pending_timezone and timezone_effective_at are both null or both set. timezone is nullable. At most one pending join request exists per user and space. space_areas contains opened areas only; the lobby needs no row. team_office is the only space template currently being built. |
 | Items and radio | items, space_items, user_items, radio_tracks, radio_discs, radio_disc_unlocks | items is the seeded catalog. Template-owned space_items are marked builtin; bought items reference ledger entries. A space has at most one active private track for a given disc. Radio uploads are private and outside the cabinet quota. |
@@ -268,7 +268,7 @@ Columns are listed in declaration order. PK names the primary key; index names i
 | trees | id, space_id, user_id, focus_session_id, species, state, tx, ty, grown_at, created_at, updated_at | id | UNIQUE trees_focus_session_key (focus_session_id); trees_space_idx (space_id, created_at); trees_user_idx (user_id) | worker |
 | user_items | id, user_id, item_key, ledger_entry_id, created_at | id | UNIQUE user_items_user_item_key (user_id, item_key); UNIQUE user_items_ledger_key (ledger_entry_id) | api |
 | user_settings | user_id, settings, version, updated_at | user_id | — | api |
-| users | id, handle, handle_changed_at, email, display_name, photo_key, bio, affiliation, skills, look, deletion_requested_at, deleted_at, created_at, updated_at | id | UNIQUE users_handle_key (handle); UNIQUE users_email_key (email) | api |
+| users | id, handle, handle_changed_at, email, display_name, photo_key, bio, look, deletion_requested_at, deleted_at, created_at, updated_at | id | UNIQUE users_handle_key (handle); UNIQUE users_email_key (email) | api |
 | vote_ballots | vote_id, user_id, approve, created_at, updated_at | vote_id, user_id | — | api |
 | votes | id, space_id, item_key, price, created_by, status, required_yes, reason, eligible_ids, closes_at, decided_at, space_item_id, created_at, updated_at | id | votes_space_idx (space_id, created_at DESC); UNIQUE votes_one_open_per_item (space_id, item_key) WHERE "votes"."status" = 'open' | api |
 | wallet_changes | ledger_entry_id | ledger_entry_id | — | api |

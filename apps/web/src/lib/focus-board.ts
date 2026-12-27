@@ -9,7 +9,7 @@ const WEEKDAYS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"] as const;
 
 export type FocusBoardRow = { key: string; label: string; minutes: number; current: boolean };
 
-function shortDate(date: string): string {
+export function shortDate(date: string): string {
   const [, month, day] = date.split("-");
   return `${day}/${month}`;
 }

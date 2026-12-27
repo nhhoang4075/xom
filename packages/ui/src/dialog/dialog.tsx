@@ -8,6 +8,7 @@ import { Icon } from "#src/icon/icon.tsx";
 import { DialogLayerContext } from "#src/shared/dialog-layer.ts";
 import { useOverflowing } from "./use-overflowing.ts";
 import { useReturnFocus } from "./use-return-focus.ts";
+import "#src/shared/visually-hidden.css";
 import "./dialog.css";
 
 const FIRST_FOCUS = [".xom-dialog-body", ".xom-dialog-actions"]
@@ -47,6 +48,8 @@ export type DialogSize = "md" | "wide" | "full";
 
 export type DialogProps = {
   title: string;
+  hideTitle?: boolean;
+  contentClassName?: string;
   description?: string;
   size?: DialogSize;
   trigger?: ReactElement;
@@ -64,6 +67,8 @@ export type DialogProps = {
 
 export function Dialog({
   title,
+  hideTitle = false,
+  contentClassName,
   description,
   size = "md",
   trigger,
@@ -106,7 +111,7 @@ export function Dialog({
             data-scrolls={body.overflowing || undefined}
           >
             <DialogLayerContext.Provider value={true}>
-              <div className="xom-dialog-header">
+              <div className={hideTitle ? "xom-visually-hidden" : "xom-dialog-header"}>
                 {headerAction ? (
                   <div className="xom-dialog-heading">
                     <DialogPrimitive.Title className="xom-dialog-title">{title}</DialogPrimitive.Title>
@@ -123,7 +128,7 @@ export function Dialog({
               </div>
               {children ? (
                 <div className="xom-dialog-body" ref={body.ref}>
-                  <div className="xom-dialog-content">{children}</div>
+                  <div className={contentClassName ?? "xom-dialog-content"}>{children}</div>
                 </div>
               ) : null}
               {actions ? <div className="xom-dialog-actions">{actions}</div> : null}

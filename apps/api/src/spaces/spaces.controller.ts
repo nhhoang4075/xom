@@ -64,7 +64,11 @@ export class SpacesController {
   async discover(@Req() req: Request, @AuthUserId() viewer: string | null) {
     const query = contract("listSpaces").query(req.query);
     return contract("listSpaces").response(
-      await listSpaces({ db: this.db, config: this.serviceConfig, clock: this.clock }, viewer, query),
+      await listSpaces(
+        { db: this.db, config: this.serviceConfig, clock: this.clock, presenceStore: this.presenceStore },
+        viewer,
+        query,
+      ),
     );
   }
 
@@ -117,6 +121,7 @@ export class SpacesController {
     return contract("updateSpace").response(
       await updateSpace(
         {
+          presenceStore: this.presenceStore,
           db: this.db,
           clock: this.clock,
           ids: this.ids,
