@@ -1,11 +1,11 @@
 import type { DIRS } from "@xom/protocol/enums";
 import type { CollisionShape } from "@xom/protocol/world";
-import type { FurnitureItem } from "#src/catalog/items.ts";
+import { type FurnitureItem, getFurniture } from "#src/catalog/items.ts";
 import { type SimMap, TILE_PX, type TileRect } from "#src/sim/map.ts";
 import { TEAM_OFFICE_DATA } from "#src/sim/maps/team-office.data.ts";
 import teamOfficePlacement from "#src/sim/maps/team-office.placement.json";
 import { footBox } from "#src/sim/movement.ts";
-import { type Box, boxOverlapsShape, type PlacedShape } from "#src/sim/shapes.ts";
+import { type Box, boxOverlapsShape, type PlacedShape, placeShapes } from "#src/sim/shapes.ts";
 
 export interface ItemPlacementGeometry {
   floor: readonly string[];
@@ -23,30 +23,46 @@ export interface ItemPlacementPosition {
   dir: Dir;
 }
 
-type PlacementFailure = "direction" | "floor" | "door" | "overlap" | "wall" | "zone" | "path";
+export type PlacementFailure = "direction" | "floor" | "door" | "overlap" | "wall" | "zone" | "path";
 
 export function templateItemPlacement(templateKey: string): ItemPlacementGeometry | undefined {
   return templateKey === "team_office" ? teamOfficePlacement : undefined;
 }
 
-const ONE_TILE_DECOR: readonly CollisionShape[] = [{ type: "rect", x: 2, y: 4, w: 28, h: 20 }];
-const TWO_TILE_DECOR: readonly CollisionShape[] = [{ type: "rect", x: 2, y: 4, w: 60, h: 20 }];
+interface FloorArt {
+  sortY: number;
+  collider?: { x: number; y: number; w: number; h: number };
+}
 
-const DECOR_COLLIDERS: Partial<Record<string, readonly CollisionShape[]>> = {
-  potted_plant: ONE_TILE_DECOR,
-  floor_lamp: ONE_TILE_DECOR,
-  big_plant: ONE_TILE_DECOR,
-  bench: TWO_TILE_DECOR,
-  sofa: TWO_TILE_DECOR,
+const FLOOR_ART: Readonly<Record<string, FloorArt>> = {
+  potted_plant: { sortY: 14, collider: { x: 6, y: 14, w: 20, h: 16 } },
+  big_plant: { sortY: 18, collider: { x: 22, y: 18, w: 20, h: 20 } },
+  floor_lamp: { sortY: 14, collider: { x: 2, y: 16, w: 26, h: 16 } },
+  mascot_cat: { sortY: 6 },
+  balloon_yellow: { sortY: 0 },
+  balloon_blue: { sortY: 0 },
+  balloon_red: { sortY: 0 },
+  balloon_green: { sortY: 0 },
+  easel: { sortY: 8, collider: { x: 0, y: 8, w: 30, h: 16 } },
+  christmas_tree: { sortY: 8, collider: { x: 22, y: 8, w: 20, h: 24 } },
+  snack_fridge: { sortY: 18, collider: { x: 6, y: 18, w: 52, h: 24 } },
+  piano: { sortY: 0, collider: { x: 0, y: 0, w: 56, h: 32 } },
+  gold_statue: { sortY: 18, collider: { x: 0, y: 18, w: 32, h: 24 } },
+  recorder: { sortY: 2, collider: { x: 2, y: 2, w: 24, h: 16 } },
 };
 
+export function floorSortLift(itemKey: string): number {
+  return FLOOR_ART[itemKey]?.sortY ?? 0;
+}
+
 export function placementColliders(item: FurnitureItem): readonly CollisionShape[] | undefined {
-  if (item.placement === "wall" || item.itemKey === "rug" || item.itemKey === "mascot_cat") return [];
+  if (item.placement === "wall" || item.itemKey === "rug") return [];
   if (item.itemKey === "radio") {
     return TEAM_OFFICE_DATA.items.find((placed) => placed.templateObjectKey === "pantry-radio")?.colliders
       .default;
   }
-  return DECOR_COLLIDERS[item.itemKey];
+  const art = FLOOR_ART[item.itemKey];
+  return art && (art.collider ? [{ type: "rect", ...art.collider }] : []);
 }
 
 const WALL_ITEM_HEIGHT: Partial<Record<string, number>> = {
@@ -55,14 +71,37 @@ const WALL_ITEM_HEIGHT: Partial<Record<string, number>> = {
   calendar: 1,
   fame_board: 2,
   projector: 2,
-  wall_clock: 1,
-  painting: 1,
+  wall_clock: 2,
+  painting: 2,
 };
+
+export function wallItemHeight(itemKey: string): number | undefined {
+  return WALL_ITEM_HEIGHT[itemKey];
+}
 
 function validDirection(itemKey: string, dir: Dir): boolean {
   if (itemKey === "mascot_cat" || itemKey === "recorder") return true;
   if (dir === "up") return itemKey === "bench" || itemKey === "sofa";
   return dir === "down";
+}
+
+export const MOVABLE_BUILTIN_ITEM_KEYS: ReadonlySet<string> = new Set(["recorder"]);
+
+export function isEditableItem(item: { itemKey: string; builtin: boolean }): boolean {
+  return !item.builtin || MOVABLE_BUILTIN_ITEM_KEYS.has(item.itemKey);
+}
+
+export function placedItemColliders(item: {
+  itemKey: string;
+  tx: number | null;
+  ty: number | null;
+  builtin: boolean;
+  stored: boolean;
+}): PlacedShape[] {
+  if (!isEditableItem(item) || item.stored || item.tx === null || item.ty === null) return [];
+  const definition = getFurniture(item.itemKey);
+  const shapes = definition && placementColliders(definition);
+  return shapes ? placeShapes(shapes, { x: item.tx * TILE_PX, y: (item.ty + 1) * TILE_PX }) : [];
 }
 
 export function itemFootprint(
@@ -198,6 +237,10 @@ export function checkItemPlacement(input: {
   const [zoneId] = zoneIds;
   const singleZone = zoneIds.size === 1 ? (zoneId ?? null) : null;
   if (item.zoneOnly && !singleZone) return { ok: false, reason: "zone" };
+  if (item.rooms) {
+    const kind = map.zones.find((zone) => zone.zoneId === singleZone)?.kind;
+    if (!kind || !item.rooms.includes(kind)) return { ok: false, reason: "zone" };
+  }
   if (colliders.length > 0) {
     const before = reachedDoors(map, geometry, existingColliders);
     const after = reachedDoors(map, geometry, [...existingColliders, ...colliders]);

@@ -172,7 +172,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 |---|---|---|---|---|---|
 | F-FOC-01 | P0 | Focus sessions of free length: press "Bắt đầu tập trung" (Start focusing), the avatar shows an icon, press stop when done | The clock is kept by the server; no keyboard/mouse measuring, no requirement for the tab to be visible; one session per user at a time | F-WLD-04 | (replaces D5) |
 | F-FOC-02 | P0 | The check-in question "Vẫn đang tập trung chứ?" (Still focusing?) every 60 minutes | Answered with one key or from a push notification; no answer for 10 minutes → the session ends at the last confirmation, the part before it is still kept | F-FOC-01 | |
-| F-FOC-03 | P1 | Shared room rhythm (25/5, 50/10): anyone in the zone can turn it on, a newcomer sees "Nhịp 50/10 · còn 23 phút" and chooses to join | All clients differ by ≤ 1 s; joining midway enters the running cycle | F-FOC-01 | D5 |
+| F-FOC-03 | P1 | Shared room rhythm (25/5, 50/10): anyone in the zone can turn it on, a newcomer sees "Nhịp 50/10" and chooses to join | All clients differ by ≤ 1 s; joining midway enters the running cycle | F-FOC-01 | D5 |
 | F-FOC-04 | P1 | Personal rhythm (free, 25/5, 50/10) | Break time earns no Xu | F-FOC-01 | |
 | F-FOC-05 | P2 | My focus time board (by day/week, compared only with yourself) | There is no system-wide leaderboard | F-FOC-01 | |
 
@@ -204,7 +204,7 @@ The "Old code" column points to PRD v1 (A1…E5).
 | F-GAM-07 | P2 | Xóm stars 1–5 from utility + scenery | Formula `spaceStars`; 5 stars enter "Xóm đẹp tuần này" (Beautiful xóm this week) | F-ECO-04 |
 | F-GAM-08 | P1 | Weekly quests (user, xóm): for example "cả xóm 20 giờ tập trung" (the whole xóm focuses for that many hours), "3 sự kiện có ≥ 5 người" (events with enough people) | 50–300 Xu; progress shows ≤ 5 s | F-ECO-02 |
 | F-GAM-09 | P1 | Hall of fame board (250 Xu): who was thanked a lot, who hosted events this week | **No** ranking by focus hours | F-ECO-04 |
-| F-GAM-10 | P1 | Lofi radio (120 Xu): synchronised background music, same volume for everyone in the coffee zone | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
+| F-GAM-10 | P1 | Lofi radio (built into the coffee corner, not sold): synchronised background music, same volume for everyone in the coffee zone | All clients differ by ≤ 1 s; can be turned off in device settings (volume) | F-ECO-04 |
 | F-GAM-11 | P2 | Mascot (cat, 400 Xu): happy when the xóm is busy, sleeps when it is empty | Mood follows the number of people online; never "dies" | F-ECO-04 |
 | F-GAM-12 | P2 | Guestbook: guests visiting a public xóm leave a note | The xóm owner is notified; Owner/Admin can delete; 1 note/guest/day (proposed) | F-SOC-08 |
 | F-GAM-13 | P2 | End-of-term Xóm Wrapped: total hours, the friends you spent the most time with, the first item the group bought | Share card F-SOC-06 | F-SOC-06 |
@@ -384,3 +384,5 @@ Short of time: cut P2 first, then the P1 of S5 in reverse table order; keep all 
 | 0.19 | 21/12/2026 | F-MED-11: one person can record for the zone, anyone who refuses leaves the zone, no answer counts as consent, only real people count, the video is a speaker view and members watch it in the app (project owner decided on #482, see `_decisions.md`) |
 | 0.20 | 27/12/2026 | F-FOC-03 and F-ACC-10 no longer include automatic microphone behavior at shared rhythm breaks (project owner decision, see `_decisions.md`) |
 | 0.21 | 27/12/2026 | F-ADM-03: the join request flow is built now (project owner decided, see `_decisions.md`) |
+| 0.22 | 27/12/2026 | F-GAM-10: the radio is not sold in the shop (project owner decided, see `_decisions.md`) |
+| 0.23 | 27/12/2026 | F-FOC-03: the room chip reads "Nhịp 50/10" without the time left (project owner decided, see `_decisions.md`) |

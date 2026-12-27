@@ -24,7 +24,7 @@ const FEET_TO_CHEST_PX = 28;
 
 const recorderStatusOf = (model: WorldModel, interactable: NearbyInteractable["interactable"]) => {
   if (interactable.function !== "recorder") return null;
-  const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
+  const spaceItemId = interactable.spaceItemId;
   return spaceItemId ? (model.recorders.get(spaceItemId)?.recording.status ?? null) : null;
 };
 
@@ -94,7 +94,7 @@ export function InteractPrompt({
               interactable.interactableKey,
               model.liveTables,
             );
-            const spaceItemId = interactable.spaceItemId ?? model.recorderSpaceItemId;
+            const spaceItemId = interactable.spaceItemId;
             const recorderStatus =
               interactable.function === "recorder" && spaceItemId
                 ? (model.recorders.get(spaceItemId)?.recording.status ?? null)

@@ -1,5 +1,6 @@
 import { KNOCK_ADMIT_TTL_MS } from "@xom/core/rules";
 import { isEmoteKey } from "@xom/core/rules/emote";
+import { isEditableItem, placedItemColliders } from "@xom/core/rules/item-placement";
 import { decideZoneEntry } from "@xom/core/rules/zone";
 import {
   AutoWalk,
@@ -38,8 +39,10 @@ import { TILE_PX } from "@xom/protocol/enums";
 import type { ActiveMeetup, RecorderState } from "@xom/protocol/realtime";
 import { timeRange } from "#src/lib/calendar/week.ts";
 import { DEFAULT_TIME_ZONE } from "#src/lib/calendar/zoned-time.ts";
+import type { PlacementPreview } from "#src/lib/world/item-placement-preview.ts";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
+import { recorderInteractables } from "#src/lib/world/recorder-interactables.ts";
 
 export const PRIVATE_EVENT_TITLE = "Sự kiện riêng";
 
@@ -257,13 +260,19 @@ export class WorldModel {
   readonly npcs = new Map<NpcKey, Extract<ServerMessage, { type: "npc:state" }>>();
   liveTables: ReadonlySet<string> = new Set();
   coffeeRadio: SpaceItem | null = null;
-  recorderSpaceItemId: string | null = null;
+  liftedItemId: string | null = null;
+  editingItems = false;
   readonly placedPurchases = new Map<string, SpaceItem>();
   private radioAction: NearbyInteractable | null = null;
   readonly lead = new LeadController();
 
   predictor: AvatarPredictor | null = null;
+  placementPreview: PlacementPreview | null = null;
   private map: SimMap | null = null;
+
+  get simMap(): SimMap | null {
+    return this.map;
+  }
   private readonly admitted = new Map<string, number>();
   private areas: Extract<ServerMessage, { type: "space:snapshot" }>["areas"] = [];
   zoneAccess: readonly string[] | null = null;
@@ -313,10 +322,34 @@ export class WorldModel {
     });
   }
 
+  addPlacedItem(spaceItem: Extract<ServerMessage, { type: "item:placed" }>["spaceItem"]): boolean {
+    if (!isEditableItem(spaceItem) || spaceItem.stored) return false;
+    this.placedPurchases.set(spaceItem.spaceItemId, spaceItem);
+    this.map?.addColliders(spaceItem.spaceItemId, placedItemColliders(spaceItem));
+    return true;
+  }
+
+  removePlacedItem(spaceItemId: string): boolean {
+    this.map?.addColliders(spaceItemId, []);
+    return this.placedPurchases.delete(spaceItemId);
+  }
+
+  liftItem(spaceItemId: string | null): void {
+    this.liftedItemId = spaceItemId;
+    this.syncColliders();
+  }
+
+  private syncColliders(): void {
+    this.map?.clearColliders();
+    for (const [id, item] of this.placedPurchases)
+      if (id !== this.liftedItemId) this.map?.addColliders(id, placedItemColliders(item));
+  }
+
   setMap(map: SimMap): void {
     this.autoWalk.cancel();
     this.clearMapPings();
     this.map = map;
+    this.syncColliders();
     this.doorGates = builtInDoorGates<ClientDoorSubject>(map, (subject, zoneId) =>
       this.entryVerdict(zoneId, subject.self),
     );
@@ -481,6 +514,8 @@ export class WorldModel {
     const { x, y } = this.positionOf(me, now);
     const elevation = this.elevationOf(me);
     const items = nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, elevation);
+    for (const bought of this.placedPurchases.values())
+      items.push(...nearbyInteractables(recorderInteractables(bought), x, y, 1, elevation));
     const radio = this.coffeeRadio;
     if (this.role !== "guest" && radio && this.radioAction) {
       const feet = { x, y, zoneId: me.zoneId, elevation };
@@ -552,13 +587,11 @@ export class WorldModel {
         this.role = msg.self.role;
         this.placedPurchases.clear();
         for (const item of msg.spaceItems) {
-          if (!item.builtin && !item.stored) this.placedPurchases.set(item.spaceItemId, item);
+          if (isEditableItem(item) && !item.stored) this.placedPurchases.set(item.spaceItemId, item);
         }
+        this.syncColliders();
         this.coffeeRadio =
           msg.spaceItems.find((item) => item.builtin && item.function === "radio" && !item.stored) ?? null;
-        this.recorderSpaceItemId =
-          msg.spaceItems.find((item) => item.builtin && item.function === "recorder" && !item.stored)
-            ?.spaceItemId ?? null;
         this.radioAction = this.coffeeRadio
           ? {
               interactable: {
@@ -597,10 +630,17 @@ export class WorldModel {
       }
       case "item:placed": {
         const { spaceItem } = msg;
-        if (spaceItem.builtin || spaceItem.stored) return "none";
-        this.placedPurchases.set(spaceItem.spaceItemId, spaceItem);
+        return this.addPlacedItem(spaceItem) ? "state" : "none";
+      }
+      case "item:moved": {
+        const moved = this.placedPurchases.get(msg.spaceItemId);
+        if (!moved) return "none";
+        const { tx, ty, dir, zoneId } = msg;
+        this.addPlacedItem({ ...moved, tx, ty, dir, zoneId });
         return "state";
       }
+      case "item:removed":
+        return this.removePlacedItem(msg.spaceItemId) ? "state" : "none";
       case "item:state_changed": {
         if (this.coffeeRadio?.spaceItemId !== msg.spaceItemId || msg.state.function !== "radio")
           return "none";

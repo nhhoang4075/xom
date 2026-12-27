@@ -19,6 +19,7 @@ import {
 
 const WAIT_MS = 120_000;
 export const SERVE_TIMEOUT_MS = 5_000;
+export const SERVE_LOCK_MS = 600;
 export const SWING_WINDOW_MS = 240;
 export const SWING_COOLDOWN_MS = 350;
 const RESULT_MS = 30_000;
@@ -135,7 +136,7 @@ export class TableTennis {
     const player = match.players[seat];
     const opponent = match.players[otherSeat(seat)];
     if (!player || !opponent || (match.phase !== "serve" && match.phase !== "playing")) return r;
-    if (now < player.cooldownUntil) return r;
+    if (now < player.cooldownUntil || this.serveLocked(match, now)) return r;
     const swingSpin = Math.min(1, Math.max(-1, spin));
     player.swingSeq += 1;
     player.cooldownUntil = now + SWING_COOLDOWN_MS;
@@ -265,6 +266,11 @@ export class TableTennis {
       match.serving = otherSeat(match.serving);
       this.resetPoint(match, now);
     }
+  }
+
+  private serveLocked(match: Match, now: number): boolean {
+    if (match.phase !== "serve" || match.deadline === null) return false;
+    return now < match.deadline - SERVE_TIMEOUT_MS + SERVE_LOCK_MS;
   }
 
   private launchServe(match: Match, server: Player, spin: number, paddleVx = server.vx): void {

@@ -1716,3 +1716,90 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided:** pressing a file previews it. Images and PDF use the signed download URL; txt, md, docx, pptx, xlsx and zip show plain text from `GET /files/:fileId/preview`. A preview counts as opening the file.
 - **Who:** asked for by BienKieu1411 on 27/12/2026, who chose plain text for Word, Excel and PowerPoint; approved by project owner nhhoang4075 on 27/12/2026.
 - **Reason:** reading a document meant downloading it. Text extracted on the server sends no private file to a third party and needs no storage CORS change.
+
+## 27/12/2026 — The shop sells neither the rug nor the radio
+
+- **Original:** `02-domain.md` §7 sold the rug at 40 Xu and the radio at 120 Xu; the 13/12/2026 coffee radio decision kept the price for other placements.
+- **Decided:** `rug` is retired and `radio` is not sold. The built-in radio in the coffee corner stays; rugs already bought stay owned.
+- **Who:** project owner in the chat, 27/12/2026: "bỏ thảm đi, hiện nó k đặt nó bên dưới đồ khác được, bỏ radio đi".
+- **Reason:** other items cannot be placed on top of the rug; the radio is already built in.
+
+## 27/12/2026 — The fund-bought shop tab reads "Đồ vật"
+
+- **Original:** `11-screens.md` named the tab "Đồ trong xóm".
+- **Decided:** "Đồ vật".
+- **Who:** project owner in the chat, 27/12/2026: "thành \"Đồ vật\"", on a screenshot of the tab.
+
+## 27/12/2026 — Lock signs beside the meeting room doors
+
+- **Original:** `12-world.md` showed a locked zone only with the padlock and the wall behaviour.
+- **Decided:** the two meeting rooms also get a LimeZu OPEN/CLSD sign on the wall beside the door, following the lock state. The signs are not items for sale.
+- **Who:** project owner in the chat, 27/12/2026: "Đây k phải đồ vật để mua, dùng 2 bảng này vào trên space ở cạnh cửa 2 phòng họp để thể hiện phòng đang khoá hay mở đi".
+
+## 27/12/2026 — Room-limited items, sold recorder, shop catalog from the drawing page
+
+- **Original:** `02-domain.md` §7 listed the recorder as not sold; an item could only be limited to "some zone" (`zoneOnly`). Decorations were the P0 list with bench and sofa; big plant 70 Xu, 1×1.
+- **Decided:**
+  - Items may name the room kinds they can be placed in; zones declare their kind.
+  - The recorder is sold at 750 Xu, meeting rooms only, one per room; the built-in one in meeting room B stays free; no hourly fee yet.
+  - New floor decorations: balloons 20, easel 100, Christmas tree 150, snack fridge 200, piano 400, gold statue 500. Big plant 60 Xu, two tiles wide. Potted plant is named "Cây nhỏ", the cat "Mèo".
+  - Bench and sofa are no longer sold.
+  - Collision shapes and y-sort of floor items come from the owner's drawings.
+- **Who:** project owner in the chat, 27/12/2026: "ok, thế bạn đề xuất giá các đồ như nào" (design) and "cây lớn 60, giá tranh 100 Camera lên 750" (prices).
+- **Open:** items above 500 Xu need a vote and the vote is not built, so the recorder cannot be bought yet.
+
+
+## 27/12/2026 — Clock and painting hang at full wall height
+
+- **Original:** `12-world.md` §7.1 gave the wall clock and the painting one tile of wall height, which left them at floor level.
+- **Decided:** both take the two-tile wall height and hang in the middle of the wall. No collision: the wall already blocks.
+- **Who:** project owner in the chat, 27/12/2026: "Tranh và đồng hồ cho chiếm chiều cao gấp đôi đi để full tường và hiện ở giữa tường thay vì sát đất như hiện tại".
+
+## 27/12/2026 — The note board is two tiles wide
+
+- **Original:** `note_board` took 1×1 tile while its picture is two tiles wide.
+- **Decided:** it takes 2×1.
+- **Who:** project owner in the chat, 27/12/2026: "Đồ như này thì phải chiếm 2 ô ngang chứ?".
+
+## 27/12/2026 — Boards and projector are no longer sold
+
+- **Original:** `02-domain.md` §7 sold the whiteboard (100), note board (60), hall of fame board (250) and projector (300).
+- **Decided:** none of the four is sold. Built-in whiteboards stay and keep working.
+- **Who:** project owner in the chat, 27/12/2026: "Bỏ 4 cái này đi" (with a screenshot of the four shop cards).
+
+## 27/12/2026 — Only bought items and the built-in recorder can be edited
+
+- **Original:** `02-domain.md` §2 let Owner and Admin move and store items; the document cabinet and calendar board could be moved but not stored.
+- **Decided:** editing covers bought items and the built-in recorder. The radio, cabinet, calendar board and whiteboards cannot be moved or stored. The built-in recorder moves but is not stored, as other built-in items are not.
+- **Who:** project owner in the chat, 27/12/2026: "Chỉ cho chỉnh đồ vật mua được + ngoại lệ là cái camera được tặng sẵn. Lưu ý là radio không mua được và cũng k chỉnh được".
+
+## 27/12/2026 — Edit items bar wording and storage panel
+
+- **Original:** `11-screens.md` showed "14/24 ô đặt đồ" on the edit bar.
+- **Decided:** the bar shows "Đã sử dụng n/m". The storage is a side panel like the shop.
+- **Who:** project owner in the chat, 27/12/2026: "· 4/12 ô đặt đồ thành \"Đã sử dụng .../...\"" and "Có nhiều đồ thì sao? Cái giao diện nhỏ kiểu này chắp và thế?".
+
+## 27/12/2026 — Wall clock price
+
+- **Original:** `02-domain.md` §3.6 priced `wall_clock` at 40 Xu.
+- **Decided:** 50 Xu.
+- **Who:** project owner in the chat, 27/12/2026: "Đồng hồ treo tường cho lên 50 Xu".
+
+## 27/12/2026 — Voting for items above 500 Xu is built
+
+- **Original:** F-ECO-05 was left for later; `05-api.md` returned 409 `vote_required` above 500 Xu.
+- **Decided:** voting is built as `02-domain.md` §3.9 and `11-screens.md` L6 describe.
+- **Who:** project owner in the chat, 27/12/2026: "Ok rồi giờ làm cái biểu quyết tôi xem".
+- **Filled in while building:** the reason is 1–200 characters; the voters and the reason are stored on `votes`.
+
+## 27/12/2026 — A swing right after a point does not serve
+
+- **Original:** any swing from the server during the serve sent the ball.
+- **Decided:** swings in the first 600 ms of a serve are ignored. The length was chosen while building.
+- **Who:** project owner in the chat, 27/12/2026: "Hiện tại bóng bàn còn 1 điểm là khi tình huống bóng kết thúc mà lỡ bấm Space lúc đó thì bóng giao bất ngờ luôn".
+
+## 27/12/2026 — The room chip does not show the time left
+
+- **Original:** the room chip read "Nhịp 50/10 · còn 23 phút" and "Nghỉ · còn 5 phút" (see the decision of 15/12/2026).
+- **Decided:** the room chip reads "Nhịp 50/10" and "Nghỉ" only. The dock clock still counts down.
+- **Who:** project owner in the chat, 27/12/2026: "Bỏ cái "còn... đi".

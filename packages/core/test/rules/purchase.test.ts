@@ -79,15 +79,6 @@ describe("checkPurchase", () => {
   });
   test("an item bought into storage takes no slot", () =>
     expect(checkPurchase({ ...base, placed: false, purchasedPlaced: 12 })).toEqual({ ok: true }));
-  test("a projector must be placed in a zone, 1 per zone", () => {
-    const projector = { ...base, itemKey: "projector" };
-    expect(checkPurchase({ ...projector, placed: false })).toEqual({ ok: false, reason: "zone_required" });
-    expect(checkPurchase({ ...projector, zoneId: "z" })).toEqual({ ok: true });
-    expect(checkPurchase({ ...projector, zoneId: "z", sameInZone: 1 })).toEqual({
-      ok: false,
-      reason: "limit_zone",
-    });
-  });
   test("a shop listing decides the price and the level", () => {
     expect(checkPurchase({ ...base, fundBalance: 30, listing: { price: 31, minSpaceLevel: 1 } })).toEqual({
       ok: false,
@@ -105,34 +96,25 @@ describe("checkPurchase", () => {
       reason: "limit_zone",
     });
   });
-  test("whiteboards by space level, also when bought into storage", () => {
-    expect(checkPurchase({ ...base, itemKey: "whiteboard", placed: false })).toEqual({
-      ok: false,
-      reason: "whiteboard_limit",
-    });
-    expect(checkPurchase({ ...base, itemKey: "whiteboard" })).toEqual({
-      ok: false,
-      reason: "whiteboard_limit",
-    });
-    expect(checkPurchase({ ...base, itemKey: "whiteboard", totalContributed: 1500 }).ok).toBe(true);
+  test.each(["whiteboard", "note_board", "fame_board", "projector"])("the %s is not for sale", (itemKey) => {
+    expect(checkPurchase({ ...base, itemKey })).toEqual({ ok: false, reason: "not_for_sale" });
   });
-  test("the built-in recorder cannot be bought at any space level", () => {
-    for (const totalContributed of [0, 1500, 1_000_000]) {
-      expect(checkPurchase({ ...base, itemKey: "recorder", zoneId: "z", totalContributed })).toEqual({
-        ok: false,
-        reason: "not_for_sale",
-      });
-    }
+  test("the recorder is sold one per meeting room", () => {
+    const rich = { ...base, itemKey: "recorder", fundBalance: 750, totalContributed: 1500 };
+    expect(checkPurchase({ ...rich, zoneId: "z" }).ok).toBe(true);
+    expect(checkPurchase({ ...rich, zoneId: "z", sameInZone: 1 })).toEqual({
+      ok: false,
+      reason: "limit_zone",
+    });
+    expect(checkPurchase({ ...rich, zoneId: null })).toEqual({ ok: false, reason: "zone_required" });
   });
   test("insufficient funds (exactly the price can still be bought)", () => {
     expect(checkPurchase({ ...base, fundBalance: 29 })).toEqual({ ok: false, reason: "insufficient_funds" });
     expect(checkPurchase({ ...base, fundBalance: 30 }).ok).toBe(true);
   });
-  test("fame board: 1 per space", () => {
-    expect(checkPurchase({ ...base, itemKey: "fame_board", sameInSpace: 1 })).toEqual({
-      ok: false,
-      reason: "limit_space",
-    });
+  test("the cat: 1 per space", () => {
+    const cat = { ...base, itemKey: "mascot_cat", fundBalance: 400 };
+    expect(checkPurchase({ ...cat, sameInSpace: 1 })).toEqual({ ok: false, reason: "limit_space" });
   });
 });
 

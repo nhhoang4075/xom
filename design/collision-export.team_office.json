@@ -4250,32 +4250,6 @@
    "name": "Corkboard"
   },
   {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 128,
-    "y": 768
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
-   },
-   "interact": []
-  },
-  {
    "key": "item_57",
    "function": null,
    "builtin": true,
@@ -4374,32 +4348,6 @@
       "h": 32
      }
     ]
-   },
-   "interact": []
-  },
-  {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 160,
-    "y": 800
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
    },
    "interact": []
   },
@@ -4591,32 +4539,6 @@
    "interact": []
   },
   {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 128,
-    "y": 832
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
-   },
-   "interact": []
-  },
-  {
    "key": "item_65",
    "function": null,
    "builtin": true,
@@ -4647,58 +4569,6 @@
       "h": 16
      }
     ]
-   },
-   "interact": []
-  },
-  {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 128,
-    "y": 864
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
-   },
-   "interact": []
-  },
-  {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 320,
-    "y": 864
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
    },
    "interact": []
   },
@@ -4859,32 +4729,6 @@
    "interact": []
   },
   {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 320,
-    "y": 896
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
-   },
-   "interact": []
-  },
-  {
    "key": "item_67",
    "function": null,
    "builtin": true,
@@ -4915,32 +4759,6 @@
       "h": 44
      }
     ]
-   },
-   "interact": []
-  },
-  {
-   "key": "item_56",
-   "function": null,
-   "builtin": true,
-   "sortY": 0,
-   "sortYAuto": true,
-   "at": {
-    "x": 384,
-    "y": 928
-   },
-   "pieces": [
-    {
-     "f": "1_Interiors/16x16/Interiors_16x16.png",
-     "sx": 160,
-     "sy": 6112,
-     "w": 16,
-     "h": 16,
-     "dx": 0,
-     "dy": 0
-    }
-   ],
-   "colliders": {
-    "default": []
    },
    "interact": []
   },

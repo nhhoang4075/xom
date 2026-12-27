@@ -556,13 +556,14 @@
 }
 
 .railRow {
-  display: flex;
-  align-items: center;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: var(--xom-space-2);
 }
 
 .railRow .rail {
-  flex: 1;
+  justify-self: stretch;
   min-width: 0;
 }
 

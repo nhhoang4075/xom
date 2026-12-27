@@ -67,20 +67,22 @@ export function WalletPanel({ visible }: { visible: boolean }) {
       )}
       <section className={styles.section} aria-label="Dòng sổ gần đây">
         <h3 className={styles.heading}>Gần đây</h3>
-        {ledger.isError ? (
-          <p className={styles.error} role="alert">
-            Không tải được lịch sử Xu
-          </p>
-        ) : ledger.isPending ? (
-          <Skeleton variant="card" />
-        ) : (
-          <LedgerList
-            entries={ledger.data.items}
-            showActor={false}
-            emptyMessage="Ví chưa có dòng sổ nào"
-            xp={xpByLedgerLine(ledger.data.items, xpLedger.data?.items ?? [])}
-          />
-        )}
+        <div className={styles.scroll}>
+          {ledger.isError ? (
+            <p className={styles.error} role="alert">
+              Không tải được lịch sử Xu
+            </p>
+          ) : ledger.isPending ? (
+            <Skeleton variant="card" />
+          ) : (
+            <LedgerList
+              entries={ledger.data.items}
+              showActor={false}
+              emptyMessage="Ví chưa có dòng sổ nào"
+              xp={xpByLedgerLine(ledger.data.items, xpLedger.data?.items ?? [])}
+            />
+          )}
+        </div>
       </section>
     </div>
   );

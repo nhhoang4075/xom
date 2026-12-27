@@ -7,6 +7,7 @@ export const walletQueryKeys = {
   mine: ["me", "wallets"] as const,
   fund: (spaceId: string) => ["spaces", spaceId, "fund"] as const,
   fundLedger: (spaceId: string) => ["spaces", spaceId, "fund-ledger"] as const,
+  votes: (spaceId: string) => ["spaces", spaceId, "votes"] as const,
   myLedger: ["me", "ledger"] as const,
   myXpLedger: ["me", "ledger", "xp"] as const,
 };
@@ -35,4 +36,5 @@ export function cacheWalletChanged(
   );
   void queryClient.invalidateQueries({ queryKey: key });
   void queryClient.invalidateQueries({ queryKey: walletQueryKeys.fundLedger(spaceId) });
+  void queryClient.invalidateQueries({ queryKey: walletQueryKeys.votes(spaceId) });
 }

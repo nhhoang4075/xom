@@ -33,7 +33,7 @@ export async function seedTestItems(db: Db): Promise<void> {
       { ...base, itemKey: "shelf", name: "Kệ", price: 150 },
       { ...base, itemKey: "projector", name: "Máy chiếu", price: 300 },
     ])
-    .onConflictDoNothing();
+    .onConflictDoUpdate({ target: schema.items.itemKey, set: { retiredAt: null } });
 }
 
 export async function attachBoardPage(

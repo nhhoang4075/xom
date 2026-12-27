@@ -37,7 +37,7 @@ export interface TeamOfficeData {
   width: number;
   height: number;
   rows: readonly string[];
-  zones: readonly Pick<MapZoneData, "mapKey" | "name" | "privacy" | "mode" | "rect">[];
+  zones: readonly Pick<MapZoneData, "mapKey" | "name" | "privacy" | "mode" | "kind" | "rect">[];
   areas: readonly (Pick<MapAreaData, "areaKey"> & { bounds: TileRect; gates: readonly TileRect[] })[];
   spawns: readonly { tx: number; ty: number }[];
   hitbox: { w: number; h: number };
@@ -96,6 +96,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       name: "Phòng họp A",
       privacy: "open",
       mode: "talk",
+      kind: "meeting",
       rect: {
         tx: 1,
         ty: 4,
@@ -108,6 +109,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       name: "Phòng họp B",
       privacy: "open",
       mode: "talk",
+      kind: "meeting",
       rect: {
         tx: 15,
         ty: 4,
@@ -120,6 +122,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       name: "Góc yên lặng",
       privacy: "open",
       mode: "quiet",
+      kind: "focus",
       rect: {
         tx: 18,
         ty: 23,
@@ -132,6 +135,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       name: "Góc cà phê",
       privacy: "open",
       mode: "talk",
+      kind: "pantry",
       rect: {
         tx: 1,
         ty: 23,
@@ -144,6 +148,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       name: "Vườn thư giãn",
       privacy: "open",
       mode: "talk",
+      kind: "garden",
       rect: {
         tx: 42,
         ty: 18,
@@ -156,6 +161,7 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       name: "Phòng sự kiện",
       privacy: "open",
       mode: "stage",
+      kind: "event",
       rect: {
         tx: 44,
         ty: 4,
@@ -986,33 +992,6 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
           r: 64,
         },
       ],
-    },
-    {
-      key: "item_17",
-      at: {
-        x: 512,
-        y: 192,
-      },
-      colliders: {
-        default: [
-          {
-            type: "rect",
-            x: 2,
-            y: 2,
-            w: 24,
-            h: 16,
-          },
-        ],
-      },
-      interact: [
-        {
-          type: "circle",
-          x: 16,
-          y: 22,
-          r: 56,
-        },
-      ],
-      templateObjectKey: "meeting-b-recorder",
     },
     {
       key: "item_21",

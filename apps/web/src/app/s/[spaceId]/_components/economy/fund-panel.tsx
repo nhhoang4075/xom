@@ -91,35 +91,37 @@ export function FundPanel({
       )}
       <section className={styles.section} aria-label="Sổ quỹ">
         <h3 className={styles.heading}>Sổ quỹ</h3>
-        {!member ? (
-          <div className={styles.empty}>
-            <EmptyState
-              illustration={<Icon icon={Lock} />}
-              message="Chỉ thành viên của xóm mới xem được sổ quỹ."
-            />
-          </div>
-        ) : ledger.isError ? (
-          <p className={styles.error} role="alert">
-            Không tải được sổ quỹ
-          </p>
-        ) : ledger.isPending ? (
-          <Skeleton variant="card" />
-        ) : (
-          <>
-            <LedgerList entries={entries} showActor emptyMessage="Quỹ xóm chưa có dòng sổ nào" />
-            {ledger.hasNextPage ? (
-              <Button
-                className={styles.more}
-                variant="secondary"
-                size="sm"
-                loading={ledger.isFetchingNextPage}
-                onClick={() => void ledger.fetchNextPage()}
-              >
-                Tải thêm
-              </Button>
-            ) : null}
-          </>
-        )}
+        <div className={styles.scroll}>
+          {!member ? (
+            <div className={styles.empty}>
+              <EmptyState
+                illustration={<Icon icon={Lock} />}
+                message="Chỉ thành viên của xóm mới xem được sổ quỹ."
+              />
+            </div>
+          ) : ledger.isError ? (
+            <p className={styles.error} role="alert">
+              Không tải được sổ quỹ
+            </p>
+          ) : ledger.isPending ? (
+            <Skeleton variant="card" />
+          ) : (
+            <>
+              <LedgerList entries={entries} showActor emptyMessage="Quỹ xóm chưa có dòng sổ nào" />
+              {ledger.hasNextPage ? (
+                <Button
+                  className={styles.more}
+                  variant="secondary"
+                  size="sm"
+                  loading={ledger.isFetchingNextPage}
+                  onClick={() => void ledger.fetchNextPage()}
+                >
+                  Tải thêm
+                </Button>
+              ) : null}
+            </>
+          )}
+        </div>
       </section>
       {member ? (
         <ContributeDialog

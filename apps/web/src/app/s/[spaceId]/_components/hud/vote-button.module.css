@@ -1,0 +1,82 @@
+.button {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: -4px 0;
+  padding: 0;
+  border: 3px solid var(--xom-color-coin);
+  border-radius: var(--xom-radius-full);
+  background:
+    linear-gradient(var(--xom-color-coin-soft), var(--xom-color-coin-soft)), var(--xom-color-surface);
+  box-shadow: var(--xom-shadow-hud);
+  color: var(--xom-color-coin-text);
+  cursor: pointer;
+  pointer-events: auto;
+  animation:
+    ring 1.6s ease-out infinite,
+    shake 2.4s ease-in-out infinite;
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--xom-space-1);
+  border: 2px solid var(--xom-color-surface);
+  border-radius: var(--xom-radius-full);
+  background: var(--xom-color-danger);
+  color: var(--xom-color-surface);
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-semibold);
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button {
+    animation: none;
+  }
+}
+
+@keyframes ring {
+  from {
+    box-shadow: 0 0 0 0 var(--xom-color-coin);
+  }
+
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+@keyframes shake {
+  0%,
+  60%,
+  100% {
+    transform: translateX(0);
+  }
+
+  64%,
+  72%,
+  80%,
+  88% {
+    transform: translateX(-4px);
+  }
+
+  68%,
+  76%,
+  84%,
+  92% {
+    transform: translateX(4px);
+  }
+}

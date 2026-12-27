@@ -35,3 +35,9 @@
     animation: none;
   }
 }
+
+span.thumb {
+  display: grid;
+  place-items: center;
+  color: var(--xom-color-text-muted);
+}

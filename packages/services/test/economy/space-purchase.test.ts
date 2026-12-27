@@ -42,7 +42,7 @@ test("only staff can buy, and a price above 500 Xu never changes the fund or cre
     { spaceId, userId: guest, role: "guest" },
   ]);
 
-  const itemKey = "whiteboard";
+  const itemKey = "easel";
   await deps.db.update(items).set({ price: 501 }).where(eq(items.itemKey, itemKey));
   try {
     for (const actor of [member, guest, outsider]) {
@@ -87,7 +87,7 @@ test("only staff can buy, and a price above 500 Xu never changes the fund or cre
 test("same-key replays and concurrent spending serialize under the fund lock", async () => {
   const { owner, spaceId } = await fundedSpace("shop_concurrent", 100);
   const anotherSpace = await makeSpace(deps.db, owner);
-  const buy = (key: string) => createSpacePurchase(deps, owner, spaceId, key, { itemKey: "whiteboard" });
+  const buy = (key: string) => createSpacePurchase(deps, owner, spaceId, key, { itemKey: "easel" });
   const [first, replay] = await Promise.all([buy("test-dupe-key"), buy("test-dupe-key")]);
   expect(replay).toEqual(first);
   expect((await getFund(deps, owner, spaceId)).balance).toBe(0);
@@ -95,7 +95,7 @@ test("same-key replays and concurrent spending serialize under the fund lock", a
   await lifetime(spaceId, 1500);
   await expect(buy("test-other-key")).rejects.toMatchObject({ code: "insufficient_funds" });
   await expect(
-    createSpacePurchase(deps, owner, anotherSpace, "test-dupe-key", { itemKey: "whiteboard" }),
+    createSpacePurchase(deps, owner, anotherSpace, "test-dupe-key", { itemKey: "easel" }),
   ).rejects.toMatchObject({ code: "idempotency_conflict" });
   await expect(
     createSpacePurchase(deps, owner, spaceId, "test-dupe-key", { itemKey: "radio" }),
@@ -105,7 +105,7 @@ test("same-key replays and concurrent spending serialize under the fund lock", a
   await lifetime(contender.spaceId, 1500);
   const attempts = await Promise.allSettled(
     ["test-spend-one", "test-spend-two"].map((key) =>
-      createSpacePurchase(deps, contender.owner, contender.spaceId, key, { itemKey: "whiteboard" }),
+      createSpacePurchase(deps, contender.owner, contender.spaceId, key, { itemKey: "easel" }),
     ),
   );
   expect(attempts.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
@@ -118,7 +118,7 @@ test("outer rollback removes the purchase and its pending publication", async ()
   const key = "test-rollback";
   await expect(
     deps.db.transaction(async (tx) => {
-      await createSpacePurchase({ db: tx }, owner, spaceId, key, { itemKey: "whiteboard" });
+      await createSpacePurchase({ db: tx }, owner, spaceId, key, { itemKey: "easel" });
       throw new Error("HTTP receipt failed");
     }),
   ).rejects.toThrow("HTTP receipt failed");
@@ -130,7 +130,7 @@ test("outer rollback removes the purchase and its pending publication", async ()
       .from(ledgerEntries)
       .where(and(eq(ledgerEntries.reason, "purchase"), eq(ledgerEntries.actorId, owner))),
   ).toHaveLength(0);
-  const result = await createSpacePurchase(deps, owner, spaceId, key, { itemKey: "whiteboard" });
+  const result = await createSpacePurchase(deps, owner, spaceId, key, { itemKey: "easel" });
   expect(
     await deps.db
       .select()
@@ -141,19 +141,19 @@ test("outer rollback removes the purchase and its pending publication", async ()
 
 test("a failed item insert rolls back the debit and allows retry with the same key", async () => {
   const { owner, spaceId } = await fundedSpace("shop_item_insert", 100);
-  await deps.db.execute(sql`ALTER TABLE space_items ADD CONSTRAINT test_reject_new_stored_whiteboard
-    CHECK (item_key <> 'whiteboard' OR stored_at IS NULL) NOT VALID`);
+  await deps.db.execute(sql`ALTER TABLE space_items ADD CONSTRAINT test_reject_new_stored_easel
+    CHECK (item_key <> 'easel' OR stored_at IS NULL) NOT VALID`);
   try {
     await expect(
-      createSpacePurchase(deps, owner, spaceId, "test-item-insert", { itemKey: "whiteboard" }),
+      createSpacePurchase(deps, owner, spaceId, "test-item-insert", { itemKey: "easel" }),
     ).rejects.toMatchObject({ cause: { errno: "23514" } });
     expect((await getFund(deps, owner, spaceId)).balance).toBe(100);
     expect(await deps.db.select().from(spaceItems).where(eq(spaceItems.spaceId, spaceId))).toHaveLength(0);
   } finally {
-    await deps.db.execute(sql`ALTER TABLE space_items DROP CONSTRAINT test_reject_new_stored_whiteboard`);
+    await deps.db.execute(sql`ALTER TABLE space_items DROP CONSTRAINT test_reject_new_stored_easel`);
   }
   const result = await createSpacePurchase(deps, owner, spaceId, "test-item-insert", {
-    itemKey: "whiteboard",
+    itemKey: "easel",
   });
   expect(result.spaceItem?.stored).toBe(true);
   expect((await getFund(deps, owner, spaceId)).balance).toBe(0);
@@ -162,7 +162,7 @@ test("a failed item insert rolls back the debit and allows retry with the same k
 test("publisher resumes an acknowledged item event and sends the current purchase wallet event to its space", async () => {
   const { owner, spaceId } = await fundedSpace("shop_publish", 100);
   const bought = await createSpacePurchase(deps, owner, spaceId, "test-publish", {
-    itemKey: "whiteboard",
+    itemKey: "easel",
   });
   const bus = new MemoryEventBus();
   const events: BusEvent[] = [];
@@ -238,56 +238,38 @@ const lifetime = (spaceId: string, amount: number) =>
     .set({ lifetimeEarned: amount })
     .where(and(eq(schema.wallets.spaceId, spaceId), eq(schema.wallets.currency, "coin")));
 
-test("the space level limits whiteboards, counting stored and built-in ones", async () => {
-  const { owner, spaceId } = await fundedSpace("shop_boards", 1000);
-  const buy = (key: string) => createSpacePurchase(deps, owner, spaceId, key, { itemKey: "whiteboard" });
-  await buy("test-board-one");
-  await expect(buy("test-board-two")).rejects.toMatchObject({
-    code: "slot_limit_reached",
-    details: { reason: "whiteboard_limit" },
-  });
-  expect((await getFund(deps, owner, spaceId)).balance).toBe(900);
-  expect(await purchasedItems(spaceId)).toHaveLength(1);
-  await lifetime(spaceId, 1500);
-  await buy("test-board-two");
-  await expect(buy("test-board-three")).rejects.toMatchObject({ code: "slot_limit_reached" });
-
-  const office = await fundedOffice("shop_office_boards", 1000);
-  await expect(
-    createSpacePurchase(deps, office.owner, office.spaceId, "test-office-board", { itemKey: "whiteboard" }),
-  ).rejects.toMatchObject({ code: "slot_limit_reached", details: { reason: "whiteboard_limit" } });
-  expect((await getFund(deps, office.owner, office.spaceId)).balance).toBe(1000);
-});
+const priceRecorder = (price: number) =>
+  deps.db.update(items).set({ price }).where(eq(items.itemKey, "recorder"));
 
 test("a zone-only item is refused without a zone and bought at a valid position in one", async () => {
-  await seedTestItems(deps.db);
-  const { owner, spaceId } = await fundedOffice("shop_projector", 1000);
+  await priceRecorder(300);
+  const { owner, spaceId } = await fundedOffice("shop_recorder", 1000);
   const buy = (key: string, placement?: { tx: number; ty: number; dir: "down" }) =>
-    createSpacePurchase(deps, owner, spaceId, key, { itemKey: "projector", placement });
+    createSpacePurchase(deps, owner, spaceId, key, { itemKey: "recorder", placement });
 
-  await expect(buy("test-projector-stored")).rejects.toMatchObject({
+  await expect(buy("test-recorder-stored")).rejects.toMatchObject({
     code: "validation_failed",
     details: { reason: "zone" },
   });
-  await expect(buy("test-projector-floor", { tx: 9, ty: 6, dir: "down" })).rejects.toMatchObject({
+  await expect(buy("test-recorder-floor", { tx: 9, ty: 15, dir: "down" })).rejects.toMatchObject({
     code: "validation_failed",
   });
   expect((await getFund(deps, owner, spaceId)).balance).toBe(1000);
   expect(await purchasedItems(spaceId)).toHaveLength(0);
 
-  const at = { tx: 9, ty: 4, dir: "down" as const };
-  const bought = await buy("test-projector-placed", at);
+  const at = { tx: 9, ty: 6, dir: "down" as const };
+  const bought = await buy("test-recorder-placed", at);
   const [meetingA] = await deps.db
     .select()
     .from(schema.zones)
     .where(and(eq(schema.zones.spaceId, spaceId), eq(schema.zones.zoneKey, "meeting-a")));
   expect(bought.spaceItem).toMatchObject({ ...at, stored: false, zoneId: meetingA?.id });
   expect((await getFund(deps, owner, spaceId)).balance).toBe(700);
-  expect(await buy("test-projector-placed", at)).toEqual(bought);
-  await expect(buy("test-projector-placed", { ...at, tx: 8 })).rejects.toMatchObject({
+  expect(await buy("test-recorder-placed", at)).toEqual(bought);
+  await expect(buy("test-recorder-placed", { ...at, tx: 8 })).rejects.toMatchObject({
     code: "idempotency_conflict",
   });
-  await expect(buy("test-projector-overlap", at)).rejects.toMatchObject({
+  await expect(buy("test-recorder-overlap", at)).rejects.toMatchObject({
     code: "validation_failed",
     details: { reason: "overlap" },
   });
@@ -302,16 +284,36 @@ test("a zone-only item is refused without a zone and bought at a valid position 
   ).toEqual(bought.spaceItem as NonNullable<typeof bought.spaceItem>);
 });
 
-test("a second radio in the coffee zone is over the zone limit", async () => {
-  const { owner, spaceId } = await fundedOffice("shop_radio", 1000);
+test("a second recorder in the same zone is over the zone limit", async () => {
+  const { owner, spaceId } = await fundedOffice("shop_zone_limit", 1000);
+  await priceRecorder(300);
+  const first = await createSpacePurchase(deps, owner, spaceId, "test-zone-first", {
+    itemKey: "recorder",
+    placement: { tx: 9, ty: 6, dir: "down" },
+  });
+  await deps.db
+    .update(spaceItems)
+    .set({ tx: 50, ty: 2 })
+    .where(eq(spaceItems.id, first.spaceItem?.spaceItemId ?? ""));
   await expect(
-    createSpacePurchase(deps, owner, spaceId, "test-radio-zone", {
-      itemKey: "radio",
-      placement: { tx: 9, ty: 25, dir: "down" },
+    createSpacePurchase(deps, owner, spaceId, "test-zone-second", {
+      itemKey: "recorder",
+      placement: { tx: 9, ty: 6, dir: "down" },
     }),
   ).rejects.toMatchObject({ code: "slot_limit_reached", details: { reason: "limit_zone" } });
-  expect((await getFund(deps, owner, spaceId)).balance).toBe(1000);
+  expect((await getFund(deps, owner, spaceId)).balance).toBe(700);
 });
+
+test.each(["radio", "rug", "whiteboard", "note_board", "fame_board", "projector"])(
+  "the shop does not sell the %s",
+  async (itemKey) => {
+    const { owner, spaceId } = await fundedOffice(`shop_unsold_${itemKey}`, 1000);
+    await expect(
+      createSpacePurchase(deps, owner, spaceId, `test-unsold-${itemKey}`, { itemKey }),
+    ).rejects.toMatchObject({ code: "not_found" });
+    expect((await getFund(deps, owner, spaceId)).balance).toBe(1000);
+  },
+);
 
 test("placed purchases fill the item slots of the level while storage stays open", async () => {
   await seedTestItems(deps.db);
@@ -327,29 +329,35 @@ test("placed purchases fill the item slots of the level while storage stays open
     })
     .onConflictDoNothing();
   await deps.db
+    .insert(items)
+    .values({ itemKey: "potted_plant", kind: "furniture", price: 30, name: "Chậu cây" })
+    .onConflictDoNothing();
+  await deps.db
     .insert(spaceItems)
     .values(
       Array.from({ length: 12 }, () => ({ spaceId, itemKey: "fame_board", tx: 50, ty: 2, placedBy: owner })),
     );
   await expect(
     createSpacePurchase(deps, owner, spaceId, "test-slots-placed", {
-      itemKey: "projector",
-      placement: { tx: 9, ty: 4, dir: "down" },
+      itemKey: "potted_plant",
+      placement: { tx: 28, ty: 15, dir: "down" },
     }),
   ).rejects.toMatchObject({ code: "slot_limit_reached", details: { reason: "no_slots" } });
-  const stored = await createSpacePurchase(deps, owner, spaceId, "test-slots-stored", { itemKey: "radio" });
+  const stored = await createSpacePurchase(deps, owner, spaceId, "test-slots-stored", {
+    itemKey: "potted_plant",
+  });
   expect(stored.spaceItem?.stored).toBe(true);
-  expect((await getFund(deps, owner, spaceId)).balance).toBe(880);
+  expect((await getFund(deps, owner, spaceId)).balance).toBe(970);
 });
 
 test("decor with collision shapes can be bought at a position and is charged once each", async () => {
   const { owner, spaceId } = await fundedOffice("shop_decor", 1000);
   const decor = [
-    { itemKey: "potted_plant", price: 30, name: "Chậu cây", tx: 28 },
+    { itemKey: "potted_plant", price: 30, name: "Cây nhỏ", tx: 28 },
     { itemKey: "floor_lamp", price: 60, name: "Đèn cây", tx: 30 },
-    { itemKey: "big_plant", price: 70, name: "Cây lớn", tx: 32 },
-    { itemKey: "bench", price: 50, name: "Ghế dài", tx: 34 },
-    { itemKey: "sofa", price: 80, name: "Sofa", tx: 37 },
+    { itemKey: "big_plant", price: 60, name: "Cây lớn", tx: 32 },
+    { itemKey: "easel", price: 100, name: "Giá tranh", tx: 35 },
+    { itemKey: "gold_statue", price: 500, name: "Tượng vàng", tx: 37 },
   ];
   await deps.db
     .insert(items)
@@ -362,5 +370,5 @@ test("decor with collision shapes can be bought at a position and is charged onc
     });
     expect(bought.spaceItem).toMatchObject({ itemKey, tx, ty: 15, stored: false });
   }
-  expect((await getFund(deps, owner, spaceId)).balance).toBe(710);
+  expect((await getFund(deps, owner, spaceId)).balance).toBe(250);
 });

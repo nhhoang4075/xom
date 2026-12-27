@@ -45,10 +45,7 @@ export function focusClock(
 
 export function zoneRhythmNotice(zoneRhythm: ZoneRhythm, now: number): string {
   const info = rhythmPhaseAt(zoneRhythm.rhythm, zoneRhythm.startedAt, now);
-  const minutes = Math.max(1, Math.ceil((info.phaseEndsAt - now) / 60_000));
-  return info.phase === "work"
-    ? `Nhịp ${RHYTHM_LABELS[zoneRhythm.rhythm]} · còn ${minutes} phút`
-    : `Nghỉ · còn ${minutes} phút`;
+  return info.phase === "work" ? `Nhịp ${RHYTHM_LABELS[zoneRhythm.rhythm]}` : "Nghỉ";
 }
 
 export function joinsRhythmOnEntry(

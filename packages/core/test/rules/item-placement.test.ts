@@ -167,32 +167,75 @@ test("the generated team office data matches the server map with real placement 
   expect(templateItemPlacement("club_house")).toBeUndefined();
 });
 
-test.each(["potted_plant", "floor_lamp", "big_plant", "bench", "sofa"])(
-  "%s has a collision shape inside its footprint and a place in team_office",
-  (key) => {
-    const item = furniture(key);
-    const shapes = placementColliders(item);
-    expect(shapes).toHaveLength(1);
-    for (const shape of shapes ?? []) {
-      if (shape.type !== "rect") throw new Error("Expected a rectangle.");
-      expect(shape.x).toBeGreaterThanOrEqual(0);
-      expect(shape.y).toBeGreaterThanOrEqual(0);
-      expect(shape.x + shape.w).toBeLessThanOrEqual(item.footprint.w * TILE_PX);
-      expect(shape.y + shape.h).toBeLessThanOrEqual(item.footprint.h * TILE_PX);
-    }
-    const map = createMap(templateMap("team_office"));
-    const geometry = templateItemPlacement("team_office");
-    if (!geometry) throw new Error("Team office placement geometry is missing.");
-    const colliders = placeShapes(shapes ?? [], { x: 30 * TILE_PX, y: 16 * TILE_PX });
+test.each([
+  "potted_plant",
+  "floor_lamp",
+  "big_plant",
+  "easel",
+  "christmas_tree",
+  "snack_fridge",
+  "piano",
+  "gold_statue",
+])("%s has one collision shape across its footprint and a place in team_office", (key) => {
+  const item = furniture(key);
+  const shapes = placementColliders(item);
+  expect(shapes).toHaveLength(1);
+  for (const shape of shapes ?? []) {
+    if (shape.type !== "rect") throw new Error("Expected a rectangle.");
+    expect(shape.x).toBeGreaterThanOrEqual(0);
+    expect(shape.y).toBeGreaterThanOrEqual(0);
+    expect(shape.x + shape.w).toBeLessThanOrEqual(item.footprint.w * TILE_PX);
+  }
+  const map = createMap(templateMap("team_office"));
+  const geometry = templateItemPlacement("team_office");
+  if (!geometry) throw new Error("Team office placement geometry is missing.");
+  const colliders = placeShapes(shapes ?? [], { x: 30 * TILE_PX, y: 16 * TILE_PX });
+  expect(
+    checkItemPlacement({
+      ...base,
+      map,
+      geometry,
+      item,
+      position: { tx: 30, ty: 15, dir: "down" },
+      colliders,
+    }),
+  ).toMatchObject({ ok: true });
+});
+
+test("the recorder is placed only in a meeting room", () => {
+  const item = furniture("recorder");
+  const map = createMap(templateMap("team_office"));
+  const geometry = templateItemPlacement("team_office");
+  if (!geometry) throw new Error("Team office placement geometry is missing.");
+  const at = (tx: number, ty: number) =>
+    checkItemPlacement({
+      ...base,
+      map,
+      geometry,
+      item,
+      position: { tx, ty, dir: "down" },
+      colliders: [],
+    });
+  expect(at(3, 12)).toMatchObject({ ok: true });
+  expect(at(30, 15)).toEqual({ ok: false, reason: "zone" });
+});
+
+test("an invisible map item does not take its tile", () => {
+  const geometry = templateItemPlacement("team_office");
+  if (!geometry) throw new Error("Team office placement geometry is missing.");
+  const map = createMap(templateMap("team_office"));
+  for (const position of [
+    { tx: 10, ty: 26, dir: "down" as const },
+    { tx: 12, ty: 28, dir: "down" as const },
+  ])
     expect(
       checkItemPlacement({
         ...base,
         map,
         geometry,
-        item,
-        position: { tx: 30, ty: 15, dir: "down" },
-        colliders,
+        item: furniture("balloon_blue"),
+        position,
+        colliders: [],
       }),
     ).toMatchObject({ ok: true });
-  },
-);
+});

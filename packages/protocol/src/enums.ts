@@ -41,6 +41,8 @@ export const ZONE_PRIVACIES = ["open", "private"] as const;
  */
 export const ZONE_MODES = ["talk", "quiet", "stage"] as const;
 
+export const ZONE_KINDS = ["meeting", "focus", "pantry", "garden", "event"] as const;
+
 /**
  * Hằng số: trạng thái hiện diện của user (Presence.state).
  * - `online`: đang online

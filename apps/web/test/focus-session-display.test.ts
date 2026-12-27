@@ -72,7 +72,7 @@ describe("focus session display", () => {
     expect(focusClock(session("free", "z2"), zoneRhythm, 20 * minute).label).toBeNull();
   });
 
-  test("the room notice names the rhythm and the time left", () => {
+  test("the room notice names the rhythm or the break", () => {
     const zoneRhythm = {
       zoneId: "z1",
       rhythm: "50_10" as const,
@@ -82,8 +82,8 @@ describe("focus session display", () => {
       phaseEndsAt: 50 * minute,
       participantIds: [],
     };
-    expect(zoneRhythmNotice(zoneRhythm, 27 * minute)).toBe("Nhịp 50/10 · còn 23 phút");
-    expect(zoneRhythmNotice(zoneRhythm, 55 * minute)).toBe("Nghỉ · còn 5 phút");
+    expect(zoneRhythmNotice(zoneRhythm, 27 * minute)).toBe("Nhịp 50/10");
+    expect(zoneRhythmNotice(zoneRhythm, 55 * minute)).toBe("Nghỉ");
   });
 
   test("the reward notice states the Xu earned", () => {

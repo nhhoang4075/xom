@@ -344,6 +344,20 @@
       "when": 1798363227288,
       "tag": "0048_space_join_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1798375752304,
+      "tag": "0049_shop_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1798375752664,
+      "tag": "0050_vote_reason_voters",
+      "breakpoints": true
     }
   ]
 }

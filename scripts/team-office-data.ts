@@ -1,4 +1,6 @@
 import { FURNITURE_ITEMS } from "@xom/core/catalog/items";
+import { MOVABLE_BUILTIN_ITEM_KEYS } from "@xom/core/rules/item-placement";
+import type { ZoneKind } from "@xom/core/sim";
 import { type MapStairs, type TemplateBuiltinItem, TILE_PX } from "@xom/core/sim/map";
 import { type PlacedShape, placeShape } from "@xom/core/sim/shapes";
 import { deriveDoorBindings } from "./door-binding.ts";
@@ -41,6 +43,21 @@ interface ExportFile {
 
 const DIRS: readonly TemplateBuiltinItem["dir"][] = ["down", "left", "right", "up"];
 const BUILTIN_ITEM_KEYS = new Set(FURNITURE_ITEMS.filter((f) => f.builtin).map((f) => f.itemKey));
+
+const ZONE_KIND_BY_KEY: Readonly<Record<string, ZoneKind>> = {
+  "meeting-a": "meeting",
+  "meeting-b": "meeting",
+  focus: "focus",
+  pantry: "pantry",
+  garden: "garden",
+  "event-hall": "event",
+};
+
+function zoneKindOf(mapKey: string): ZoneKind {
+  const kind = ZONE_KIND_BY_KEY[mapKey];
+  if (!kind) throw new Error(`team_office: zone ${mapKey} has no kind`);
+  return kind;
+}
 
 export function buildBuiltinItems(layout: Pick<LayoutFile, "items" | "zones">): TemplateBuiltinItem[] {
   const zoneKeys = new Set(layout.zones.map((z) => z.key.slice(z.key.indexOf(":") + 1)));
@@ -85,6 +102,17 @@ export function bindTemplateObjects<T extends { at: { x: number; y: number }; in
   });
 }
 
+export function withoutMovableItems<T extends { at: { x: number; y: number }; interact: unknown[] }>(
+  layout: Pick<LayoutFile, "items">,
+  drawn: readonly T[],
+): T[] {
+  const movable = (layout.items ?? []).filter((i) => MOVABLE_BUILTIN_ITEM_KEYS.has(i.item));
+  return drawn.filter((d) => {
+    const t = itemTile(d.at);
+    return d.interact.length === 0 || !movable.some((m) => m.tx === t.tx && m.ty === t.ty);
+  });
+}
+
 export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
   const rows: string[][] = (layout.walls as string[]).map((r) => r.split(""));
   for (const r of rows) r.fill(".");
@@ -101,7 +129,14 @@ export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
     height: layout.size[1] as number,
     rows: rows.map((r) => r.join("")),
     zones: (layout.zones as (Rect & { key: string; title: string; mode: string; privacy: string })[]).map(
-      (z) => ({ mapKey: strip(z.key), name: z.title, privacy: z.privacy, mode: z.mode, rect: rect(z) }),
+      (z) => ({
+        mapKey: strip(z.key),
+        name: z.title,
+        privacy: z.privacy,
+        mode: z.mode,
+        kind: zoneKindOf(strip(z.key)),
+        rect: rect(z),
+      }),
     ),
     areas: (layout.areas as { key: string; bounds: Rect; gate: Rect }[]).map((a) => ({
       areaKey: strip(a.key),
@@ -114,7 +149,7 @@ export function buildTeamOfficeData(layout: LayoutFile, exported: ExportFile) {
       (w) => ({ key: w.key, colliders: w.colliders, cells: w.cells.map((c) => [c.x, c.y]) }),
     ),
     items: bindTemplateObjects(
-      exported.items
+      withoutMovableItems(layout, exported.items)
         .map((i) => ({
           key: i.key,
           at: i.at,
@@ -206,7 +241,7 @@ export interface TeamOfficeData {
   width: number;
   height: number;
   rows: readonly string[];
-  zones: readonly Pick<MapZoneData, "mapKey" | "name" | "privacy" | "mode" | "rect">[];
+  zones: readonly Pick<MapZoneData, "mapKey" | "name" | "privacy" | "mode" | "kind" | "rect">[];
   areas: readonly (Pick<MapAreaData, "areaKey"> & { bounds: TileRect; gates: readonly TileRect[] })[];
   spawns: readonly { tx: number; ty: number }[];
   hitbox: { w: number; h: number };

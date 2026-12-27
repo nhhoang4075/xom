@@ -1080,7 +1080,11 @@ describe("migration 0035: supply the meeting room B recorder", () => {
     const entry = FURNITURE_ITEMS.find((f) => f.itemKey === "recorder");
     if (!entry) throw new Error("missing catalog recorder");
     const [catalog] = await db.select().from(s.items).where(eq(s.items.itemKey, "recorder"));
-    expect(catalog).toMatchObject(furnitureToRow(entry));
+    expect(catalog).toMatchObject({
+      ...furnitureToRow(entry),
+      price: null,
+      data: { limit: { perSpace: 1 } },
+    });
     const rows = await itemsOf(eligible.spaceId);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({

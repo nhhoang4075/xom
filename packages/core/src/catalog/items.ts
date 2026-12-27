@@ -1,4 +1,5 @@
 import type { ITEM_FUNCTIONS, ITEM_KINDS } from "@xom/protocol/enums";
+import type { ZoneKind } from "#src/sim/map.ts";
 
 export type ItemKind = (typeof ITEM_KINDS)[number];
 export type ItemFunction = (typeof ITEM_FUNCTIONS)[number];
@@ -26,6 +27,7 @@ export interface FurnitureItem extends CatalogItemBase {
   builtin: boolean;
   removable: boolean;
   zoneOnly: boolean;
+  rooms?: readonly ZoneKind[];
   limit: { perSpace?: number; perZone?: number };
   upgradePrices?: number[];
   hourlyPrice?: number;
@@ -34,6 +36,7 @@ export interface FurnitureItem extends CatalogItemBase {
 export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
   {
     itemKey: "whiteboard",
+    retired: true,
     kind: "furniture",
     name: "Bảng trắng",
     function: "whiteboard",
@@ -52,11 +55,12 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
   },
   {
     itemKey: "note_board",
+    retired: true,
     kind: "furniture",
     name: "Bảng ghi chú",
     function: "note_board",
     price: 60,
-    footprint: { w: 1, h: 1 },
+    footprint: { w: 2, h: 1 },
     placement: "wall",
     walkable: false,
     minSpaceLevel: 1,
@@ -128,7 +132,7 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
     kind: "furniture",
     name: "Radio lofi",
     function: "radio",
-    price: 120,
+    price: null,
     footprint: { w: 1, h: 1 },
     placement: "floor",
     walkable: false,
@@ -143,6 +147,7 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
   },
   {
     itemKey: "fame_board",
+    retired: true,
     kind: "furniture",
     name: "Bảng danh vọng",
     function: "fame_board",
@@ -161,6 +166,7 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
   },
   {
     itemKey: "projector",
+    retired: true,
     kind: "furniture",
     name: "Máy chiếu",
     function: "projector",
@@ -180,7 +186,7 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
   {
     itemKey: "mascot_cat",
     kind: "furniture",
-    name: "Mèo xóm",
+    name: "Mèo",
     function: "mascot",
     price: 400,
     footprint: { w: 1, h: 1 },
@@ -200,7 +206,7 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
     kind: "furniture",
     name: "Máy quay",
     function: "recorder",
-    price: null,
+    price: 750,
     hourlyPrice: 50,
     footprint: { w: 1, h: 1 },
     placement: "floor",
@@ -211,17 +217,27 @@ export const FURNITURE_ITEMS: readonly FurnitureItem[] = [
     builtin: true,
     removable: false,
     zoneOnly: true,
-    limit: { perSpace: 1 },
+    rooms: ["meeting"],
+    limit: { perZone: 1 },
     priority: "P2",
   },
-  decor("potted_plant", "Chậu cây", 30, 1, 1, "floor", 2),
-  decor("wall_clock", "Đồng hồ treo tường", 40, 1, 1, "wall", 2),
-  decor("rug", "Thảm", 40, 2, 2, "floor", 2, true),
+  decor("potted_plant", "Cây nhỏ", 30, 1, 1, "floor", 2),
+  decor("wall_clock", "Đồng hồ treo tường", 50, 1, 1, "wall", 2),
+  { ...decor("rug", "Thảm", 40, 2, 2, "floor", 2, true), retired: true },
   decor("painting", "Tranh", 50, 1, 1, "wall", 3),
-  decor("bench", "Ghế dài", 50, 2, 1, "floor", 2),
+  { ...decor("bench", "Ghế dài", 50, 2, 1, "floor", 2), retired: true },
   decor("floor_lamp", "Đèn cây", 60, 1, 1, "floor", 3),
-  decor("big_plant", "Cây lớn", 70, 1, 1, "floor", 4),
-  decor("sofa", "Sofa", 80, 2, 1, "floor", 4),
+  decor("big_plant", "Cây lớn", 60, 2, 1, "floor", 4),
+  { ...decor("sofa", "Sofa", 80, 2, 1, "floor", 4), retired: true },
+  decor("balloon_yellow", "Bóng bay vàng", 20, 1, 1, "floor", 1, true),
+  decor("balloon_blue", "Bóng bay lam", 20, 1, 1, "floor", 1, true),
+  decor("balloon_red", "Bóng bay đỏ", 20, 1, 1, "floor", 1, true),
+  decor("balloon_green", "Bóng bay lục", 20, 1, 1, "floor", 1, true),
+  decor("easel", "Giá tranh", 100, 1, 1, "floor", 3),
+  decor("christmas_tree", "Thông Giáng sinh", 150, 2, 1, "floor", 5),
+  decor("snack_fridge", "Đồ ăn vặt", 200, 2, 1, "floor", 3),
+  decor("piano", "Piano", 400, 2, 1, "floor", 6),
+  decor("gold_statue", "Tượng vàng", 500, 1, 1, "floor", 8),
 ];
 
 function decor(

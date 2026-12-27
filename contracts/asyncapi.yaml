@@ -8056,21 +8056,32 @@ components:
         - discId
         - alreadyOwned
     PurchaseResult:
-      type: object
-      properties:
-        outcome:
-          type: string
-          const: completed
-        purchase:
-          $ref: "#/components/schemas/Purchase"
-        spaceItem:
-          anyOf:
-            - $ref: "#/components/schemas/SpaceItem"
-            - type: "null"
-      required:
-        - outcome
-        - purchase
-        - spaceItem
+      oneOf:
+        - type: object
+          properties:
+            outcome:
+              type: string
+              const: completed
+            purchase:
+              $ref: "#/components/schemas/Purchase"
+            spaceItem:
+              anyOf:
+                - $ref: "#/components/schemas/SpaceItem"
+                - type: "null"
+          required:
+            - outcome
+            - purchase
+            - spaceItem
+        - type: object
+          properties:
+            outcome:
+              type: string
+              const: vote_required
+            vote:
+              $ref: "#/components/schemas/Vote"
+          required:
+            - outcome
+            - vote
     PushSubscriptionRequest:
       type: object
       properties:
@@ -9951,6 +9962,10 @@ components:
         placement:
           allOf:
             - $ref: "#/components/schemas/MoveSpaceItemRequest"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
       required:
         - itemKey
       description: Mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space.
@@ -11438,6 +11453,12 @@ components:
             - type: "null"
         createdBy:
           $ref: "#/components/schemas/UserSummary"
+        reason:
+          type: string
+        canVote:
+          type: boolean
+        bought:
+          type: boolean
         state:
           type: string
           enum:
@@ -11484,6 +11505,9 @@ components:
         - price
         - placement
         - createdBy
+        - reason
+        - canVote
+        - bought
         - state
         - "yes"
         - "no"

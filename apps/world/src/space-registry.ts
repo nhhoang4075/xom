@@ -8,7 +8,7 @@ import { NPC_PROFILES, type NpcKey, type ServerMessage } from "@xom/protocol";
 import type { TableTennisMatch } from "@xom/protocol/realtime";
 import {
   createNpcHistory,
-  loadBuiltInRecorders,
+  loadPlacedRecorders,
   loadSpaceMap,
   loadZoneHistory,
   loadZoneReservations,
@@ -230,7 +230,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     const [{ data, persistedZoneIds }, coffeeRadio, recorders, spaceLevel, reservations] = await Promise.all([
       loadSpaceMap({ db }, spaceId),
       refreshCoffeeRadioPlaylist({ db }, spaceId, now).then((value) => value?.radio),
-      loadBuiltInRecorders({ db }, spaceId),
+      loadPlacedRecorders({ db }, spaceId),
       readSpaceLevel({ db }, spaceId),
       loadZoneReservations({ db }, spaceId, new Date(now())),
     ]);

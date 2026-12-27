@@ -12,6 +12,8 @@ import { ensureWallet } from "#src/economy/wallets.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
+export type CompletedPurchase = Extract<PurchaseResult, { outcome: "completed" }>;
+
 const { items, ledgerEntries, itemPurchasePublications, spaceItems, spaceMembers, spaces, users } = schema;
 
 export async function createSpacePurchase(
@@ -20,7 +22,7 @@ export async function createSpacePurchase(
   requestedSpaceId: string,
   idempotencyKey: string,
   input: z.output<typeof SpacePurchaseRequest>,
-): Promise<PurchaseResult> {
+): Promise<CompletedPurchase> {
   if (idempotencyKey.length < 8 || idempotencyKey.length > 64) {
     throw new AppError("idempotency_key_missing", "An Idempotency-Key of 8 to 64 characters is required.");
   }
@@ -160,7 +162,7 @@ function completedPurchase(
   spaceItem: typeof spaceItems.$inferSelect,
   fn: (typeof items.$inferSelect)["function"],
   buyer: typeof users.$inferSelect,
-): PurchaseResult {
+): CompletedPurchase {
   return {
     outcome: "completed",
     purchase: {

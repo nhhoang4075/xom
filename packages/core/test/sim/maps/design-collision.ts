@@ -1,3 +1,5 @@
+import { MOVABLE_BUILTIN_ITEM_KEYS } from "#src/rules/item-placement.ts";
+
 type Pt = [number, number];
 
 interface DesignShape {
@@ -58,6 +60,7 @@ export interface DesignLayout {
   areas: { key: string; bounds: DesignRect; gate: DesignRect }[];
   zones: (DesignRect & { key: string })[];
   spawns: { x: number; y: number }[];
+  items?: { item: string; tx: number; ty: number }[];
 }
 
 interface DesignObject {
@@ -240,6 +243,17 @@ export async function loadDesignCollision(): Promise<{
 }> {
   const dir = `${import.meta.dir}/../../../../../design`;
   const layout = (await Bun.file(`${dir}/world-layout.team_office.compact.json`).json()) as DesignLayout;
-  const exported = (await Bun.file(`${dir}/collision-export.team_office.json`).json()) as DesignExport;
+  const raw = (await Bun.file(`${dir}/collision-export.team_office.json`).json()) as DesignExport;
+  const movable = (layout.items ?? []).filter((item) => MOVABLE_BUILTIN_ITEM_KEYS.has(item.item));
+  const exported = {
+    ...raw,
+    items: raw.items.filter(
+      (item) =>
+        item.interact.length === 0 ||
+        !movable.some(
+          (m) => m.tx === Math.floor(item.at.x / TILE) && m.ty === Math.ceil(item.at.y / TILE) - 1,
+        ),
+    ),
+  };
   return { design: new DesignCollision(layout, exported), layout, exported };
 }

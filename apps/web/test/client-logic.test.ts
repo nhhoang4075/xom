@@ -166,7 +166,7 @@ describe("world model", () => {
       },
       0,
     );
-    expect(model.recorderSpaceItemId).toBe(spaceItemId);
+    expect(model.placedPurchases.has(spaceItemId)).toBe(true);
     expect(model.coffeeRadio?.spaceItemId).toBe("0198a000-0000-7000-8000-0000000000c2");
   });
 

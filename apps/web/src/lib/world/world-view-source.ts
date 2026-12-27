@@ -1,4 +1,4 @@
-import type { AvatarBubble, MapDisplaySettings, WorldViewSource } from "@xom/world-view";
+import type { AvatarBubble, MapDisplaySettings, SpaceItemSnapshot, WorldViewSource } from "@xom/world-view";
 import type { BubbleView, WorldModel } from "#src/lib/world/model.ts";
 
 const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
@@ -14,9 +14,12 @@ export function worldViewSource(
     display: () => display() ?? DEFAULT_DISPLAY,
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
     spaceItems: () => {
-      const items = Array.from(model.placedPurchases.values());
+      const items = Array.from(model.placedPurchases.values()).filter(
+        (item) => item.spaceItemId !== model.liftedItemId,
+      );
       if (model.coffeeRadio) items.push(model.coffeeRadio);
-      return items.flatMap((item) => {
+      const ghost = model.placementPreview;
+      const shown: SpaceItemSnapshot[] = items.flatMap((item) => {
         if (item.tx === null || item.ty === null) return [];
         return [
           {
@@ -24,11 +27,23 @@ export function worldViewSource(
             itemKey: item.itemKey,
             tx: item.tx,
             ty: item.ty,
+            editable: model.editingItems && model.placedPurchases.has(item.spaceItemId),
             active: item.state?.function === "radio" && item.state.playing,
           },
         ];
       });
+      if (ghost)
+        shown.push({
+          id: `placement-preview-${ghost.itemKey}`,
+          itemKey: ghost.itemKey,
+          tx: ghost.tx,
+          ty: ghost.ty,
+          active: false,
+          preview: ghost.valid ? "ok" : "blocked",
+        });
+      return shown;
     },
+    editing: () => model.editingItems,
     path: () => model.autoWalk.route(),
     avatars: (now) => {
       model.advance(now);

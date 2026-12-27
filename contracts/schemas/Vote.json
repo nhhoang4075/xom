@@ -36,6 +36,15 @@
     "createdBy": {
       "$ref": "UserSummary.json"
     },
+    "reason": {
+      "type": "string"
+    },
+    "canVote": {
+      "type": "boolean"
+    },
+    "bought": {
+      "type": "boolean"
+    },
     "state": {
       "type": "string",
       "enum": [
@@ -98,6 +107,9 @@
     "price",
     "placement",
     "createdBy",
+    "reason",
+    "canVote",
+    "bought",
     "state",
     "yes",
     "no",

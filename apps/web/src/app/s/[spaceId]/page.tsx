@@ -24,6 +24,7 @@ import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { useCameraBackgroundNotice } from "#src/hooks/use-camera-background-stop.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
+import { useBoughtVoteToast } from "#src/hooks/use-votes.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import {
   clearMeetupHref,
@@ -93,6 +94,7 @@ import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
 import { CoffeeRadio } from "./_components/coffee-radio.tsx";
 import { FundPanel } from "./_components/economy/fund-panel.tsx";
+import { VotePanel } from "./_components/economy/vote-panel.tsx";
 import { WalletPanel } from "./_components/economy/wallet-panel.tsx";
 import { AccountCluster } from "./_components/hud/account-cluster.tsx";
 import { CharacterReminder } from "./_components/hud/character-reminder.tsx";
@@ -114,6 +116,7 @@ import { useHudHidden } from "./_components/hud/use-hud-hidden.ts";
 import { useSidePanel } from "./_components/hud/use-side-panel.ts";
 import { VideoGridOverlay } from "./_components/hud/video-grid-overlay.tsx";
 import { VideoStrip } from "./_components/hud/video-strip.tsx";
+import { VoteButton } from "./_components/hud/vote-button.tsx";
 import { InteractPrompt } from "./_components/interact-prompt.tsx";
 import { KnockCard } from "./_components/knock-card.tsx";
 import { LoadingCover } from "./_components/loading-cover.tsx";
@@ -123,6 +126,10 @@ import { MemberPanel } from "./_components/member-panel.tsx";
 import { NpcDialog } from "./_components/npc-dialog.tsx";
 import { RecorderNotices } from "./_components/recorder-notices.tsx";
 import { RecordingsPanel } from "./_components/recordings-panel.tsx";
+import { PlacementBar } from "./_components/shop/placement-bar.tsx";
+import { SpaceItemShop } from "./_components/shop/space-item-shop.tsx";
+import { SpaceStorage } from "./_components/shop/space-storage.tsx";
+import { useItemPlacement } from "./_components/shop/use-item-placement.ts";
 import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { TableTennisGuide } from "./_components/table-tennis-guide.tsx";
@@ -307,8 +314,11 @@ export default function SpacePage() {
     pingSelection.cancel();
     setPingArmed(false);
   }, [pingSelection]);
+  const placement = useItemPlacement({ spaceId, templateKey: space?.templateKey, model, viewRef });
+  const placeItemAt = placement.place;
   const onMapTap = useCallback(
     (point: MapPoint) => {
+      if (placeItemAt(point)) return;
       const target = pingSelection.select(point, model.selfZoneId);
       if (target.kind === "walk") {
         model.walkTo(target.point);
@@ -317,7 +327,7 @@ export default function SpacePage() {
       setPingArmed(false);
       if (target.kind === "ping") clientRef.current?.send({ type: "map_ping:send", ...target.point });
     },
-    [model, pingSelection],
+    [model, pingSelection, placeItemAt],
   );
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -422,6 +432,8 @@ export default function SpacePage() {
     boardWasOpen.current = boardId !== null;
   }, [boardId, focusMap]);
   const { toast } = useToast();
+  const voter = space?.myRole === "owner" || space?.myRole === "admin" || space?.myRole === "member";
+  useBoughtVoteToast(spaceId, voter);
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const pendingRecorderRequestIds = useMemo(
@@ -1041,7 +1053,7 @@ export default function SpacePage() {
     (item: MapInteractable) => {
       if (!model.nearbyInteractables(Date.now()).some((n) => n.interactable === item)) return;
       if (item.function === "recorder") {
-        const spaceItemId = item.spaceItemId ?? model.recorderSpaceItemId;
+        const spaceItemId = item.spaceItemId;
         if (!spaceItemId) return toast.info("Camera chưa sẵn sàng");
         const status = model.recorders.get(spaceItemId)?.recording.status ?? null;
         runRecorderInteraction(status, pendingRecorderRequestIds.has(spaceItemId), {
@@ -1218,6 +1230,15 @@ export default function SpacePage() {
               pingArmed={pingArmed}
             />
             <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
+            <PlacementBar
+              spaceId={spaceId}
+              model={model}
+              placement={placement}
+              onOpenStorage={(button) => togglePanel("storage", button)}
+              onDone={() => {
+                if (panel === "storage") closeToOpener();
+              }}
+            />
             {!radioOpen && (
               <InteractPrompt
                 model={model}
@@ -1406,17 +1427,31 @@ export default function SpacePage() {
               ) : null
             }
             trailing={
-              <AccountCluster
-                me={me}
-                walletOpen={panel === "wallet"}
-                onOpenWallet={(button) => togglePanel("wallet", button)}
-                presence={status === "open" ? model.self?.presence : undefined}
-                onSetPresence={(state) => {
-                  const tracker = idlePresenceRef.current;
-                  if (!tracker || tracker.current === state) return;
-                  tracker.setManual(state, Date.now());
-                  clientRef.current?.setPresence(state);
-                }}
+              <>
+                <VoteButton
+                  spaceId={spaceId}
+                  member={voter}
+                  onOpen={(button) => togglePanel("votes", button)}
+                />
+                <AccountCluster
+                  me={me}
+                  walletOpen={panel === "wallet"}
+                  onOpenWallet={(button) => togglePanel("wallet", button)}
+                  presence={status === "open" ? model.self?.presence : undefined}
+                  onSetPresence={(state) => {
+                    const tracker = idlePresenceRef.current;
+                    if (!tracker || tracker.current === state) return;
+                    tracker.setManual(state, Date.now());
+                    clientRef.current?.setPresence(state);
+                  }}
+                />
+              </>
+            }
+            alert={
+              <VoteButton
+                spaceId={spaceId}
+                member={voter}
+                onOpen={(button) => togglePanel("votes", button)}
               />
             }
             notices={
@@ -1505,6 +1540,14 @@ export default function SpacePage() {
                 defaultRhythm={accountSettings?.focus.defaultRhythm ?? "free"}
                 onStartFocus={startFocus}
                 onStopFocus={stopFocus}
+                onEditItems={
+                  space?.myRole === "owner" || space?.myRole === "admin"
+                    ? () => {
+                        openPanel("storage");
+                        placement.edit(true);
+                      }
+                    : undefined
+                }
               />
             }
             panel={
@@ -1519,7 +1562,33 @@ export default function SpacePage() {
                 }
                 backDisabled={panel === "chat" && dmUploading}
                 onClose={closeToOpener}
-                shop={<RadioDiscShop key={spaceId} spaceId={spaceId} visible={panel === "shop"} />}
+                storage={
+                  <SpaceStorage
+                    spaceId={spaceId}
+                    onPick={(spaceItem) => {
+                      closeToOpener();
+                      placement.pick({ kind: "move", spaceItem });
+                    }}
+                  />
+                }
+                shop={
+                  <RadioDiscShop
+                    key={spaceId}
+                    spaceId={spaceId}
+                    visible={panel === "shop"}
+                    spaceItems={
+                      <SpaceItemShop
+                        onShowVotes={() => openPanel("votes")}
+                        spaceId={spaceId}
+                        myRole={space?.myRole ?? null}
+                        onBuy={(item) => {
+                          placement.start(item);
+                          closeToOpener();
+                        }}
+                      />
+                    }
+                  />
+                }
                 chat={
                   <ChatPanel
                     spaceId={spaceId}
@@ -1614,6 +1683,7 @@ export default function SpacePage() {
                 fund={
                   <FundPanel spaceId={spaceId} myRole={space?.myRole ?? null} visible={panel === "fund"} />
                 }
+                votes={<VotePanel spaceId={spaceId} myRole={space?.myRole ?? null} />}
                 wallet={<WalletPanel visible={panel === "wallet"} />}
                 recordings={
                   status === "open" && model.ready ? (

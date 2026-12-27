@@ -238,6 +238,7 @@ Per `_decisions.md` section "World collision and interaction areas" (04/11/2026)
 - `<key>` is kebab-case, stable forever within a template (the `zones` table references it). To change the display name, edit `zones.name` in the DB, do not change the key.
 - Zones do not overlap each other. The lobby is an area, **not** a zone: standing in the lobby uses Proximity.
 - When a zone is **ZoneLocked**, world treats the zone edge as a wall for outsiders; the `door:<key>` tiles are where the **Xin vào** (Ask to enter) button appears.
+- The two meeting rooms (`meeting-a`, `meeting-b`) carry a lock sign on the wall right of their door: green **OPEN** while unlocked, red **CLSD** while ZoneLocked. The sign is a picture only; it neither blocks nor opens anything.
 
 ### 4.5 Object layers `items` and `spawns`
 
@@ -253,7 +254,7 @@ Per `_decisions.md` section "World collision and interaction areas" (04/11/2026)
 
 Built-in items required in every template: `cabinet` (document cabinet) and `calendar` (calendar board) in the lobby; at least one `whiteboard` (space level 1 = 1 whiteboard). Only items with `builtin: true` in `items.ts` (`whiteboard`, `note_board`, `cabinet`, `calendar`, `recorder`) may be placed in the `items` layer; other fixed decorations use the `decor` layer.
 
-Only `team_office` includes a `recorder`. Its one `meeting-b-recorder` belongs to `meeting-b` at tile (16, 5), facing down, on the drawn camera (`item_17`). It is built in at level 1 and free. New spaces receive it on creation. A migration supplies it to existing team offices with meeting room B. No admin placement or purchase is needed.
+Only `team_office` includes a `recorder`. Its one `meeting-b-recorder` belongs to `meeting-b` at tile (16, 5), facing down, on the drawn camera (`item_17`). That is its starting place: the recorder is a placed item, not part of the static map, and Owner and Admin can move it within meeting rooms. It is built in at level 1 and free. New spaces receive it on creation. A migration supplies it to existing team offices with meeting room B. More recorders can be bought from the shop and placed in a meeting room that has none.
 
 `spawns`: points named `spawn` (several points, only in the lobby area). The server picks the nearest free point, scattering randomly within a radius of 2 tiles so people entering at the same time do not overlap.
 
@@ -331,7 +332,7 @@ Map indicators are drawn with vector text/icons (not pixel art) at a fixed scree
 | `itemKey` | `function` | Footprint (items.ts) | placement | Picture (tiles, width × height) | Direction | Picture states |
 |---|---|---|---|---|---|---|
 | `whiteboard` | whiteboard | 2 × 1 | wall | 2 × 2 on the wall face | `down` | empty · has strokes (Board has content) |
-| `note_board` | note_board | 1 × 1 | wall | 1 × 2 | `down` | empty · has sticky notes |
+| `note_board` | note_board | 2 × 1 | wall | 2 × 2 | `down` | empty · has sticky notes |
 | `calendar` | calendar | 1 × 1 | wall | 1 × 1 | `down` | normal · red dot (has an event today) · lit (ongoing) |
 | `fame_board` | fame_board | 2 × 1 | wall | 2 × 2 | `down` | text supplied by the server, drawn with Text |
 | `projector` | projector | 3 × 1 | wall | 3 × 2 screen on the wall + small projector at the footprint | `down` | off · projecting (screen share texture onto the screen) |
@@ -340,13 +341,13 @@ Map indicators are drawn with vector text/icons (not pixel art) at a fixed scree
 | `recorder` | recorder | 1 × 1 | floor | 1 × 2 | 4 directions | waiting · REC (red light blinking) |
 | `mascot_cat` | mascot | 1 × 1, walk-through | floor | 1 × 1, walks by itself | 4 directions | sleeping · sitting · strolling · happy (proposed by number of people online: ≤ 1 · 2–4 · 5–9 · ≥ 10) |
 | `potted_plant` | — | 1 × 1 | floor | 1 × 2 | `down` | |
-| `big_plant` | — | 1 × 1 | floor | 2 × 3 (canopy wider than the footprint) | `down` | |
+| `big_plant` | — | 2 × 1 | floor | 2 × 3 (canopy wider than the footprint) | `down` | |
 | `floor_lamp` | — | 1 × 1 | floor | 1 × 2 | `down` | off · lit |
 | `bench` | — | 2 × 1 | floor | 2 × 1 | `down`, `up` | |
 | `sofa` | — | 2 × 1 | floor | 2 × 2 | `down`, `up` | |
 | `rug` | — | 2 × 2, walk-through | floor | 2 × 2, depth `floor-decor` | `down` | |
-| `wall_clock` | — | 1 × 1 | wall | 1 × 1 | `down` | |
-| `painting` | — | 1 × 1 | wall | 1 × 1 | `down` | |
+| `wall_clock` | — | 1 × 1 | wall | 1 × 2 | `down` | |
+| `painting` | — | 1 × 1 | wall | 1 × 2 | `down` | |
 
 - Desks, meeting tables, podiums, counters, fixed chairs are **not** in the sale catalog: place them as built-in template `SpaceItem`s (`builtin: true`), not bought, cannot be put away; each item consists of one or more picture pieces and carries `collider`/`interact` (§4.3a). The `decor` layer only keeps purely decorative pictures, no collision, no interaction. If they need to be sold later, add them to `items.ts` first.
 - Item sprites: 16 px/tile art, anchor point at the **bottom left of the footprint**. States are horizontal frames in one spritesheet `<item-key-kebab>.png` (for example `mascot-cat.png`), column = state, row = direction (order `DIRS`). Doors specifically: the columns are the animation frames, from frame 0 (`default`) to frame `open`; an opening door runs forward from frame 0 to frame `open`, a closing door runs backward to frame 0, a change midway continues from the current frame in the new direction, 12 frames per second by default (project owner decided 02/12/2026).
@@ -358,7 +359,7 @@ Map indicators are drawn with vector text/icons (not pixel art) at a fixed scree
 2. Does not block doors: placing on `door:*` tiles, `gate` tiles and the 1 tile directly before/after each door is forbidden.
 3. Does not cut paths: after placing, BFS from spawn still reaches every `door:` (using `grid.json` + existing collision shapes).
 4. A `placement: 'wall'` item can be placed only when the whole footprint row is against the foot of a north wall (the tile directly above is a wall face); not overlapping other hung items or `wall-decor`.
-5. `zoneOnly` items (`projector`, `recorder`) must lie entirely inside a zone (assign `zoneId`); quantity limited by `limit` in `items.ts`.
+5. `zoneOnly` items (`projector`, `recorder`) must lie entirely inside a zone (assign `zoneId`); quantity limited by `limit` in `items.ts`. An item with `rooms` (the recorder: `meeting`) must lie in a zone of one of those kinds; every template zone declares its kind (`meeting`, `focus`, `pantry`, `garden`, `event`), so a new room of a kind needs no change to the items.
 6. The number of placement slots by space level (12 · 24 · 40 · …) counts the total footprint of bought items, not counting built-in items.
 
 ## 8. Space templates (Template)
@@ -479,3 +480,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 08/12/2026 | §3.1: the presets are 2, 1, 0.5 only (whole ratios of the 32 px art); the fit-the-map zoom is removed; screens under 480 px start at 0.5 (see `_decisions.md`). |
 | 08/12/2026 | §3.1: the minimum zoom is 1 (presets 2 and 1); the linear filtering at 0.5 is dropped (see `_decisions.md`). |
 | 13/12/2026 | §4.5 adds a built-in recorder in meeting room B of `team_office` (owner decision on #340). |
+| 27/12/2026 | Zones: the two meeting rooms get an OPEN/CLSD lock sign beside their door (project owner decision; see `_decisions.md`). |
+| 27/12/2026 | §4.5 and placement rules: room kinds, and recorders sold for meeting rooms (project owner decided; see `_decisions.md`). |
+| 27/12/2026 | §7.1: the wall clock and the painting take the full two-tile wall height and hang centred (project owner decided; see `_decisions.md`). |
+| 27/12/2026 | §4.5: the built-in recorder can be moved (project owner decided; see `_decisions.md`). |

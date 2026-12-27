@@ -26,6 +26,7 @@ import type {
   FundContributionRequest,
   Invite,
   InvitePreview,
+  Item,
   JoinRequest,
   LedgerEntry,
   ListOnlineFriendsResponse,
@@ -38,6 +39,7 @@ import type {
   MeetupRsvp,
   Member,
   MemberSettings,
+  MoveSpaceItemRequest,
   MyWallets,
   Notification,
   OpenBoardResponse,
@@ -46,6 +48,7 @@ import type {
   Post,
   Profile,
   Purchase,
+  PurchaseResult,
   PushSubscriptionRequest,
   RadioPlaylist,
   RadioTrack,
@@ -56,6 +59,8 @@ import type {
   ResolveJoinRequestRequest,
   ShowBoardPageRequest,
   Space,
+  SpaceItem,
+  SpacePurchaseRequest,
   UpdateLookRequest,
   UpdateMeetupRequest,
   UpdateMemberRequest,
@@ -70,6 +75,7 @@ import type {
   UserPurchaseRequest,
   UserSettings,
   UserSummary,
+  Vote,
   WhiteboardLibrary,
   Zone,
 } from "@xom/protocol";
@@ -171,6 +177,21 @@ export const api = {
   cancelJoinRequest: (joinRequestId: string) =>
     request<void>("DELETE", `/join-requests/${seg(joinRequestId)}`),
   space: (spaceId: string) => request<Space>("GET", `/spaces/${seg(spaceId)}`),
+  furniture: () => request<{ items: Item[] }>("GET", "/items?kind=furniture"),
+  storedSpaceItems: (spaceId: string) =>
+    request<{ items: SpaceItem[] }>("GET", `/spaces/${seg(spaceId)}/items?stored=true`),
+  moveSpaceItem: (spaceItemId: string, body: MoveSpaceItemRequest) =>
+    request<SpaceItem>("PATCH", `/space-items/${seg(spaceItemId)}`, body),
+  storeSpaceItem: (spaceItemId: string) => request<void>("DELETE", `/space-items/${seg(spaceItemId)}`),
+  buyForSpace: (spaceId: string, body: SpacePurchaseRequest, idempotencyKey: string) =>
+    request<PurchaseResult>("POST", `/spaces/${seg(spaceId)}/purchases`, body, {
+      headers: { "Idempotency-Key": idempotencyKey },
+    }),
+  votes: (spaceId: string) =>
+    request<{ items: Vote[]; nextCursor: string | null }>("GET", `/spaces/${seg(spaceId)}/votes`),
+  castBallot: (voteId: string, ballot: "yes" | "no") =>
+    request<Vote>("PUT", `/votes/${seg(voteId)}/ballot`, { ballot }),
+  cancelVote: (voteId: string) => request<void>("DELETE", `/votes/${seg(voteId)}`),
   fund: (spaceId: string) => request<Fund>("GET", `/spaces/${seg(spaceId)}/fund`),
   fundLedger: (spaceId: string, cursor?: string) =>
     request<{ items: LedgerEntry[]; nextCursor: string | null }>(
