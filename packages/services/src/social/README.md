@@ -54,7 +54,7 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 - `listOnlineFriends` (`GET /me/friends/online`) reads presence through `PresenceStore`; world is its only writer. It asks only about friends who already pass `canSeePresence`, in the xóms where they are current members.
 - `online`, `away` and `busy` all count, because each of them has a world connection (`spec/02` §4.11). The state itself is not returned.
 - One entry per friend. With connections in several xóms, the latest `connectedAt` gives the name.
-- `spaceName` is null when that xóm is `private` and the caller is not a member. Room, activity and companions are never returned (`spec/02` §5.1).
+- `spaceId` and `spaceName` are null when that xóm is `private` and the caller is not a member. Room, activity and companions are never returned (`spec/02` §5.1).
 
 ## Testing
 

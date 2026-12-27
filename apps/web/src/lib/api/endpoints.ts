@@ -26,6 +26,7 @@ import type {
   Invite,
   InvitePreview,
   LedgerEntry,
+  ListOnlineFriendsResponse,
   ListUserItemsResponse,
   ListUserSpacesResponse,
   MarkNotificationsReadRequest,
@@ -131,6 +132,7 @@ export const api = {
   myWallets: () => request<MyWallets>("GET", "/me/wallets"),
   focusStats: (days: number) => request<FocusStats>("GET", `/me/focus-stats?days=${days}`),
   myItems: () => request<{ items: UserItem[] }>("GET", "/me/items"),
+  onlineFriends: () => request<ListOnlineFriendsResponse>("GET", "/me/friends/online"),
   buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
     request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
   createPostPhotoUpload: (req: PhotoUploadRequest) =>

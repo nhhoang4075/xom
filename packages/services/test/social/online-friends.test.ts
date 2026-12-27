@@ -60,6 +60,7 @@ describe("listOnlineFriends", () => {
     expect(items).toEqual([
       {
         user: { userId: friend, handle: expect.any(String), displayName: "friend", photoKey: null },
+        spaceId,
         spaceName: "Nhóm CTDL",
       },
     ]);
@@ -103,10 +104,12 @@ describe("listOnlineFriends", () => {
     const friend = await makeFriend(viewer, "friend");
     const secret = await openSpace(friend, "Xóm kín", "private");
     await enter(secret, friend);
-    expect(await seen(viewer)).toEqual({ [friend]: null });
+    expect((await listOnlineFriends(deps, viewer)).items).toMatchObject([{ spaceId: null, spaceName: null }]);
 
     await join(secret, viewer);
-    expect(await seen(viewer)).toEqual({ [friend]: "Xóm kín" });
+    expect((await listOnlineFriends(deps, viewer)).items).toMatchObject([
+      { spaceId: secret, spaceName: "Xóm kín" },
+    ]);
 
     const other = await makeFriend(viewer, "other");
     const unlisted = await openSpace(other, "Xóm có link", "unlisted");
