@@ -45,6 +45,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root?.unmount());
   root = undefined;
+  await new Promise((resolve) => setTimeout(resolve, 0));
   browser.happyDOM.abort();
   globalThis.fetch = originalFetch;
   for (const [name, descriptor] of descriptors) {
