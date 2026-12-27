@@ -57,14 +57,20 @@ function channel() {
   };
 }
 
-function Harness({ npcChannel }: { npcChannel: ReturnType<typeof channel> }) {
+function Harness({
+  npcChannel,
+  status = "idle",
+}: {
+  npcChannel: ReturnType<typeof channel>;
+  status?: "idle" | "talking" | "playing";
+}) {
   const [open, setOpen] = useState(false);
   return (
     <ToastProvider>
       <NpcDialog
         model={model as never}
         profile={profile}
-        state={{ type: "npc:state", userId, npcKey: profile.key, status: "idle" }}
+        state={{ type: "npc:state", userId, npcKey: profile.key, status }}
         open={open}
         onOpenChange={setOpen}
         channel={npcChannel as never}
@@ -82,7 +88,10 @@ function Harness({ npcChannel }: { npcChannel: ReturnType<typeof channel> }) {
   );
 }
 
-async function withDialog(run: (ui: ReturnType<typeof controls>) => Promise<void>) {
+async function withDialog(
+  run: (ui: ReturnType<typeof controls>) => Promise<void>,
+  status: "idle" | "talking" | "playing" = "idle",
+) {
   const browser = new Window({ url: "http://localhost" });
   const globals: Record<string, unknown> = {
     window: browser,
@@ -123,7 +132,7 @@ async function withDialog(run: (ui: ReturnType<typeof controls>) => Promise<void
   browser.document.body.appendChild(host);
   const root = createRoot(host as unknown as Element);
   try {
-    await act(async () => root.render(<Harness npcChannel={channel()} />));
+    await act(async () => root.render(<Harness npcChannel={channel()} status={status} />));
     await run(controls(browser, host as unknown as HTMLElement));
   } finally {
     await act(async () => root.unmount());
@@ -201,4 +210,16 @@ test("a confirmed proposal stays confirmed after reopening and cannot be created
   } finally {
     api.createMeetup = original;
   }
+});
+
+test("a member can still open the chat while the resident talks to someone else", async () => {
+  await withDialog(async (ui) => {
+    expect(ui.button(`Trò chuyện với ${profile.displayName}`)).toBeDefined();
+  }, "talking");
+});
+
+test("the chat is not offered while the resident is playing", async () => {
+  await withDialog(async (ui) => {
+    expect(ui.button(`Trò chuyện với ${profile.displayName}`)).toBeUndefined();
+  }, "playing");
 });

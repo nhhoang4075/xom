@@ -98,17 +98,56 @@ function setup(busyZones = new Set<string>(), startAtRadio = false) {
   return { sim, actor, join, emit, tick, start, radio, match: () => latest, now: () => now };
 }
 
-test("only a nearby owner can continue or cancel the conversation until expiry", () => {
+test("several nearby members talk at once and each conversation expires by itself", () => {
   const { actor, join, tick } = setup();
   join(peer, 275, 1040);
   expect(actor.act(member, "talk")).toBe(true);
-  expect(actor.act(peer, "invite")).toBe(false);
-  expect(actor.act(peer, "cancel")).toBe(false);
-  tick(90000);
+  tick(60000);
+  expect(actor.act(peer, "talk")).toBe(true);
+  expect(actor.owns(member)).toBe(true);
+  expect(actor.owns(peer)).toBe(true);
+  tick(30000);
+  expect(actor.owns(member)).toBe(false);
+  expect(actor.owns(peer)).toBe(true);
+  expect(actor.status()).toBe("talking");
+  tick(60000);
+  expect(actor.owns(peer)).toBe(false);
   expect(actor.status()).toBe("idle");
+});
+
+test("closing one conversation keeps the others open", () => {
+  const { actor, join } = setup();
+  join(peer, 275, 1040);
+  expect(actor.act(member, "talk")).toBe(true);
   expect(actor.act(peer, "talk")).toBe(true);
   expect(actor.act(peer, "cancel")).toBe(true);
+  expect(actor.owns(member)).toBe(true);
+  expect(actor.status()).toBe("talking");
+  expect(actor.act(member, "cancel")).toBe(true);
+  expect(actor.status()).toBe("idle");
+});
+
+test("Mây rests again when the last one talking leaves without owning it", () => {
+  const { actor, join, now } = setup();
+  join(peer, 275, 1040);
+  expect(actor.act(member, "talk")).toBe(true);
+  expect(actor.act(peer, "talk")).toBe(true);
+  expect(actor.act(member, "cancel")).toBe(true);
+  expect(actor.status()).toBe("talking");
+  actor.receive({ type: "avatar:left", userId: peer, shortId: 2, t: now() });
+  expect(actor.status()).toBe("idle");
+});
+
+test("nobody else can talk to Mây while a table tennis game is on", () => {
+  const { actor, join, start } = setup();
+  join(peer, 275, 1040);
+  expect(actor.act(peer, "talk")).toBe(true);
+  start();
   expect(actor.owns(peer)).toBe(false);
+  expect(actor.playingWithOther(peer)).toBe(true);
+  expect(actor.playingWithOther(member)).toBe(false);
+  expect(actor.act(peer, "talk")).toBe(false);
+  expect(actor.act(peer, "invite")).toBe(false);
 });
 
 test("a distant member and an occupied table both block invitations", () => {

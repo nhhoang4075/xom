@@ -47,8 +47,12 @@ export async function createResident(
   let lastMatch: string | undefined;
   let writing = Promise.resolve();
   let refreshAt = now() + 10000;
-  let pending: Conn | undefined;
-  let offer: { conn: Conn; command: NonNullable<NpcReply["radio"]>; expiresAt: number } | undefined;
+  const pending = new Set<string>();
+  const offers = new Map<
+    string,
+    { conn: Conn; command: NonNullable<NpcReply["radio"]>; expiresAt: number }
+  >();
+  const playing = "Mây đang chơi bóng bàn. Cậu đợi xong ván nhé.";
   const state = (): MessageOf<"npc:state"> => ({
     type: "npc:state",
     userId,
@@ -110,7 +114,7 @@ export async function createResident(
     }
   }
   function disconnect(conn: Conn) {
-    if (offer?.conn === conn) offer = undefined;
+    if (offers.get(conn.userId)?.conn === conn) offers.delete(conn.userId);
     actor.disconnect(conn.userId);
   }
   function request(
@@ -131,6 +135,7 @@ export async function createResident(
         });
     };
     if (input.action === "radio_confirm") {
+      const offer = offers.get(id);
       if (
         key !== "may" ||
         !offer ||
@@ -144,7 +149,7 @@ export async function createResident(
         return respond({}, "Cậu nhờ tớ đổi nhạc lại nhé.");
       }
       const { command } = offer;
-      offer = undefined;
+      offers.delete(id);
       let result: string | undefined;
       void actor
         .visitRadio(id, command.spaceItemId, () =>
@@ -184,12 +189,13 @@ export async function createResident(
       return;
     }
     if (input.action === "cancel") {
-      if (offer?.conn === conn) offer = undefined;
+      if (offers.get(id)?.conn === conn) offers.delete(id);
       actor.act(id, "cancel");
       respond();
       return;
     }
-    if (pending || !actor.act(id, input.action === "chat" ? "talk" : input.action))
+    if (actor.playingWithOther(id)) return respond({}, playing);
+    if (pending.has(id) || !actor.act(id, input.action === "chat" ? "talk" : input.action))
       return respond({}, "Cậu đến gần hơn hoặc thử lại sau nhé.");
     if (input.action === "invite") return respond(tools.snapshot(id));
     if (input.action === "talk") {
@@ -201,9 +207,9 @@ export async function createResident(
       return;
     }
     if (input.action !== "chat") return;
-    offer = undefined;
+    offers.delete(id);
     const requestText = input.text;
-    pending = conn;
+    pending.add(id);
     const active = () => live() && actor.owns(id);
     async function run() {
       const session = await history.open(spaceId, id);
@@ -232,6 +238,7 @@ export async function createResident(
           history: snapshot.history,
           text: requestText,
         });
+        if (actor.playingWithOther(id)) return respond({}, playing);
         if (!active()) return;
         if (!session.current()) return respond({}, "Đã sang ngày mới. Cậu nhắn lại nhé.");
         let text: string;
@@ -251,7 +258,7 @@ export async function createResident(
         if (!active()) return;
         if (!saved) return respond({}, "Đã sang ngày mới. Cậu nhắn lại nhé.");
         const extra = turn.reply();
-        if (extra.radio) offer = { conn, command: extra.radio, expiresAt: now() + 90_000 };
+        if (extra.radio) offers.set(id, { conn, command: extra.radio, expiresAt: now() + 90_000 });
         respond({ ...saved, text, ...extra, ...(tableTennis ? { tableTennis: true } : {}) });
       } finally {
         await session.release();
@@ -263,7 +270,7 @@ export async function createResident(
         respond({}, "Tớ chưa trả lời được. Cậu thử lại nhé.");
       })
       .finally(() => {
-        pending = undefined;
+        pending.delete(id);
       });
   }
   return { state, receive, step, request, disconnect, flush: () => writing };
