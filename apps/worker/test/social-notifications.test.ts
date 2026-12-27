@@ -16,7 +16,8 @@ import { socialNotificationsConsumer } from "#src/consumers/social-notifications
 
 const DB = "xom_test_notif_social";
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
-const { meetupRsvps, meetups, notifications, spaceMembers, spaces, userSettings, users, zones } = schema;
+const { meetupRsvps, meetups, notifications, posts, spaceMembers, spaces, userSettings, users, zones } =
+  schema;
 const bus = new MemoryEventBus();
 const clock = new FakeClock(new Date("2026-12-12T00:00:00.000Z"));
 const received: BusEvent[] = [];
@@ -420,5 +421,118 @@ describe("meetup notifications with in-app off and push on", () => {
     );
 
     await expectPushOnly(hostId, "meetup_commented", `meetup_commented:${commentId}:${hostId}`);
+  });
+});
+
+async function makePost(authorId: string, spaceId: string | null = null, deletedAt: Date | null = null) {
+  const postId = Bun.randomUUIDv7();
+  await deps.db.insert(posts).values({
+    id: postId,
+    authorId,
+    spaceId,
+    audience: spaceId ? "members" : "public",
+    body: "hi",
+    deletedAt,
+  });
+  return postId;
+}
+
+function commentCreated(authorId: string, postId: string): Extract<BusEvent, { type: "comment.created" }> {
+  return {
+    busEventId: Bun.randomUUIDv7(),
+    type: "comment.created",
+    v: 1,
+    t: clock.now().getTime(),
+    spaceId: null,
+    data: { commentId: Bun.randomUUIDv7(), authorId, targetKind: "post", targetId: postId },
+  };
+}
+
+function reactionAdded(userId: string, postId: string): Extract<BusEvent, { type: "reaction.added" }> {
+  return {
+    busEventId: Bun.randomUUIDv7(),
+    type: "reaction.added",
+    v: 1,
+    t: clock.now().getTime(),
+    spaceId: null,
+    data: { userId, targetKind: "post", targetId: postId, emoji: "\u2764\ufe0f" },
+  };
+}
+
+const rowsFor = async (userId: string) =>
+  (await deps.db.select().from(notifications)).filter((row) => row.userId === userId);
+
+describe("post notifications", () => {
+  test("tells the author about each comment once, and not about their own", async () => {
+    const authorId = await makeUser("author");
+    const otherId = await makeUser("other");
+    const postId = await makePost(authorId);
+    const event = commentCreated(otherId, postId);
+
+    await socialNotificationsConsumer.handle(event, deps);
+    await socialNotificationsConsumer.handle(event, deps);
+    await socialNotificationsConsumer.handle(commentCreated(authorId, postId), deps);
+
+    const rows = await rowsFor(authorId);
+    expect(rows.map((row) => row.kind)).toEqual(["post_commented"]);
+    expect(rows[0]?.payload).toEqual({ actorId: otherId, postId });
+  });
+
+  test("tells the author once per person who reacts, whatever the emoji", async () => {
+    const authorId = await makeUser("author");
+    const otherId = await makeUser("other");
+    const postId = await makePost(authorId);
+
+    await socialNotificationsConsumer.handle(reactionAdded(otherId, postId), deps);
+    await socialNotificationsConsumer.handle(reactionAdded(otherId, postId), deps);
+
+    const rows = await rowsFor(authorId);
+    expect(rows.map((row) => row.kind)).toEqual(["post_reacted"]);
+    expect(rows[0]?.payload).toEqual({ actorId: otherId, postId });
+  });
+
+  test("respects the setting, muted and left xóm, and deleted posts", async () => {
+    const otherId = await makeUser("other");
+    const disabledId = await makeUser("disabled");
+    const mutedId = await makeUser("muted");
+    const leftId = await makeUser("left");
+    const goneId = await makeUser("gone");
+    const space = await makeSpace([otherId, mutedId], { [mutedId]: { muteSpace: true } });
+    await deps.db.insert(userSettings).values({
+      userId: disabledId,
+      settings: { notifications: { post_commented: { in_app: false } } },
+    });
+    const cases = [
+      [disabledId, await makePost(disabledId)],
+      [mutedId, await makePost(mutedId, space.spaceId)],
+      [leftId, await makePost(leftId, space.spaceId)],
+      [goneId, await makePost(goneId, null, clock.now())],
+    ] as const;
+
+    for (const [userId, postId] of cases) {
+      await socialNotificationsConsumer.handle(commentCreated(otherId, postId), deps);
+      expect(await rowsFor(userId)).toHaveLength(0);
+    }
+  });
+});
+
+describe("post notifications with in-app off and push on", () => {
+  test("asks for a push about a comment", async () => {
+    const authorId = await makeUser("author");
+    const commenterId = await makeUser("commenter");
+    const postId = await makePost(authorId);
+    await pushOnly(authorId, "post_commented");
+    const event = commentCreated(commenterId, postId);
+    await socialNotificationsConsumer.handle(event, deps);
+    await expectPushOnly(authorId, "post_commented", `post_commented:${event.data.commentId}:${authorId}`);
+  });
+
+  test("asks for a push about a reaction", async () => {
+    const authorId = await makeUser("author");
+    const reactorId = await makeUser("reactor");
+    const postId = await makePost(authorId);
+    await pushOnly(authorId, "post_reacted");
+    await socialNotificationsConsumer.handle(reactionAdded(reactorId, postId), deps);
+    await expectPushOnly(authorId, "post_reacted", `post_reacted:${postId}:${reactorId}:${authorId}`);
   });
 });
