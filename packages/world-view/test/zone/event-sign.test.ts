@@ -47,10 +47,10 @@ describe("event sign position", () => {
   });
 
   test("near is above the door that leads into the zone", () => {
-    expect(points.get("meeting-a")?.door).toEqual({ x: 7 * 32, y: 12 * 32 });
-    expect(points.get("meeting-b")?.door).toEqual({ x: 20 * 32, y: 12 * 32 });
-    expect(points.get("pantry")?.door).toEqual({ x: 9 * 32, y: 20 * 32 });
-    expect(points.get("focus")?.door).toEqual({ x: 29 * 32, y: 20 * 32 });
+    expect(points.get("meeting-a")?.door).toEqual({ x: 7 * 32, y: 12 * 32 + 16 });
+    expect(points.get("meeting-b")?.door).toEqual({ x: 20 * 32, y: 12 * 32 + 16 });
+    expect(points.get("pantry")?.door).toEqual({ x: 9 * 32, y: 20 * 32 + 16 });
+    expect(points.get("focus")?.door).toEqual({ x: 29 * 32, y: 20 * 32 + 16 });
   });
 
   test("the label point is the centre of the top edge of the zone", () => {

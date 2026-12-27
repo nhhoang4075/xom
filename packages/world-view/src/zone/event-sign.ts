@@ -5,6 +5,8 @@ import { ART_SCALE, type RenderMap, type RenderZone } from "#src/maps/render-map
 
 export const EVENT_CHIP_TEXT = "Đang có lịch";
 
+export const DOOR_ART_TOP_INSET_PX = 16;
+
 export interface SignPoint {
   x: number;
   y: number;
@@ -66,7 +68,9 @@ export function signPointsOf(
       const doorKeys = new Set(doors.filter((d) => d.zoneKey === zone.mapKey).map((d) => d.doorKey));
       const item = map.items.find((i) => i.doorKey !== undefined && doorKeys.has(i.doorKey));
       const frame = item && frames.get(item.key);
-      const door = frame ? { x: item.x + (frame.w * ART_SCALE) / 2, y: item.y - frame.h * ART_SCALE } : label;
+      const door = frame
+        ? { x: item.x + (frame.w * ART_SCALE) / 2, y: item.y - frame.h * ART_SCALE + DOOR_ART_TOP_INSET_PX }
+        : label;
       return [zone.mapKey, { door, label }] as const;
     }),
   );
