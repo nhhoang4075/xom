@@ -10,6 +10,7 @@ import { meetupStatus } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 import { CancelMeetupButton } from "./cancel-meetup-button.tsx";
 import { CopyMeetupLinkButton } from "./copy-meetup-link-button.tsx";
+import { MeetupAttendance } from "./meetup-attendance.tsx";
 import { MeetupFacts } from "./meetup-facts.tsx";
 import { MeetupReplies } from "./meetup-replies.tsx";
 import { MeetupScopeButton } from "./meetup-scope-button.tsx";
@@ -134,6 +135,7 @@ export function MeetupDetail({
           </div>
         )}
         <MeetupReplies rsvps={rsvps} />
+        <MeetupAttendance meetup={meetup} />
         {comments ? (
           <div className={styles.detailSection}>
             <span className={styles.section}>Bình luận</span>
