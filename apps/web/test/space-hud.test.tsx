@@ -746,7 +746,17 @@ test("the people panel shows the server status on the photo and beside the name 
   };
   const member: Member = { user, role: "member", joinedAt: "2026-10-18T03:00:00.000Z", lastSeenAt: null };
   const panel = () =>
-    renderToStaticMarkup(<MemberPanel model={model} members={[member]} onMessage={noop} onFindNpc={noop} />);
+    renderToStaticMarkup(
+      <MemberPanel
+        spaceId="space-test"
+        visible={false}
+        model={model}
+        members={[member]}
+        onMessage={noop}
+        onMute={noop}
+        onFindNpc={noop}
+      />,
+    );
   expect(panel()).toContain('data-presence="offline"');
   model.apply(
     {
@@ -818,7 +828,15 @@ test("the people panel lists an NPC with a pixel portrait and a find button outs
   );
   model.apply({ type: "npc:state", userId, status: "idle" }, 1);
   const html = renderToStaticMarkup(
-    <MemberPanel model={model} members={[]} onMessage={noop} onFindNpc={noop} />,
+    <MemberPanel
+      spaceId="space-test"
+      visible={false}
+      model={model}
+      members={[]}
+      onMessage={noop}
+      onMute={noop}
+      onFindNpc={noop}
+    />,
   );
   expect(html).toContain("NPC");
   expect(html).toContain('aria-label="Tìm Mây"');

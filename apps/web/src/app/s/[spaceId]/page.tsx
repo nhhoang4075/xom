@@ -758,6 +758,8 @@ export default function SpacePage() {
         }
         if (msg.type === "message:rejected" && msg.refType === "recorder:consent")
           toast.error("Không gửi được câu trả lời về việc ghi hình.");
+        if (msg.type === "message:rejected" && msg.refType === "media:mute_member")
+          toastRef.current.error("Không tắt được mic. Hãy thử lại.");
         if (msg.type === "message:rejected" && msg.clientMsgId) {
           const action = pendingRecorderActionsRef.current.get(msg.clientMsgId);
           if (action) {
@@ -773,6 +775,10 @@ export default function SpacePage() {
             ? recordingEndToast(model.recorders.get(msg.spaceItemId)?.recording, msg, model.selfUserId)
             : null;
         const change = model.apply(msg, performance.now());
+        if (msg.type === "media:muted") {
+          const actor = model.byUser(msg.byUserId)?.displayName ?? "Một người";
+          toastRef.current.info(`${actor} đã tắt mic của bạn`);
+        }
         if (msg.type === "recorder:state" || msg.type === "space:snapshot") {
           let settled = false;
           for (const [clientMsgId, action] of pendingRecorderActionsRef.current) {
@@ -1660,9 +1666,12 @@ export default function SpacePage() {
                 }
                 people={
                   <MemberPanel
+                    spaceId={spaceId}
+                    visible={panel === "people"}
                     model={model}
                     members={members}
                     onMessage={startDm}
+                    onMute={(userId) => clientRef.current?.send({ type: "media:mute_member", userId })}
                     onFindNpc={(npcKey) => {
                       const state = model.npcs.get(npcKey);
                       const npc = state && model.byUser(state.userId);

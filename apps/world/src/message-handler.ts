@@ -1,3 +1,5 @@
+import type { MediaProvider } from "@xom/core/ports/media";
+import { canMuteMember } from "@xom/core/rules";
 import { coffeeRadioDrawnReach, coffeeRadioReaches } from "@xom/core/sim";
 import type { Db } from "@xom/db";
 import type { ClientMessage, ServerMessage } from "@xom/protocol";
@@ -7,6 +9,7 @@ import {
   canAttachChatImages,
   checkDm,
   currentMembers,
+  loadLiveMeetupsHostedBy,
   loadMemberProfile,
   loadMentionMembers,
   loadPlacedSpaceItems,
@@ -35,6 +38,7 @@ export interface MessageHandlerDeps {
   dedup: DedupCache;
   runtimes: SpaceRuntimes;
   mediaGrants: MediaGrants;
+  media: MediaProvider;
   presenceWriter: PresenceWriter;
   recorderEnabled?: boolean;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
@@ -54,6 +58,7 @@ export function createMessageHandler({
   dedup,
   runtimes,
   mediaGrants,
+  media,
   presenceWriter,
   recorderEnabled = false,
   sendTo,
@@ -281,6 +286,70 @@ export function createMessageHandler({
       const result = await mediaGrants.renew(rt, conn, msg.mediaRoom);
       if (result === "forbidden") return reject(conn, msg.type, "forbidden");
       if (result === "failed" && !isDead(conn)) return reject(conn, msg.type, "internal");
+      return;
+    }
+    if (msg.type === "media:mute_member") {
+      let target = rt.sim.avatarOf(msg.userId);
+      let byRole = rt.sim.roleOf(conn.userId);
+      let targetRole = rt.sim.roleOf(msg.userId);
+      if (target?.human !== true || !byRole || !targetRole) return reject(conn, msg.type, "not_found");
+
+      const t = now();
+      let permitted = canMuteMember({
+        byUserId: conn.userId,
+        byRole,
+        targetUserId: msg.userId,
+        targetRole,
+        targetZoneId: target.zoneId,
+        liveMeetups: [],
+        now: t,
+      });
+      if (!permitted) {
+        let liveMeetups: Awaited<ReturnType<typeof loadLiveMeetupsHostedBy>>;
+        try {
+          liveMeetups = await loadLiveMeetupsHostedBy(
+            { db },
+            {
+              spaceId: rt.spaceId,
+              hostUserId: conn.userId,
+              at: new Date(t),
+            },
+          );
+        } catch (error) {
+          log.error("Could not load live meetups for microphone mute", error);
+          if (!isDead(conn)) reject(conn, msg.type, "internal");
+          return;
+        }
+        if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+
+        target = rt.sim.avatarOf(msg.userId);
+        byRole = rt.sim.roleOf(conn.userId);
+        targetRole = rt.sim.roleOf(msg.userId);
+        if (target?.human !== true || !byRole || !targetRole) return reject(conn, msg.type, "not_found");
+        permitted = canMuteMember({
+          byUserId: conn.userId,
+          byRole,
+          targetUserId: msg.userId,
+          targetRole,
+          targetZoneId: target.zoneId,
+          liveMeetups,
+          now: now(),
+        });
+      }
+      if (!permitted) return reject(conn, msg.type, "forbidden");
+
+      const mediaRoom = target.zoneId === null ? `space-${rt.spaceId}` : `zone-${target.zoneId}`;
+      try {
+        await media.muteMicrophone({ mediaRoom, identity: msg.userId });
+      } catch (error) {
+        log.error("Could not mute microphone in media room", error);
+        if (!isDead(conn)) reject(conn, msg.type, "internal");
+        return;
+      }
+
+      const targetConn = rt.conns.get(msg.userId);
+      if (targetConn && targetConn.state === "joined" && !isDead(targetConn))
+        sendTo(targetConn, { type: "media:muted", byUserId: conn.userId });
       return;
     }
     const t = now();

@@ -181,3 +181,34 @@ export function can(role: Role, action: PermissionAction, ctx: PermissionCtx = {
     return false;
   return RULES[action](role, ctx);
 }
+
+export interface LiveMeetupMuteContext {
+  hostUserId: string;
+  zoneId: string;
+  startsAt: number;
+  endsAt: number;
+}
+
+export function canMuteMember(input: {
+  byUserId: string;
+  byRole: Role;
+  targetUserId: string;
+  targetRole: Role;
+  targetZoneId: string | null;
+  liveMeetups: readonly LiveMeetupMuteContext[];
+  now: number;
+}): boolean {
+  const isLiveMeetupHost =
+    input.targetZoneId !== null &&
+    input.liveMeetups.some(
+      (meetup) =>
+        meetup.hostUserId === input.byUserId &&
+        meetup.zoneId === input.targetZoneId &&
+        meetup.startsAt <= input.now &&
+        input.now < meetup.endsAt,
+    );
+  return (
+    input.byUserId !== input.targetUserId &&
+    can(input.byRole, "member.mute", { targetRole: input.targetRole, isLiveMeetupHost })
+  );
+}
