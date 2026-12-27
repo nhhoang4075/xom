@@ -28,15 +28,17 @@ export function OnboardingFlow({ me }: { me: Me }) {
 
   return (
     <main className={`${page.page} ${step === 2 ? "" : styles.narrow}`}>
-      <div className={page.between}>
-        <Logo />
-        {next && me.needsOnboarding ? (
-          <Button variant="ghost" onClick={() => router.replace(next)}>
-            Để sau
-          </Button>
-        ) : null}
-      </div>
-      <StepProgress current={step} />
+      <header className={styles.header}>
+        <div className={page.between}>
+          <Logo />
+          {next && me.needsOnboarding ? (
+            <Button variant="ghost" onClick={() => router.replace(next)}>
+              Để sau
+            </Button>
+          ) : null}
+        </div>
+        <StepProgress current={step} />
+      </header>
       {step === 1 ? <NameStep me={me} onDone={() => setStep(2)} /> : null}
       {step === 2 ? (
         <CharacterStep look={look} onChange={setLook} onBack={() => setStep(1)} onDone={() => setStep(3)} />

@@ -1,21 +1,17 @@
 .card.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--xom-space-5);
+  display: grid;
+  gap: 28px;
+  padding-block: 32px;
+  text-align: center;
 }
-
-.portrait {
-  display: flex;
-  align-items: center;
-  gap: var(--xom-space-4);
-  padding-top: var(--xom-space-5);
-  border-top: 1px solid var(--xom-color-border);
-}
-
 .figure {
-  width: 64px;
-  height: 64px;
-  border-radius: var(--xom-radius-full);
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
   background: var(--xom-color-bg-subtle);
   image-rendering: pixelated;
+}
+.card button .figure {
+  width: 24px;
+  height: 24px;
 }

@@ -187,7 +187,7 @@ test("a new user goes through the three steps, skips the photo and lands on the 
   expect(server.needsOnboarding).toBe(false);
 
   expect(step()).toBe("3");
-  expect(button("Dùng chân dung nhân vật")).toBeDefined();
+  expect(button("Dùng nhân vật")).toBeDefined();
   expect(button("Tải ảnh lên")).toBeDefined();
   expect(visited).toEqual([]);
   await press("Bỏ qua");

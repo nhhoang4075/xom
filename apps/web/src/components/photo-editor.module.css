@@ -27,3 +27,38 @@
 .file {
   display: none;
 }
+
+.face {
+  display: contents;
+}
+.editor[data-centered="true"] .row {
+  flex-direction: column;
+  gap: 28px;
+}
+.editor[data-centered="true"] .face {
+  display: grid;
+  place-items: center;
+  padding: 5px;
+  border-radius: 50%;
+  border: 1px solid var(--xom-color-border);
+  box-shadow: 0 0 0 7px var(--xom-color-accent-soft);
+}
+.editor[data-centered="true"] .actions {
+  align-items: center;
+  gap: 12px;
+}
+.editor[data-centered="true"] .buttons {
+  justify-content: center;
+}
+.editor[data-centered="true"] button {
+  gap: 8px;
+}
+@media (max-width: 500px) {
+  .editor[data-centered="true"] .buttons {
+    flex-direction: column;
+    width: 100%;
+  }
+  .editor[data-centered="true"] .actions {
+    width: 100%;
+  }
+}
