@@ -2453,6 +2453,9 @@ components:
           type:
             - string
             - "null"
+        skipPrejoin:
+          default: false
+          type: boolean
         mirrorSelf:
           type: boolean
         backgroundBlur:

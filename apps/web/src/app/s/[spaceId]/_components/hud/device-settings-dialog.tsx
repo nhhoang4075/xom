@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Button, Dialog, SegmentedControl } from "@xom/ui";
+import { Badge, Button, Dialog, SegmentedControl, Switch } from "@xom/ui";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { VolumeControls } from "#src/components/volume-controls.tsx";
@@ -36,6 +36,14 @@ export function DeviceSettingsDialog({
         <Badge className={styles.scope}>Chỉ trên thiết bị này</Badge>
         <DevicePickers devices={devices} settings={settings} onChange={patch} />
         <hr className={styles.rule} />
+        <div className={styles.group}>
+          <Switch
+            label="Bỏ qua kiểm tra thiết bị"
+            checked={settings.skipPrejoin}
+            onCheckedChange={(skipPrejoin) => patch({ skipPrejoin })}
+          />
+          <p className={styles.hint}>Vào thẳng xóm trên thiết bị này, không hỏi lại.</p>
+        </div>
         <div className={styles.group}>
           <span className={styles.label}>Chất lượng gửi đi</span>
           <SendQualityControl

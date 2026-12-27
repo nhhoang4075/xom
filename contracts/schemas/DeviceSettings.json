@@ -25,6 +25,10 @@
         "null"
       ]
     },
+    "skipPrejoin": {
+      "default": false,
+      "type": "boolean"
+    },
     "mirrorSelf": {
       "type": "boolean"
     },

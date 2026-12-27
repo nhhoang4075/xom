@@ -21,7 +21,7 @@ Parts of the settings screens (S18). Account sections save through the optimisti
 | `focus-board.tsx` | `FocusBoard`: the user's own focus time by day or week from `GET /me/focus-stats` (F-FOC-05); no ranking and no other people. |
 | `display-section.tsx` | `DisplaySection`: chat bubbles and character names on the map. |
 | `space-section.tsx` | `SpaceSection`: every xóm of the user with mute, mute chat and pin switches (the Xóm của tôi page). |
-| `device-section.tsx` | `DeviceSection`: camera, micro, speaker and receive quality, kept in the browser with no toast. |
+| `device-section.tsx` | `DeviceSection`: camera, micro, speaker, receive quality and the local skip-prejoin choice, kept in the browser with no toast. |
 | `*.module.css` | Styles of the component with the same name. |
 
 ## Testing

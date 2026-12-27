@@ -313,6 +313,7 @@ export const DeviceSettings = named(
     cameraDeviceId: z.string().nullable(),
     micDeviceId: z.string().nullable(),
     speakerDeviceId: z.string().nullable(),
+    skipPrejoin: z.boolean().default(false),
     mirrorSelf: z.boolean(),
     backgroundBlur: z.enum(BACKGROUND_BLUR_LEVELS),
     backgroundImage: z
@@ -337,6 +338,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   cameraDeviceId: null,
   micDeviceId: null,
   speakerDeviceId: null,
+  skipPrejoin: false,
   mirrorSelf: true,
   backgroundBlur: "off",
   backgroundImage: null,
