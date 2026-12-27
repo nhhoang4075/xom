@@ -473,4 +473,4 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 24/12/2026 | Add `reactionSummary` to posts and comments for grouped reactions (F-SOC-04, owner decision on #515). |
 | 26/12/2026 | §8 meetups: `?occurrence=` on `PATCH` and `DELETE /meetups/:meetupId` edits or cancels one occurrence, and on `GET` reads it, so that a link can name it; `Meetup` gains `occurrence` and `timezone` (F-CAL-02, project owner approved, see `_decisions.md`) |
 | 27/12/2026 | §8 `GET /me/friends/online` also returns `spaceId`, where `spaceName` is returned (project owner review on PR #551, see `_decisions.md`) |
-| 26/12/2026 | §7 `UserSettings.focus.autoJoinZoneRhythm` (#369; approved by the project owner 27/12/2026, see `_decisions.md`) |
+| 26/12/2026 | §7 `UserSettings.focus.autoJoinZoneRhythm` (#369; project owner approved 27/12/2026, see `_decisions.md`) |

@@ -1125,11 +1125,11 @@ Issue #297 (F-COL-07).
 - **Changed to:** an icon button (X) with `aria-label="Đóng"` and the tooltip "Đóng" with the key Esc; no text label.
 - **Reason:** the label took space in the top bar and the X already says it; the tooltip keeps the shortcut visible.
 
-## Setting `focus.autoJoinZoneRhythm` (PROPOSED 26/12/2026, awaiting the project owner's approval, #369)
+## Setting `focus.autoJoinZoneRhythm` (project owner approved 27/12/2026, #369)
 
-- **Status:** the project owner has not approved this key yet. It must not be merged before they do; replace this line with who approved it and when.
+- **Decided** (project owner nhhoang4075, 27/12/2026, comment on PR #552): the setting `focus.autoJoinZoneRhythm` (`ask` · `always` · `never`, default `ask`) is approved.
 - **Original:** `02-domain.md` §6.1 listed the key under "Not yet in the contract", to be added with shared rhythms (F-FOC-03). `11-screens.md` S18 already shows its three choices.
-- **Proposed:** `UserSettings.focus.autoJoinZoneRhythm` is `ask`, `always` or `never`, default `ask`; settings saved without the key read as `ask`. Only the web reads it, as decided on 12/12/2026: the server never joins anyone by itself.
+- **Design:** `UserSettings.focus.autoJoinZoneRhythm` is `ask`, `always` or `never`, default `ask`; settings saved without the key read as `ask`. Only the web reads it, as decided on 12/12/2026: the server never joins anyone by itself.
 - **Behaviour on entering a zone with a running rhythm:** `ask` shows "Nhập nhịp"; `always` sends `rhythm:join` once for that entry; `never` shows the rhythm without "Nhập nhịp". A rhythm that starts while the person is already in the zone is not joined by itself, and leaving a rhythm by hand is not undone until the next entry (implementer's choice).
 - **Reason:** without the key the web cannot know whether to join, and the settings page shows a control that does nothing.
 
