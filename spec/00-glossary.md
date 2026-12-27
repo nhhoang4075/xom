@@ -16,10 +16,10 @@
 | Internal events (EventBus) | `entity.pastTense` | `focus.ended`, `item.purchased` |
 | REST paths | plural nouns, `kebab-case`, nested at most 2 levels | `/spaces/:spaceId/meetups` |
 | Redis keys | `entity:{id}:thing` | `presence:{spaceId}` |
-| Layers and objects in Tiled | `kebab-case`; a prefix for special layers | `area:terrace`, `zone:meeting-a` |
+| Map data keys and object keys | Stable `kebab-case` names, with a prefix when the key identifies a map object | `area:terrace`, `zone:meeting-a` |
 | Asset files | `kebab-case`, no diacritics | `hair-bob-brown.png` |
 | IDs | UUIDv7 as a string; a reference field is `<entity>Id` | `meetupId` |
-| Static keys (catalog, template) | `snake_case`, stable forever | `item: fame_board`, `template: team_office` |
+| Static keys (catalog, template) | `snake_case`, stable forever | `item: wall_clock`, `template: team_office` |
 | Time | REST: ISO 8601 UTC. Realtime: `t` = epoch ms in server time. DB: `timestamptz`. A "day" (limits, streaks): in the time zone of the user (personal rules) or of the xóm (xóm rules), see 02 §6.5 | |
 | Coordinates | `x, y` = world pixels (integers). `tx, ty` = tile coordinates. 1 tile = 32px | |
 | Direction | `dir: 'down' \| 'left' \| 'right' \| 'up'` | |
@@ -43,28 +43,27 @@ Bare words that are easy to misread are banned. Always be explicit:
 |---|---|---|---|
 | — | **Xóm** (capitalised) | The product name | |
 | `Space` | **xóm** | A separate 2D world of one group (class, club, team, group of friends). Has a map, members, a fund, a level | world, server, workspace, room |
-| `Template` | mẫu xóm | A set of pre-drawn Tiled maps used to create a space (`template: team_office`). Static, lives in the repo | map preset |
-| `Map` | bản đồ | The Tiled JSON file of a template, containing layers, areas, zones, base items | level, world map |
-| `MapLayer` | — | Fixed Tiled layer names: `floor`, `floor-decor`, `walls`, `wall-decor`, `decor`, `items`, `over`, `collision`, `zones`, `spawns`. `decor` is the fixed furnishing of the map, **not** a SpaceItem. Object prefixes: `zone:`, `door:`, `stage:`, `label:`. Details: `12-world.md` | |
-| `minLevel` | — | Tiled property: a part of the map only appears from this xóm level | |
-| `Area` | khu | A part of the map that unlocks gradually. Tiled group layer `area:<key>`; state in `space_areas`. An area not yet opened is covered by a **công trường** (construction site) picture | chunk, expansion, region |
+| `Template` | mẫu xóm | A static map template used to create a space. `team_office` is the only available template. | map preset |
+| `Map` | bản đồ | Static map data for a template, containing surfaces, areas, zones, doors, and built-in items | level, world map |
+| `MapSurface` | — | A walkable map surface with an elevation and shape; fixed decorations are part of map artwork, not `SpaceItem`s. | |
+| `Area` | khu | A region in map data that a space can unlock. Current area-unlock progression is planned and uses `space_areas`. | chunk, expansion, region |
 | `Elevation` | độ cao | The height an avatar stands at on the map, an integer with 0 = ground (`12-world.md` §3.2). Not the xóm level | level, floor, layer |
-| `Stairs` | cầu thang | The only way from one elevation to another; map data | ramp, ladder |
-| `Zone` | **phòng** | A bounded region on the map. People standing in the same zone hear each other, share a chat. Tiled object `zone:<key>`; each space gives the zone its own `name` ("Phòng Giải tích") | room, region, "khu" (area) |
-| `ZonePrivacy` | công khai / riêng tư | `open`: any member can enter. `private`: only people in `zone_access` | |
+| `MapStairs` | cầu thang | A map-data connection between two elevations, used by movement and pathfinding. | ramp, ladder |
+| `Zone` | **phòng** | A bounded region in the map. People standing in the same zone use its room call and chat. Each space gives the zone its own `name` ("Phòng Giải tích"). | room, region, "khu" (area) |
+| `ZonePrivacy` | công khai / riêng tư | `open`: any member can enter. `private`: entry is limited by `zone_access`. The current template uses open zones; user-managed private-zone access is planned. | |
 | `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: people without an accepted request or event pass, including Owner/Admin, must ask to enter. A person inside must unlock before leaving. Owner/Admin can unlock from outside by targeting the zone with `zone:unlock`; without a target, the sender unlocks the zone they occupy. Unlocks by itself with `emptied` when the last person leaves, or with `no_unlocker` when people remain but none can unlock | lock (bare), private (that is a long-term setting) |
 | `Knock` | **xin vào** | A request to enter a locked zone; someone inside the zone accepts or declines | join request, "gõ cửa" (knock on the door) (in code) |
 | `ZoneMode` | trò chuyện / yên lặng / sân khấu | `talk`: the whole zone hears each other. `quiet`: chat only, no mic. `stage`: only people on the stage speak | |
 | `ZoneKind` | loại phòng | What a zone is for: `meeting`, `focus`, `pantry`, `garden`, `event`. Items can be limited to some kinds (`rooms`) | |
-| `Proximity` | lại gần | Outside every zone, audio and video connect automatically when two avatars are near each other | nearby chat |
-| `Lobby` | sảnh | The first area of every template, where avatars appear | spawn |
+| `Proximity` | lại gần | Outside every zone, audio and video connect automatically when two avatars are near each other | |
+| `Lobby` | sảnh | The entry area of the available `team_office` template, where avatars appear | spawn |
 | `Prejoin` | kiểm tra thiết bị | The screen for choosing camera and mic before entering a space | "phòng chờ" (waiting room), lobby, waiting room |
 | `Member` | thành viên | A user who belongs to a space, with a `role` | participant |
 | `Role` | vai trò | `owner` ("chủ xóm"), `admin` ("quản lý"), `member` ("thành viên"), `guest` ("khách") | moderator |
 | `Invite` | lời mời | A link or code to enter a space | |
-| `Visibility` (of a space) | công khai / giới hạn / riêng tư | `public`: shown in "Khám phá" (Explore). `unlisted` (label: "Giới hạn", not shown in Explore, anyone with the link of the xóm can enter): entry only with the link. `private`: only invited people. How to join a xóm: `JoinPolicy` |
-| `JoinPolicy` | chính sách vào xóm | `open` (join by yourself) or `approval` (must be approved); only for `public`/`unlisted` xóm (`02-domain.md` §2.3) | | |
-| `JoinRequest` | yêu cầu tham gia | A person's request to join an `approval` xóm. States `pending` (awaiting approval) · `approved` · `rejected` · `cancelled`. One `pending` request per xóm/person pair (`02-domain.md` §2.3) | | |
+| `Visibility` (of a space) | công khai / giới hạn / riêng tư | `public`: shown in "Khám phá" (Explore). `unlisted` (label: "Giới hạn", not shown in Explore, anyone with the link of the xóm can enter): entry only with the link. `private`: only invited people. How to join a xóm: `JoinPolicy` ||
+| `JoinPolicy` | chính sách vào xóm | `open` (join by yourself) or `approval` (must be approved); only for `public`/`unlisted` xóm (`02-domain.md` §2.3) | |
+| `JoinRequest` | yêu cầu tham gia | A person's request to join an `approval` xóm. States `pending` (awaiting approval) · `approved` · `rejected` · `cancelled`. One `pending` request per xóm/person pair (`02-domain.md` §2.3) | |
 | `Space.timezone` | múi giờ xóm | IANA time zone name (`TimeZone`) used for the xóm's days and weeks; taken from the creator's effective time zone at creation. `timezone_changed_at` stores the owner's latest change request (`02-domain.md` §6.5) | |
 | `TimeZone` | múi giờ | Schema shared by `UserSettings.timeZone` and `Space.timezone`: a name from the fixed list `TIMEZONES` or an alias from `TIMEZONE_ALIASES`, turned into the canonical name. Unknown names are rejected | |
 | `pending_timezone`, `timezone_effective_at` | múi giờ đang chờ hiệu lực | Pair of `spaces` columns: the new choice and the next 00:00 in the old time zone; both null or both set. Stored in the DB only, not yet a response field | |
@@ -107,7 +106,7 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
 | `Item` | món | A row in the catalog, with a static `itemKey`. `kind`: `furniture` (placed in a space) or `wearable` (worn by an avatar) | product, asset (for an item) |
-| `ItemFunction` | công dụng | A `furniture` item with a function: `whiteboard`, `note_board`, `calendar`, `cabinet`, `radio`, `projector`, `fame_board`, `recorder`, `mascot`. Without a `function` it is decoration | |
+| `ItemFunction` | công dụng | A `furniture` item with a function: `whiteboard`, `note_board`, `calendar`, `cabinet`, `radio`, `projector`, `recorder`, or `mascot`. Without a `function` it is decoration. The current template has a built-in note board; note editing and projector support are planned. Retired items are not offered for sale; built-in whiteboards remain functional. | |
 | `SpaceItem` | đồ vật | An item placed on the map of a space. Includes both the items that come with the template (`builtin: true`) and bought items | map object, prop, object, placement |
 | `TableTennisTable` | bàn bóng bàn | A built-in map item whose stable object key identifies it within a space. | |
 | `TableTennisMatch` | trận bóng bàn | A casual two-person match. A seat is one end of the table (`north` or `south`). | |
@@ -120,9 +119,9 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `NpcMemory` | ký ức | A versioned fact for one member, space, NPC and kind. | chat archive |
 | `TableTennisPractice` | tập bóng bàn | A skippable local exercise using the table tennis rules. It has no seat or live match. | practice match |
 | `ItemPlacement` | — | Where an item is placed: `floor` (on the floor) or `wall` (hung on a wall; the footprint is the floor row next to the foot of the wall) | |
-| `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states (v1 only has `open`). A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
-| `interact` | vùng tương tác | The list of non-blocking shapes of a `SpaceItem`; in v1 they are only drawn, stored and used to let a door open by itself when someone comes near | trigger (for the region), hotspot |
-| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for the `interact` shapes: `auto` (takes effect when the character's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. `auto` runs for doors; `press` runs for the whiteboards, camera and the meeting room A bookshelf of `team_office`, which opens the document cabinet (key **E**) | |
+| `collider` | va chạm | The list of blocking shapes of a `SpaceItem`, per state: `default` and named states. A state without its own shapes uses `default`. Shapes: `rect`, `poly`, `circle` | hitbox (bare), blocker |
+| `interact` | vùng tương tác | The list of non-blocking shapes on a `SpaceItem`, used for automatic door access and nearby item interaction | trigger (for the region), hotspot |
+| `trigger` | kiểu kích hoạt | A field of `SpaceItem` for `interact` shapes: `auto` (takes effect when the avatar's feet are inside the region) or `press` (inside the region and the interaction key is pressed); default `auto`. `auto` runs for doors; `press` opens supported panels with E. | |
 | `sortY` | đường sắp xếp | The depth line of a `SpaceItem` (like Godot's `y_sort_origin`); absent means it is computed from the lowest visible bottom | depthY, zIndex (for this) |
 | `stored` / `storedAt` | **kho xóm** | A SpaceItem taken off the map and not yet placed again (`tx`, `ty` null). Built-in items (`builtin`) cannot be stored | inventory, "kho" (storage, bare) |
 | `UserItem` | đồ của tôi | A `wearable` item that the user owns | inventory item |
@@ -136,20 +135,20 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `SpaceLevel` | **cấp xóm** | Level 1–4 of a space, computed from the total Xu ever contributed to the fund | "cấp phòng" (room level), boost |
 | `Stars` | sao xóm | A 1–5 star score of a space from `utility` and `scenery` | rating |
 | `Purchase` | mua | The action that debits the fund or a wallet and creates a `SpaceItem` or `UserItem` | order |
-| `RadioDisc` | đĩa nhạc | A curated premium radio recording sold for Xu, with a separate short preview | Uploaded track |
+| `RadioDisc` | đĩa nhạc | A curated premium radio recording with a separate short preview. Disc sales are planned until music rights are confirmed. | Uploaded track |
 | `RadioDiscUnlock` | đĩa nhạc đã mua | A permanent xóm-level entitlement to play a premium disc | Personal ownership |
-| `Vote` | bình chọn | Members approve a large purchase from the fund or the opening of a construction project. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (for buying items) |
+| `Vote` | bình chọn | Members vote on an item purchase over 500 Xu. `VoteState`: `open` · `passed` · `rejected` · `expired` · `cancelled` | poll (for buying items) |
 | `Shop` | cửa hàng | The screen for buying items (with the xóm fund or your own wallet) | store, market |
-| `FundLedger` | sổ quỹ | The list of ledger entries of the xóm fund, visible to everyone | |
+| `FundLedger` | sổ quỹ | The list of ledger entries of the xóm fund, visible to its members | |
 
 ## 5. Activities and gamification
 
 | Code | UI | Definition | Do not use |
 |---|---|---|---|
-| `FocusSession` | **phiên tập trung** | One stretch from when a user presses "Bắt đầu tập trung" (Start focusing) until they stop. Free length, may follow a rhythm | pomodoro (for the whole session), study session |
+| `FocusSession` | **phiên tập trung** | One stretch from when a user presses "Bắt đầu tập trung" (Start focusing) until they stop. Free length, may follow a rhythm | study session |
 | `FocusRhythmSegment` | | Part of a focus session that follows one rhythm and cycle anchor | |
-| `Rhythm` | nhịp | How time is divided: `free`, `25_5`, `50_10`. The UI shows "25/5 (Pomodoro)" | timer mode |
-| `ZoneRhythm` | **nhịp chung** | A rhythm that runs shared for the whole zone; the server keeps the start mark, whoever wants to joins in | group pomodoro, shared timer |
+| `Rhythm` | nhịp | How time is divided: `free`, `25_5`, `50_10`. | timer mode |
+| `ZoneRhythm` | **nhịp chung** | A rhythm that runs shared for the whole zone; the server keeps the start mark, whoever wants to joins in | shared timer |
 | `FocusCheck` | hỏi thăm | The question "Vẫn đang tập trung chứ?" (Still focusing?) about once every 60 minutes | AFK check, heartbeat (for this) |
 | `ZoneVisit` | — | One stay of an avatar in a zone, from entering to leaving. The base data for gatherings and attendance | study_session |
 | `Gathering` | **tụ họp** | A period in which ≥ 3 members are in the same zone for ≥ 30 minutes, doing anything. Computed by the worker | study group session, "phiên nhóm" (group session) |
@@ -164,9 +163,9 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `meetup:rsvp_changed` | — | Realtime message sent by world to the whole space when `MeetupRsvpCounts` change | |
 | `Attendance` | có mặt | People who actually entered the hosting zone during the event time, computed from `ZoneVisit` | check-in |
 | `Thanks` | cảm ơn | One user thanks another (may attach a file) | like, kudos |
-| `Streak` | chuỗi | The number of consecutive days with activity. "Chuỗi của tôi" (My streak) (there is only the personal streak; the pair streak has been dropped) | |
+| `Streak` | chuỗi | The number of consecutive days with qualifying activity. The user profile shows the current personal streak summary. | |
 | `StreakFreeze` | phiếu nghỉ | Keeps the streak when one day is missed | |
-| `Quest` | nhiệm vụ | A goal with a reward. `scope`: `user` · `space`. `kind`: `weekly` · `build` | challenge, boss |
+| `Quest` | nhiệm vụ | A goal with a reward. `scope`: `user` · `space`. `kind`: `weekly` · `build` | challenge |
 | `Build` | **công trình** | A Quest with `kind: 'build'` of a space: gather enough Xu and the kinds of contribution to open an area. When all goals are met it opens by itself, with no step to claim a reward | "dự án xây dựng chung" (shared building project), project |
 | `BuildContribution` | góp công trình | One contribution of Xu to a construction project, `source`: `self` (own wallet) or `fund` (xóm fund, owner/admin) | donate |
 | `Garden` / `Tree` | vườn / cây | Each focus session ≥ 25 minutes plants one tree in the space's garden | |
@@ -175,7 +174,6 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `Recap` | tóm tắt | A post generated automatically after a gathering, an event or a long focus session; the user edits it before posting | session summary |
 | `Wrapped` | Xóm Wrapped | The end-of-term summary of a user and a space | |
 
-Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro as the unit for computing rewards, "people nearby" chat.
 
 ## 6. Collaboration, documents, communication
 
@@ -188,13 +186,13 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `WhiteboardLibrary` | thư viện hình | The Excalidraw Library of a xóm: one list of `LibraryItem` (reusable shapes) shared by every Board of that xóm, stored by api in `whiteboard_libraries` and replaced as a whole with a `version` check. Not a Yjs document | library (bare, it is also the Excalidraw word), shapes list |
 | `Note` | ghi chú | CollabDoc `kind: 'note'`, written with Tiptap | document |
 | `File` | **tài liệu** | A file uploaded by users (PDF, image, Office…), stored in R2 | document, attachment (when talking about the record) |
-| `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space; in `team_office` the meeting room A bookshelf also opens it | drive, library, "tủ sách" (bookshelf), "kệ tài liệu" (room shelf, removed 13/12/2026) |
+| `Cabinet` | **tủ tài liệu** | SpaceItem `function: 'cabinet'`, present in the lobby from the start, holds every file of the space. The built-in interaction in meeting room A opens the same cabinet. | drive, library |
 | `RadioRepeatMode` | chế độ lặp | Shared playback mode: `all` (default), `one`, or `off` | |
 | `RadioControl` | điều khiển radio | Track selection, next track, repeat mode or seek intent submitted to World | |
 | `RadioDiscTrack` | đĩa nhạc trong danh sách phát | A Radio playlist entry referencing a disc owned by the xóm, with its own track ID | private upload |
 | `RadioTrack` | bài nhạc riêng | A private audio file an Owner/Admin uploaded for the xóm radio, stored in `radio_tracks` and R2; it plays only after the server has verified its duration | song, upload (bare) |
 | `RadioPlaylist` | danh sách phát | The ordered list the xóm radio plays: the bundled track first, then the xóm's `RadioTrack`s in Owner/Admin order. `playlistRevision` counts its changes; World sends it in the radio state | queue |
-| `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | proximity chat, nearby |
+| `ChatChannel` | kênh | `space` (whole xóm), `zone` (room), `dm` (direct message) | |
 | `ChatMessage` | tin nhắn | One message in a channel | message (bare), chat (for one message) |
 | `ChatMessageV2Dto` | — | REST v2 history representation of a `ChatMessage`, with ordered `fileIds` and `chatImageIds` lists | |
 | `DmThreadV2` | — | REST v2 direct-message thread representation, whose last message uses `ChatMessageV2Dto` | |
@@ -228,11 +226,10 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `Hud` | — | The interface layer floating over the map while inside a xóm | overlay (bare) |
 | `Dock` | thanh điều khiển | The button bar at the bottom: mic, camera, share, emote, map ping, focus, chat, people, cabinet, calendar, shop | toolbar, control bar |
 | `Minimap` | bản đồ nhỏ | The scaled-down map in a corner | |
-| `MapPing` | ping bản đồ | A temporary question mark at a map point, shown only in that room. Not a movement command, emote, or player target. | |
-| `Overview` | xem toàn cảnh | The farthest zoom level, avatars become dots | world map |
-| `EditMode` | chế độ chỉnh đồ vật | The mode for placing, rotating and storing items (permission `item.place`) | build mode (easily confused with construction projects) |
+| `MapPing` | ping bản đồ | A temporary pixel-art exclamation mark at a map point. Not a movement command, emote, or avatar target. | |
+| `EditMode` | chế độ chỉnh đồ vật | The mode for placing, rotating, and storing eligible items (permission `item.place`) | |
 | `GoTo` | đi tới | The button that makes the avatar walk by itself to a zone or a person | teleport (bare) |
-| `Minutes` | biên bản | A note generated after a meeting | |
+| `Minutes` | biên bản | Meeting notes generated by an event flow; the flow is planned. | |
 
 ## 7. Realtime, media, infrastructure
 
@@ -251,14 +248,14 @@ Dropped for good, do not reuse: Boss (exam season), Train, Pixel wall, Pomodoro 
 | `RateLimitRule` / `distinctBy` / `onLimit` | — | Structured API endpoint limit. `distinctBy: 'email'` on an IP rule counts each normalized email digest once per window. `onLimit: 'continue'` lets an endpoint return its normal response when an email rule is exceeded | |
 | `world` (app) | — | The app `apps/world`: the server that holds and simulates the living world of each xóm over WebSocket. The browser side that draws it is `packages/world-view` (Phaser) | gateway (easily confused with API gateway), game server |
 | `SpaceSim` | — | The pure simulator in `packages/core` for one space: positions, collision, zones | RoomSim, world sim |
-| `DoorGate` | — | A function in `packages/core/src/sim` asking "may this door be opened for this person"; `syncDoors` asks the registered gates one by one, and the first gate that refuses keeps the door closed. Three gates exist already: area, room lock, zone access permission | door rule, door check |
+| `DoorGate` | — | A function in `packages/core/src/sim` asking whether a door may open for a person; `syncDoors` checks the registered gates in order, and the first refusal keeps the door closed. Area and room-lock gates are active; private-zone access is planned. | door rule, door check |
 | `DoorGateVerdict` | — | The result of a `DoorGate`: `{ open: true }` or `{ open: false, reason }` | door result |
-| `areaKey`, `zoneKey` (of `MapDoor`) | — | The bindings of a door in the map data: `areaKey` is the key of the area whose gate holds the door (or `null`), `zoneKey` is the `mapKey` of the zone the door leads into (or `null`). The data generation tool derives them once from the export file; running code does not guess them again from geometry | door link, door zone id |
+| `areaKey`, `zoneKey` (of `MapDoor`) | — | The bindings of a door in the map data: `areaKey` is the key of the area whose gate holds the door (or `null`), `zoneKey` is the `mapKey` of the zone the door leads into (or `null`). They are explicit map-data bindings, not values inferred from geometry at runtime | door link, door zone id |
 | `MediaRoom` | — | A LiveKit room. Names: `space-{spaceId}` (proximity) and `zone-{zoneId}` | room (bare) |
 | `MediaToken` | — | A LiveKit token signed by the server for one user into one media room | ticket (bare) |
 | `Track` | — | An audio, video or screen share stream | stream (bare) |
 | `publishing` (`media:set_publishing`, `media:publishing_changed`) | — | Whether a user has a microphone, camera or screen share on, as the client reports it to world and world keeps it on the `Avatar`; clients join a `MediaRoom` only while someone in their group is publishing (spec/04 §8 Media) | live, on air, broadcasting |
-| `Recording` | **bản ghi** | A recording of one zone made by a `recorder` item (F-MED-11): cameras, microphones and screen shares of `zone-{zoneId}` in the speaker view of the `RecordingLayout`, stored in R2 and kept 30 days. Status: `pending` (waiting up to 60 seconds for answers) → `recording` (REC light) → `processing` → `ready` or `failed`; `cancelled` when it never started. End reasons (`RECORDING_END_REASONS`): `stopped`, `emptied`, `time_limit` (World stopped it at 2 hours), `limit_reached` (LiveKit ended it early with `LIMIT_REACHED` and the MP4 is playable), `requester_left` (the requester left the zone before REC), `failed`; `declined` and `expired` only appear on rows from before 21/12/2026 | video (bare), record |
+| `Recording` | **bản ghi** | A recording of one zone made by a `recorder` item (F-MED-11): camera, microphone, and screen-share media in the speaker view of `RecordingLayout`, stored in R2 for 30 days. Status: `pending` (consent window) → `recording` (REC light) → `processing` → `ready` or `failed`; `cancelled` when it never starts. End reasons include `stopped`, `emptied`, `time_limit` (2 hours), `limit_reached`, `requester_left`, and `failed`. | video (bare), record |
 | `RecordingConsent` | **đồng ý ghi hình** | The answer of one real person (`Avatar.human`) in the zone, or of a newcomer, to a `Recording` (`recorder:consent`). Someone who refuses is moved just outside the zone and the recording goes ahead; no answer within 60 seconds counts as consent; a newcomer who refuses stays outside | permission (bare) |
 | `RecordingLayout` | **trang ghi** | The web page `/recording-layout?recordingId=…` that LiveKit Egress records, joined to the zone room with the `url` and `token` that Egress adds: a speaker view where the shared screen, or else the loudest speaker, fills the main frame and the other people form a strip of at most 4 cameras with "+N người khác" | composite, template |
 | `Egress` | — | LiveKit Egress: the LiveKit service that writes a media room to a file; the `Recorder` port starts and stops it, and its `egress_ended` webhook finishes a `Recording`. Outcomes (`EGRESS_OUTCOMES`): `complete`, `failed`, `limit_reached` | export, stream out |
@@ -275,42 +272,16 @@ The table names are official; column details are in `packages/db`, business deta
 
 | Group | Tables (Postgres) | Notes |
 |---|---|---|
-| Identity | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens` | The profile lives directly in `users` (handle, display_name, photo_key, bio, look) |
+| Identity | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` | The profile lives directly in `users` (handle, display_name, photo_key, bio, look) |
 | Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
-| Space | `spaces`, `space_members` (with a `settings` jsonb column),  `space_invites`, `join_requests`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
+| Space | `spaces`, `space_members` (with a `settings` jsonb column), `space_invites`, `join_requests`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
 | Economy | `wallets`, `ledger_entries`, `wallet_changes`, `item_purchase_publications`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |
 | Activity | `focus_sessions`, `zone_visits`, `gathering_checks`, `gatherings`, `gathering_members`, `thanks`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `trees`, `guestbook_entries` | |
-| Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance` | |
+| Calendar | `meetups`, `meetup_rsvps`, `meetup_attendance`, `calendar_feeds` | |
 | Collaboration | `collab_docs`, `collab_reward_updates`, `board_pages`, `whiteboard_libraries`, `files`, `file_opens`, `chat_messages`, `chat_message_files`, `chat_images`, `chat_message_images` | |
-| Media | `recordings`, `radio_tracks` | Recordings of the recorder (F-MED-11); private radio uploads (#322) and owned disc entries |
+| Media | `recordings`, `radio_tracks` | Recorder recordings, private radio uploads, and owned disc entries |
+| NPC residents | `npc_turns`, `npc_events`, `npc_memories` | Private resident conversations, same-day action events, and versioned member memories |
 | Moderation, push notifications | `reports`, `space_bans`, `push_subscriptions` | `reports` is polymorphic by `target_kind` |
 
 Redis: `presence:{spaceId}`, `feed:{userId}`, `cap:{userId}:{yyyymmdd}:{reason}`, `ratelimit:*`, `rhythm:{zoneId}`, stream `bus:activity` (and `bus:activity:dead` for events whose delivery failed 5 times).
-
-## 9. Old names → new names
-
-When you meet an old name in documents or code, rename it according to this table.
-
-| Old (PRD v1, docs v2) | New |
-|---|---|
-| `player:move`, `player:status` | `avatar:move`, `presence:set` |
-| `state:delta` | `avatars:delta` |
-| `zone:enter` / `zone:granted` | keep `zone:entered` (server reports) + `media:granted` (with the token) |
-| `room:item_placed` / `item_moved` | `item:placed` / `item:moved` |
-| `map:chunk_unlocked`, `chunk:*`, `space_chunks` | `area:unlocked`, `area:*`, `space_areas` |
-| `pomodoro:start`, `heartbeat` (input measuring) | `focus:start`, `focus:stop`, `focus:check` (input measuring dropped) |
-| `study_sessions` | `zone_visits` + `gatherings` + `focus_sessions` |
-| `documents` (PRD v1) | `collab_docs` |
-| `map_objects` | `space_items` with `builtin: true` |
-| `events`, `rsvps` (PRD v1), "Hẹn phiên" | `meetups`, `meetup_rsvps` |
-| `garden_trees` | `trees` |
-| `space_files` | `files` |
-| "Quỹ phòng", "cấp phòng" (room fund, room level) | "Quỹ xóm", "cấp xóm" (xóm fund, xóm level) |
-| "Dự án xây dựng chung" (shared building project) | "Công trình" (construction project) (`Build`) |
-| "Phiên học nhóm", "học nhóm" (group study session, group study) | "Tụ họp" (gathering) (`Gathering`) |
-| "Chuỗi học" (study streak) | "Chuỗi" (streak) |
-| "Phòng chờ" (waiting room, before entering) | "Kiểm tra thiết bị" (device check) (`Prejoin`) |
-| `RoomSim`, `core/room`, `core/pomodoro` | `SpaceSim`, `core/sim`, `core/focus` |
-| "Vườn tập trung" (focus garden) | "Vườn" (garden) |
-| "Boss mùa thi", "Đoàn tàu học", "Bức tường pixel" (exam season boss, study train, pixel wall) | Dropped |
