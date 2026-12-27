@@ -29,7 +29,8 @@ const TEXT: Record<SpaceErrorKind, string> = {
   replaced: "Bạn đã mở xóm này ở tab khác.",
   unavailable: "Không vào được xóm.",
   load_failed: "Không mở được xóm này.",
-  unsupported_browser: "Trình duyệt này không hỗ trợ WebGL nên không mở được bản đồ.",
+  unsupported_browser:
+    "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới",
 };
 
 export function spaceErrorKind(detail: string | undefined): SpaceErrorKind {

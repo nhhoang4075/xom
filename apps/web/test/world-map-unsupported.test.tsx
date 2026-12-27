@@ -1,7 +1,13 @@
 import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Window } from "happy-dom";
+import {
+  AppRouterContext,
+  type AppRouterInstance,
+} from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { act, createRef } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SpaceError } from "#src/app/s/[spaceId]/_components/space-error.tsx";
 import { WorldMap } from "#src/app/s/[spaceId]/_components/world-map.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { WorldModel } from "#src/lib/world/model.ts";
@@ -63,4 +69,19 @@ test("the map reports a browser without WebGL", async () => {
       else Reflect.deleteProperty(globalThis, name);
     }
   }
+});
+
+test("the unsupported browser message is the one in spec 11", () => {
+  const client = new QueryClient();
+  const router = { push: () => {} } as unknown as AppRouterInstance;
+  const html = renderToStaticMarkup(
+    <AppRouterContext.Provider value={router}>
+      <QueryClientProvider client={client}>
+        <SpaceError kind="unsupported_browser" spaceId="s1" />
+      </QueryClientProvider>
+    </AppRouterContext.Provider>,
+  );
+  expect(html).toContain(
+    "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới",
+  );
 });
