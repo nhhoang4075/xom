@@ -5,7 +5,6 @@ import { Badge, Icon } from "@xom/ui";
 import { Flame } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
-import { Soon } from "#src/components/soon.tsx";
 import { FollowButton } from "./follow-button.tsx";
 import styles from "./profile-header.module.css";
 import { ProfileMessageAction } from "./profile-message-action.tsx";
@@ -39,13 +38,48 @@ export function ProfileHeader({
         <h1 className={styles.name}>{profile.displayName}</h1>
         <span className={styles.handle}>@{profile.handle}</span>
         {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
-        <div className={styles.stats}>
-          <Badge tone="accent">Cấp {profile.userLevel}</Badge>
-          <Soon>
-            <span className={styles.stat}>
-              <Icon icon={Flame} size={16} /> — ngày
+        {profile.affiliation ? <p className={styles.affiliation}>{profile.affiliation}</p> : null}
+        {profile.skills.length > 0 ? (
+          <ul className={styles.skills} aria-label="Kỹ năng">
+            {profile.skills.map((skill) => (
+              <li key={skill}>{skill}</li>
+            ))}
+          </ul>
+        ) : null}
+        <div className={styles.levelProgress}>
+          <div className={styles.levelLabel}>
+            <Badge tone="accent">Cấp {profile.userLevel}</Badge>
+            <span className={styles.xpLabel}>
+              {profile.xpToNextLevel === null
+                ? "Đã đạt cấp tối đa"
+                : `${profile.xpInLevel} / ${profile.xpToNextLevel} XP`}
             </span>
-          </Soon>
+          </div>
+          <div
+            className={styles.xpTrack}
+            role="progressbar"
+            aria-label="Tiến độ XP"
+            aria-valuemin={0}
+            aria-valuemax={profile.xpToNextLevel ?? 1}
+            aria-valuenow={
+              profile.xpToNextLevel === null ? 1 : Math.min(profile.xpInLevel, profile.xpToNextLevel)
+            }
+          >
+            <span
+              className={styles.xpFill}
+              style={{
+                width:
+                  profile.xpToNextLevel === null
+                    ? "100%"
+                    : `${Math.min(100, (profile.xpInLevel / profile.xpToNextLevel) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+        <div className={styles.stats}>
+          <span className={`${styles.stat} ${profile.streak.alive ? "" : styles.streakInactive}`}>
+            <Icon icon={Flame} size={16} /> <strong>{profile.streak.current}</strong> ngày
+          </span>
           <button type="button" className={styles.stat} onClick={() => onOpenFollowList("followers")}>
             <strong>{followerCount}</strong> người theo dõi
           </button>

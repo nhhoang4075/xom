@@ -37,7 +37,7 @@ Owner = the one service that writes the table (`spec/03-architecture.md` §5). `
 
 | Table | Owner | Purpose | Notable constraints |
 | --- | --- | --- | --- |
-| `users` | api | One account, profile included. | `handle` unique, 3-30 characters `[a-z0-9_]`. `email` unique, lower-case; null only as a tombstone after deletion. `look` `{}` means not chosen yet (onboarding); otherwise it is a `Look` with `body`, `outfit` and `hair` (spec/13 §6). Deletion in two steps: `deletion_requested_at`, then `deleted_at`. |
+| `users` | api | One account, profile included. | `handle` unique, 3-30 characters `[a-z0-9_]`; `handle_changed_at` is null until the first post-sign-up change. `affiliation` is nullable (1–80 characters), `skills` is a text array with at most 8 values, and PATCH validation enforces 1–24 characters per skill and case-insensitive uniqueness. `email` unique, lower-case; null only as a tombstone after deletion. `look` `{}` means not chosen yet (onboarding); otherwise it is a `Look` with `body`, `outfit` and `hair` (spec/13 §6). Deletion in two steps: `deletion_requested_at`, then `deleted_at`. |
 | `user_settings` | api | UserSettings, follows the user to every device. | One row per user. `settings` stores only values that differ from the default, which lives in code. `version` is the format version. |
 | `auth_identities` | api | One way to sign in: Google or magic link. | No passwords. `provider` is `google` or `email` (CHECK). Unique on `(provider, provider_subject)` and on `(user_id, provider)`. |
 | `refresh_tokens` | api | One login session (cookie `xom_rt`). | Stores the SHA-256 only. `family_id` groups rotations. Reusing a rotated token revokes the family. |

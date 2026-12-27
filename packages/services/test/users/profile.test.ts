@@ -19,7 +19,11 @@ function updateMe(
   patch: Parameters<typeof updateMeService>[2],
   logger: typeof quietLogger = quietLogger,
 ) {
-  return updateMeService({ db: allDeps.db, objectStore: allDeps.objectStore, logger }, userId, patch);
+  return updateMeService(
+    { db: allDeps.db, clock: allDeps.clock, objectStore: allDeps.objectStore, logger },
+    userId,
+    patch,
+  );
 }
 
 describe("profile photo", () => {
@@ -102,9 +106,9 @@ describe("profile photo", () => {
   test("updateMe fails closed if deps.objectStore is missing when patch.photoKey is provided", async () => {
     const u = await signUp("photo-failclosed");
     const key = `users/${u.user.id}/photo/${randomIds.uuid()}.webp`;
-    expect(() => updateMeService({ db: deps.db, logger: quietLogger }, u.user.id, { photoKey: key })).toThrow(
-      "objectStore is required when patch.photoKey is provided",
-    );
+    expect(() =>
+      updateMeService({ db: deps.db, clock: deps.clock, logger: quietLogger }, u.user.id, { photoKey: key }),
+    ).toThrow("objectStore is required when patch.photoKey is provided");
   });
 
   test("updateMe does not fail if deleting old photo throws an error", async () => {

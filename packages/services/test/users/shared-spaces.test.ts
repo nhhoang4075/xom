@@ -59,7 +59,7 @@ describe("profile shared spaces", () => {
     const profileOnly = await createSpace("Profile-only space", profileOnlyOwner.user.id);
     await addMember(profileOnly, profileUser.user.id);
 
-    const profile = await getProfile({ db: deps.db }, profileUser.user.handle, viewer.user.id);
+    const profile = await getProfile(deps, profileUser.user.handle, viewer.user.id);
 
     expect(profile.sharedSpaces).toEqual([
       { spaceId: newer, name: "Newer shared space", lastVisitedAt: null },
@@ -74,11 +74,9 @@ describe("profile shared spaces", () => {
     const owner = await signUp("self-space-owner");
     await addSharedSpace("Self shared space", owner.user.id, viewer.user.id, profileUser.user.id);
 
-    expect((await getProfile({ db: deps.db }, viewer.user.handle, viewer.user.id)).sharedSpaces).toEqual([]);
-    expect((await getProfile({ db: deps.db }, profileUser.user.handle, null)).sharedSpaces).toEqual([]);
-    expect(
-      (await getProfile({ db: deps.db }, unrelatedUser.user.handle, viewer.user.id)).sharedSpaces,
-    ).toEqual([]);
+    expect((await getProfile(deps, viewer.user.handle, viewer.user.id)).sharedSpaces).toEqual([]);
+    expect((await getProfile(deps, profileUser.user.handle, null)).sharedSpaces).toEqual([]);
+    expect((await getProfile(deps, unrelatedUser.user.handle, viewer.user.id)).sharedSpaces).toEqual([]);
   });
 
   test("excludes removed and banned memberships for either person", async () => {
@@ -122,7 +120,7 @@ describe("profile shared spaces", () => {
       { spaceId: viewerBanned, userId: viewer.user.id },
     ]);
 
-    const profile = await getProfile({ db: deps.db }, profileUser.user.handle, viewer.user.id);
+    const profile = await getProfile(deps, profileUser.user.handle, viewer.user.id);
 
     expect(profile.sharedSpaces).toEqual([
       { spaceId: active, name: "Active shared space", lastVisitedAt: null },

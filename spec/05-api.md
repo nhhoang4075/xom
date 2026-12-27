@@ -128,8 +128,8 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/me` | Bearer | oneself | — | `Me` | My account information |
-| PATCH | `/me` | Bearer | oneself | `UpdateMeRequest` | `Me` | Edits handle, display name, bio, profile photo. 409 handle_taken if the handle is taken. |
+| GET | `/me` | Bearer | oneself | — | `Me` | My account information, including affiliation, skills and `handleChangedAt` (null until the first post-sign-up handle change) |
+| PATCH | `/me` | Bearer | oneself | `UpdateMeRequest` | `Me` | Edits handle, display name, bio, profile photo, affiliation and skills. 409 `handle_taken` if the handle is taken. A handle change within 30 days of `handleChangedAt` returns 429 `rate_limited`, `details.retryAt` (ISO 8601 UTC) and `retryAfterMs`; the `Retry-After` header is set. The first handle selected at sign-up does not count. |
 | DELETE | `/me` | Bearer | oneself | — | — | Requests account deletion: 14 days of waiting, then hard delete (`02-domain.md` §5). 204 |
 | PUT | `/me/look` | Bearer | oneself; a wearable item must be in user_items or free | `UpdateLookRequest` | `Me` | Changes the appearance. Emits look.changed → world sends avatar:look_changed. |
 | POST | `/me/photo-uploads` | Bearer | oneself | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a URL to upload a profile photo to R2. 201; after the PUT is done, call PATCH /me with photoKey. |
@@ -144,7 +144,7 @@ Paths are under `/v1` unless noted otherwise. The Request/Response columns are s
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle. `sharedSpaces` lists current spaces where the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; each entry has `spaceId`, `name`, and `lastVisitedAt` (`null` until visit timestamps are stored). It is empty for an anonymous viewer, the profile owner, or when no space is shared. It never includes a space the viewer does not belong to, and excludes spaces where either user is removed or banned. User-block filtering is deferred until user-block support exists (see `_decisions.md`); DM eligibility is checked by the DM send path using `privacy.dmFrom`. |
+| GET | `/users/:handle` | optional | anyone can view | — | `Profile` | Public profile by handle, including `affiliation`, `skills`, `userLevel`, `xpInLevel`, `xpToNextLevel`, and `streak` (`{ current, alive }`). `xpToNextLevel` is null at level 99. `sharedSpaces` lists current spaces where the viewer and profile user are members, ordered by the viewer's `space_members.created_at` descending; each entry has `spaceId`, `name`, and `lastVisitedAt` (`null` until visit timestamps are stored). It is empty for an anonymous viewer, the profile owner, or when no space is shared. It never includes a space the viewer does not belong to, and excludes spaces where either user is removed or banned. User-block filtering is deferred until user-block support exists (see `_decisions.md`); DM eligibility is checked by the DM send path using `privacy.dmFrom`. |
 | GET | `/users/:userId/followers` | optional | anyone can view | query | `ListFollowersResponse` | Followers of a user |
 | GET | `/users/:userId/following` | optional | anyone can view | query | `ListFollowingResponse` | Which users/spaces the user follows; each entry has `handle` when `targetKind = user` (to build the link `/u/:handle`), `null` when it is a space |
 | GET | `/me/friends/online` | Bearer | signed in | — | `ListOnlineFriendsResponse` | Friends (mutual follows) who are online and whose `privacy.presenceVisibleTo` lets the viewer see it. Each entry: user summary, `spaceId` and `spaceName` (the xóm only, never the room or who they are with, 02-domain §5.1; both `null` when hidden). Presence is read from Redis through a port. |
@@ -493,6 +493,7 @@ NPC interactions use the authenticated World connection (04-realtime), with no a
 | 24/12/2026 | Add `reactionSummary` to posts and comments for grouped reactions (F-SOC-04, owner decision on #515). |
 | 26/12/2026 | §8 meetups: `?occurrence=` on `PATCH` and `DELETE /meetups/:meetupId` edits or cancels one occurrence, and on `GET` reads it, so that a link can name it; `Meetup` gains `occurrence` and `timezone` (F-CAL-02, project owner approved, see `_decisions.md`) |
 | 27/12/2026 | §8 `GET /me/friends/online` also returns `spaceId`, where `spaceName` is returned (project owner review on PR #551, see `_decisions.md`) |
+| 27/12/2026 | §8 F-SOC-01: `PATCH /me` edits affiliation and skills, rate-limits handle changes for 30 days with `retryAt`, and `GET /users/:handle` returns public XP progress and streak (project owner decided, see `_decisions.md`) |
 | 26/12/2026 | §7 `UserSettings.focus.autoJoinZoneRhythm` (#369; project owner approved 27/12/2026, see `_decisions.md`) |
 | 27/12/2026 | §7 removes `UserSettings.focus.unmuteOnBreak`; existing stored values are ignored and settings continue to load and save (project owner decision, see `_decisions.md`) |
 | 27/12/2026 | §8 the five `JoinRequest` operations from the approved #124 design; `joinSpace` keeps Member/201, limits and states per 02 §2.3 |

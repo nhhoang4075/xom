@@ -82,6 +82,7 @@ export class MeController {
       await updateMe(
         {
           db: this.db,
+          clock: this.clock,
           objectStore: this.objectStore,
           logger: { warn: (message, error) => this.logger.warn(message, { err: error }) },
         },

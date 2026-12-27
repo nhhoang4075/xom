@@ -25,13 +25,12 @@ Purpose: the account profile (`Me`, public summary and public profile), profile 
 - `toMe`: `lookOf` fills in the look (see Look). `needsOnboarding` is true while the user has not saved any look.
 - `toUserSummary` is the public summary (`userId`, `handle`, `displayName`, `photoKey`). It never includes the email.
 - `getUserById` and `getUserByHandle` return `null` for an unknown or deleted account (`deletedAt`).
-- `getProfile` returns the public profile by handle, with follower and following counts. `followedByMe` is null for an anonymous viewer. `sharedSpaces` is empty for an anonymous viewer or the profile owner; otherwise it lists current shared spaces in the viewer's membership join order, excluding removed and banned memberships. `lastVisitedAt` is null because `space_members` has no visit timestamp. Unknown or deleted: `not_found`. It never returns the email.
-- `updateMe` changes `handle`, `displayName`, `bio` and `photoKey`. With no field given it returns the current profile.
+- `getProfile` returns the public profile by handle, with `affiliation`, `skills`, the XP progress within `userLevel` and the XP required to reach the next level, plus the displayed streak summary and follower/following counts. The streak uses the user's effective time zone and the worker-owned `streaks` row; this service only reads it. `followedByMe` is null for an anonymous viewer. `sharedSpaces` is empty for an anonymous viewer or the profile owner; otherwise it lists current shared spaces in the viewer's membership join order, excluding removed and banned memberships. `lastVisitedAt` is null because `space_members` has no visit timestamp. Unknown or deleted: `not_found`. It never returns the email.
+- `updateMe` changes `handle`, `displayName`, `bio`, `photoKey`, `affiliation` and `skills`. With no field given it returns the current profile. Handle changes are serialized on the user row; after the first post-sign-up change, another change is refused until 30 days have elapsed, with `rate_limited`, `retryAt` and `retryAfterMs`.
   - `photoKey` must be null or sit under the caller's own prefix, otherwise `validation_failed`.
   - When `photoKey` changes, the object is checked with `head`: it must exist, be at most 2 MB, and its type must match the key's extension.
   - The old object is deleted after the database write. `photoKey: null` removes the photo and deletes the old object.
   - A taken handle gives `handle_taken`; a badly formed handle gives `validation_failed`.
-  - The database rule `users_handle_format` allows only `[a-z0-9_]`. The protocol `Handle` also allows `.`, so a handle with a dot passes protocol validation and fails in the database.
 
 ## Look
 

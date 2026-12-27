@@ -79,8 +79,14 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 |---|---|---|---|
 | `User` | người dùng, tài khoản | A Xóm account | account, member (when talking about the account) |
 | `handle` | tên người dùng | The `@an` identifier, unique, lowercase | username, slug (for a user) |
+| `handleChangedAt` | — | UTC time of the user's last handle change; null until the first change after sign-up | |
 | `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
 | `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
+| `Affiliation` (`affiliation`) | trường học / nơi làm việc | One optional public user field naming a school or workplace, at most 80 characters | |
+| `Skill` (`skills`) | kỹ năng | A public profile skill, at most 24 characters; a user has at most 8 skills with no case-insensitive duplicates | |
+| `xpInLevel` | — | XP earned since the threshold for the current `userLevel` | |
+| `xpToNextLevel` | — | XP needed to reach the next `userLevel`; null at the cap of level 99 | |
+| `ProfileStreak` (`streak`) | chuỗi | Public streak summary `{ current, alive }`; `current` is zero when the streak is no longer alive | |
 | `sharedSpaces` | xóm chung | The current spaces where both the profile viewer and the profile's user are members, ordered by the viewer's `space_members.created_at` descending; `lastVisitedAt` is null until visit timestamps are stored | |
 | `lastVisitedAt` | — | The viewer's last visit time for a shared space in `Profile.sharedSpaces`, as an ISO 8601 UTC timestamp or null when unavailable | |
 | `Avatar` | **nhân vật** | The human figure that walks around the map, representing a user in a space. `Avatar.human` is true for a real person; an NPC has it false or missing | player, character, sprite, chibi |

@@ -25,7 +25,7 @@ The "Writes" column is the only app allowed to `INSERT/UPDATE/DELETE`. Other app
 
 | Table | Purpose | Main columns | Notable constraints | Writes |
 |---|---|---|---|---|
-| `users` | Account + profile | `handle`, `email`, `display_name`, `photo_key`, `bio`, `look` jsonb (`{}` = not chosen yet; otherwise a three-layer `Look`, `13-avatar.md` §6), `deletion_requested_at`, `deleted_at` | `handle` unique, `^[a-z0-9_]{3,30}$` (proposed); `email` unique, lowercase, may be null only after account deletion | api |
+| `users` | Account + profile | `handle`, `handle_changed_at` (null until the first post-sign-up change), `email`, `display_name`, `photo_key`, `bio`, nullable `affiliation`, `skills` text array, `look` jsonb (`{}` = not chosen yet; otherwise a three-layer `Look`, `13-avatar.md` §6), `deletion_requested_at`, `deleted_at` | `handle` unique, `^[a-z0-9_]{3,30}$` (proposed); `email` unique, lowercase, may be null only after account deletion; `affiliation` is 1–80 characters when set; `skills` has at most 8 values, and PATCH validation enforces 1–24 characters per value and no case-insensitive duplicates | api |
 | `user_settings` | `UserSettings`: settings that follow the account | `user_id` PK/FK, `settings` jsonb (only the part differing from defaults; defaults live in code), `version` int, `updated_at` | `version` increments on every write (protects against overwrites between two machines) | api |
 | `auth_identities` | Sign-in methods | `provider` (`google` · `email` magic link, proposed), `provider_subject` | unique `(provider, provider_subject)`, unique `(user_id, provider)`; no password stored | api |
 | `refresh_tokens` | Rotating refresh tokens | `token_hash` (SHA-256), `family_id`, `expires_at`, `rotated_at`, `revoked_at` | `token_hash` unique; reusing a rotated token ⇒ revoke the whole `family_id` | api |
@@ -356,3 +356,4 @@ The chat service owns `npc_turns`, `npc_events` and `npc_memories`. Successful A
 - v0.39 (27/12/2026): `0047_space_purchase_publications` adds API-owned pending publication for a `SpaceItem` purchase and its fund debit.
 - v0.40 (27/12/2026): added `join_requests` from the approved #124 design (`0048_space_join_requests`): one pending per pair, constraints on the state and end time, written by api.
 - v0.41 (27/12/2026): `votes.reason` and `votes.eligible_ids`, for the reason of 11 L6 and the fixed voter list of 02 §3.9.
+- v0.41 (27/12/2026): `users` gains `affiliation`, `skills` and `handle_changed_at` for F-SOC-01; profile reads `streaks`, which remains worker-written (`0049_profile_fields`, project owner decided, see `_decisions.md`).

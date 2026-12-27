@@ -16,6 +16,22 @@ export function userLevel(xp: number): number {
   return Math.min(USER_LEVEL_MAX, Math.max(1, n));
 }
 
+export interface UserXpProgress {
+  userLevel: number;
+  xpInLevel: number;
+  xpToNextLevel: number | null;
+}
+
+export function userXpProgress(xp: number): UserXpProgress {
+  const level = userLevel(xp);
+  const levelStartXp = xpForLevel(level);
+  return {
+    userLevel: level,
+    xpInLevel: Math.max(0, xp - levelStartXp),
+    xpToNextLevel: level >= USER_LEVEL_MAX ? null : xpForLevel(level + 1) - levelStartXp,
+  };
+}
+
 export type SpacePerk = "wall_floor_colors" | "space_emotes" | "vanity_link" | "featured";
 
 export interface SpaceLevelDef {

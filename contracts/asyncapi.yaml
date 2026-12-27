@@ -5796,6 +5796,25 @@ components:
         bio:
           type: string
           maxLength: 280
+        affiliation:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+            - type: "null"
+        skills:
+          maxItems: 8
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+        handleChangedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            - type: "null"
         look:
           $ref: "#/components/schemas/Look"
         email:
@@ -5818,6 +5837,9 @@ components:
         - displayName
         - photoKey
         - bio
+        - affiliation
+        - skills
+        - handleChangedAt
         - look
         - email
         - userLevel
@@ -7918,12 +7940,47 @@ components:
         bio:
           type: string
           maxLength: 280
+        affiliation:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+            - type: "null"
+        skills:
+          maxItems: 8
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
         look:
           $ref: "#/components/schemas/Look"
         userLevel:
           type: integer
           minimum: 1
           maximum: 9007199254740991
+        xpInLevel:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        xpToNextLevel:
+          anyOf:
+            - type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            - type: "null"
+        streak:
+          type: object
+          properties:
+            current:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            alive:
+              type: boolean
+          required:
+            - current
+            - alive
         followerCount:
           type: integer
           minimum: 0
@@ -7969,8 +8026,13 @@ components:
         - displayName
         - photoKey
         - bio
+        - affiliation
+        - skills
         - look
         - userLevel
+        - xpInLevel
+        - xpToNextLevel
+        - streak
         - followerCount
         - followingCount
         - followedByMe
@@ -10912,6 +10974,19 @@ components:
               minLength: 1
               maxLength: 256
             - type: "null"
+        affiliation:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 80
+            - type: "null"
+        skills:
+          maxItems: 8
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
     UpdateMeetupRequest:
       type: object
       properties:

@@ -1,4 +1,12 @@
 import type { Logger } from "@xom/core/ports/logger";
+import {
+  DAY_MS,
+  dayIndex,
+  displayedStreak,
+  handleChangeRetryAt,
+  userXpProgress,
+  weekIndexOfDay,
+} from "@xom/core/rules";
 import { listSharedSpacesForProfile, schema } from "@xom/db";
 import type {
   Me,
@@ -14,7 +22,9 @@ import type { Deps } from "#src/shared/deps.ts";
 import { AppError, isUniqueViolation, notFound } from "#src/shared/errors.ts";
 import { lookOf } from "#src/users/look.ts";
 
-const { users, follows } = schema;
+import { getUserSettings } from "#src/users/settings.ts";
+
+const { users, follows, wallets, streaks } = schema;
 /** Một dòng bảng `users` đọc từ DB. */
 export type UserRow = typeof users.$inferSelect;
 
@@ -73,6 +83,9 @@ export function toMe(u: UserRow): Me {
     displayName: u.displayName,
     photoKey: u.photoKey,
     bio: u.bio ?? "",
+    affiliation: u.affiliation,
+    skills: u.skills,
+    handleChangedAt: u.handleChangedAt?.toISOString() ?? null,
     look: lookOf(u.id, stored),
     email: u.email ?? "",
     userLevel: 1,
@@ -107,14 +120,10 @@ export async function getMe(deps: Pick<Deps, "db">, userId: string): Promise<Me>
 }
 
 /**
- * Sửa hồ sơ của chính mình (`handle`, `displayName`, `bio`, `photoKey`); không có trường nào thì trả hồ sơ hiện tại.
- * `photoKey` phải null hoặc nằm dưới tiền tố của chính user, không thì `validation_failed`.
- * Khi đổi `photoKey`, dùng `head` kiểm tra object có thật, không quá 2 MB, và loại ảnh khớp đuôi key.
- * Ghi DB xong thì xoá object cũ; `photoKey: null` thì gỡ ảnh và xoá object cũ.
- * `handle` trùng thì `handle_taken`; sai định dạng thì `validation_failed`.
+ * Updates the caller's profile and checks handle changes while holding the user row lock.
  */
 export async function updateMe(
-  deps: Pick<Deps, "db"> & Partial<Pick<Deps, "objectStore">> & { logger: Pick<Logger, "warn"> },
+  deps: Pick<Deps, "db" | "clock"> & Partial<Pick<Deps, "objectStore">> & { logger: Pick<Logger, "warn"> },
   userId: string,
   patch: z.output<typeof UpdateMeRequest>,
 ): Promise<Me> {
@@ -126,6 +135,8 @@ export async function updateMe(
   if (patch.handle !== undefined) set.handle = patch.handle;
   if (patch.displayName !== undefined) set.displayName = patch.displayName;
   if (patch.bio !== undefined) set.bio = patch.bio;
+  if (patch.affiliation !== undefined) set.affiliation = patch.affiliation;
+  if (patch.skills !== undefined) set.skills = patch.skills;
   if (patch.photoKey !== undefined) {
     if (!deps.objectStore) {
       throw new Error("objectStore is required when patch.photoKey is provided");
@@ -155,7 +166,24 @@ export async function updateMe(
   if (Object.keys(set).length === 0) return toMe(currentUser);
 
   try {
-    const [u] = await deps.db.update(users).set(set).where(eq(users.id, userId)).returning();
+    const [u] = await deps.db.transaction(async (tx) => {
+      const [lockedUser] = await tx.select().from(users).where(eq(users.id, userId)).for("update").limit(1);
+      if (!lockedUser || lockedUser.deletedAt) throw notFound("Không tìm thấy tài khoản.");
+
+      if (patch.handle !== undefined && patch.handle !== lockedUser.handle) {
+        const now = deps.clock.now();
+        const retryAt = handleChangeRetryAt(lockedUser.handleChangedAt?.getTime() ?? null, now.getTime());
+        if (retryAt !== null) {
+          throw new AppError("rate_limited", "Tên người dùng chỉ có thể đổi lại sau 30 ngày.", {
+            retryAt: new Date(retryAt).toISOString(),
+            retryAfterMs: retryAt - now.getTime(),
+          });
+        }
+        set.handleChangedAt = now;
+      }
+
+      return tx.update(users).set(set).where(eq(users.id, userId)).returning();
+    });
     if (!u) throw notFound("Không tìm thấy tài khoản.");
 
     if (deps.objectStore && patch.photoKey !== undefined && oldPhotoKey && oldPhotoKey !== patch.photoKey) {
@@ -169,7 +197,6 @@ export async function updateMe(
     return toMe(u);
   } catch (e) {
     if (isUniqueViolation(e)) throw new AppError("handle_taken", "Tên người dùng này đã có người dùng.");
-    // users_handle_format allows [a-z0-9_] only; protocol Handle also allows "."
     if (e instanceof Error && /users_handle_format/.test(String(e.cause ?? e.message)))
       throw new AppError("validation_failed", "Tên người dùng chỉ gồm chữ thường, số và dấu gạch dưới.");
     throw e;
@@ -188,50 +215,81 @@ export async function getUserByHandle(deps: Pick<Deps, "db">, handle: string): P
  * Ném `not_found` nếu không tìm thấy hoặc tài khoản đã bị xoá. Không bao giờ trả email.
  */
 export async function getProfile(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   handle: string,
   viewerUserId?: string | null,
 ): Promise<Profile> {
   const u = await getUserByHandle(deps, handle);
   if (!u) throw notFound("Không tìm thấy người dùng.");
 
-  const [followersRes] = await deps.db
-    .select({ count: count() })
-    .from(follows)
-    .innerJoin(users, eq(users.id, follows.followerId))
-    .where(and(eq(follows.targetKind, "user"), eq(follows.targetUserId, u.id), isNull(users.deletedAt)));
-
-  const [followingRes] = await deps.db
-    .select({ count: count() })
-    .from(follows)
-    .innerJoin(users, eq(users.id, follows.targetUserId))
-    .where(and(eq(follows.targetKind, "user"), eq(follows.followerId, u.id), isNull(users.deletedAt)));
-
-  let followedByMe: boolean | null = null;
-  if (viewerUserId) {
-    const [f] = await deps.db
-      .select({ id: follows.id })
-      .from(follows)
-      .where(
-        and(
-          eq(follows.followerId, viewerUserId),
-          eq(follows.targetKind, "user"),
-          eq(follows.targetUserId, u.id),
-        ),
-      )
-      .limit(1);
-    followedByMe = Boolean(f);
-  }
+  const now = deps.clock.now();
+  const [followersRows, followingRows, xpRows, streakRows, settings, viewerFollows, sharedSpaceRows] =
+    await Promise.all([
+      deps.db
+        .select({ count: count() })
+        .from(follows)
+        .innerJoin(users, eq(users.id, follows.followerId))
+        .where(and(eq(follows.targetKind, "user"), eq(follows.targetUserId, u.id), isNull(users.deletedAt))),
+      deps.db
+        .select({ count: count() })
+        .from(follows)
+        .innerJoin(users, eq(users.id, follows.targetUserId))
+        .where(and(eq(follows.targetKind, "user"), eq(follows.followerId, u.id), isNull(users.deletedAt))),
+      deps.db
+        .select({ balance: wallets.balance })
+        .from(wallets)
+        .where(and(eq(wallets.userId, u.id), eq(wallets.currency, "xp")))
+        .limit(1),
+      deps.db
+        .select({
+          current: streaks.current,
+          best: streaks.best,
+          lastDay: streaks.lastDay,
+          freezesLeft: streaks.freezesLeft,
+        })
+        .from(streaks)
+        .where(eq(streaks.userId, u.id))
+        .limit(1),
+      getUserSettings(deps, u.id, now.getTime()),
+      viewerUserId
+        ? deps.db
+            .select({ id: follows.id })
+            .from(follows)
+            .where(
+              and(
+                eq(follows.followerId, viewerUserId),
+                eq(follows.targetKind, "user"),
+                eq(follows.targetUserId, u.id),
+              ),
+            )
+            .limit(1)
+        : Promise.resolve([]),
+      viewerUserId && viewerUserId !== u.id
+        ? listSharedSpacesForProfile(deps.db, viewerUserId, u.id)
+        : Promise.resolve([]),
+    ]);
+  const followersRes = followersRows[0];
+  const followingRes = followingRows[0];
+  const xpWallet = xpRows[0];
+  const streakRow = streakRows[0];
+  const lastDay = streakRow?.lastDay
+    ? Math.floor(Date.parse(`${streakRow.lastDay}T00:00:00.000Z`) / DAY_MS)
+    : null;
+  const currentStreak = displayedStreak(
+    {
+      current: streakRow?.current ?? 0,
+      best: streakRow?.best ?? 0,
+      lastDay,
+      freezesLeft: streakRow?.freezesLeft ?? 0,
+      freezeWeek: lastDay === null ? null : weekIndexOfDay(lastDay),
+    },
+    dayIndex(now.getTime(), settings.timeZone),
+  );
+  const xpProgress = userXpProgress(xpWallet?.balance ?? 0);
+  const followedByMe: boolean | null = viewerUserId ? Boolean(viewerFollows[0]) : null;
 
   // TODO(spec/02-domain §blocks): Filter blocked pairs before returning sharedSpaces when user blocks are implemented.
-  const sharedSpaces =
-    viewerUserId && viewerUserId !== u.id
-      ? (await listSharedSpacesForProfile(deps.db, viewerUserId, u.id)).map(({ spaceId, name }) => ({
-          spaceId,
-          name,
-          lastVisitedAt: null,
-        }))
-      : [];
+  const sharedSpaces = sharedSpaceRows.map(({ spaceId, name }) => ({ spaceId, name, lastVisitedAt: null }));
 
   const stored = u.look ?? {};
   return {
@@ -240,8 +298,11 @@ export async function getProfile(
     displayName: u.displayName,
     photoKey: u.photoKey,
     bio: u.bio ?? "",
+    affiliation: u.affiliation,
+    skills: u.skills,
     look: lookOf(u.id, stored),
-    userLevel: 1,
+    ...xpProgress,
+    streak: { current: currentStreak, alive: currentStreak > 0 },
     followerCount: Number(followersRes?.count ?? 0),
     followingCount: Number(followingRes?.count ?? 0),
     followedByMe,

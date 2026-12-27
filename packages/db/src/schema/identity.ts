@@ -10,10 +10,13 @@ export const users = pgTable(
   {
     id: id(),
     handle: text("handle").notNull(),
+    handleChangedAt: tstz("handle_changed_at"),
     email: text("email"),
     displayName: text("display_name").notNull(),
     photoKey: text("photo_key"),
     bio: text("bio"),
+    affiliation: text("affiliation"),
+    skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
     look: jsonb<LookJson>("look").notNull().default(sql`'{}'::jsonb`),
     deletionRequestedAt: tstz("deletion_requested_at"),
     deletedAt: tstz("deleted_at"),
@@ -27,6 +30,11 @@ export const users = pgTable(
     check("users_email_present", sql`${t.deletedAt} IS NOT NULL OR ${t.email} IS NOT NULL`),
     check("users_display_name_len", sql`char_length(${t.displayName}) BETWEEN 1 AND 50`),
     check("users_bio_len", sql`${t.bio} IS NULL OR char_length(${t.bio}) <= 500`),
+    check(
+      "users_affiliation_len",
+      sql`${t.affiliation} IS NULL OR char_length(${t.affiliation}) BETWEEN 1 AND 80`,
+    ),
+    check("users_skills_count", sql`cardinality(${t.skills}) <= 8`),
   ],
 );
 
