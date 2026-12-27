@@ -3,6 +3,7 @@
 import type { UserSummary } from "@xom/protocol";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "#src/components/avatar.tsx";
 import { RetryNotice } from "#src/components/retry-notice.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { mutualFriends } from "#src/lib/mutual-friends.ts";
@@ -233,7 +234,6 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
         ) : (
           <ul className="list" style={{ gap: "var(--xom-space-2)" }}>
             {items.map((item) => {
-              const initial = item.name.trim().charAt(0).toUpperCase() || "?";
               return (
                 <li
                   key={item.id}
@@ -245,22 +245,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
                   }}
                 >
                   <div className="row" style={{ gap: "var(--xom-space-3)", alignItems: "center" }}>
-                    <div
-                      style={{
-                        width: 36,
-                        height: 36,
-                        borderRadius: "var(--xom-radius-full, 9999px)",
-                        background: "var(--xom-color-accent)",
-                        color: "var(--xom-color-on-accent)",
-                        display: "grid",
-                        placeItems: "center",
-                        fontSize: "var(--xom-text-sm)",
-                        fontWeight: "bold",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {initial}
-                    </div>
+                    <Avatar userId={item.id} displayName={item.name} photoKey={item.photoKey} size={40} />
                     <div>
                       <strong>{item.name}</strong>
                       {item.handle ? (

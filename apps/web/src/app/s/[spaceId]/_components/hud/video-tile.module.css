@@ -9,7 +9,6 @@
   border: 2px solid var(--xom-color-border);
   border-radius: var(--xom-radius-lg);
   background: var(--xom-color-surface-raised);
-  box-shadow: var(--xom-shadow-md);
   pointer-events: auto;
 }
 
