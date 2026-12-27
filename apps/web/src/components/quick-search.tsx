@@ -140,6 +140,7 @@ export function QuickSearch() {
           className={styles.search}
           ref={input}
           type="search"
+          enterKeyHint="search"
           aria-label="Tìm người hoặc xóm"
           autoComplete="off"
           placeholder={current.placeholder}
@@ -181,6 +182,21 @@ export function QuickSearch() {
               {option.label}
             </button>
           ))}
+          {text ? (
+            <button
+              type="button"
+              className={styles.clear}
+              aria-label="Xóa từ khóa"
+              onClick={() => {
+                setText("");
+                setTerm("");
+                resetSelection();
+                input.current?.focus();
+              }}
+            >
+              Xóa
+            </button>
+          ) : null}
         </div>
         <div ref={viewport} className={styles.viewport} aria-live="polite">
           {loading ? (

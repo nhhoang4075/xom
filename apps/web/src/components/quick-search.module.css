@@ -22,6 +22,9 @@
   font-size: 16px;
   outline: none;
 }
+.search::-webkit-search-cancel-button {
+  display: none;
+}
 .search::placeholder {
   color: var(--xom-color-text-muted);
 }
@@ -39,6 +42,9 @@
   padding: 4px 10px;
   cursor: pointer;
   background: transparent;
+}
+.clear {
+  margin-left: auto;
 }
 .filters button:hover {
   background: var(--xom-color-surface-hover);
