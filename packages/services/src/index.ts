@@ -7,6 +7,7 @@ export * from "#src/auth/magic-link.ts";
 export * from "#src/auth/redirect-path.ts";
 export * from "#src/auth/refresh-tokens.ts";
 export * from "#src/calendar/calendar-feed.ts";
+export * from "#src/calendar/live-meetup-hosts.ts";
 export * from "#src/calendar/meetup-attendance.ts";
 export * from "#src/calendar/meetup-exceptions.ts";
 export * from "#src/calendar/meetup-occurrences.ts";

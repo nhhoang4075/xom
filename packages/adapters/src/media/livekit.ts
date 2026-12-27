@@ -1,4 +1,5 @@
 import type {
+  MediaMicrophoneMute,
   MediaParticipantRemoval,
   MediaProvider,
   MediaTokenOptions,
@@ -34,6 +35,15 @@ export class LiveKitMediaProvider implements MediaProvider {
     } catch (error) {
       if (!isNotFound(error)) throw error;
       if (await this.isStillInRoom(removal)) throw error;
+    }
+  }
+
+  async muteMicrophone(mute: MediaMicrophoneMute): Promise<void> {
+    const participants = await this.rooms.listParticipants(mute.mediaRoom);
+    const participant = participants.find((item) => item.identity === mute.identity);
+    const microphone = participant?.tracks.find((track) => track.source === TrackSource.MICROPHONE);
+    if (microphone) {
+      await this.rooms.mutePublishedTrack(mute.mediaRoom, mute.identity, microphone.sid, true);
     }
   }
 

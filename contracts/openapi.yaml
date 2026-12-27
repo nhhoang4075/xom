@@ -8680,6 +8680,7 @@ components:
         - $ref: "#/components/schemas/ZoneAnswerMessage"
         - $ref: "#/components/schemas/MediaRenewMessage"
         - $ref: "#/components/schemas/MediaSetPublishingMessage"
+        - $ref: "#/components/schemas/MediaMuteMemberMessage"
         - $ref: "#/components/schemas/ChatSendMessage"
         - $ref: "#/components/schemas/FocusStartMessage"
         - $ref: "#/components/schemas/FocusStopMessage"
@@ -13001,6 +13002,34 @@ components:
         - expiresAt
         - canPublish
       description: "MediaToken to enter a media room: space-{spaceId} on joining the space, zone-{zoneId} on entering a zone. Expires after 10 minutes."
+    MediaMuteMemberMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: media:mute_member
+        userId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - userId
+      description: "Ask World to mute a person's microphone in their current media room."
+    MediaMutedMessage:
+      type: object
+      properties:
+        type:
+          type: string
+          const: media:muted
+        byUserId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - type
+        - byUserId
+      description: "World muted this person's microphone at the request of byUserId; they can turn it on again."
     MediaPublishingChangedMessage:
       type: object
       properties:
@@ -16729,6 +16758,7 @@ components:
         - $ref: "#/components/schemas/MediaGrantedMessage"
         - $ref: "#/components/schemas/MediaPublishingChangedMessage"
         - $ref: "#/components/schemas/MediaRevokedMessage"
+        - $ref: "#/components/schemas/MediaMutedMessage"
         - $ref: "#/components/schemas/ChatMessageMessage"
         - $ref: "#/components/schemas/ChatHistoryMessage"
         - $ref: "#/components/schemas/ChatRemovedMessage"

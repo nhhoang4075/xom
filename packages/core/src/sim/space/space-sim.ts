@@ -227,6 +227,10 @@ export class SpaceSim {
     return av ? toAvatarDto(av) : undefined;
   }
 
+  roleOf(userId: string): Role | undefined {
+    return this.state.avatars.get(userId)?.role;
+  }
+
   zoneState(zoneId: string): ZoneRuntime | undefined {
     const z = this.state.zones.get(zoneId);
     return z ? { ...z } : undefined;

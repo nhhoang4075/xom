@@ -1,11 +1,20 @@
 "use client";
 
-import { type Member, NPC_PROFILES, type NpcKey, type Presence, type UserSummary } from "@xom/protocol";
+import { canMuteMember, type Role } from "@xom/core/rules";
+import {
+  type Meetup,
+  type Member,
+  NPC_PROFILES,
+  type NpcKey,
+  type Presence,
+  type UserSummary,
+} from "@xom/protocol";
 import { Badge, Button, Field, FOCUSING_LABEL, Icon, List, ListRow, PRESENCE_LABELS } from "@xom/ui";
-import { MapPin, MessageCircle } from "lucide-react";
-import { useState } from "react";
+import { MapPin, MessageCircle, MicOff } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
+import { api } from "#src/lib/api/endpoints.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./member-panel.module.css";
 
@@ -32,18 +41,67 @@ function RoleBadge({ role }: { role: keyof typeof ROLE_BADGES }) {
 }
 
 export function MemberPanel({
+  spaceId,
+  visible,
   model,
   members,
   onMessage,
+  onMute,
   onFindNpc,
 }: {
+  spaceId: string;
+  visible: boolean;
   model: WorldModel;
   members: Member[];
   onMessage: (user: UserSummary) => void;
+  onMute: (userId: string) => void;
   onFindNpc: (npcKey: NpcKey) => void;
 }) {
   const [query, setQuery] = useState("");
+  const [listedMeetups, setListedMeetups] = useState<Meetup[]>([]);
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    const refresh = async () => {
+      const at = new Date();
+      const result = await api.listMeetups(spaceId, at.toISOString(), at.toISOString()).catch(() => null);
+      if (active && result) setListedMeetups(result.items);
+    };
+    void refresh();
+    const timer = setInterval(refresh, 15_000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [spaceId, visible]);
   const online = new Map([...model.avatars.values()].map((a) => [a.userId, a]));
+  const liveMeetups = [
+    ...[...model.activeMeetups.values()].flatMap((meetup) =>
+      meetup.hostId && meetup.zoneId
+        ? [
+            {
+              hostUserId: meetup.hostId,
+              zoneId: meetup.zoneId,
+              startsAt: meetup.startsAt,
+              endsAt: meetup.endsAt,
+            },
+          ]
+        : [],
+    ),
+    ...listedMeetups.flatMap((meetup) =>
+      meetup.cancelledAt === null && meetup.zoneId
+        ? [
+            {
+              hostUserId: meetup.host.userId,
+              zoneId: meetup.zoneId,
+              startsAt: new Date(meetup.startsAt).getTime(),
+              endsAt: new Date(meetup.endsAt).getTime(),
+            },
+          ]
+        : [],
+    ),
+  ];
+  const viewerRole = model.ready ? (model.role as Role) : null;
   const needle = normalize(query.trim());
   const npcUserIds = new Set([...model.npcs.values()].map((npc) => npc.userId));
   const residents = NPC_PROFILES.flatMap((profile) => {
@@ -138,38 +196,67 @@ export function MemberPanel({
               {group} · {list.length}
             </h3>
             <List className={styles.list}>
-              {list.map(({ member, presence }) => (
-                <ListRow
-                  key={member.user.userId}
-                  title={member.user.displayName}
-                  description={statusLabel(presence)}
-                  leading={
-                    <Avatar
-                      photoKey={member.user.photoKey}
-                      displayName={member.user.displayName}
-                      userId={member.user.userId}
-                      size={40}
-                      presence={presence.state}
-                      activity={presence.activity}
-                    />
-                  }
-                  badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}
-                  actions={
-                    member.user.userId === model.selfUserId ? undefined : (
-                      <Button
-                        variant="icon"
-                        size="sm"
-                        shape="pill"
-                        aria-label={`Nhắn tin cho ${member.user.displayName}`}
-                        tooltip="Nhắn tin"
-                        onClick={() => onMessage(member.user)}
-                      >
-                        <Icon icon={MessageCircle} />
-                      </Button>
-                    )
-                  }
-                />
-              ))}
+              {list.map(({ member, presence }) => {
+                const avatar = online.get(member.user.userId);
+                const mayMute =
+                  viewerRole !== null &&
+                  avatar !== undefined &&
+                  canMuteMember({
+                    byUserId: model.selfUserId,
+                    byRole: viewerRole,
+                    targetUserId: member.user.userId,
+                    targetRole: member.role,
+                    targetZoneId: avatar.zoneId,
+                    liveMeetups,
+                    now: Date.now(),
+                  });
+                return (
+                  <ListRow
+                    key={member.user.userId}
+                    title={member.user.displayName}
+                    description={statusLabel(presence)}
+                    leading={
+                      <Avatar
+                        photoKey={member.user.photoKey}
+                        displayName={member.user.displayName}
+                        userId={member.user.userId}
+                        size={40}
+                        presence={presence.state}
+                        activity={presence.activity}
+                      />
+                    }
+                    badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}
+                    actions={
+                      member.user.userId === model.selfUserId ? undefined : (
+                        <>
+                          {mayMute ? (
+                            <Button
+                              variant="icon"
+                              size="sm"
+                              shape="pill"
+                              aria-label={`Tắt mic của ${member.user.displayName}`}
+                              tooltip="Tắt mic"
+                              onClick={() => onMute(member.user.userId)}
+                            >
+                              <Icon icon={MicOff} />
+                            </Button>
+                          ) : null}
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            shape="pill"
+                            aria-label={`Nhắn tin cho ${member.user.displayName}`}
+                            tooltip="Nhắn tin"
+                            onClick={() => onMessage(member.user)}
+                          >
+                            <Icon icon={MessageCircle} />
+                          </Button>
+                        </>
+                      )
+                    }
+                  />
+                );
+              })}
             </List>
           </section>
         ))}

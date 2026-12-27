@@ -443,6 +443,24 @@ describe("microphone and camera", () => {
     expect(t.session.getSnapshot().localMic).toBe(false);
   });
 
+  test("a server mute turns the microphone off and the person can turn it back on", async () => {
+    const t = setup();
+    t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN));
+    await flush();
+    const client = t.clients[0] as FakeMediaClient;
+    await t.session.toggleMic();
+    expect(t.session.getSnapshot().localMic).toBe(true);
+
+    t.session.handleMessage({ type: "media:muted", byUserId: "user-2" });
+    await flush();
+    expect(client.micOn).toBe(false);
+    expect(t.session.getSnapshot().localMic).toBe(false);
+
+    await t.session.toggleMic();
+    expect(client.micOn).toBe(true);
+    expect(t.session.getSnapshot().localMic).toBe(true);
+  });
+
   test("canPublish false disables the controls and never publishes", async () => {
     const t = setup();
     t.session.handleMessage(grant(SPACE, null, t.now() + 60 * MIN, false));

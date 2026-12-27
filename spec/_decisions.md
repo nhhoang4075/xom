@@ -1824,3 +1824,9 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided** (project owner nhhoang4075, 27/12/2026): remove the "Nhắn tin" button and its hint from the profile. A DM is started only inside a xóm, in the "Trực tiếp" channel. `Profile.sharedSpaces` and the DM send path are unchanged. The profile actions are "Theo dõi" and "Bạn bè".
 - **Who:** project owner nhhoang4075, 27/12/2026: "Bỏ luôn nhắn tin bên ngoài này".
 - **Reason:** a DM tied to a shared xóm is confusing outside the xóm, and the button was disabled for people who share no xóm.
+
+## 27/12/2026 — Realtime path for muting other people (F-MED-12)
+
+- **Original:** `04-realtime.md` had no mute command.
+- **Decided** (project owner nhhoang4075, 27/12/2026): add `media:mute_member {userId}` through World and send `media:muted {byUserId}` to the muted person. World authorizes with `member.mute` from the sender's current server role and the target's current zone, then asks the media provider to mute only the target's microphone track in that zone's LiveKit room. The target can turn the microphone on again.
+- **Reason:** World owns connections and zone membership; muting is a live room action.
