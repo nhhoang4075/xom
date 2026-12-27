@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@xom/ui";
+import { XpIcon } from "#src/components/xp-icon.tsx";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { userLevelProgress, WALLET_LEDGER_LINES, xpByLedgerLine } from "#src/lib/economy/fund-display.ts";
@@ -43,7 +44,15 @@ export function WalletPanel({ visible }: { visible: boolean }) {
           <div className={styles.level}>
             <span className={styles.levelHead}>
               Cấp {wallets.data.userLevel}
-              <span className={styles.levelNote}>{formatCoins(wallets.data.xp)} điểm kinh nghiệm</span>
+              <span
+                className={styles.xp}
+                role="img"
+                aria-label={`${formatCoins(wallets.data.xp)} điểm kinh nghiệm`}
+                title="Điểm kinh nghiệm"
+              >
+                {formatCoins(wallets.data.xp)}
+                <XpIcon size={16} />
+              </span>
             </span>
             <LevelMeter label="Tiến độ lên cấp" fill={progress.fill} valueText={nextLevelText} />
             <span className={styles.levelNote}>{nextLevelText}</span>

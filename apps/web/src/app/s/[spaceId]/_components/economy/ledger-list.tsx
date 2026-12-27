@@ -1,7 +1,9 @@
 import type { LedgerEntry } from "@xom/protocol";
 import { EmptyState, Icon, List, ListRow } from "@xom/ui";
 import { ScrollText } from "lucide-react";
-import { ledgerDeltaText, ledgerReasonLabel, ledgerXpText } from "#src/lib/economy/fund-display.ts";
+import { XpIcon } from "#src/components/xp-icon.tsx";
+import { XuCoin } from "#src/components/xu-coin.tsx";
+import { ledgerDeltaText, ledgerReasonLabel, signedAmount } from "#src/lib/economy/fund-display.ts";
 import { formatNotificationTime } from "#src/lib/notifications/notification-display.ts";
 import styles from "./economy-panel.module.css";
 
@@ -39,10 +41,27 @@ export function LedgerList({
             description={describe(entry, showActor)}
             trailing={
               <span className={styles.amounts}>
-                <span className={styles.delta} data-sign={entry.delta > 0 ? "gain" : "spend"}>
-                  {ledgerDeltaText(entry.delta)}
+                <span
+                  className={styles.delta}
+                  data-sign={entry.delta > 0 ? "gain" : "spend"}
+                  role="img"
+                  aria-label={ledgerDeltaText(entry.delta)}
+                  title="Xu"
+                >
+                  {signedAmount(entry.delta)}
+                  <XuCoin size={16} />
                 </span>
-                {earned === undefined ? null : <span className={styles.xp}>{ledgerXpText(earned)}</span>}
+                {earned === undefined ? null : (
+                  <span
+                    className={styles.xp}
+                    role="img"
+                    aria-label={`${signedAmount(earned)} điểm kinh nghiệm`}
+                    title="Điểm kinh nghiệm"
+                  >
+                    {signedAmount(earned)}
+                    <XpIcon size={16} />
+                  </span>
+                )}
               </span>
             }
           />

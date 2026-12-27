@@ -14,6 +14,8 @@ Shared UI components of the web app that are not tied to one route.
 | `page.module.css` | Shared page width, type and layout classes of the outside screens. |
 | `volume-controls.tsx` | `VolumeControls`: the call, radio and effects volume sliders, shared by the settings page and the device settings dialog; effects volume 0 turns the effect sounds off. |
 | `xu-coin.tsx` | `XuCoin`: the pixel gold coin with an X that stands for Xu wherever an amount is shown. |
+| `xp-icon.tsx` | `XpIcon`: the pixel blue spark that stands for experience (XP) next to an amount. |
+| `pixel-sprite.tsx` | `PixelSprite`: draws a 12×12 pixel art grid as SVG, used by `XuCoin` and `XpIcon`. |
 | `theme-menu.tsx` | `ThemeMenu`: light, dark or follow-system switch in the top bar; saves the account `theme` setting optimistically. |
 | `soon.tsx` | `Soon`: "Sắp có" tooltip around a disabled control. |
 | `map-preview.tsx` | `MapPreview`: draws a template's real map as a plain rectangle (the walkable bounds, zones and unlocked areas only; no outlines, no furniture) from `templateMap`; nothing is invented. |

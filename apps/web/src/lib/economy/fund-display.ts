@@ -43,12 +43,12 @@ export function xpByLedgerLine(
   return byLine;
 }
 
-export function ledgerXpText(xp: number): string {
-  return `+${formatCoins(xp)} điểm kinh nghiệm`;
+export function signedAmount(delta: number): string {
+  return `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${formatCoins(Math.abs(delta))}`;
 }
 
 export function ledgerDeltaText(delta: number): string {
-  return `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${formatCoins(Math.abs(delta))} Xu`;
+  return `${signedAmount(delta)} Xu`;
 }
 
 export type Progress = { fill: number; remaining: number | null };
