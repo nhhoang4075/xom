@@ -43,7 +43,7 @@ export function LeaveGuardProvider({
       if (!(anchor instanceof HTMLAnchorElement) || anchor.target === "_blank") return;
       if (!isFocusing() || !leavesSpace(anchor.href, window.location.href, spaceId)) return;
       event.preventDefault();
-      const href = anchor.href.slice(window.location.origin.length);
+      const { href } = anchor;
       setPending({ proceed: () => router.push(href) });
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
