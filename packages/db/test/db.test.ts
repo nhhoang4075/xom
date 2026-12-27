@@ -181,6 +181,7 @@ describe("migrations", () => {
       "radio_tracks",
       "ledger_entries",
       "wallet_changes",
+      "item_purchase_publications",
       "reward_examinations",
       "votes",
       "vote_ballots",

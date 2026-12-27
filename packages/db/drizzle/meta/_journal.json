@@ -330,6 +330,13 @@
       "when": 1798348796767,
       "tag": "0046_calendar_feeds",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798353863609,
+      "tag": "0047_space_purchase_publications",
+      "breakpoints": true
     }
   ]
 }

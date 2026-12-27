@@ -118,11 +118,6 @@ function openApiOperation(e: Endpoint): Json {
         },
       },
     };
-  if (e.operationId === "createSpacePurchase" || e.operationId === "upgradeSpaceItem")
-    responses["202"] = {
-      description: "vote_required: creates a vote",
-      content: { "application/json": { schema: refOrInline(e.response as z.ZodType) } },
-    };
   for (const code of Object.keys(ERROR_RESPONSES))
     responses[code] = { $ref: `#/components/responses/E${code}` };
 

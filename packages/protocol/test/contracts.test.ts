@@ -14,6 +14,16 @@ test("contracts/ matches the schemas (run `bun run contracts` if it is red)", as
   }
 });
 
+test("the space purchase contract has a 409 conflict and no vote-creation response", () => {
+  const document = Bun.YAML.parse(generateContracts().get("openapi.yaml") as string) as {
+    paths: Record<string, { post: { responses: Record<string, unknown> } }>;
+  };
+  const responses = document.paths["/v1/spaces/{spaceId}/purchases"]?.post.responses;
+  expect(responses).toHaveProperty("201");
+  expect(responses).toHaveProperty("409");
+  expect(responses).not.toHaveProperty("202");
+});
+
 test("x-xom-* fields hold only machine values (ASCII codes, numbers, booleans), no prose", () => {
   const bad: string[] = [];
   const check = (path: string, v: unknown) => {

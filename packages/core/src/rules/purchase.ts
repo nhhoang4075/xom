@@ -56,6 +56,8 @@ export type PlaceCheck =
 
 export function checkPurchase(input: {
   itemKey: string;
+  listing?: { price: number; minSpaceLevel: number };
+  placed: boolean;
   totalContributed: number;
   fundBalance: number;
   purchasedPlaced: number;
@@ -67,17 +69,18 @@ export function checkPurchase(input: {
   const item = getFurniture(input.itemKey);
   if (!item) return { ok: false, reason: "unknown_item" };
   if (item.price === null || item.retired) return { ok: false, reason: "not_for_sale" };
+  const { price, minSpaceLevel } = input.listing ?? { price: item.price, minSpaceLevel: item.minSpaceLevel };
   const lvl = spaceLevel(input.totalContributed);
-  if (lvl.level < item.minSpaceLevel) return { ok: false, reason: "level_too_low" };
+  if (lvl.level < minSpaceLevel) return { ok: false, reason: "level_too_low" };
   if (item.zoneOnly && input.zoneId === null) return { ok: false, reason: "zone_required" };
-  if (input.purchasedPlaced >= lvl.itemSlots) return { ok: false, reason: "no_slots" };
+  if (input.placed && input.purchasedPlaced >= lvl.itemSlots) return { ok: false, reason: "no_slots" };
   if (item.limit.perSpace !== undefined && input.sameInSpace >= item.limit.perSpace)
     return { ok: false, reason: "limit_space" };
   if (item.limit.perZone !== undefined && input.zoneId !== null && input.sameInZone >= item.limit.perZone)
     return { ok: false, reason: "limit_zone" };
   if (item.function === "whiteboard" && input.whiteboards >= lvl.whiteboards)
     return { ok: false, reason: "whiteboard_limit" };
-  if (input.fundBalance < item.price) return { ok: false, reason: "insufficient_funds" };
+  if (input.fundBalance < price) return { ok: false, reason: "insufficient_funds" };
   return { ok: true };
 }
 

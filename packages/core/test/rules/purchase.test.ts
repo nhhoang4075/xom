@@ -11,6 +11,7 @@ import {
 
 const base = {
   itemKey: "potted_plant",
+  placed: true,
   totalContributed: 0,
   fundBalance: 1000,
   purchasedPlaced: 0,
@@ -76,6 +77,27 @@ describe("checkPurchase", () => {
     expect(checkPurchase({ ...base, purchasedPlaced: 12 })).toEqual({ ok: false, reason: "no_slots" });
     expect(checkPurchase({ ...base, purchasedPlaced: 12, totalContributed: 1500 }).ok).toBe(true);
   });
+  test("an item bought into storage takes no slot", () =>
+    expect(checkPurchase({ ...base, placed: false, purchasedPlaced: 12 })).toEqual({ ok: true }));
+  test("a projector must be placed in a zone, 1 per zone", () => {
+    const projector = { ...base, itemKey: "projector" };
+    expect(checkPurchase({ ...projector, placed: false })).toEqual({ ok: false, reason: "zone_required" });
+    expect(checkPurchase({ ...projector, zoneId: "z" })).toEqual({ ok: true });
+    expect(checkPurchase({ ...projector, zoneId: "z", sameInZone: 1 })).toEqual({
+      ok: false,
+      reason: "limit_zone",
+    });
+  });
+  test("a shop listing decides the price and the level", () => {
+    expect(checkPurchase({ ...base, fundBalance: 30, listing: { price: 31, minSpaceLevel: 1 } })).toEqual({
+      ok: false,
+      reason: "insufficient_funds",
+    });
+    expect(checkPurchase({ ...base, listing: { price: 30, minSpaceLevel: 2 } })).toEqual({
+      ok: false,
+      reason: "level_too_low",
+    });
+  });
   test("shelf must be placed in a zone, 1 shelf per zone", () => {
     expect(checkPurchase({ ...base, itemKey: "shelf" })).toEqual({ ok: false, reason: "zone_required" });
     expect(checkPurchase({ ...base, itemKey: "shelf", zoneId: "z", sameInZone: 1 })).toEqual({
@@ -83,7 +105,11 @@ describe("checkPurchase", () => {
       reason: "limit_zone",
     });
   });
-  test("whiteboards by space level", () => {
+  test("whiteboards by space level, also when bought into storage", () => {
+    expect(checkPurchase({ ...base, itemKey: "whiteboard", placed: false })).toEqual({
+      ok: false,
+      reason: "whiteboard_limit",
+    });
     expect(checkPurchase({ ...base, itemKey: "whiteboard" })).toEqual({
       ok: false,
       reason: "whiteboard_limit",

@@ -9,6 +9,7 @@ import {
   currentMembers,
   loadMemberProfile,
   loadMentionMembers,
+  loadPlacedSpaceItems,
   loadRecorderItem,
   loadZoneSettings,
   readSpaceLevel,
@@ -77,9 +78,10 @@ export function createMessageHandler({
     try {
       rt = await runtimes.runtimeFor(conn.spaceId);
       rt.pendingJoins++;
-      const [profile, level] = await Promise.all([
+      const [profile, level, spaceItems] = await Promise.all([
         loadMemberProfile({ db }, conn.spaceId, conn.userId, conn.role),
         readSpaceLevel({ db }, conn.spaceId),
+        loadPlacedSpaceItems({ db }, conn.spaceId),
       ]);
       if (isDead(conn)) return;
       if (!profile) {
@@ -87,6 +89,7 @@ export function createMessageHandler({
         return closeConn(conn, "unauthenticated", false);
       }
       const t = now();
+      for (const spaceItem of spaceItems) runtimes.emit(rt, rt.sim.placeItem(spaceItem, t), t);
       conn.spaceLevel = level;
       const prev = rt.conns.get(conn.userId);
       if (prev && prev !== conn) {
