@@ -210,7 +210,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
           <button
             type="button"
             className="btn"
-            style={{ padding: "4px 8px" }}
+            style={{ padding: "4px 8px", borderColor: "transparent", background: "transparent" }}
             onClick={onClose}
             aria-label="Đóng"
           >
