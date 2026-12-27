@@ -27,7 +27,7 @@ The space screen `/s/<spaceId>` (S10, spec/11): map, HUD (room lock and knock pr
 - The predictor uses the same template map as the server, so there is no prediction until the map is known.
 - A 1 Hz tick expires timed prompts (blocked hint, knock expiry) without new messages.
 
-- The prejoin toggles only preview a device; a xóm always starts with mic and camera off. `skipPrejoin` is not in `DeviceSettings` yet, so the home page still links straight to the xóm.
+- The prejoin toggles only preview a device; a xóm always starts with mic and camera off. `SpaceEntryGate` routes entry through prejoin unless the browser-only `DeviceSettings.skipPrejoin` is on. The gate preserves the requested in-xóm route after the device check.
 
 ## Testing
 

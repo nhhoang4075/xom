@@ -198,6 +198,10 @@ describe("DTO", () => {
   });
   test("DeviceSettings defaults are valid, broken data falls back to the defaults", () => {
     expect(DeviceSettings.parse(DEFAULT_DEVICE_SETTINGS)).toEqual(DEFAULT_DEVICE_SETTINGS);
+    const legacy = Object.fromEntries(
+      Object.entries(DEFAULT_DEVICE_SETTINGS).filter(([key]) => key !== "skipPrejoin"),
+    );
+    expect(DeviceSettings.parse(legacy)).toEqual(DEFAULT_DEVICE_SETTINGS);
     expect(DeviceSettings.catch(DEFAULT_DEVICE_SETTINGS).parse({ version: 9 })).toEqual(
       DEFAULT_DEVICE_SETTINGS,
     );

@@ -12,7 +12,7 @@ Purpose: the browser side of calls with no React: the session that joins media r
 | `client-loader.ts` | `loadMediaClientFactory` | Picks the fake client when the granted `url` is `FAKE_MEDIA_URL` (what the fake token provider returns when no LiveKit variables are set on the server), otherwise the real `livekit-client` one, loaded with a dynamic `import()` so it stays out of the first bundle. |
 | `world-source.ts` | `mediaWorldSource` | Adapts `WorldModel` (self zone, avatar positions in pixels, display name and handle by user id, the other avatars with their zone, whether a zone's recorder is pending or recording). |
 | `media-keys.ts` | `mediaKeyAction` | `M` (mic) and `C` (camera), by `event.code`; ignored with Ctrl, Meta or Alt, on key repeat, and while the target is an input, textarea, select or `contenteditable`. |
-| `device-settings.ts` | `deviceSettingsStore` | The stored `DeviceSettings` (key `xom:device-settings`, from the protocol). |
+| `device-settings.ts` | `deviceSettingsStore` | The stored `DeviceSettings` (key `xom:device-settings`, from the protocol), including `skipPrejoin`; this stays in localStorage and is never sent to the server. |
 | `camera-background.ts` | `cameraBackgroundOf`, `stopCameraBackground`, `cameraBackgroundStop`, the UI texts | Turns `backgroundBlur` and `backgroundImage` into a `CameraBackground`; the image wins. `stopCameraBackground` clears both settings and keeps the reason in memory until a new choice or a reload. Images are in `public/camera-backgrounds/{key}.webp`, drawn for this project. |
 
 ## Hook contract (`useMedia()` from `#src/providers/use-media.ts`)

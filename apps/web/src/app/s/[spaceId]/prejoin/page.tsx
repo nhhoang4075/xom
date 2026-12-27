@@ -15,6 +15,7 @@ import { usePhone } from "#src/hooks/use-media-query.ts";
 import { useMicLevel } from "#src/hooks/use-mic-level.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { cameraBackgroundStop } from "#src/lib/media/camera-background.ts";
+import { markPrejoinPassed, prejoinReturnPath } from "#src/lib/prejoin-route.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { CameraPreview } from "./_components/camera-preview.tsx";
 import { PreviewProblemCard } from "./_components/preview-problem-card.tsx";
@@ -137,7 +138,16 @@ export default function PrejoinPage() {
             onChange={patch}
             blurHint="Chỉ trên thiết bị này"
           />
-          <Button variant="primary" className={styles.enter} onClick={() => router.push(`/s/${spaceId}`)}>
+          <Button
+            variant="primary"
+            className={styles.enter}
+            onClick={() => {
+              const spacePath = `/s/${encodeURIComponent(spaceId)}`;
+              const target = prejoinReturnPath(window.location.search, spacePath) ?? spacePath;
+              markPrejoinPassed(spaceId, target);
+              router.push(target);
+            }}
+          >
             Vào xóm
           </Button>
         </div>

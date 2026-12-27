@@ -1,6 +1,6 @@
 "use client";
 
-import { SegmentedControl, Select } from "@xom/ui";
+import { SegmentedControl, Select, Switch } from "@xom/ui";
 import { BackgroundBlurControl, BackgroundImageControl } from "#src/components/camera-background-control.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
 import { VolumeControls } from "#src/components/volume-controls.tsx";
@@ -48,6 +48,18 @@ export function DeviceSection() {
           options={deviceOptions(devices.speakers)}
           value={selectedDevice(devices.speakers, settings.speakerDeviceId)}
           onValueChange={(value) => patch({ speakerDeviceId: deviceIdOf(value) })}
+        />
+      </SettingRow>
+      <SettingRow
+        title="Bỏ qua kiểm tra thiết bị"
+        hint="Vào thẳng xóm trên thiết bị này, không hỏi lại."
+        control="switch"
+      >
+        <Switch
+          label="Bỏ qua kiểm tra thiết bị"
+          hideLabel
+          checked={settings.skipPrejoin}
+          onCheckedChange={(skipPrejoin) => patch({ skipPrejoin })}
         />
       </SettingRow>
       {phone ? null : (
