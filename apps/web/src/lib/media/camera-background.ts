@@ -14,13 +14,17 @@ export const CAMERA_BACKGROUND_STOP_TEXT: Record<CameraBackgroundStop, string> =
   load_failed: "Chưa tải được phần làm mờ nền. Bạn thử bật lại nhé.",
 };
 
+export function cameraBackgroundUrl(image: NonNullable<DeviceSettings["backgroundImage"]>): string {
+  return `/camera-backgrounds/${image.slice("image:".length)}.webp`;
+}
+
 export function cameraBackgroundOf(
   settings: Pick<DeviceSettings, "backgroundBlur" | "backgroundImage">,
 ): CameraBackground | null {
   if (settings.backgroundImage)
     return {
       kind: "image",
-      url: `/camera-backgrounds/${settings.backgroundImage.slice("image:".length)}.webp`,
+      url: cameraBackgroundUrl(settings.backgroundImage),
     };
   return settings.backgroundBlur === "off" ? null : { kind: "blur", level: settings.backgroundBlur };
 }

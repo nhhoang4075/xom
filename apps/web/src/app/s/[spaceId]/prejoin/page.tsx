@@ -2,19 +2,17 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Button, Icon, Skeleton } from "@xom/ui";
-import { ArrowLeft, Mic, MicOff, UserRound, Video, VideoOff } from "lucide-react";
+import { ArrowLeft, Mic, MicOff, Monitor, Video, VideoOff } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DevicePickers } from "#src/components/device-pickers.tsx";
 import { useCameraBackground } from "#src/hooks/use-camera-background.ts";
-import { useCameraBackgroundNotice, useCameraBackgroundStop } from "#src/hooks/use-camera-background-stop.ts";
+import { useCameraBackgroundNotice } from "#src/hooks/use-camera-background-stop.ts";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useDeviceStream } from "#src/hooks/use-device-stream.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
-import { usePhone } from "#src/hooks/use-media-query.ts";
 import { useMicLevel } from "#src/hooks/use-mic-level.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { cameraBackgroundStop } from "#src/lib/media/camera-background.ts";
 import { markPrejoinPassed, prejoinReturnPath } from "#src/lib/prejoin-route.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { CameraPreview } from "./_components/camera-preview.tsx";
@@ -32,9 +30,7 @@ export default function PrejoinPage() {
   const space = useQuery({ queryKey: ["space", spaceId], queryFn: () => api.space(spaceId), enabled: !!me });
   const camera = useDeviceStream("camera", cameraOn, settings.cameraDeviceId);
   const cameraStream = useCameraBackground(camera.stream, settings);
-  const backgroundStop = useCameraBackgroundStop();
   useCameraBackgroundNotice();
-  const phone = usePhone();
   const mic = useDeviceStream("microphone", micOn, settings.micDeviceId);
   const level = useMicLevel(mic.stream);
 
@@ -104,24 +100,7 @@ export default function PrejoinPage() {
             >
               <Icon icon={cameraOn ? Video : VideoOff} />
             </Button>
-            {phone ? null : (
-              <Button
-                aria-pressed={settings.backgroundBlur !== "off"}
-                disabled={backgroundStop === "too_slow" || backgroundStop === "unsupported"}
-                onClick={() => {
-                  cameraBackgroundStop.clear();
-                  patch({
-                    backgroundBlur: settings.backgroundBlur === "off" ? "light" : "off",
-                    backgroundImage: null,
-                  });
-                }}
-              >
-                <Icon icon={UserRound} size={16} />
-                Làm mờ nền
-              </Button>
-            )}
           </div>
-          <p className={styles.hint}>Mỗi lựa chọn ở đây chỉ áp dụng cho thiết bị này.</p>
         </div>
         <div className={styles.right}>
           <span className={styles.eyebrow}>Kiểm tra thiết bị</span>
@@ -132,12 +111,11 @@ export default function PrejoinPage() {
             </p>
           )}
           <hr className={styles.rule} />
-          <DevicePickers
-            devices={devices}
-            settings={settings}
-            onChange={patch}
-            blurHint="Chỉ trên thiết bị này"
-          />
+          <p className={styles.hint}>
+            <Icon icon={Monitor} size={16} />
+            Chỉ trên thiết bị này
+          </p>
+          <DevicePickers devices={devices} settings={settings} onChange={patch} />
           <Button
             variant="primary"
             className={styles.enter}

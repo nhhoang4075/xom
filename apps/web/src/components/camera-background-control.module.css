@@ -1,10 +1,109 @@
 .blur {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--xom-space-3);
   width: 100%;
+  min-height: var(--xom-size-control-md);
+}
+
+.label {
+  margin-right: auto;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.blur:not(.compact) .toggle {
+  order: 1;
+}
+
+.reason {
+  order: 2;
+  flex-basis: 100%;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
 }
 
 .compact {
+  flex-direction: column;
   align-items: flex-end;
+}
+
+.images {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--xom-space-2);
+  min-width: 0;
+  max-width: 360px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  min-height: 36px;
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-bg-subtle);
+  color: var(--xom-color-text-muted);
+  outline: 1px solid var(--xom-color-border);
+  outline-offset: -1px;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-position: center;
+  background-size: cover;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.choice:has(:enabled):hover {
+  outline-color: var(--xom-color-text-muted);
+}
+
+.choice:has(input:checked) {
+  outline: 2px solid var(--xom-color-accent);
+  outline-offset: 1px;
+  color: var(--xom-color-accent);
+}
+
+.choice:has(:focus-visible) {
+  box-shadow: 0 0 0 4px var(--xom-color-focus-ring);
+}
+
+.check {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--xom-color-accent);
+  color: var(--xom-color-on-accent);
+}
+
+.images:disabled {
+  opacity: var(--xom-opacity-disabled);
+}
+
+.images:disabled input {
+  cursor: not-allowed;
 }
