@@ -50,11 +50,7 @@ export function DeviceSection() {
           onValueChange={(value) => patch({ speakerDeviceId: deviceIdOf(value) })}
         />
       </SettingRow>
-      <SettingRow
-        title="Bỏ qua kiểm tra thiết bị"
-        hint="Vào thẳng xóm trên thiết bị này, không hỏi lại."
-        control="switch"
-      >
+      <SettingRow title="Bỏ qua kiểm tra thiết bị" control="switch">
         <Switch
           label="Bỏ qua kiểm tra thiết bị"
           hideLabel

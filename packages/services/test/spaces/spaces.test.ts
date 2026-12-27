@@ -76,6 +76,19 @@ describe("spaces, invites, members", () => {
     expect(await codeOf(getSpace(deps, priv.spaceId, null))).toBe("not_found");
     expect((await getSpace(deps, pub.spaceId, null)).myRole).toBeNull();
     expect((await getSpace(deps, priv.spaceId, o.user.id)).myRole).toBe("owner");
+    await deps.presenceStore.set(priv.spaceId, o.user.id, { state: "online", connectedAt: 1 });
+    expect((await getSpace(deps, priv.spaceId, o.user.id)).onlineCount).toBe(1);
+    const hidden = await signUp("hidden");
+    await deps.db.insert(schema.spaceMembers).values({ spaceId: priv.spaceId, userId: hidden.user.id });
+    await deps.db
+      .insert(schema.userSettings)
+      .values({ userId: hidden.user.id, settings: { privacy: { presenceVisibleTo: "nobody" } } })
+      .onConflictDoUpdate({
+        target: schema.userSettings.userId,
+        set: { settings: { privacy: { presenceVisibleTo: "nobody" } } },
+      });
+    await deps.presenceStore.set(priv.spaceId, hidden.user.id, { state: "online", connectedAt: 1 });
+    expect((await getSpace(deps, priv.spaceId, o.user.id)).onlineCount).toBe(1);
   });
 
   test("limit of owned spaces", async () => {
