@@ -349,8 +349,7 @@ export function createNpcActor(
         break;
       case "avatar:left":
         ids.delete(message.userId);
-        talkers.delete(message.userId);
-        if (message.userId === owner || message.userId === navigation?.memberId) reset();
+        disconnect(message.userId);
         break;
       case "message:rejected":
         if (message.refType === "table_tennis:join") reset(true);

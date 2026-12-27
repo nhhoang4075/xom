@@ -127,6 +127,17 @@ test("closing one conversation keeps the others open", () => {
   expect(actor.status()).toBe("idle");
 });
 
+test("Mây rests again when the last one talking leaves without owning it", () => {
+  const { actor, join } = setup();
+  join(peer, 275, 1040);
+  expect(actor.act(member, "talk")).toBe(true);
+  expect(actor.act(peer, "talk")).toBe(true);
+  expect(actor.act(member, "cancel")).toBe(true);
+  expect(actor.status()).toBe("talking");
+  actor.receive({ type: "avatar:left", userId: peer });
+  expect(actor.status()).toBe("idle");
+});
+
 test("nobody else can talk to Mây while a table tennis game is on", () => {
   const { actor, join, start } = setup();
   join(peer, 275, 1040);
