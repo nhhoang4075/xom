@@ -1,3 +1,4 @@
+import { cellDateFormats, type DateFormat, dateText } from "./spreadsheet-dates.ts";
 import { listZipEntries, readZipEntry } from "./zip-entries.ts";
 
 const MAX_XML_BYTES = 5 * 1024 * 1024;
@@ -90,31 +91,43 @@ function columnIndex(reference: string | undefined): number | null {
   return [...letters].reduce((sum, letter) => sum * 26 + letter.charCodeAt(0) - 64, 0) - 1;
 }
 
-function cellText(attributes: string, body: string, shared: readonly string[]): string {
+type Workbook = {
+  shared: readonly string[];
+  formats: readonly (DateFormat | null)[];
+  from1904: boolean;
+};
+
+function cellText(attributes: string, body: string, { shared, formats, from1904 }: Workbook): string {
   if (/\bt="inlineStr"/.test(attributes)) return textRuns(body, "t");
   const value = textRuns(body, "v");
   if (/\bt="s"/.test(attributes)) return shared[Number(value)] ?? "";
-  return value;
+  if (/\bt="/.test(attributes) && !/\bt="n"/.test(attributes)) return value;
+  const format = formats[Number(/\bs="(\d+)"/.exec(attributes)?.[1] ?? 0)];
+  return format ? dateText(value, format, from1904) : value;
 }
 
-function rowText(row: string, shared: readonly string[]): string {
+function rowText(row: string, workbook: Workbook): string {
   const cells: string[] = [];
   for (const [, attributes = "", body = ""] of row.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c\s*>)/g)) {
     const at = columnIndex(/\br="([^"]+)"/.exec(attributes)?.[1]) ?? cells.length;
     while (cells.length < at) cells.push("");
-    cells[at] = cellText(attributes, body, shared);
+    cells[at] = cellText(attributes, body, workbook);
   }
   return cells.join("\t").trimEnd();
 }
 
 export function extractXlsxText(bytes: Uint8Array, maxChars: number): string {
   const read = officeXml(bytes);
-  const shared = (read("xl/sharedStrings.xml") ?? "").split(/<\/si\s*>/).map((item) => textRuns(item, "t"));
+  const workbook: Workbook = {
+    shared: (read("xl/sharedStrings.xml") ?? "").split(/<\/si\s*>/).map((item) => textRuns(item, "t")),
+    formats: cellDateFormats(read("xl/styles.xml") ?? "", decodeXmlText),
+    from1904: /<workbookPr\b[^>]*\bdate1904="(1|true)"/.test(read("xl/workbook.xml") ?? ""),
+  };
   let text = "";
   for (const { name, number } of numberedParts(bytes, /^xl\/worksheets\/sheet(\d+)\.xml$/)) {
     text += `--- ${number} ---\n`;
     for (const row of (read(name) ?? "").split(/<\/row\s*>/)) {
-      const line = rowText(row, shared);
+      const line = rowText(row, workbook);
       if (line) text += `${line}\n`;
       if (text.length > maxChars) return text;
     }
