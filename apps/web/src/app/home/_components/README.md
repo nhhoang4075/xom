@@ -5,6 +5,7 @@
 | File | Responsibility |
 | --- | --- |
 | `space-list.tsx` | `SpaceList`: "Xóm của tôi" from `GET /me/spaces`, pinned first, with loading, empty and error states. The number is the member count. |
+| `friends-entry.tsx` | `FriendsEntry`: "Bạn bè" row of the side list; opens the friends list of the signed-in user in the shared `FollowListDialog` (F-SOC-02). |
 | `invite-entry.tsx` | `InviteEntry`: "Tham gia xóm" row of the side list; a dialog takes the code or link and opens `/invite/<code>`. |
 | `feed.tsx` | `Feed`: the post list from `GET /feed` with cursor paging, the "Có n bài mới" bar (polls the first page every 3 s), loading, empty, error and end states. |
 | `start-cards.tsx` | `StartCards`: "Tạo xóm đầu tiên" and "Khám phá xóm", above the feed while the user has no xóm (S3). |

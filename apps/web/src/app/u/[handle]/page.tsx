@@ -4,9 +4,9 @@ import type { Profile } from "@xom/protocol";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { FollowListDialog } from "#src/components/follow-list-dialog.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useAuth } from "#src/providers/auth.tsx";
-import { FollowListDialog } from "./_components/follow-list-dialog.tsx";
 import { ProfileHeader } from "./_components/profile-header.tsx";
 import { ProfileTabs } from "./_components/profile-tabs.tsx";
 

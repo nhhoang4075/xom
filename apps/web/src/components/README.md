@@ -9,6 +9,7 @@ Shared UI components of the web app that are not tied to one route.
 | `photo-grid.tsx` | `PhotoGrid`: layout of one to four photos (natural ratio, two squares, one wide over two, two by two). |
 | `avatar.tsx` | `Avatar`: turns a `photoKey` into a URL and draws it with `ProfilePhoto` from `@xom/ui` (spec/10-ui.md section 6.1, profile photo). |
 | `outside-frame.tsx` | `OutsideFrame`: common frame of pages outside a xóm (spec/11 section 1). |
+| `follow-list-dialog.tsx` | `FollowListDialog` and `FollowListItem`: paginated list of followers, following or friends of a user; opened from a profile and from the "Bạn bè" row on `/home`. |
 | `outside-bar.tsx` | `OutsideBar`: floating top bar with the logo and, when signed in, the account menu. Search is disabled until it exists. |
 | `centered-card.tsx` | `CenteredCard`: the sign-in (400 px) and invite (420 px) card. |
 | `page.module.css` | Shared page width, type and layout classes of the outside screens. |
