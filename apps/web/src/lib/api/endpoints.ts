@@ -158,10 +158,10 @@ export const api = {
       "GET",
       `/spaces/${seg(spaceId)}/ledger?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
     ),
-  myLedger: (limit: number) =>
+  myLedger: (limit: number, currency: LedgerEntry["currency"] = "coin") =>
     request<{ items: LedgerEntry[]; nextCursor: string | null }>(
       "GET",
-      `/me/ledger?currency=coin&limit=${limit}`,
+      `/me/ledger?currency=${currency}&limit=${limit}`,
     ),
   contributeToFund: (spaceId: string, body: FundContributionRequest, idempotencyKey: string) =>
     request<Fund>("POST", `/spaces/${seg(spaceId)}/fund/contributions`, body, {

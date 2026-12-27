@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@xom/ui";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
-import { userLevelProgress, WALLET_LEDGER_LINES } from "#src/lib/economy/fund-display.ts";
+import { userLevelProgress, WALLET_LEDGER_LINES, xpByLedgerLine } from "#src/lib/economy/fund-display.ts";
 import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
 import { formatCoins } from "#src/lib/look/coins.ts";
 import styles from "./economy-panel.module.css";
@@ -16,6 +16,11 @@ export function WalletPanel({ visible }: { visible: boolean }) {
   const ledger = useQuery({
     queryKey: walletQueryKeys.myLedger,
     queryFn: () => api.myLedger(WALLET_LEDGER_LINES),
+    enabled: visible,
+  });
+  const xpLedger = useQuery({
+    queryKey: walletQueryKeys.myXpLedger,
+    queryFn: () => api.myLedger(WALLET_LEDGER_LINES, "xp"),
     enabled: visible,
   });
   const progress = wallets.data ? userLevelProgress(wallets.data) : null;
@@ -60,7 +65,12 @@ export function WalletPanel({ visible }: { visible: boolean }) {
         ) : ledger.isPending ? (
           <Skeleton variant="card" />
         ) : (
-          <LedgerList entries={ledger.data.items} showActor={false} emptyMessage="Ví chưa có dòng sổ nào" />
+          <LedgerList
+            entries={ledger.data.items}
+            showActor={false}
+            emptyMessage="Ví chưa có dòng sổ nào"
+            xp={xpByLedgerLine(ledger.data.items, xpLedger.data?.items ?? [])}
+          />
         )}
       </section>
     </div>

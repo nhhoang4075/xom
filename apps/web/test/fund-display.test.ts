@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import type { LedgerEntry } from "@xom/protocol";
 import {
   contributionPresets,
   contributionRefused,
@@ -12,6 +13,7 @@ import {
   parseContribution,
   stepDigit,
   userLevelProgress,
+  xpByLedgerLine,
 } from "#src/lib/economy/fund-display.ts";
 
 test("the fund progress runs from the current level threshold to the next one", () => {
@@ -102,4 +104,25 @@ test("uncertain contribution retries keep the original amount and key despite ba
 test("only a definitive refusal releases a pending contribution", () => {
   for (const status of [400, 401, 403, 404, 422]) expect(contributionRefused(status)).toBe(true);
   for (const status of [408, 409, 429, 500, 503]) expect(contributionRefused(status)).toBe(false);
+});
+
+test("experience is matched to the reward line it came with", () => {
+  const line = (ledgerEntryId: string, delta: number, refId: string | null, createdAt: string) =>
+    ({
+      ledgerEntryId,
+      delta,
+      reason: "focus",
+      ref: refId === null ? null : { kind: "focus_session", id: refId },
+      createdAt,
+    }) as LedgerEntry;
+  const lines = [
+    line("day-two", 2, "a", "2026-01-02T00:00:00.000Z"),
+    line("day-one", 4, "a", "2026-01-01T00:00:00.000Z"),
+    line("no-ref", 1, null, "2026-01-01T00:00:00.000Z"),
+  ];
+  const xp = [line("x1", 5, "a", "2026-01-01T00:00:00.000Z"), line("x2", 3, "a", "2026-01-02T00:00:00.000Z")];
+  expect([...xpByLedgerLine(lines, xp)]).toEqual([
+    ["day-two", 3],
+    ["day-one", 5],
+  ]);
 });
