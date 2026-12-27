@@ -23,6 +23,7 @@ import {
 import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { goToHref } from "#src/lib/go-to-route.ts";
 import type { NotificationView } from "#src/lib/notifications/notification-view.ts";
+import { relativeTime } from "#src/lib/relative-date.ts";
 
 type NotificationKind = NotificationView["kind"];
 
@@ -144,10 +145,9 @@ export function notificationTarget(notification: NotificationView): string | nul
 export function formatNotificationTime(timestamp: number, now = Date.now()): string {
   const elapsedSeconds = Math.round((timestamp - now) / 1000);
   if (Math.abs(elapsedSeconds) < 60) return "Dưới 1 phút trước";
-  const formatter = new Intl.RelativeTimeFormat("vi", { numeric: "auto" });
   const elapsedMinutes = Math.round(elapsedSeconds / 60);
-  if (Math.abs(elapsedMinutes) < 60) return formatter.format(elapsedMinutes, "minute");
+  if (Math.abs(elapsedMinutes) < 60) return relativeTime.format(elapsedMinutes, "minute");
   const elapsedHours = Math.round(elapsedMinutes / 60);
-  if (Math.abs(elapsedHours) < 24) return formatter.format(elapsedHours, "hour");
-  return formatter.format(Math.round(elapsedHours / 24), "day");
+  if (Math.abs(elapsedHours) < 24) return relativeTime.format(elapsedHours, "hour");
+  return relativeTime.format(Math.round(elapsedHours / 24), "day");
 }

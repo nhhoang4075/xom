@@ -1,14 +1,16 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { MINUTE_MS } from "@xom/core/rules/time";
 import { Button, Card, CardTray, EmptyState, Icon, SegmentedControl } from "@xom/ui";
 import { Bell, Check } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NotificationRow } from "#src/components/notification-row.tsx";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { useNotificationRead } from "#src/hooks/use-notification-read.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { DEFAULT_TIME_ZONE } from "#src/lib/calendar/zoned-time.ts";
 import { notificationQueryKeys } from "#src/lib/notifications/notification-cache.ts";
 import {
   filterNotifications,
@@ -21,7 +23,6 @@ import { useRequireMe } from "#src/providers/auth.tsx";
 import styles from "./page.module.css";
 
 const PAGE_SIZE = 20;
-const DEFAULT_TIME_ZONE = "Asia/Ho_Chi_Minh";
 
 export default function NotificationsPage() {
   const me = useRequireMe();
@@ -48,9 +49,11 @@ export default function NotificationsPage() {
     queryFn: () => api.settings(),
     enabled: Boolean(me),
   });
-  const items = notifications.data?.pages.flatMap((result) => result.items) ?? [];
-  const visible = filterNotifications(items, filter);
-  const groups = groupNotificationsByDate(visible, settings.data?.timeZone ?? DEFAULT_TIME_ZONE, now);
+  const pages = notifications.data?.pages;
+  const timeZone = settings.data?.timeZone ?? DEFAULT_TIME_ZONE;
+  const items = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
+  const visible = useMemo(() => filterNotifications(items, filter), [items, filter]);
+  const groups = useMemo(() => groupNotificationsByDate(visible, timeZone, now), [visible, timeZone, now]);
   const emptyMessage =
     items.length === 0
       ? "Bạn chưa có thông báo nào"
@@ -59,7 +62,7 @@ export default function NotificationsPage() {
         : "Không có thông báo phù hợp";
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    const timer = setInterval(() => setNow(Date.now()), MINUTE_MS);
     return () => clearInterval(timer);
   }, []);
 

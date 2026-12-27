@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { NOTIFICATION_KINDS } from "@xom/protocol";
 import {
+  formatNotificationTime,
   notificationGoTo,
   notificationIcon,
   notificationTarget,
@@ -18,6 +19,14 @@ const notification = (
   data,
   readAt: null,
   t: 1_800_000_000_000,
+});
+
+test("notification times keep their minute, hour and day labels as the clock advances", () => {
+  const t = Date.parse("2026-12-27T12:00:00Z");
+  expect(formatNotificationTime(t, t + 59_000)).toBe("Dưới 1 phút trước");
+  expect(formatNotificationTime(t, t + 60_000)).toBe("1 phút trước");
+  expect(formatNotificationTime(t, t + 3_600_000)).toBe("1 giờ trước");
+  expect(formatNotificationTime(t, t + 7 * 86_400_000)).toBe("7 ngày trước");
 });
 
 test("every notification kind has display text and an icon", () => {

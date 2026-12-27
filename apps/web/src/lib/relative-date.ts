@@ -1,4 +1,4 @@
-const relativeTime = new Intl.RelativeTimeFormat("vi", { numeric: "auto" });
+export const relativeTime = new Intl.RelativeTimeFormat("vi", { numeric: "auto" });
 
 export function formatRelativeDate(createdAt: string): string {
   const seconds = Math.round((Date.parse(createdAt) - Date.now()) / 1000);
