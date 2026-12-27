@@ -2,18 +2,13 @@ import Phaser from "phaser";
 import { indicatorScale } from "#src/camera/zoom.ts";
 import { markerFrame } from "#src/path/destination-marker.ts";
 import { type DotPoint, pathDots } from "#src/path/path-dots.ts";
+import { prefersReducedMotion } from "./reduced-motion.ts";
 
 const DOT_RADIUS_PX = 2.5;
 const DOT_ALPHA = 0.5;
 const MARKER_LINE_PX = 2;
 const CORNER_ARM_PX = 4;
 const SAME_DESTINATION_PX = 4;
-
-function prefersReducedMotion(): boolean {
-  const chosen = document.documentElement.dataset.motion;
-  if (chosen) return chosen === "reduce";
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export class PathOverlay {
   private readonly layers = new Map<number, Phaser.GameObjects.Graphics>();
