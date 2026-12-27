@@ -1,3 +1,4 @@
+import { isGuestExpired } from "@xom/core/rules";
 import type { AuthResult } from "@xom/protocol";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, unauthenticated } from "#src/shared/errors.ts";
@@ -21,7 +22,7 @@ export async function issueAccessToken(
 }
 
 export async function verifyAccessToken(
-  deps: Pick<Deps, "db"> & { signer: Pick<Deps["signer"], "verify"> },
+  deps: Pick<Deps, "db" | "clock"> & { signer: Pick<Deps["signer"], "verify"> },
   token: string,
 ): Promise<string> {
   const r = await deps.signer.verify(token, ACCESS_TOKEN_AUDIENCE);
@@ -30,10 +31,13 @@ export async function verifyAccessToken(
     throw unauthenticated();
   }
   const sub = r.claims.sub;
-  if (typeof sub !== "string" || !(await getUserById(deps, sub))) throw unauthenticated();
+  if (typeof sub !== "string") throw unauthenticated();
+  const user = await getUserById(deps, sub);
+  if (!user || isGuestExpired(user.guestExpiresAt, deps.clock.now())) throw unauthenticated();
   return sub;
 }
 
 export async function authResult(deps: Pick<Deps, "clock" | "config" | "signer">, user: UserRow) {
+  if (isGuestExpired(user.guestExpiresAt, deps.clock.now())) throw unauthenticated();
   return { ...(await issueAccessToken(deps, user.id)), user: toMe(user) } satisfies AuthResult;
 }

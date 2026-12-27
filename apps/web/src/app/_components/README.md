@@ -6,7 +6,7 @@ Parts of the root page `/`.
 
 | File | Responsibility |
 | --- | --- |
-| `landing.tsx` | `Landing`: the S1 landing for signed-out visitors. Guest entry is disabled until it exists; the busy public xóm list is hidden because there is none to show (spec/11 S1). |
+| `landing.tsx` | `Landing`: the S1 landing for signed-out visitors. The guest chooser and busy public xóm cards use the standard guest-entry API flow; the list is hidden when no public xóm is online (spec/11 S1). |
 | `landing.module.css` | Landing styles. |
 
 ## Testing

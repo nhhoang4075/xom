@@ -14,7 +14,7 @@ import { maxMembersOf } from "./templates.ts";
 const { spaces, spaceMembers, spaceBans } = schema;
 
 export async function listSpaces(
-  deps: Pick<Deps, "db" | "config" | "clock">,
+  deps: Pick<Deps, "db" | "config" | "clock" | "presenceStore">,
   viewerId: string | null,
   query: z.output<EndpointMap["listSpaces"]["query"]>,
 ): Promise<{ items: Space[]; nextCursor: string | null }> {
@@ -56,18 +56,45 @@ export async function listSpaces(
       : [];
   const roles = new Map(memberships.map((member) => [member.spaceId, member.role]));
   const spaceIds = pageRows.map(({ space }) => space.id);
-  const [counts, levels] = await Promise.all([memberCounts(deps, spaceIds), readSpaceLevels(deps, spaceIds)]);
+  const [counts, levels, onlineCounts] = await Promise.all([
+    memberCounts(deps, spaceIds),
+    readSpaceLevels(deps, spaceIds),
+    (async () => {
+      if (spaceIds.length === 0) return new Map<string, number>();
+      const memberships = await deps.db
+        .select({ spaceId: spaceMembers.spaceId, userId: spaceMembers.userId })
+        .from(spaceMembers)
+        .where(inArray(spaceMembers.spaceId, spaceIds));
+      const usersBySpace = new Map<string, string[]>();
+      for (const { spaceId, userId } of memberships) {
+        const userIds = usersBySpace.get(spaceId) ?? [];
+        userIds.push(userId);
+        usersBySpace.set(spaceId, userIds);
+      }
+      const entries = await Promise.all(
+        spaceIds.map(
+          async (spaceId) =>
+            [
+              spaceId,
+              (await deps.presenceStore.getMany(spaceId, usersBySpace.get(spaceId) ?? [])).size,
+            ] as const,
+        ),
+      );
+      return new Map(entries);
+    })(),
+  ]);
   return {
     items: await Promise.all(
-      pageRows.map(async ({ space }) =>
-        toSpace(
+      pageRows.map(async ({ space }) => {
+        const dto = await toSpace(
           deps,
           space,
           roles.get(space.id) ?? null,
           counts.get(space.id) ?? 0,
           levels.get(space.id) ?? 1,
-        ),
-      ),
+        );
+        return { ...dto, onlineCount: onlineCounts.get(space.id) ?? 0 };
+      }),
     ),
     nextCursor:
       rows.length > query.limit && last

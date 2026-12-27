@@ -424,6 +424,10 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
   };
 
   const tickOnce = (at: number = now()) => {
+    for (const conn of allConns) {
+      if (conn.guestExpiresAt !== null && at >= conn.guestExpiresAt)
+        closeConn(conn, "unauthenticated", false);
+    }
     runtimes.tick(at);
     if (at - lastHousekeeping >= 1000) {
       lastHousekeeping = at;
@@ -464,7 +468,13 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
         log.error("token verification failed", err);
         return new Response("unavailable", { status: 503 });
       }
-      const conn = new Conn(verified.userId, verified.spaceId, verified.role, now());
+      const conn = new Conn(
+        verified.userId,
+        verified.spaceId,
+        verified.role,
+        now(),
+        verified.guestExpiresAt?.getTime() ?? null,
+      );
       if (!srv.upgrade(req, { data: conn })) return new Response("upgrade failed", { status: 500 });
       return undefined;
     },

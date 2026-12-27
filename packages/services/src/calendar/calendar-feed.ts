@@ -1,3 +1,4 @@
+import { isGuestExpired } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { toIcalendar } from "#src/calendar/icalendar.ts";
@@ -60,7 +61,11 @@ export async function renderCalendarFeed(
   token: string,
 ): Promise<string> {
   const [feed] = await deps.db
-    .select({ userId: calendarFeeds.userId, revokedAt: calendarFeeds.revokedAt })
+    .select({
+      userId: calendarFeeds.userId,
+      revokedAt: calendarFeeds.revokedAt,
+      guestExpiresAt: users.guestExpiresAt,
+    })
     .from(calendarFeeds)
     .innerJoin(users, eq(users.id, calendarFeeds.userId))
     .where(
@@ -70,7 +75,8 @@ export async function renderCalendarFeed(
         isNull(users.deletionRequestedAt),
       ),
     );
-  if (!feed) throw notFound("Không tìm thấy liên kết lịch.");
+  if (!feed || isGuestExpired(feed.guestExpiresAt, deps.clock.now()))
+    throw notFound("Không tìm thấy liên kết lịch.");
   if (feed.revokedAt) throw gone("Liên kết lịch này đã được đổi. Hãy lấy liên kết mới trong Xóm.");
 
   const { userId } = feed;

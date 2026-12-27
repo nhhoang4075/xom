@@ -6,13 +6,14 @@ import {
   Injectable,
 } from "@nestjs/common";
 import type { LiveKitWebhook } from "@xom/adapters";
+import type { Clock } from "@xom/core/ports/clock";
 import type { TokenSigner } from "@xom/core/ports/token-signer";
 import type { Db } from "@xom/db";
 import { REFRESH_COOKIE } from "@xom/protocol";
 import { forbidden, unauthenticated, verifyAccessToken } from "@xom/services";
 import type { Request } from "express";
 import type { ApiConfig } from "#src/config/config.ts";
-import { CONFIG, DB, LIVEKIT_WEBHOOK, TOKEN_SIGNER } from "#src/config/tokens.ts";
+import { CLOCK, CONFIG, DB, LIVEKIT_WEBHOOK, TOKEN_SIGNER } from "#src/config/tokens.ts";
 import { readCookie } from "#src/shared/cookies.ts";
 import { endpointOfRoute } from "#src/shared/route-endpoint.ts";
 
@@ -38,6 +39,7 @@ export class AuthGuard implements CanActivate {
     @Inject(TOKEN_SIGNER) private signer: TokenSigner,
     @Inject(LIVEKIT_WEBHOOK) private webhook: LiveKitWebhook | null,
     @Inject(CONFIG) private config: ApiConfig,
+    @Inject(CLOCK) private clock: Clock,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -69,13 +71,19 @@ export class AuthGuard implements CanActivate {
       case "optional": {
         const token = bearerOf(req);
         if (token !== null)
-          req[USER_ID] = await verifyAccessToken({ db: this.db, signer: this.signer }, token);
+          req[USER_ID] = await verifyAccessToken(
+            { db: this.db, clock: this.clock, signer: this.signer },
+            token,
+          );
         return true;
       }
       case "user": {
         const token = bearerOf(req);
         if (token === null) throw unauthenticated();
-        req[USER_ID] = await verifyAccessToken({ db: this.db, signer: this.signer }, token);
+        req[USER_ID] = await verifyAccessToken(
+          { db: this.db, clock: this.clock, signer: this.signer },
+          token,
+        );
         return true;
       }
       case "refresh":

@@ -16,10 +16,12 @@ export function startCollab({
   port,
   hooks,
   internal,
+  now = Date.now,
 }: {
   port: number;
   hooks: Partial<Configuration>;
   internal?: InternalHandler;
+  now?: () => number;
 }) {
   let allDocumentsUnloaded: (() => void) | undefined;
   const hocuspocus = new Hocuspocus({
@@ -33,6 +35,19 @@ export function startCollab({
     },
   });
   const clients = new Map<string, ClientConnection>();
+  const expireGuestConnections = () => {
+    let closed = 0;
+    for (const document of hocuspocus.documents.values()) {
+      for (const connection of document.getConnections()) {
+        const expiresAt = connection.context?.guestExpiresAt;
+        if (typeof expiresAt !== "number" || expiresAt > now()) continue;
+        connection.close({ code: 4401, reason: "guest_expired" });
+        closed++;
+      }
+    }
+    return closed;
+  };
+  const guestExpiryTimer = setInterval(expireGuestConnections, 250);
   const sockets = bunAdapter({
     hooks: {
       open(peer) {
@@ -83,6 +98,7 @@ export function startCollab({
         if (typeof connection.context?.userId === "string") userIds.add(connection.context.userId);
       return { count: connections.length, userIds: [...userIds] };
     },
+    expireGuestConnections,
     liveState(documentName: string): Uint8Array | null {
       const document = hocuspocus.documents.get(documentName);
       return document ? Y.encodeStateAsUpdate(document) : null;
@@ -114,6 +130,7 @@ export function startCollab({
     },
     shutdown() {
       shutdown ??= (async () => {
+        clearInterval(guestExpiryTimer);
         const unloaded = new Promise<void>((resolve) => {
           allDocumentsUnloaded = resolve;
         });

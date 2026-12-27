@@ -81,6 +81,7 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `handle` | tên người dùng | The `@an` identifier, unique, lowercase | username, slug (for a user) |
 | `handleChangedAt` | — | UTC time of the user's last handle change; null until the first change after sign-up | |
 | `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
+| `guestExpiresAt` | thời điểm hết hạn của tài khoản khách | Absolute time after which a temporary guest User cannot authenticate; null for every other User | |
 | `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
 | `Affiliation` (`affiliation`) | trường học / nơi làm việc | One optional public user field naming a school or workplace, at most 80 characters | |
 | `Skill` (`skills`) | kỹ năng | A public profile skill, at most 24 characters; a user has at most 8 skills with no case-insensitive duplicates | |

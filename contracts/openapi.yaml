@@ -30,6 +30,46 @@ tags:
   - name: items
   - name: wallet
 paths:
+  /v1/auth/guest:
+    post:
+      operationId: enterAsGuest
+      tags:
+        - auth
+      summary: Enter a public xóm as a guest
+      description: "Minimum permission: public xóm.\n\nCreates a guest User with no email, displayName Khách, automatic handle and a guest membership. guest_expires_at is 24 hours after creation. An approval xóm returns 403 forbidden; a full xóm returns 409 quota_exceeded. Sets the RefreshToken cookie."
+      x-xom-auth: public
+      x-xom-rate-limit:
+        - limit: 60
+          window: minute
+          scope: ip
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GuestEntryRequest"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResult"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   /v1/auth/email/start:
     post:
       operationId: startEmailLogin
@@ -10953,6 +10993,15 @@ components:
       required:
         - items
         - nextCursor
+    GuestEntryRequest:
+      type: object
+      properties:
+        spaceId:
+          type: string
+          format: uuid
+          pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+      required:
+        - spaceId
     GuestbookEntry:
       type: object
       properties:
@@ -12914,9 +12963,11 @@ components:
         look:
           $ref: "#/components/schemas/Look"
         email:
-          type: string
-          format: email
-          pattern: "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          anyOf:
+            - type: string
+              format: email
+              pattern: "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+            - type: "null"
         userLevel:
           type: integer
           minimum: 1

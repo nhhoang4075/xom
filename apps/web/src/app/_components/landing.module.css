@@ -30,6 +30,105 @@
   font-weight: 300;
 }
 
+.busySection {
+  display: grid;
+  gap: var(--xom-space-4);
+  margin-top: var(--xom-space-10);
+}
+
+.busyTitle {
+  margin: 0;
+  font-size: var(--xom-text-2xl);
+  line-height: var(--xom-text-2xl-lh);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.busySpaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--xom-space-4);
+}
+
+.busyCard {
+  overflow: hidden;
+}
+
+.spaceChoice {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.spaceChoice:focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
+
+.spaceChoice:disabled,
+.choice:disabled {
+  cursor: progress;
+}
+
+.spaceCopy {
+  display: grid;
+  gap: var(--xom-space-1);
+  padding: var(--xom-space-4);
+}
+
+.spaceName {
+  overflow: hidden;
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spaceOnline {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+}
+
+.chooserMessage {
+  display: grid;
+  gap: var(--xom-space-3);
+}
+
+.choices {
+  display: grid;
+  gap: var(--xom-space-3);
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--xom-space-3);
+  width: 100%;
+  padding: var(--xom-space-2);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-lg);
+  background: var(--xom-color-surface);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  border-color: var(--xom-color-accent);
+}
+
+.choiceText {
+  display: grid;
+  min-width: 0;
+  gap: var(--xom-space-1);
+}
+
 .features.features {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -50,5 +149,15 @@
   .hero,
   .features.features {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .choice {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+
+  .choice > [role="status"] {
+    grid-column: 2;
   }
 }

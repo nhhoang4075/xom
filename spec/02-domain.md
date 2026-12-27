@@ -464,7 +464,7 @@ The public `Profile.streak` is `{ current, alive }`. `current` is the displayed 
 | Recorder | Records when someone in the zone asks: anyone who refuses is moved just outside the zone, and no answer within 60 seconds counts as consent; only real people (`Avatar.human`) are asked and counted; a newcomer during recording must agree or cannot enter; the video is a speaker view of the zone room; kept 30 days |
 | Account deletion | Request → 14 days of waiting (signing in again cancels, proposed) → hard delete of profile, posts, comments, DMs, uploaded files, streaks, trees. Ledger entries are kept but `user_id` is anonymised (keeps the fund ledger correct). If Owner: must transfer ownership first, or if the xóm has no other member the xóm is deleted |
 | Download my data | JSON files + uploaded files, generated within ≤ 24 hours, link valid 7 days (proposed) |
-| Guest (`guest`) | No wallet, no rewards, not counted in gatherings; a temporary guest account expires after 24 hours without activity (proposed) |
+| Guest (`guest`) | No wallet, no rewards, not counted in gatherings; a temporary guest account expires 24 hours after creation, regardless of activity (project owner decided 27/12/2026, see `_decisions.md`) |
 
 ### User profile
 
@@ -711,3 +711,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.23 | 27/12/2026 | §3.6: the wall clock costs 50 Xu (project owner decided, see `_decisions.md`) |
 | 1.24 | 27/12/2026 | §4.2: the room chip reads "Nhịp 50/10" without the time left (project owner decided, see `_decisions.md`) |
 | 1.19 | 27/12/2026 | F-SOC-01: public profile XP progress, streak, affiliation and skills, plus the 30-day handle change limit (project owner decided, see `_decisions.md`) |
+| 1.19 | 27/12/2026 | §5: guest accounts expire 24 hours after creation regardless of activity (F-ACC-02, project owner decided, see `_decisions.md`) |

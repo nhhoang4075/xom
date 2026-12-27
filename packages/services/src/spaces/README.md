@@ -8,7 +8,7 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 | --- | --- | --- |
 | `spaces.ts` | `createSpace`, `getSpace`, `listMySpaces`, `getMemberSettings`, `updateMemberSettings`, `requireMember`, `getRole`, `findSpace`, `TEMPLATE_KEYS`, `toSpace`, `memberCounts` | Space lifecycle, the membership guard and member settings. |
 | `templates.ts` | `listTemplates`, `maxMembersOf`, `TEMPLATE_KEYS` | The four public templates (`spec/12` §8) and each template's member limit. |
-| `discovery.ts` | `listSpaces`, `joinSpace` | Discovering public spaces and joining one without an invite. |
+| `discovery.ts` | `listSpaces`, `joinSpace` | Discovering public spaces with live online counts and joining one without an invite. |
 | `zones.ts` | `listZones` | The zones of a space for its members. |
 | `space-settings.ts` | `updateSpace` | `PATCH /spaces/:spaceId` (F-ADM-01, F-ADM-03). |
 | `space-photo.ts` | `createSpacePhotoUpload` | Issues a signed WebP or JPEG photo upload ticket to an owner or admin. |
@@ -34,7 +34,7 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 - `createSpace` writes the `spaces` row, the owner's `space_members` row and one `zones` row per `zone:<key>` of the template map, and one built-in `space_items` row per `templateBuiltinItems` entry (`builtin`, `template_object_key`, tile, `dir`, `zone_id` from the zone rows just inserted), in one transaction. Default zone name comes from the template (`spec/06`).
   - Unknown template key: `validation_failed`.
   - Owner already has `maxOwnedSpaces` spaces: `quota_exceeded`.
-- `toSpace` returns `joinPolicy` from the row, and level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `onlineCount` is always 0, because presence lives in the world. A caller that already counted the members passes the count, so a page of spaces is not one query per space.
+- `toSpace` returns `joinPolicy` from the row, and level and stars as temporary values (level 1, minimum rating) until the economy is wired in. `listSpaces` counts active PresenceStore records for the space's members; a caller that already counted the members passes the count, so a page of spaces is not one query per space.
 - `memberCounts` counts the members of many spaces in one `GROUP BY` query; a space with no members is missing from the result. `listMySpaces` and `listSpaces` use it.
 - `listMySpaces` shows pinned spaces first, then newest by join date.
 - `getSpace`: public and unlisted spaces are visible to anyone; a private one only to members, others get `not_found`.

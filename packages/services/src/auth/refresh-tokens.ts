@@ -1,3 +1,4 @@
+import { isGuestExpired } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { AuthResult } from "@xom/protocol";
 import { and, eq, isNull } from "drizzle-orm";
@@ -8,7 +9,7 @@ import { hmacSha256Base64Url, sha256Hex } from "#src/shared/hash.ts";
 import { addSeconds } from "#src/shared/time.ts";
 import { getUserById } from "#src/users/profile.ts";
 
-const { refreshTokens } = schema;
+const { refreshTokens, users } = schema;
 
 export interface IssuedSession {
   token: string;
@@ -74,6 +75,15 @@ export async function refreshSession(
       .limit(1)
       .for("update");
     if (!row || row.revokedAt) return { kind: "reject" };
+    const [user] = await tx
+      .select({ guestExpiresAt: users.guestExpiresAt, deletedAt: users.deletedAt })
+      .from(users)
+      .where(eq(users.id, row.userId))
+      .limit(1);
+    if (!user || user.deletedAt || isGuestExpired(user.guestExpiresAt, now)) {
+      await revokeFamily(tx, now, row.familyId);
+      return { kind: "reject" };
+    }
     if (row.rotatedAt) {
       const elapsedMs = now.getTime() - row.rotatedAt.getTime();
       if (elapsedMs > deps.config.refreshTokenGraceSeconds * 1000) {

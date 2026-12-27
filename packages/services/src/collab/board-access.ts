@@ -8,7 +8,7 @@ import { forbidden, notFound } from "#src/shared/errors.ts";
 import { currentMembers } from "#src/world/members.ts";
 
 export async function authenticateBoardConnection(
-  deps: Pick<Deps, "db"> & { signer: Pick<Deps["signer"], "verify"> },
+  deps: Pick<Deps, "db" | "clock"> & { signer: Pick<Deps["signer"], "verify"> },
   input: { token: string; documentName: string },
 ) {
   const userId = await verifyAccessToken(deps, input.token);
@@ -17,10 +17,16 @@ export async function authenticateBoardConnection(
   const role = (await currentMembers(deps, board.spaceId, [userId])).get(userId);
   if (!role) throw forbidden("Bạn không phải thành viên của xóm này.");
   const [user] = await deps.db
-    .select({ name: schema.users.displayName })
+    .select({ name: schema.users.displayName, guestExpiresAt: schema.users.guestExpiresAt })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
     .limit(1);
   if (!user) throw forbidden("Bạn không phải thành viên của xóm này.");
-  return { userId, name: user.name, spaceId: board.spaceId, access: collabAccess(role) };
+  return {
+    userId,
+    name: user.name,
+    spaceId: board.spaceId,
+    access: collabAccess(role),
+    guestExpiresAt: user.guestExpiresAt?.getTime() ?? null,
+  };
 }

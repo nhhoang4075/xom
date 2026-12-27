@@ -33,7 +33,7 @@ export default function VerifyPage() {
       setMe(out.user);
       toast({
         kind: "info",
-        message: `Đã đăng nhập: ${out.user.email}`,
+        message: out.user.email ? `Đã đăng nhập: ${out.user.email}` : "Đã đăng nhập",
         timeout: 0,
         action: {
           label: "Đăng xuất",

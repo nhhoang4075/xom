@@ -53,6 +53,7 @@ describe("authenticateBoardConnection", () => {
       name: "member",
       spaceId,
       access: "edit",
+      guestExpiresAt: null,
     });
   });
 

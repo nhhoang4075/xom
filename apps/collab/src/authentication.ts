@@ -19,9 +19,9 @@ export function boardAuthentication(authenticate: Authenticate): Partial<Configu
     beforeHandleAwareness: awarenessIdentity(),
     async onAuthenticate({ documentName, token, connectionConfig }) {
       try {
-        const { userId, name, spaceId, access } = await authenticate({ token, documentName });
+        const { userId, name, spaceId, access, guestExpiresAt } = await authenticate({ token, documentName });
         connectionConfig.readOnly = access === "view";
-        return { userId, name, spaceId };
+        return { userId, name, spaceId, guestExpiresAt };
       } catch (error) {
         const reason = REFUSAL_REASONS[(error as { code?: string }).code ?? ""];
         if (!reason) throw error;

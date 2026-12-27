@@ -9,7 +9,9 @@ const clock = { now: () => new Date() };
 const rateLimiter = new MemoryRateLimiter(clock);
 const signer = EddsaTokenSigner.ephemeral(clock);
 const userRows = {
-  from: () => ({ where: () => ({ limit: async () => [{ id: USER_ID, deletedAt: null }] }) }),
+  from: () => ({
+    where: () => ({ limit: async () => [{ id: USER_ID, deletedAt: null, guestExpiresAt: null }] }),
+  }),
 };
 
 let app: NestExpressApplication;

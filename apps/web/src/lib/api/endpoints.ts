@@ -1,4 +1,5 @@
 import type {
+  AuthResult,
   BoardPage,
   CalendarFeed,
   ChatMessageV2Dto,
@@ -126,6 +127,11 @@ export const api = {
     accessTokens.set(out);
     return out;
   },
+  enterAsGuest: async (spaceId: string) => {
+    const out = await request<AuthResult>("POST", "/auth/guest", { spaceId });
+    accessTokens.set(out);
+    return out;
+  },
   refresh: () => accessTokens.refresh(),
   logout: async () => {
     try {
@@ -158,10 +164,10 @@ export const api = {
     request<MemberSettings>("PATCH", `/spaces/${seg(spaceId)}/members/me/settings`, patch),
   createSpace: (body: CreateSpaceRequest) =>
     request<Space>("POST", "/spaces", body, { headers: { "Idempotency-Key": crypto.randomUUID() } }),
-  discoverSpaces: (cursor?: string) =>
+  discoverSpaces: (cursor?: string, limit = 12) =>
     request<{ items: Space[]; nextCursor: string | null }>(
       "GET",
-      `/spaces?limit=12${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+      `/spaces?limit=${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
     ),
   joinSpace: (spaceId: string) => request<Member>("POST", `/spaces/${seg(spaceId)}/members`),
   createJoinRequest: (spaceId: string) =>

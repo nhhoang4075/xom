@@ -27,6 +27,7 @@ export class Conn {
     readonly spaceId: string,
     public role: Role,
     readonly openedAt: number,
+    readonly guestExpiresAt: number | null = null,
   ) {
     this.lastSeen = openedAt;
   }

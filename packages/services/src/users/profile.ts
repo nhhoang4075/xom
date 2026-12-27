@@ -87,7 +87,7 @@ export function toMe(u: UserRow): Me {
     skills: u.skills,
     handleChangedAt: u.handleChangedAt?.toISOString() ?? null,
     look: lookOf(u.id, stored),
-    email: u.email ?? "",
+    email: u.email,
     userLevel: 1,
     createdAt: u.createdAt.toISOString(),
     needsOnboarding: Object.keys(stored).length === 0,

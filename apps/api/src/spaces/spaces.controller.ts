@@ -3,6 +3,7 @@ import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { ObjectStore } from "@xom/core/ports/object-store";
+import type { PresenceStore } from "@xom/core/ports/presence-store";
 import type { Db } from "@xom/db";
 import {
   acceptInvite,
@@ -27,7 +28,15 @@ import {
   updateSpace,
 } from "@xom/services";
 import type { Request } from "express";
-import { CLOCK, DB, EVENT_BUS, IDS, OBJECT_STORE, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import {
+  CLOCK,
+  DB,
+  EVENT_BUS,
+  IDS,
+  OBJECT_STORE,
+  PRESENCE_STORE,
+  SERVICE_CONFIG,
+} from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -41,6 +50,7 @@ export class SpacesController {
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
     @Inject(EVENT_BUS) private eventBus: EventBus,
     @Inject(OBJECT_STORE) private objectStore: ObjectStore,
+    @Inject(PRESENCE_STORE) private presenceStore: PresenceStore,
   ) {}
 
   private readonly logger = new Logger(SpacesController.name);
@@ -54,7 +64,11 @@ export class SpacesController {
   async discover(@Req() req: Request, @AuthUserId() viewer: string | null) {
     const query = contract("listSpaces").query(req.query);
     return contract("listSpaces").response(
-      await listSpaces({ db: this.db, config: this.serviceConfig, clock: this.clock }, viewer, query),
+      await listSpaces(
+        { db: this.db, config: this.serviceConfig, clock: this.clock, presenceStore: this.presenceStore },
+        viewer,
+        query,
+      ),
     );
   }
 

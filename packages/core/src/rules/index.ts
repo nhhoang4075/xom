@@ -10,6 +10,7 @@ export * from "./emote.ts";
 export * from "./files.ts";
 export * from "./focus.ts";
 export * from "./gathering.ts";
+export * from "./guest.ts";
 export * from "./handle-change.ts";
 export * from "./join-request.ts";
 export * from "./limits.ts";
