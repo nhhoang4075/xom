@@ -5,7 +5,20 @@ import {
   WHEEL_COOLDOWN_MS,
   WHEEL_STEP_DELTA,
   WheelStepper,
+  zoomActionForKey,
 } from "#src/camera/zoom-gestures.ts";
+
+describe("zoomActionForKey (spec/10 §7.1)", () => {
+  test("plus zooms in, minus zooms out, and zero returns to near", () => {
+    expect(zoomActionForKey("+", "Equal")).toBe("in");
+    expect(zoomActionForKey("+", "NumpadAdd")).toBe("in");
+    expect(zoomActionForKey("-", "Minus")).toBe("out");
+    expect(zoomActionForKey("-", "NumpadSubtract")).toBe("out");
+    expect(zoomActionForKey("0", "Digit0")).toBe("near");
+    expect(zoomActionForKey("0", "Numpad0")).toBe("near");
+    expect(zoomActionForKey("x", "KeyX")).toBeNull();
+  });
+});
 
 describe("WheelStepper", () => {
   test("one mouse notch steps one preset: up zooms in, down zooms out", () => {

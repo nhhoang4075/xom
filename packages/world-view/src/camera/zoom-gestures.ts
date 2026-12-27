@@ -4,6 +4,15 @@ export const WHEEL_STEP_DELTA = 100;
 export const WHEEL_COOLDOWN_MS = 150;
 export const PINCH_STEP_RATIO = 1.25;
 
+export type ZoomKeyAction = ZoomDirection | "near";
+
+export function zoomActionForKey(key: string, code: string): ZoomKeyAction | null {
+  if (key === "+" || code === "NumpadAdd") return "in";
+  if (key === "-" || code === "NumpadSubtract") return "out";
+  if (key === "0" || code === "Numpad0") return "near";
+  return null;
+}
+
 export class WheelStepper {
   private sum = 0;
   private lastStepAt = Number.NEGATIVE_INFINITY;
