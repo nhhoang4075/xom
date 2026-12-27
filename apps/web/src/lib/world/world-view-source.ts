@@ -6,27 +6,13 @@ const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
 
 const DEFAULT_DISPLAY: MapDisplaySettings = { showChatBubbles: true, showNamesAtMidZoom: true };
 
-const reducedMotionPreference = (): boolean => {
-  if (typeof document === "undefined") return false;
-  const setting = document.documentElement.dataset.motion;
-  if (setting === "reduce") return true;
-  return (
-    setting !== "normal" &&
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-};
-
 export function worldViewSource(
   model: WorldModel,
   display: () => MapDisplaySettings | undefined = () => undefined,
   connectionLost: () => boolean = () => false,
-  reducedMotion: () => boolean = reducedMotionPreference,
 ): WorldViewSource {
   return {
     display: () => display() ?? DEFAULT_DISPLAY,
-    reducedMotion,
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
     spaceItems: () => {
       const items = Array.from(model.placedPurchases.values()).filter(
@@ -83,7 +69,6 @@ export function worldViewSource(
           look: a.look,
           walking: moving,
           presence: a.presence.state,
-          publishing: a.publishing,
           activity: a.presence.activity,
           zoneId: a.zoneId,
           recording: a.zoneId !== null && !npcUserIds.has(a.userId) && recordingZoneIds.has(a.zoneId),
@@ -95,7 +80,6 @@ export function worldViewSource(
     },
     zones: () =>
       [...model.zones.values()].map((z) => ({
-        zoneId: z.zoneId,
         mapKey: z.mapKey,
         name: z.name,
         privacy: z.privacy,

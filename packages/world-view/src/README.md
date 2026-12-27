@@ -8,9 +8,9 @@ Purpose: the public entry of `@xom/world-view` and the boot of the Phaser game f
 |---|---|
 | `index.ts` | Public exports: `createWorldView`, `flatRenderMap`, `renderMapFor`, and the types of the render map and the scene input |
 | `create-world-view.ts` | Starts the Phaser game inside a parent element and returns the `WorldView` handle (`canvas`, `setCollisionDebug`, `destroy`) |
-| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `AvatarBubble`, `ZoneSnapshot`, `WorldColors`, `MapDisplaySettings`, `WorldViewSource` (all avatars, zones, `doorOpen(doorKey)`, reduced motion, and account display settings) |
+| `scene-input.ts` | Types the scene reads each frame: `AvatarSnapshot`, `AvatarBubble`, `ZoneSnapshot`, `WorldColors`, `MapDisplaySettings`, `WorldViewSource` (avatars, zones, `doorOpen(doorKey)`, the door state the host decides, and `display()`, the account display settings) |
 
-Subfolders: `avatar/` (name, bubble, walk, hover and occlusion rules), `camera/` (zoom presets and rules), `items/` (item geometry and door rules), `look/` (layered avatar bake), `maps/` (render data), `scene/` (Phaser scene), `emote/` (emote picture registry and frame rules), `zone/` (event sign, lock indicator and publishing count rules).
+Subfolders: `avatar/` (name, bubble, walk, hover and occlusion rules), `camera/` (zoom presets and rules), `items/` (item geometry and door rules), `look/` (layered avatar bake), `maps/` (render data), `scene/` (Phaser scene), `emote/` (emote picture registry and frame rules), `zone/` (event sign rules).
 
 ## Non-obvious rules
 
@@ -23,7 +23,7 @@ Subfolders: `avatar/` (name, bubble, walk, hover and occlusion rules), `camera/`
 - `assetsUrl` defaults to empty, which loads from `/world/...` (dev, `apps/web/public/world/`). A base such as `https://cdn.example.test` loads from `https://cdn.example.test/world/...`. Every URL is built by `worldAssetUrl(path, assetsUrl)` in `assets/asset-url.ts`; `parseAssetsUrl(raw)` validates the env value (https, or http on localhost; trailing slash removed; no query or fragment) and throws otherwise. The tilesets are at `world/team_office-floor.png` and the other sheets next to it; item sheets are at `world/team_office/items/<item-key-kebab>.png`. Phaser loads them with `load.crossOrigin = "anonymous"`, and avatar sheets use `fetch` (CORS by default), so the bucket needs the CORS rule in `scripts/README.md`.
 - `collision` defaults to the `@xom/core` data of the map template (`collisionMapFor`). The overlay and the door states read it; nothing in the view writes it.
 - The collision overlay is off by default. Backquote toggles it while the canvas has focus (`COLLISION_DEBUG_KEY_CODE`); `collisionDebug: true` or `setCollisionDebug(true)` turns it on from the caller.
-- `AvatarSnapshot` carries what the avatar drawing needs and nothing else: `look` (body, outfit and hair), `walking`, `dir`, `presence`, `publishing`, `activity`, `zoneId` and `bubble` (`text` and the arrival time `at` on the same clock as `now`). The view receives and draws each avatar regardless of zoom and never reads the network.
+- `AvatarSnapshot` carries what the avatar drawing needs and nothing else: `look` (body, outfit and hair), `walking`, `dir`, `presence`, `activity`, `zoneId` and `bubble` (`text` and the arrival time `at` on the same clock as `now`). The view never reads the network.
 - Avatar sheets are fetched lazily from `world/avatars/<layer>/<layer>-XX-YY.png` under `assetsUrl` when a look first appears. A missing file is not an error: the avatar stays grey.
 - `scene-input.ts` contains only types, so importing it adds nothing at runtime.
 

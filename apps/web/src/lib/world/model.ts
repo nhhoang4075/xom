@@ -650,9 +650,9 @@ export class WorldModel {
       }
       case "avatars:delta": {
         this.clock.recordTick(msg.t, msg.tick);
-        const applyPosition = (shortId: number, x: number, y: number, elevation: number, state: number) => {
+        for (const [shortId, x, y, elevation, state] of msg.avatars) {
           const a = this.avatars.get(shortId);
-          if (!a) return;
+          if (!a) continue;
           if (shortId === this.selfShortId && Math.hypot(x - a.toX, y - a.toY) > SNAP_DISTANCE_PX)
             this.unstuck();
           const dir = dirFromState(state);
@@ -663,11 +663,7 @@ export class WorldModel {
             this.predictor?.reconcile(x, y, msg.tick, this.mapZoneIdOf(a.zoneId), now, elevation);
           a.dir = dir;
           a.moving = moving;
-        };
-        for (const [shortId, x, y, elevation, state] of msg.avatars)
-          applyPosition(shortId, x, y, elevation, state);
-        for (const [shortId, qx, qy, elevation, state] of msg.farAvatars ?? [])
-          applyPosition(shortId, qx * 8, qy * 8, elevation, state);
+        }
         return "positions";
       }
       case "avatar:joined": {
