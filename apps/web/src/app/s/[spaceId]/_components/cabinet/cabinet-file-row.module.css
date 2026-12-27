@@ -3,7 +3,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--xom-size-icon-md);
+  width: 36px;
+  height: 36px;
+  border-radius: var(--xom-radius-sm);
+  background: var(--xom-color-bg-subtle);
   color: var(--xom-color-text-muted);
 }
 

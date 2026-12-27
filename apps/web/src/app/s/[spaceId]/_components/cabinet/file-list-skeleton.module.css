@@ -16,8 +16,8 @@
 
 .icon {
   flex: none;
-  width: var(--xom-size-icon-md);
-  height: var(--xom-size-icon-md);
+  width: 36px;
+  height: 36px;
   border-radius: var(--xom-radius-xs);
 }
 
