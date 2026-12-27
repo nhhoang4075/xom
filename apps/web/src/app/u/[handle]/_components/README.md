@@ -10,7 +10,6 @@ Follow controls on the public profile.
 | `profile-message-action.tsx` | `ProfileMessageAction`: links signed-in viewers to the target profile's most recent shared xóm, or disables the action with a hint when none is shared. |
 | `profile-tabs.tsx`, `profile-tabs.module.css` | `ProfileTabs`: Bài đăng, Xóm, Bộ sưu tập tabs, each "Sắp có" until the API exists. |
 | `follow-button.tsx` | `FollowButton`: follow or following toggle, built on `useOptimisticPatch`. |
-| `follow-list-dialog.tsx` | `FollowListDialog` and `FollowListItem`: paginated list of followers or following. |
 
 ## Behaviour
 
