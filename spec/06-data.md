@@ -350,4 +350,4 @@ The chat service owns `npc_turns`, `npc_events` and `npc_memories`. Successful A
 - v0.35 (21/12/2026): the recordings listing index covers `processing`, `ready` and `failed` rows (`0042_recordings_listed_index` replaces `recordings_space_ready_idx` with `recordings_space_listed_idx`), so the list that now shows all three reads the same index (project owner decided on #482, see `_decisions.md`).
 - v0.36 (26/12/2026): `meetups.exceptions` and `meetups.series_starts_at` store the changes made to one occurrence of a repeating event (`0044_meetup_exceptions`; F-CAL-02, project owner approved, see `_decisions.md`).
 - v0.37 (26/12/2026): `meetups.time_set_at` records when the time of an event was last changed, so that the reminder recovery can tell a late reschedule from other edits (`0045_meetup_time_set_at`; F-CAL-04, review of #527).
-- v0.38 (27/12/2026): `calendar_feeds` for the personal `.ics` link (`0046_calendar_feeds`, F-CAL-07; values awaiting confirmation, see `_decisions.md`).
+- v0.38 (27/12/2026): `calendar_feeds` for the personal `.ics` link (`0046_calendar_feeds`, F-CAL-07; project owner confirmed 27/12/2026, see `_decisions.md`).
