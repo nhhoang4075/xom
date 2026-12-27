@@ -72,7 +72,7 @@ function ProfileSpaces({ userId, me }: Props) {
   });
   const list = spaces.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div className={styles.list}>
+    <div className={styles.grid}>
       {spaces.isPending ? <Skeleton /> : null}
       {spaces.isError ? (
         <Button onClick={() => void spaces.refetch()}>Không tải được xóm. Thử lại</Button>
@@ -81,10 +81,10 @@ function ProfileSpaces({ userId, me }: Props) {
         <EmptyState illustration={<Icon icon={House} size={24} />} message="Chưa có xóm công khai" />
       ) : null}
       {list.map((space) => (
-        <Card key={space.spaceId}>
-          <Link className={styles.item} href={`/s/${space.spaceId}`}>
+        <Card key={space.spaceId} className={styles.spaceCard}>
+          <Link className={styles.spaceLink} href={`/s/${space.spaceId}`}>
             <Avatar userId={space.spaceId} displayName={space.name} photoKey={space.photoKey} size={40} />
-            {space.name}
+            <span>{space.name}</span>
           </Link>
         </Card>
       ))}

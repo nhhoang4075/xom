@@ -11,6 +11,35 @@
   display: flex;
   align-items: center;
   gap: var(--xom-space-3);
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+  text-decoration: none;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--xom-space-3);
+}
+
+.spaceLink {
+  display: flex;
+  align-items: center;
+  gap: var(--xom-space-3);
+  min-width: 0;
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+  text-decoration: none;
+}
+
+.spaceLink span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.spaceCard:hover {
+  border-color: var(--xom-color-accent);
 }
 .postText {
   white-space: pre-wrap;

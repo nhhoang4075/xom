@@ -2,7 +2,7 @@
 
 import type { Profile } from "@xom/protocol";
 import { Badge, Icon } from "@xom/ui";
-import { Flame } from "lucide-react";
+import { Flame, Users } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
 import { FollowButton } from "./follow-button.tsx";
@@ -87,7 +87,7 @@ export function ProfileHeader({
             <strong>{profile.followingCount}</strong> đang theo dõi
           </button>
           <button type="button" className={styles.stat} onClick={() => onOpenFollowList("friends")}>
-            Bạn bè
+            <Icon icon={Users} size={16} /> Bạn bè
           </button>
         </div>
         {isMe ? null : (
