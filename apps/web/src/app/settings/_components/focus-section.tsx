@@ -1,6 +1,5 @@
 import type { UserSettings } from "@xom/protocol";
-import { SegmentedControl, Select, Switch } from "@xom/ui";
-import { Soon } from "#src/components/soon.tsx";
+import { Select, Switch } from "@xom/ui";
 import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
 import { SettingRow } from "./setting-row.tsx";
 
@@ -46,19 +45,22 @@ export function FocusSection({
           onCheckedChange={(unmuteOnBreak) => saveSettingChange({ focus: { unmuteOnBreak } })}
         />
       </SettingRow>
-      <SettingRow title="Tham gia nhịp chung" hint="Khi xóm bắt đầu một nhịp chung." control="segmented">
-        <Soon>
-          <SegmentedControl
-            label="Tham gia nhịp chung"
-            value="ask"
-            disabled
-            options={[
-              { value: "ask", label: "Hỏi mỗi lần" },
-              { value: "always", label: "Luôn nhập" },
-              { value: "never", label: "Không nhập" },
-            ]}
-          />
-        </Soon>
+      <SettingRow
+        title="Tham gia nhịp chung"
+        hint="Khi bạn vào một phòng đang có nhịp chung."
+        control="select"
+      >
+        <Select
+          label="Tham gia nhịp chung"
+          hideLabel
+          value={settings.focus.autoJoinZoneRhythm}
+          onValueChange={(autoJoinZoneRhythm) => saveSettingChange({ focus: { autoJoinZoneRhythm } })}
+          options={[
+            { value: "ask", label: "Hỏi mỗi lần" },
+            { value: "always", label: "Luôn nhập" },
+            { value: "never", label: "Không nhập" },
+          ]}
+        />
       </SettingRow>
     </>
   );

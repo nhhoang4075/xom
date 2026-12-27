@@ -56,6 +56,7 @@ export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt">
     defaultRhythm: "free",
     checkViaPush: true,
     unmuteOnBreak: false,
+    autoJoinZoneRhythm: "ask",
   },
   display: {
     showChatBubbles: true,
@@ -126,6 +127,9 @@ export function mergeUserSettingsWithDefaults(
         typeof sFocus.unmuteOnBreak === "boolean"
           ? sFocus.unmuteOnBreak
           : DEFAULT_USER_SETTINGS.focus.unmuteOnBreak,
+      autoJoinZoneRhythm:
+        (sFocus.autoJoinZoneRhythm as UserSettings["focus"]["autoJoinZoneRhythm"]) ??
+        DEFAULT_USER_SETTINGS.focus.autoJoinZoneRhythm,
     },
     display: {
       showChatBubbles:

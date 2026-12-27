@@ -506,6 +506,7 @@ Keys and values exactly follow the contract `UserSettings` in `packages/protocol
 | Focus | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
 | | `focus.checkViaPush` | bool | `true` |
 | | `focus.unmuteOnBreak` | bool | `false` |
+| | `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask`. Read only by the web, on entering a zone with a rhythm (§4.2) |
 | Notifications | `notifications[kind][channel]` | bool; `kind` belongs to `NOTIFICATION_KINDS`, `channel` is `in_app` · `push` · `email` | table 6.4 |
 
 There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (increments on every save, is column `user_settings.version` in the DB) and `updatedAt`.
@@ -515,7 +516,6 @@ There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (
 | Proposed key | Values | Default | When built |
 |---|---|---|---|
 | `privacy.appearInRecaps` | bool | `true` | recap (F-SOC-05, F-ACC-06) |
-| `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask` | shared rhythm (F-FOC-03) |
 
 ### 6.2 Settings within a xóm (`MemberSettings`, column `space_members.settings`)
 
@@ -683,3 +683,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.13 | 15/12/2026 | §4.2: the room chip reads "Nhịp 50/10 · còn 23 phút" (project owner decided, see `_decisions.md`) |
 | 1.14 | 21/12/2026 | §2.1 and §5: the recorder goes ahead when someone asks; anyone who refuses is moved out of the zone, no answer counts as consent and only real people count; the video is a speaker view (project owner decided on #482, see `_decisions.md`) |
 | 1.15 | 27/12/2026 | §4.4: editing the whole series changes only the occurrences that have not started (F-CAL-02, project owner decided, see `_decisions.md`) |
+| 1.16 | 27/12/2026 | §6.1: `focus.autoJoinZoneRhythm` moves from "Not yet in the contract" to the main table (#369; project owner approved 27/12/2026, see `_decisions.md`) |

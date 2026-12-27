@@ -181,6 +181,28 @@ describe("client door prediction matches the server", () => {
     expect(p.clientMap.isDoorOpen("door:meeting-a")).toBe(true);
   });
 
+  test("walking into a room shows the shared rhythm that started while the person was outside", () => {
+    const p = new Pair(TEAM_OFFICE_MAP_DATA, { x: 224, y: 490 }, "member");
+    p.sim.join(
+      {
+        userId: OTHER,
+        handle: "o",
+        displayName: "O",
+        look,
+        role: "member",
+        savedPosition: { x: 224, y: 200 },
+      },
+      p.now,
+    );
+    const started = p.sim.startRhythm(OTHER, { clientMsgId: "client-rhythm-01", rhythm: "25_5" }, p.now);
+    p.deliver(started.out);
+    const rhythm = () => p.client.zones.get(zoneOf("meeting-a"))?.zoneRhythm;
+    expect(rhythm()).toBeNull();
+    p.run(60, 0, -1, false);
+    expect(p.client.selfZoneId).toBe(zoneOf("meeting-a"));
+    expect(rhythm()?.participantIds).toEqual([OTHER]);
+  });
+
   test("a private room's door follows zone_access, also when it changes while connected", () => {
     const p = new Pair(withPrivate("meeting-a"), { x: 224, y: 490 }, "member");
     expect(p.client.zoneAccess).toEqual([]);

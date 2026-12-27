@@ -92,3 +92,15 @@ describe("reward time zone", () => {
     );
   });
 });
+
+describe("stored focus.autoJoinZoneRhythm on read", () => {
+  const read = (focus?: Record<string, unknown>) =>
+    mergeUserSettingsWithDefaults(focus ? { focus } : {}, 1, new Date("2026-12-08T00:00:00.000Z")).focus
+      .autoJoinZoneRhythm;
+
+  test("rows saved without the key read as ask", () => {
+    expect(read()).toBe("ask");
+    expect(read({ defaultRhythm: "25_5" })).toBe("ask");
+    expect(read({ autoJoinZoneRhythm: "always" })).toBe("always");
+  });
+});

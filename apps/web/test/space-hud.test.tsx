@@ -403,6 +403,21 @@ describe("RoomChip", () => {
     expect(inside).not.toContain("Nhập nhịp");
   });
 
+  test("shows the running rhythm without a join button when the person never joins", () => {
+    const html = renderToStaticMarkup(
+      <RoomChip
+        zone={{ ...zone, zoneRhythm }}
+        onLock={noop}
+        onUnlock={noop}
+        now={27 * 60_000}
+        userId="u2"
+        offerRhythmJoin={false}
+      />,
+    );
+    expect(html).toContain("Nhịp 50/10 · còn 23 phút");
+    expect(html).not.toContain("Nhập nhịp");
+  });
+
   test("offers to stop the rhythm only to a person who may stop it", () => {
     const chip = (canStopRhythm: boolean) =>
       renderToStaticMarkup(

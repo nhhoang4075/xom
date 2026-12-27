@@ -6,6 +6,7 @@ import {
   formatFocusElapsed,
   isFocusCoinReward,
   joinedRhythmBreak,
+  joinsRhythmOnEntry,
   PendingFocusSummary,
   zoneRhythmNotice,
 } from "#src/lib/world/focus-session-display.ts";
@@ -172,5 +173,26 @@ describe("pending focus summary", () => {
     await Bun.sleep(10);
     expect(shown).toEqual([]);
     expect(pending.take()).toBeNull();
+  });
+});
+
+describe("joining a shared rhythm on entry", () => {
+  const rhythm = {
+    zoneId: "z1",
+    rhythm: "25_5" as const,
+    startedAt: 0,
+    startedBy: "u1",
+    phase: "work" as const,
+    phaseEndsAt: 25 * 60_000,
+    participantIds: ["u1"],
+  };
+
+  test("happens only with the setting always, a running rhythm and a person outside it", () => {
+    expect(joinsRhythmOnEntry("always", rhythm, "u2")).toBe(true);
+    expect(joinsRhythmOnEntry("ask", rhythm, "u2")).toBe(false);
+    expect(joinsRhythmOnEntry("never", rhythm, "u2")).toBe(false);
+    expect(joinsRhythmOnEntry("always", null, "u2")).toBe(false);
+    expect(joinsRhythmOnEntry("always", rhythm, "u1")).toBe(false);
+    expect(joinsRhythmOnEntry("always", rhythm, null)).toBe(false);
   });
 });
