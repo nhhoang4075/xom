@@ -8,7 +8,7 @@ import { toUserSummary } from "#src/users/profile.ts";
 
 const { follows, spaceBans, spaceMembers, spaces, userSettings, users } = schema;
 
-type SeenSpace = { name: string | null; connectedAt: number };
+type SeenSpace = { space: { id: string; name: string } | null; connectedAt: number };
 
 async function listFriends(deps: Pick<Deps, "db">, userId: string) {
   const followsBack = alias(follows, "follows_back");
@@ -89,7 +89,8 @@ export async function listOnlineFriends(
           visibility: member.visibility,
           viewerIsMember: viewerSpaces.has(spaceId),
         });
-        latest.set(member.userId, { name: named ? member.name : null, connectedAt: record.connectedAt });
+        const space = named ? { id: spaceId, name: member.name } : null;
+        latest.set(member.userId, { space, connectedAt: record.connectedAt });
       }
     }),
   );
@@ -101,6 +102,10 @@ export async function listOnlineFriends(
         return seen ? [{ user: toUserSummary(user), seen }] : [];
       })
       .sort((a, b) => b.seen.connectedAt - a.seen.connectedAt || a.user.userId.localeCompare(b.user.userId))
-      .map(({ user, seen }) => ({ user, spaceName: seen.name })),
+      .map(({ user, seen }) => ({
+        user,
+        spaceId: seen.space?.id ?? null,
+        spaceName: seen.space?.name ?? null,
+      })),
   };
 }

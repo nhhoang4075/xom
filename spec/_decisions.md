@@ -3,6 +3,12 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Entering a friend's xóm from the home page (project owner review 27/12/2026, PR #551)
+
+- **Original:** `11-screens.md` S4 says a click on an online friend enters their xóm, but `05-api.md` returned only `spaceName` from `GET /me/friends/online`, so the web had no xóm to enter.
+- **Decided** (project owner nhhoang4075, review on PR #551): each entry also carries the xóm ID, only where the name is already returned.
+- **Design:** `spaceId` and `spaceName` are both null when the xóm is hidden from the caller. The web then links to the friend's profile.
+
 ## Applying the focus visibility setting to live avatars (project owner approved 27/12/2026)
 
 - **Original:** world read `privacy.showFocusing` only when the player joined, so turning it off during a focus session left the focusing state visible to others until the player re-entered. `04-realtime.md` had no BusEvent for a changed setting.

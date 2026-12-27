@@ -193,9 +193,15 @@ export type ListUserItemsResponse = z.output<typeof ListUserItemsResponse>;
 export const ListOnlineFriendsResponse = named(
   "ListOnlineFriendsResponse",
   z.object({
-    items: z.array(z.object({ user: UserSummary, spaceName: z.string().min(1).max(60).nullable() })),
+    items: z.array(
+      z.object({
+        user: UserSummary,
+        spaceId: Id.nullable(),
+        spaceName: z.string().min(1).max(60).nullable(),
+      }),
+    ),
   }),
-  "Friends (mutual follows) who are online and let the caller see it. `spaceName` is null when it is hidden from the caller.",
+  "Friends (mutual follows) who are online and let the caller see it. `spaceId` and `spaceName` are both null when the xóm is hidden from the caller.",
 );
 export type ListOnlineFriendsResponse = z.output<typeof ListOnlineFriendsResponse>;
 

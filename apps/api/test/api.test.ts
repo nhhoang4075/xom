@@ -950,7 +950,7 @@ describe("api over HTTP", () => {
     expect(afterUnfollow.body.followerCount).toBe(0);
   });
 
-  test("online friends need a session and return only the user summary and the space name", async () => {
+  test("online friends need a session and return only the user summary and the space", async () => {
     expect((await client()("/me/friends/online")).status).toBe(401);
     const viewer = await login("online_viewer@ex.vn");
     const friend = await login("online_friend@ex.vn");
@@ -989,7 +989,7 @@ describe("api over HTTP", () => {
     expect(online.status).toBe(200);
     expect(ListOnlineFriendsResponse.parse(online.body)).toEqual(online.body);
     expect(online.body.items).toEqual([
-      { user: expect.objectContaining({ userId: friendId }), spaceName: "Nhóm CTDL" },
+      { user: expect.objectContaining({ userId: friendId }), spaceId, spaceName: "Nhóm CTDL" },
     ]);
     expect(JSON.stringify(online.body)).not.toContain("room-a");
     expect(JSON.stringify(online.body)).not.toContain("focusing");

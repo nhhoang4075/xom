@@ -33,9 +33,9 @@ export function OnlineFriends({ userId }: { userId: string }) {
     );
   return (
     <ul className={styles.list}>
-      {query.data.items.map(({ user, spaceName }) => (
+      {query.data.items.map(({ user, spaceId, spaceName }) => (
         <li key={user.userId}>
-          <Link href={`/u/${user.handle}`} className={styles.friend}>
+          <Link href={spaceId ? `/s/${spaceId}` : `/u/${user.handle}`} className={styles.friend}>
             <Avatar userId={user.userId} photoKey={user.photoKey} displayName={user.displayName} size={32} />
             <span className={styles.text}>
               <strong className={styles.line}>{user.displayName}</strong>

@@ -21,12 +21,14 @@ function render(items: ListOnlineFriendsResponse["items"]) {
 
 const friend = (userId: string, displayName: string, spaceName: string | null) => ({
   user: { userId, handle: userId, displayName, photoKey: null },
+  spaceId: spaceName === null ? null : `space-of-${userId}`,
   spaceName,
 });
 
-test("lists online friends with the space name, and leaves a hidden name out", () => {
+test("a friend with a visible space links into it, a friend without one to their profile", () => {
   const html = render([friend("minh", "Minh", "Nhóm CTDL"), friend("vy", "Vy", null)]);
-  expect(html).toContain('href="/u/minh"');
+  expect(html).toContain('href="/s/space-of-minh"');
+  expect(html).not.toContain('href="/u/minh"');
   expect(html).toContain("Đang ở Nhóm CTDL");
   expect(html).toContain('href="/u/vy"');
   expect(html.match(/Đang ở/g)).toHaveLength(1);
