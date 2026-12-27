@@ -1694,3 +1694,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided:** new BusEvent `focus.check_requested {focusSessionId, userId, checkId, deadline}` from world, emitted once per check-in. Worker writes the `focus_check` notification or, with in-app off, emits `notification.push_requested`.
 - **Who:** project owner in the chat, 27/12/2026: "đồng ý", to that proposal.
 - **Reason:** only worker writes notifications and sends push. **Cost:** one more name in the contract; world and worker both deploy.
+
+## 27/12/2026 — The join request flow (F-ADM-03) is built now
+
+- **Original:** "Scope of the first version" (24/10/2026) moved the request/approval flow to a later version and paused its contract PR (#134); `01-product.md` said "designed separately, not implemented".
+- **Decided:** build it now, from the design approved on 24/10/2026 (#124): contract first, then service, API and web. `createJoinRequest` declares its 5 per minute per user as a structured `rateLimit`; the 24-hour wait after a rejection is a service rule. `resolvedBy` of a request the requester cancels is the requester; it is null only for an automatic cancel or a deleted account.
+- **Who:** project owner on 27/12/2026 ([comment](https://github.com/nhhoang4075/xom/pull/134#issuecomment-8110784826)); the contract details come from the review of #134 on 30/11/2026.
+- **Reason:** the deadline is near and the v1 deferral no longer applies.

@@ -292,9 +292,9 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 | GET | `/me/spaces` | Bearer | oneself | — | `ListMySpacesResponse` | Spaces I am a member of (pinned first) |
 | POST | `/spaces` | Bearer | signed in; owner of at most 5 spaces (proposed) (per 02-domain) | `CreateSpaceRequest` | `Space` | Creates a space from a xóm template. **Idempotency-Key**; 201; 5/day/user (new requests count, 400 included; exact replays do not, see §6) |
 | GET | `/spaces/:spaceId` | optional | public/unlisted: anyone views; private: member (per 02-domain) | — | `Space` | Space information |
-| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (per 02-domain) | `UpdateSpaceRequest` | `Space` | Edits name, description, visibility, slug (slug needs space level 3), `joinPolicy`, `timezone` (owner only; at most 1 time/day, effective from the next 00:00, changing beyond the limit → 409 `quota_exceeded`), and `photoKey` (null removes it; otherwise it must be this space's uploaded `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, exist, be at most 2 MB and match the extension's content type) |
+| PATCH | `/spaces/:spaceId` | Bearer | owner/admin (per 02-domain) | `UpdateSpaceRequest` | `Space` | Edits name, description, visibility, slug (slug needs space level 3), `joinPolicy`, `timezone` (owner only; at most 1 time/day, effective from the next 00:00, changing beyond the limit → 409 `quota_exceeded`), and `photoKey` (null removes it; otherwise it must be this space's uploaded `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, exist, be at most 2 MB and match the extension's content type). Changing `visibility` to `private` cancels every pending `JoinRequest` and emits `join.resolved` for each |
 | POST | `/spaces/:spaceId/photo-uploads` | Bearer | owner/admin (per 02-domain) | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a five-minute upload URL for `image/webp` or `image/jpeg` up to 2 MB. The key is `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, matching the content type; after the PUT, call PATCH `/spaces/:spaceId` with `photoKey`. 201 |
-| DELETE | `/spaces/:spaceId` | Bearer | owner (per 02-domain) | — | — | Deletes a space. 204 |
+| DELETE | `/spaces/:spaceId` | Bearer | owner (per 02-domain) | — | — | Deletes a space. 204. Cancels every pending `JoinRequest` and emits `join.resolved` for each |
 | GET | `/spaces/:spaceId/world` | Bearer | member/guest (per 02-domain) | — | `World` | Map, zones, areas, items for preloading |
 | GET | `/spaces/:spaceId/stats` | Bearer | owner/admin (per 02-domain) | query | `SpaceStats` | Activity statistics |
 
@@ -303,7 +303,7 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/spaces/:spaceId/members` | Bearer | member (per 02-domain) | query | `ListMembersResponse` | Members |
-| POST | `/spaces/:spaceId/members` | Bearer | public space | — | `Member` | Joins by yourself a `public`/`unlisted` space with `joinPolicy = open` (becomes member). 201. `approval` xóm: 403, the requester uses `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; the other `JoinRequest` operations are in the table right below) |
+| POST | `/spaces/:spaceId/members` | Bearer | not a member; `public`/`unlisted` xóm with `joinPolicy = open` | — | `Member` | Joins by yourself a `public`/`unlisted` space with `joinPolicy = open` (becomes member). 201. `approval` xóm: 403, the requester uses `createJoinRequest` (`POST /spaces/:spaceId/join-requests`, 02 §2.3; the other `JoinRequest` operations are in the table right below) |
 | PATCH | `/spaces/:spaceId/members/:userId` | Bearer | owner; admin can change member/guest (per 02-domain) | `UpdateMemberRequest` | `Member` | Changes a role |
 | DELETE | `/spaces/:spaceId/members/:userId` | Bearer | oneself; owner/admin against people with a lower role | — | — | Leaves the space (userId = me) or removes someone. 204; the Owner cannot leave by themselves, must transfer ownership first. |
 | POST | `/spaces/:spaceId/owner-transfers` | Bearer | owner (per 02-domain) | `TransferOwnershipRequest` | — | Transfers xóm ownership. 204 |
@@ -313,7 +313,7 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 | POST | `/spaces/:spaceId/invites` | Bearer | owner/admin (member if the space allows, per 02-domain) | `CreateInviteRequest` | `Invite` | Creates an invite link/code. 201 |
 | DELETE | `/spaces/:spaceId/invites/:inviteId` | Bearer | owner/admin (per 02-domain) | — | — | Revokes an invite. 204 |
 | GET | `/invites/:code` | public | has the code | — | `InvitePreview` | Previews an invite. 30/minute/IP |
-| POST | `/invites/:code/accept` | Bearer | has a valid code | — | `Member` | Accepts an invite, becomes a member. 201 |
+| POST | `/invites/:code/accept` | Bearer | has a valid code | — | `Member` | Accepts an invite, becomes a member. 201; full (50 members): 409 `quota_exceeded`. Cancels the caller's pending `JoinRequest` and emits `join.resolved` |
 
 #### Requests to join a xóm (`JoinRequest`, F-ADM-03)
 
@@ -325,9 +325,9 @@ The design was approved by the project owner in #124 and `02-domain.md` §2.3; t
 | GET | `/spaces/:spaceId/join-requests` | `listJoinRequests` | Bearer; current Owner/Admin | page of `JoinRequest` | query state defaults to pending, cursor/limit per §4; newest first by createdAt/id |
 | GET | `/spaces/:spaceId/join-requests/me` | `getMyJoinRequest` | Bearer; the requester | latest `JoinRequest` | None yet: 404; private and not a member, or the xóm is deleted: 404 |
 | PATCH | `/join-requests/:joinRequestId` | `resolveJoinRequest` | Bearer; Owner/Admin of the xóm | `JoinRequest` | body `ResolveJoinRequestRequest` has only decision approved/rejected; repeating the same decision returns the earlier result, a request already ended with another decision: 409 conflict |
-| DELETE | `/join-requests/:joinRequestId` | `cancelJoinRequest` | Bearer; the requester | 204 | pending→cancelled; repeating on cancelled still 204; approved/rejected: 409 conflict; someone else's request: 404 |
+| DELETE | `/join-requests/:joinRequestId` | `cancelJoinRequest` | Bearer; the requester | 204 | pending→cancelled with `resolvedBy` = the requester; repeating on cancelled still 204; approved/rejected: 409 conflict; someone else's request: 404 |
 
-At most **5 new requests per minute per user**; after a rejection the user waits **24 hours** from resolvedAt. Over the limit returns 429 `rate_limited` with `retryAfterMs`; the service counts only new requests, and returning the pending one does not count. No rateLimit counting every HTTP request is declared for this rule. Requests do not expire and no rejection reason is stored; the UI shows the waiting time and Cancel.
+`createJoinRequest` declares `rateLimit: [{ limit: 5, window: "minute", scope: "user" }]` (§1). After a rejection the user waits **24 hours** from resolvedAt; this wait is a service rule, not a `rateLimit`, and a new request before then returns 429 `rate_limited` with `retryAfterMs`. Requests do not expire and no rejection reason is stored; the UI shows the waiting time and Cancel.
 
 Approving locks the xóm and the request, checks the role, ban, visibility and policy again, then adds the member and ends the request in one transaction. A xóm has at most **50 members of every role**, for joining by yourself, invites and approval; when full it returns 409 `quota_exceeded` and the request stays pending. Joining through an invite, or by yourself after the policy changes to open, moves the pending request to cancelled in the same transaction; a ban, changing to private or deleting the xóm also cancels it. Changing to open does not approve requests in bulk.
 
@@ -337,7 +337,7 @@ api emits `join.requested`/`join.resolved` after commit. Worker creates the noti
 
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
-| POST | `/spaces/:spaceId/bans` | Bearer | owner/admin (per 02-domain) | `BanRequest` | — | Bans a user from the space. 204 |
+| POST | `/spaces/:spaceId/bans` | Bearer | owner/admin (per 02-domain) | `BanRequest` | — | Bans a user from the space. 204. Cancels their pending `JoinRequest` and emits `join.resolved` |
 | DELETE | `/spaces/:spaceId/bans/:userId` | Bearer | owner/admin (per 02-domain) | — | — | Lifts a ban. 204 |
 
 #### zones

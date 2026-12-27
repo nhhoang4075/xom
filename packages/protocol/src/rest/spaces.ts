@@ -579,7 +579,7 @@ export const spacesEndpoints = [
     body: UpdateSpaceRequest,
     response: Space,
     notes:
-      "Time zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3).",
+      "Time zone: owner only; at most once a day, effective from the next 00:00 in the old time zone; over the limit returns 409 quota_exceeded. `approval` xóm: `joinSpace` returns 403, the applicant uses `createJoinRequest` (02 §2.3). Changing visibility to private cancels every pending JoinRequest in the same transaction and publishes join.resolved for each after commit; changing joinPolicy to open approves nobody.",
   }),
   defineEndpoint({
     operationId: "createSpacePhotoUpload",
@@ -607,6 +607,8 @@ export const spacesEndpoints = [
     params: SpaceParams,
     response: null,
     status: 204,
+    notes:
+      "Every pending JoinRequest of the xóm becomes cancelled in the same transaction; publishes join.resolved for each after commit.",
   }),
   defineEndpoint({
     operationId: "getWorld",
@@ -671,8 +673,9 @@ export const spacesEndpoints = [
     params: SpaceParams,
     response: JoinRequest,
     status: 201,
+    rateLimit: [{ limit: 5, window: "minute", scope: "user" }],
     notes:
-      "A repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. At most 5 NEW requests per minute per user and a 24-hour wait after rejected; over the limit returns 429 rate_limited with retryAfterMs. The service counts new requests only; returning the pending one does not count. Requests do not expire and take no role or reason. Publishes join.requested after commit.",
+      "A repeat while pending returns the same request/201. Already a member or policy open: 409 conflict; private or deleted: 404; banned: 403. The 24-hour wait after a rejection, counted from resolvedAt, is a service rule: a new request before then returns 429 rate_limited with retryAfterMs. Requests do not expire and take no role or reason. Publishes join.requested after commit.",
   }),
   defineEndpoint({
     operationId: "listJoinRequests",
@@ -727,7 +730,7 @@ export const spacesEndpoints = [
     response: null,
     status: 204,
     notes:
-      "pending becomes cancelled; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled.",
+      "pending becomes cancelled with resolvedBy set to the requester; calling again on cancelled still returns 204. approved/rejected: 409 conflict. History is not deleted; publishes join.resolved after commit, and worker sends no result notification for cancelled.",
   }),
   defineEndpoint({
     operationId: "updateMember",
@@ -850,6 +853,8 @@ export const spacesEndpoints = [
     params: z.object({ code: z.string().min(6).max(32) }),
     response: Member,
     status: 201,
+    notes:
+      "A full xóm (50 members of every role): 409 quota_exceeded. The pending JoinRequest of the caller becomes cancelled in the same transaction; publishes join.resolved after commit.",
   }),
   defineEndpoint({
     operationId: "banMember",
@@ -863,6 +868,8 @@ export const spacesEndpoints = [
     body: BanRequest,
     response: null,
     status: 204,
+    notes:
+      "The pending JoinRequest of the banned user becomes cancelled in the same transaction; publishes join.resolved after commit.",
   }),
   defineEndpoint({
     operationId: "unbanMember",

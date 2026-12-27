@@ -28,6 +28,8 @@ const categories: Record<NotificationView["kind"], NotificationFilter> = {
   focus_check: "spaces",
   report_resolved: "spaces",
   weekly_digest: "spaces",
+  "join.requested": "spaces",
+  "join.resolved": "spaces",
   followed: "all",
   post_commented: "all",
   post_reacted: "all",

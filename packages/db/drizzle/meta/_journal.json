@@ -337,6 +337,13 @@
       "when": 1798353863609,
       "tag": "0047_space_purchase_publications",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1798363227288,
+      "tag": "0048_space_join_requests",
+      "breakpoints": true
     }
   ]
 }
