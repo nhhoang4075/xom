@@ -24,6 +24,7 @@ import {
   closeStaleZoneVisits,
   listPendingFocusEndEvents,
   listProcessingRecordings,
+  loadZoneReservations,
   markFocusEndEventPublished,
   touchOpenFocusSessions,
   touchOpenZoneVisits,
@@ -57,6 +58,7 @@ import { createWalletSync } from "./wallet-sync.ts";
 import { createZoneAccessSync } from "./zone-access-sync.ts";
 import { createZoneLeftPublisher } from "./zone-left-publisher.ts";
 import { createZoneRecorder, type ZoneRecorder } from "./zone-recorder.ts";
+import { createZoneReservationSync } from "./zone-reservation-sync.ts";
 import { createZoneSettingsSync } from "./zone-settings-sync.ts";
 
 export const FLUSH_INTERVAL_MS = 500;
@@ -553,7 +555,13 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
     const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
-    const onMeetupChanged = createMeetupSync({ runtimes, now, encode, sendBytes });
+    const onMeetupEvent = createMeetupSync({ runtimes, now, encode, sendBytes });
+    const onReservationsChanged = createZoneReservationSync({
+      log,
+      now,
+      runtimes,
+      load: (spaceId, at) => loadZoneReservations({ db }, spaceId, at),
+    });
     busHandle = await opts.bus.subscribe(
       {
         group: `${WORLD_GROUP_PREFIX}:${config.instance}`,
@@ -629,7 +637,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           busEvent.type === "meetup.cancelled" ||
           busEvent.type === "meetup.rsvp_changed"
         ) {
-          await onMeetupChanged(busEvent);
+          await onMeetupEvent(busEvent);
+          await onReservationsChanged(busEvent);
           return;
         }
         onMemberLeft(busEvent);

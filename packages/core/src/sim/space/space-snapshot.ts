@@ -1,5 +1,6 @@
 import { PROTOCOL_VERSION } from "@xom/protocol/realtime";
 import { recorderStates } from "#src/sim/recorder/recorder-types.ts";
+import { meetupSeenBy } from "#src/sim/zone/zone-meetup.ts";
 import { zoneRhythmDto } from "#src/sim/zone/zone-rhythm.ts";
 import type { Avatar, Msg, SimState } from "./sim-types.ts";
 
@@ -50,14 +51,14 @@ export function buildSnapshot(
       locked: z.locked,
       lockedBy: z.lockedBy,
       zoneRhythm: zoneRhythmDto(state, z.zoneId),
-      activeMeetupId: state.activeMeetups.find((m) => m.zoneId === z.zoneId)?.meetupId ?? null,
+      activeMeetupId: state.activeMeetups.find((m) => m.meetup.zoneId === z.zoneId)?.meetup.meetupId ?? null,
     })),
     areas: state.map.areas.map((a) => ({
       areaKey: a.areaKey,
       state: a.unlocked ? ("unlocked" as const) : ("locked" as const),
     })),
     spaceItems: state.spaceItems,
-    activeMeetups: state.activeMeetups,
+    activeMeetups: state.activeMeetups.map((m) => meetupSeenBy(m, me)),
     zoneAccess: [...me.zoneAccess],
     ...(recorders.length > 0 ? { recorders } : {}),
   };
