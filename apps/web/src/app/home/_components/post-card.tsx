@@ -12,7 +12,14 @@ import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
 import { useOptimisticAction } from "#src/hooks/use-optimistic-action.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { type FeedData, mapPost, REACTION_CHOICES, removePost, withReaction } from "#src/lib/feed.ts";
+import {
+  type FeedData,
+  mapPost,
+  REACTION_CHOICES,
+  reactionSummaryLabel,
+  removePost,
+  withReaction,
+} from "#src/lib/feed.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-card.module.css";
@@ -52,6 +59,14 @@ export function PostCard({
       return true;
     },
     rollback: ({ emoji, mine }) => setMine(emoji, !mine),
+    onSettled: async () => {
+      try {
+        const { reactionSummary } = await api.getPost(post.postId);
+        change((current) => ({ ...current, reactionSummary }));
+      } catch {
+        return;
+      }
+    },
   });
   const edit = useMutation({
     mutationFn: (text: string) => api.updatePost(post.postId, { text }),
@@ -70,6 +85,8 @@ export function PostCard({
   });
   const toggle = (emoji: string) =>
     react.run({ emoji, mine: !post.reactions.find((entry) => entry.emoji === emoji)?.mine });
+
+  const reactedBy = reactionSummaryLabel(post.reactionSummary);
 
   return (
     <Card padding="md">
@@ -147,7 +164,7 @@ export function PostCard({
             ))}
           </PhotoGrid>
         ) : null}
-        {/* TODO(spec/01 F-SOC-04) #515 */}
+        {reactedBy ? <span className={styles.meta}>{reactedBy}</span> : null}
         <div className={styles.actions}>
           {post.reactions.map((entry) => (
             <Button
