@@ -37,7 +37,28 @@ const categories: Record<NotificationView["kind"], NotificationFilter> = {
   chat_dm: "all",
 };
 
-export function filterNotifications(items: readonly NotificationView[], filter: NotificationFilter) {
-  if (filter === "all") return items;
-  return items.filter((item) => categories[item.kind] === filter);
+export function filterNotifications(
+  items: readonly NotificationView[],
+  filter: NotificationFilter,
+  unreadOnly = false,
+) {
+  if (filter === "all" && !unreadOnly) return items;
+  return items.filter(
+    (item) => (!unreadOnly || item.readAt === null) && (filter === "all" || categories[item.kind] === filter),
+  );
+}
+
+export function notificationEmptyMessage(
+  filter: NotificationFilter,
+  unreadOnly: boolean,
+  hasNextPage: boolean,
+  loadedCount: number,
+) {
+  if (hasNextPage) return "Chưa có thông báo phù hợp trong các mục đã tải";
+  if (unreadOnly) {
+    return filter === "all"
+      ? "Bạn không có thông báo chưa đọc"
+      : "Không có thông báo chưa đọc trong nhóm này";
+  }
+  return loadedCount === 0 ? "Bạn chưa có thông báo nào" : "Không có thông báo phù hợp";
 }

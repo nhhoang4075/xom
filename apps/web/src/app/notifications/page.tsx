@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { MINUTE_MS } from "@xom/core/rules/time";
-import { Button, Card, CardTray, EmptyState, Icon, SegmentedControl } from "@xom/ui";
+import { Button, Card, CardTray, Checkbox, EmptyState, Icon, SegmentedControl } from "@xom/ui";
 import { Bell, Check } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { NotificationRow } from "#src/components/notification-row.tsx";
@@ -16,6 +16,7 @@ import {
   filterNotifications,
   NOTIFICATION_FILTERS,
   type NotificationFilter,
+  notificationEmptyMessage,
 } from "#src/lib/notifications/notification-filters.ts";
 import { groupNotificationsByDate } from "#src/lib/notifications/notification-groups.ts";
 import { notificationViewFromRest } from "#src/lib/notifications/notification-view.ts";
@@ -27,12 +28,13 @@ const PAGE_SIZE = 20;
 export default function NotificationsPage() {
   const me = useRequireMe();
   const [filter, setFilter] = useState<NotificationFilter>("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const { markOne, markAll, isPending } = useNotificationRead();
   const notifications = useInfiniteQuery({
-    queryKey: notificationQueryKeys.page,
+    queryKey: unreadOnly ? notificationQueryKeys.unreadPage : notificationQueryKeys.page,
     queryFn: async ({ pageParam }) => {
-      const result = await api.listNotifications({ cursor: pageParam, limit: PAGE_SIZE });
+      const result = await api.listNotifications({ unreadOnly, cursor: pageParam, limit: PAGE_SIZE });
       return { ...result, items: result.items.map(notificationViewFromRest) };
     },
     initialPageParam: undefined as string | undefined,
@@ -52,14 +54,9 @@ export default function NotificationsPage() {
   const pages = notifications.data?.pages;
   const timeZone = settings.data?.timeZone ?? DEFAULT_TIME_ZONE;
   const items = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
-  const visible = useMemo(() => filterNotifications(items, filter), [items, filter]);
+  const visible = useMemo(() => filterNotifications(items, filter, unreadOnly), [items, filter, unreadOnly]);
   const groups = useMemo(() => groupNotificationsByDate(visible, timeZone, now), [visible, timeZone, now]);
-  const emptyMessage =
-    items.length === 0
-      ? "Bạn chưa có thông báo nào"
-      : notifications.hasNextPage
-        ? "Chưa có thông báo phù hợp trong các mục đã tải"
-        : "Không có thông báo phù hợp";
+  const emptyMessage = notificationEmptyMessage(filter, unreadOnly, notifications.hasNextPage, items.length);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), MINUTE_MS);
@@ -71,7 +68,7 @@ export default function NotificationsPage() {
   return (
     <OutsideFrame>
       <main className={`${page.page} ${styles.narrow}`}>
-        <div className={page.between}>
+        <div className={`${page.between} ${styles.toolbar}`}>
           <h1 className={page.title3xl}>Thông báo</h1>
           <Button
             variant="ghost"
@@ -83,13 +80,20 @@ export default function NotificationsPage() {
             Đánh dấu đã đọc hết
           </Button>
         </div>
-        <SegmentedControl<NotificationFilter>
-          className={styles.filters}
-          label="Lọc thông báo"
-          options={NOTIFICATION_FILTERS}
-          value={filter}
-          onValueChange={setFilter}
-        />
+        <div className={`${page.between} ${styles.toolbar}`}>
+          <SegmentedControl<NotificationFilter>
+            className={styles.filters}
+            label="Lọc thông báo"
+            options={NOTIFICATION_FILTERS}
+            value={filter}
+            onValueChange={setFilter}
+          />
+          <Checkbox
+            label="Chỉ hiện thông báo chưa đọc"
+            checked={unreadOnly}
+            onChange={(event) => setUnreadOnly(event.currentTarget.checked)}
+          />
+        </div>
         {notifications.isPending ? <p className={styles.status}>Đang tải thông báo…</p> : null}
         {notifications.isError && !notifications.isFetchNextPageError ? (
           <div className={styles.error}>

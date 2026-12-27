@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { NOTIFICATION_KINDS } from "@xom/protocol";
 import { updateNotificationListCache } from "#src/lib/notifications/notification-cache.ts";
-import { filterNotifications } from "#src/lib/notifications/notification-filters.ts";
+import {
+  filterNotifications,
+  notificationEmptyMessage,
+} from "#src/lib/notifications/notification-filters.ts";
 import { groupNotificationsByDate } from "#src/lib/notifications/notification-groups.ts";
 import type { NotificationView } from "#src/lib/notifications/notification-view.ts";
 
@@ -16,6 +19,28 @@ describe("S17 notification filters", () => {
 
   test("all includes every protocol kind in feed order", () => {
     expect(filterNotifications(all, "all")).toEqual(all);
+  });
+
+  test("unread status combines with each category without changing the original feed", () => {
+    const readAt = new Date(now).toISOString();
+    const read = all.map((entry) => ({ ...entry, notificationId: `read-${entry.kind}`, readAt }));
+    const mixed = [...read, ...all];
+    expect(filterNotifications(mixed, "all", true)).toEqual(all);
+    expect(filterNotifications(mixed, "mentions", true)).toEqual(filterNotifications(all, "mentions"));
+    expect(filterNotifications(mixed, "events", true)).toEqual(filterNotifications(all, "events"));
+    expect(filterNotifications(mixed, "spaces", true)).toEqual(filterNotifications(all, "spaces"));
+    expect(filterNotifications(mixed, "all", false)).toEqual([...read, ...all]);
+  });
+
+  test("empty unread views distinguish a partial page from an exhausted list", () => {
+    expect(notificationEmptyMessage("events", true, true, 20)).toBe(
+      "Chưa có thông báo phù hợp trong các mục đã tải",
+    );
+    expect(notificationEmptyMessage("events", true, false, 20)).toBe(
+      "Không có thông báo chưa đọc trong nhóm này",
+    );
+    expect(notificationEmptyMessage("all", true, false, 0)).toBe("Bạn không có thông báo chưa đọc");
+    expect(notificationEmptyMessage("all", false, false, 0)).toBe("Bạn chưa có thông báo nào");
   });
 
   test("mentions include @all and replies, even after they have been read", () => {

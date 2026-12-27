@@ -12,6 +12,7 @@ export const notificationQueryKeys = {
   lists: ["notifications", "list"] as const,
   bell: ["notifications", "list", "bell"] as const,
   page: ["notifications", "list", "page"] as const,
+  unreadPage: ["notifications", "list", "unread-page"] as const,
 };
 
 export type NotificationPages = InfiniteData<NotificationFeedPage>;

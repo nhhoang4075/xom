@@ -3,14 +3,17 @@
   gap: var(--xom-space-4);
 }
 
+.toolbar {
+  flex-wrap: wrap;
+}
+
 .filters {
-  align-self: flex-start;
   max-width: 100%;
 }
 
 @media (max-width: 420px) {
   .filters {
-    align-self: stretch;
+    width: 100%;
   }
 
   .filters > label {
