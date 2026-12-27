@@ -8,6 +8,13 @@
   display: flex;
 }
 
+.handleLimit {
+  margin: calc(-1 * var(--xom-space-2)) 0 0;
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
 @media (max-width: 639px) {
   .actions > button {
     width: 100%;

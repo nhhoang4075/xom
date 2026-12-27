@@ -21,6 +21,9 @@ const newUser: Me = {
   displayName: "An",
   photoKey: null,
   bio: "",
+  affiliation: null,
+  skills: [],
+  handleChangedAt: null,
   look: {
     body: { itemKey: "body_01" },
     outfit: { itemKey: "outfit_01", variant: "01" },

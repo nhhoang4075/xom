@@ -1544,12 +1544,8 @@ describe("reward BusEvents", () => {
       const ownerId = Bun.randomUUIDv7();
       const fundId = Bun.randomUUIDv7();
       const rolloutDeps = { ...deps, db: database.db };
-      await database.db.insert(users).values({
-        id: ownerId,
-        handle: "fund_rollout",
-        email: "fund-rollout@ex.vn",
-        displayName: "Fund Rollout",
-      });
+      await database.client`INSERT INTO users (id, handle, email, display_name)
+        VALUES (${ownerId}, 'fund_rollout', 'fund-rollout@ex.vn', 'Fund Rollout')`;
       const { spaceId } = await createSpace(rolloutDeps, ownerId, {
         name: "Fund Rollout",
         templateKey: "club_house",

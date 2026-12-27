@@ -71,7 +71,12 @@ export async function listFundLedger(
         .select({
           entry: ledgerEntries,
           currency: wallets.currency,
-          actor: users,
+          actor: {
+            id: users.id,
+            handle: users.handle,
+            displayName: users.displayName,
+            photoKey: users.photoKey,
+          },
           createdAtRaw: sql<string>`${ledgerEntries.createdAt}::text`,
         })
         .from(ledgerEntries)

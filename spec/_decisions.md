@@ -1810,3 +1810,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided:** several nearby members talk at once, each with their own thread, daily quota and quiz. Actions that move the resident still serve one member at a time. While Mây walks to the table, waits or plays table tennis, only the player can talk to it, and inviting Mây ends the other open conversations.
 - **Who:** asked for by BienKieu1411; approved by project owner nhhoang4075 on 27/12/2026 ([comment](https://github.com/nhhoang4075/xom/pull/587#issuecomment-8119520068)).
 - **Reason:** one open dialog blocked a resident for the whole xóm for up to 90 seconds.
+
+## 27/12/2026 — Profile fields, streak and handle change limit (F-SOC-01)
+
+- **Original:** the spec had no field names for school/workplace, skills, public XP bar, public streak, or handle-change timestamp.
+- **Decided** (project owner nhhoang4075, 27/12/2026): add one optional public `affiliation` text field for school/workplace (1–80 characters) and public `skills` (up to 8 items, 1–24 characters each, no duplicates ignoring case), editable through `PATCH /me`. Public `Profile` carries `xpInLevel` and `xpToNextLevel` from the existing `50 · n · (n − 1)` rule, capped at level 99, and `streak: { current, alive }` using the existing today/yesterday/one-missed-day-with-ticket rule. The API reads `streaks`; the worker remains its only writer. Persist `handle_changed_at` on `users`, null until the first post-sign-up handle change. Refuse a change within 30 days of the last one with 429 `rate_limited`, `details.retryAt` and `retryAfterMs`; show the next eligible date in settings. The profile page shows level + XP bar, streak, affiliation and skills; settings edits affiliation and skills.
+- **Who:** project owner nhhoang4075, 27/12/2026: "chọn cách 1 cho cả tắt mic và hồ sơ".
+- **Reason:** F-SOC-01 lists these public profile fields and the proposed 30-day handle change limit.

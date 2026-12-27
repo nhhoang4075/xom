@@ -4,6 +4,7 @@ import {
   spaceLevel,
   spaceStars,
   userLevel,
+  userXpProgress,
   xpForLevel,
 } from "#src/rules/progression.ts";
 
@@ -29,6 +30,11 @@ describe("userLevel", () => {
       expect(userLevel(xpForLevel(n))).toBe(n);
       if (n > 1) expect(userLevel(xpForLevel(n) - 1)).toBe(n - 1);
     }
+  });
+  test("reports XP within the current level and the next threshold, capped at level 99", () => {
+    expect(userXpProgress(150)).toEqual({ userLevel: 2, xpInLevel: 50, xpToNextLevel: 200 });
+    expect(userXpProgress(300)).toEqual({ userLevel: 3, xpInLevel: 0, xpToNextLevel: 300 });
+    expect(userXpProgress(500_000)).toEqual({ userLevel: 99, xpInLevel: 14_900, xpToNextLevel: null });
   });
 });
 

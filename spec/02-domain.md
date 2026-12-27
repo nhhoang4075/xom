@@ -172,6 +172,8 @@ Cumulative XP needed for level n: **50 · n · (n − 1)**, at most level 99 (`u
 
 The level is only for display on the profile, it unlocks no features.
 
+The public `Profile` includes `xpInLevel = XP − xpForLevel(userLevel)` and `xpToNextLevel = xpForLevel(userLevel + 1) − xpForLevel(userLevel)`. At level 99, `xpToNextLevel` is null and the XP bar is full.
+
 ### 3.6 Xóm level
 
 `spaceLevel(totalContributed)` in `rules/progression.ts`.
@@ -377,6 +379,8 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 | Display | Alive if achieved today/yesterday, or exactly 1 day missed with a ticket left |
 | Solo reward/day | days 2–7: 5 · 8–14: 10 · 15–21: 15 · ≥ 22: 20 (day 1: 0) |
 
+The public `Profile.streak` is `{ current, alive }`. `current` is the displayed streak count (0 when not alive); `alive` follows the Display rule above. Read the `streaks` row; the worker remains its only writer.
+
 ### 4.7 Quests and construction projects
 
 | Rule | Value |
@@ -461,6 +465,12 @@ Rotation (A, B stay the whole time; C leaves, D enters at the same moment) is st
 | Account deletion | Request → 14 days of waiting (signing in again cancels, proposed) → hard delete of profile, posts, comments, DMs, uploaded files, streaks, trees. Ledger entries are kept but `user_id` is anonymised (keeps the fund ledger correct). If Owner: must transfer ownership first, or if the xóm has no other member the xóm is deleted |
 | Download my data | JSON files + uploaded files, generated within ≤ 24 hours, link valid 7 days (proposed) |
 | Guest (`guest`) | No wallet, no rewards, not counted in gatherings; a temporary guest account expires after 24 hours without activity (proposed) |
+
+### User profile
+
+`affiliation` is one optional public text value of 1–80 characters. `skills` is a public list of at most 8 values, each 1–24 characters, with no duplicates ignoring case. Both are editable through `PATCH /me`.
+
+A user can change `handle` at most once per 30 days. The first handle selected at sign-up does not count. Store `handle_changed_at` as null until the first subsequent change; a refused change returns 429 `rate_limited` with `details.retryAt` set to the next eligible UTC timestamp. The server enforces this limit.
 
 ### 5.1 What happens in the xóm stays in the xóm
 
@@ -700,3 +710,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.22 | 27/12/2026 | §2: editing items covers bought items and the built-in recorder only; the other built-in items do not move (project owner decided, see `_decisions.md`) |
 | 1.23 | 27/12/2026 | §3.6: the wall clock costs 50 Xu (project owner decided, see `_decisions.md`) |
 | 1.24 | 27/12/2026 | §4.2: the room chip reads "Nhịp 50/10" without the time left (project owner decided, see `_decisions.md`) |
+| 1.19 | 27/12/2026 | F-SOC-01: public profile XP progress, streak, affiliation and skills, plus the 30-day handle change limit (project owner decided, see `_decisions.md`) |

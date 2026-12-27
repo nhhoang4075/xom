@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Query } from "@nestjs/common";
+import type { Clock } from "@xom/core/ports/clock";
 import type { Db } from "@xom/db";
 import {
   follow,
@@ -10,7 +11,7 @@ import {
   type ServiceConfig,
   unfollow,
 } from "@xom/services";
-import { DB, SERVICE_CONFIG } from "#src/config/tokens.ts";
+import { CLOCK, DB, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -18,13 +19,16 @@ import { contract } from "#src/shared/contract.ts";
 export class UsersController {
   constructor(
     @Inject(DB) private db: Db,
+    @Inject(CLOCK) private clock: Clock,
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
   ) {}
 
   @Get("users/:handle")
   async profile(@AuthUserId() viewerUserId: string | null, @Param("handle") handle: string) {
     const { handle: validHandle } = contract("getProfile").params({ handle });
-    return contract("getProfile").response(await getProfile({ db: this.db }, validHandle, viewerUserId));
+    return contract("getProfile").response(
+      await getProfile({ db: this.db, clock: this.clock }, validHandle, viewerUserId),
+    );
   }
 
   @Get("users/:userId/followers")

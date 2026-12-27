@@ -8,7 +8,7 @@ import { migrate } from "drizzle-orm/bun-sql/migrator";
 import { readReward } from "#src/economy/rewards.ts";
 import { getFund, grantReward, listFundLedger, readSpaceLevel } from "#src/index.ts";
 import { createDb, dropDatabaseFor, runMigrationsFor } from "#test/db.ts";
-import { makeSpace, makeUser } from "#test/fixtures.ts";
+import { makeSpace } from "#test/fixtures.ts";
 
 const database = "fund_migration";
 const migrationFolder = new URL("../../../db/drizzle/", import.meta.url);
@@ -97,7 +97,9 @@ test("0030 backfills the fund while a legacy reward waits and preserves its ledg
   let legacyWork: Promise<unknown> | undefined;
 
   try {
-    const userId = await makeUser(current.db, "fund_migration_owner");
+    const userId = Bun.randomUUIDv7();
+    await current.client`INSERT INTO users (id, handle, email, display_name)
+      VALUES (${userId}, 'fund_migration_owner', 'fund_migration_owner@ex.vn', 'fund_migration_owner')`;
     const spaceId = await makeSpace(current.db, userId);
     const historicalSpaceId = await makeSpace(current.db, userId);
     const walletIds = { coin: Bun.randomUUIDv7(), xp: Bun.randomUUIDv7(), fund: Bun.randomUUIDv7() };

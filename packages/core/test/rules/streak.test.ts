@@ -58,6 +58,16 @@ describe("streak", () => {
     expect(displayedStreak(s, tue + 4)).toBe(0);
     expect(displayedStreak(EMPTY_STREAK, tue)).toBe(0);
   });
+  test("one missed day is alive only when the current week's ticket is left", () => {
+    const lastDay = tue;
+    const freezeWeek = weekIndexOfDay(lastDay);
+    expect(displayedStreak({ current: 4, best: 4, lastDay, freezesLeft: 1, freezeWeek }, lastDay + 2)).toBe(
+      4,
+    );
+    expect(displayedStreak({ current: 4, best: 4, lastDay, freezesLeft: 0, freezeWeek }, lastDay + 2)).toBe(
+      0,
+    );
+  });
   test("reward", () => {
     expect([1, 2, 7, 8, 14, 15, 22, 100].map(streakReward)).toEqual([0, 5, 5, 10, 10, 15, 20, 20]);
   });
