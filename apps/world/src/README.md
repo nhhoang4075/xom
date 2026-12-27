@@ -86,3 +86,46 @@ The client side of this flow (prediction, the lead controller that decides how f
 ## Testing
 
 `test/tick-scheduler.test.ts` (no database) covers the schedule. `test/world.test.ts`, `test/member-left.test.ts` and `test/zone-access.test.ts` run the real server against Postgres and a real `Bun.serve` on port 0 (see `test/README.md`).
+
+## Performance measurements (27/12/2026)
+
+One-off runs at commit `51b29208`, recorded for the course report. The spec (`spec/01-product.md`) asks for a k6 run; these used a temporary Bun script, so the k6 run is still to be done.
+
+### Local setup
+
+One Apple silicon machine (11 cores, 18 GB) ran everything: API and world with `APP_ENV=dev`, in-memory EventBus, presence and rate limiter (no Redis), PostgreSQL 17 in Docker, web from `next build` + `next start`, and the load generator itself. There is no real network between them.
+
+### Position latency and load
+
+Latency is the time from a sender's first `avatar:move` in a new direction until an observer receives an `avatars:delta` with a changed position. Load: 200 connections, 4 spaces of 50, all walking; the probe pair stayed in one of those spaces for 90 s.
+
+| Run | Samples | p50 | p95 | Target |
+|---|---|---|---|---|
+| 2 users, idle server | 50 | 25 ms | 65 ms | p95 < 150 ms |
+| 200 connections | 166 | 30 ms | 66 ms | p95 < 150 ms |
+
+Under load: 200 of 200 connections stayed open, 15 deltas per second per client, world process CPU 15% average and 28% peak (percent of one core), peak RSS 161 MB, `space:snapshot` after socket creation p95 8 ms. The server rejected 650 messages with `rate_limited` over the run: the bots sent moves on a fixed 15 Hz timer.
+
+### Space load in the browser
+
+Headless Chrome, signed in, cache disabled, from navigation until the space toolbar is visible (includes clicking "Vào xóm" when the pre-join screen appears). 10 runs each.
+
+| Network | p50 | p95 | Target |
+|---|---|---|---|
+| Unthrottled | 558 ms | 579 ms | < 5 s |
+| 9 Mbps down, 3 Mbps up, 100 ms latency | 2915 ms | 2932 ms | < 5 s |
+
+Chrome throttling does not delay WebSocket frames, so the throttled figure is slightly optimistic.
+
+### Production (read-only checks)
+
+| Check | Result |
+|---|---|
+| `/health` of web, api, world, collab | all 200 |
+| API `/v1/health`, 60 requests | p50 133 ms, p95 220 ms |
+| Lighthouse 12 on `/login`, mobile | performance 67, accessibility 100, best practices 96, SEO 100, FCP 2.4 s, LCP 4.3 s, TBT 120 ms |
+| Lighthouse 12 on `/login`, desktop | performance 98, accessibility 100, best practices 96, LCP 1.1 s, TBT 0 ms |
+| Response headers of `/login` | no `Content-Security-Policy`, `Strict-Transport-Security` or `X-Frame-Options` |
+| `bun audit` | 16 advisories: 10 high, 5 moderate, 1 low |
+
+Not measured: position latency and load against production.
