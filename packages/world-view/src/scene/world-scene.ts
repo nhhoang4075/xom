@@ -93,7 +93,13 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay.setVisible(this.collisionDebug);
 
     this.zones = new ZoneOverlay(this, map, colors);
-    this.eventSigns = new EventSigns(this, map, collision.doors ?? [], colors);
+    this.eventSigns = new EventSigns(
+      this,
+      map,
+      collision.doors ?? [],
+      colors,
+      new NameTags(this, colors.focusing),
+    );
     this.lockSigns = new LockSigns(this, map, collision.doors ?? []);
     this.path = new PathOverlay(this, colors.self, (x, y) => {
       const elevation = walkable.topElevationAt(x, y);

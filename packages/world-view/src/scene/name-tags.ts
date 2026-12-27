@@ -11,6 +11,9 @@ const NAME_ICON_PX = 13;
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HEADPHONES_PATH =
   "M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3";
+const SIGN_HEIGHT_PX = 24;
+const SIGN_ICON_PX = 16;
+const SIGN_LIFT_PX = 4;
 const REC_LIFT_PX = 28;
 const REC_FILL = "#d92d3f";
 const BUBBLE_LIFT_PX = 24;
@@ -42,6 +45,11 @@ export class NameTag {
     this.worldX = worldX;
     this.worldY = worldY;
     this.shown = true;
+  }
+
+  setPadded(padded: boolean): void {
+    const padding = padded ? "0 6px" : "0";
+    if (this.label.style.padding !== padding) this.label.style.padding = padding;
   }
 
   setSelf(isSelf: boolean, fill: string): void {
@@ -144,6 +152,39 @@ export class NameTags {
     path.setAttribute("d", HEADPHONES_PATH);
     icon.appendChild(path);
     return icon;
+  }
+
+  createSign(background: string, color: string, icon: string): NameTag {
+    const element = this.anchored({
+      alignItems: "center",
+      boxSizing: "border-box",
+      height: `${SIGN_HEIGHT_PX}px`,
+      padding: "0 4px",
+      borderRadius: `${SIGN_HEIGHT_PX / 2}px`,
+      background,
+      color,
+      whiteSpace: "nowrap",
+      font: `600 ${FONT_SIZE_PX}px/${SIGN_HEIGHT_PX}px ${FONT_FAMILY}`,
+    });
+    const glyph = document.createElementNS(SVG_NS, "svg");
+    const attributes = {
+      viewBox: "0 0 24 24",
+      width: String(SIGN_ICON_PX),
+      height: String(SIGN_ICON_PX),
+      fill: "none",
+      stroke: color,
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+    };
+    for (const [name, value] of Object.entries(attributes)) glyph.setAttribute(name, value);
+    Object.assign(glyph.style, { display: "none", flex: "none" });
+    const path = document.createElementNS(SVG_NS, "path");
+    path.setAttribute("d", icon);
+    glyph.appendChild(path);
+    const label = document.createElement("div");
+    element.append(glyph, label);
+    return this.track(new NameTag(element, this.forget, label, SIGN_LIFT_PX, "flex", glyph));
   }
 
   createRec(): NameTag {
