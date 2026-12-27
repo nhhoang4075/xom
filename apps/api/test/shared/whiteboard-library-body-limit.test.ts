@@ -10,7 +10,7 @@ const SPACE_ID = "0198a000-0000-7000-8000-0000000000b2";
 const clock = { now: () => new Date() };
 const signer = EddsaTokenSigner.ephemeral(clock);
 const userRows = {
-  from: () => ({ where: () => ({ limit: async () => [{ id: USER_ID, deletedAt: null }] }) }),
+  from: () => ({ where: () => ({ limit: async () => [{ id: USER_ID, deletedAt: null, guestExpiresAt: null }] }) }),
 };
 
 let app: NestExpressApplication;
