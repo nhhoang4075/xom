@@ -2,7 +2,7 @@
 
 import { Button, Icon } from "@xom/ui";
 import { MessageCircle, Trash2 } from "lucide-react";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatTime } from "#src/lib/chat/format-chat-time.ts";
@@ -10,6 +10,7 @@ import { groupMessages } from "#src/lib/chat/group-messages.ts";
 import { MENTION_ALL_NAME } from "#src/lib/chat/mention-text.ts";
 import { ChatImage, ChatImageSkeleton } from "./chat-image.tsx";
 import styles from "./chat-message-list.module.css";
+import { ChatScrollArea } from "./chat-scroll-area.tsx";
 import { DeleteMessageDialog } from "./delete-message-dialog.tsx";
 import { MessageText } from "./message-text.tsx";
 
@@ -35,21 +36,10 @@ export function ChatMessageList({
   scrollKey: string | number;
 }): ReactNode {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
   const grouped = groupMessages(messages);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll when the list grows or the conversation changes
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [messages.length, scrollKey]);
-
   return (
-    <div className={styles.list} data-testid="messages">
-      {loadOlder ? (
-        <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={loadOlder}>
-          {loading ? "Đang tải…" : "Tải thêm tin cũ"}
-        </Button>
-      ) : null}
+    <ChatScrollArea key={scrollKey} loading={loading} loadOlder={loadOlder}>
       {!loading && grouped.length === 0 ? (
         <div className={styles.empty}>
           <span className={styles.emptyIcon}>
@@ -92,7 +82,7 @@ export function ChatMessageList({
                   )}
                 </span>
               ) : null}
-              <div className={styles.bubbleRow}>
+              <div className={styles.bubbleRow} data-chat-bubble>
                 {message.deleted ? (
                   <p className={styles.removed}>Tin đã bị xoá</p>
                 ) : (
@@ -161,7 +151,6 @@ export function ChatMessageList({
           </div>
         );
       })}
-      <div ref={endRef} />
       <DeleteMessageDialog
         open={pendingDelete !== null}
         onCancel={() => setPendingDelete(null)}
@@ -170,6 +159,6 @@ export function ChatMessageList({
           setPendingDelete(null);
         }}
       />
-    </div>
+    </ChatScrollArea>
   );
 }

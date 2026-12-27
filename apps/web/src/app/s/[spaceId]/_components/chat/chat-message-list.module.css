@@ -1,10 +1,33 @@
+.viewport {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
 .list {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  min-width: 0;
   padding: var(--xom-space-2) var(--xom-space-3);
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.rows {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.viewport .latest {
+  position: absolute;
+  right: var(--xom-space-4);
+  bottom: var(--xom-space-2);
+  background: var(--xom-color-surface);
+  box-shadow: var(--xom-shadow-md);
 }
 
 .row {
