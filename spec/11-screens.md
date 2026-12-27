@@ -89,9 +89,9 @@ End: if coming from an invite → go straight to the **device check** of that x�
 
 ### S5 · Profile
 
-Photo 96, name, `@handle`, bio, affiliation, skills, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) / "Nhắn tin" (Message); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Owned items). The whole character (head to toe, no frame) stands at the right side of the header card; on another person's profile the "Theo dõi" and "Nhắn tin" buttons sit under the counts. Does **not** show a ranking of total focus hours.
+Photo 96, name, `@handle`, bio, affiliation, skills, level + XP bar, streak (flame + number of days), buttons "Theo dõi" (Follow) and "Bạn bè" (Friends); status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) (per privacy settings). Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Owned items). The whole character (head to toe, no frame) stands at the right side of the header card; on another person's profile the "Theo dõi" and "Bạn bè" buttons sit under the counts. Does **not** show a ranking of total focus hours.
 
-On another person's profile, "Nhắn tin" starts a DM through the most recent shared space; if `sharedSpaces` is empty, the button is disabled and shows "Hai bạn chưa chung xóm nào".
+The profile has no message button: a DM starts only inside a xóm (the "Trực tiếp" channel).
 
 ### S6 · Explore xóms
 
@@ -440,3 +440,4 @@ In “Người”, select the pin by An, Mực or Mây to walk towards the NPC. 
 | 27/12/2026 | 3.3 | Shop: the fund-bought tab reads "Đồ vật" (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.4 | Edit items: the bar reads "Đã sử dụng n/m" and storage opens as the "Kho đồ" side panel (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.3 | S5 and S18 show and edit the F-SOC-01 profile fields, XP bar and streak; S18 shows the next handle change date (project owner decided, see `_decisions.md`) |
+| 27/12/2026 | 3.5 | S5: the profile has no "Nhắn tin" button and no shared-xóm hint; "Bạn bè" opens the friends list (project owner decided, see `_decisions.md`) |

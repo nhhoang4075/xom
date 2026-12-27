@@ -59,7 +59,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--xom-space-1);
-  width: min(100%, 320px);
+  width: 100%;
+  max-width: 420px;
   margin-top: var(--xom-space-1);
 }
 
@@ -142,18 +143,6 @@ button.stat:hover {
   align-items: center;
   gap: var(--xom-space-2);
   margin-top: var(--xom-space-3);
-}
-
-.messageAction {
-  display: contents;
-}
-
-.messageHint {
-  flex-basis: 100%;
-  order: 1;
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
-  line-height: var(--xom-text-sm-lh);
 }
 
 .character {

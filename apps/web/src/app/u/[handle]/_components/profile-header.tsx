@@ -7,21 +7,18 @@ import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
 import { FollowButton } from "./follow-button.tsx";
 import styles from "./profile-header.module.css";
-import { ProfileMessageAction } from "./profile-message-action.tsx";
 
 const WHOLE_FIGURE = { top: 8, height: 56 };
 
 export function ProfileHeader({
   profile,
   isMe,
-  canMessage,
   followerCount,
   onFollowChange,
   onOpenFollowList,
 }: {
   profile: Profile;
   isMe: boolean;
-  canMessage: boolean;
   followerCount: number;
   onFollowChange: (followed: boolean) => void;
   onOpenFollowList: (type: "followers" | "following" | "friends") => void;
@@ -101,7 +98,6 @@ export function ProfileHeader({
                 isMe={isMe}
                 onFollowChange={onFollowChange}
               />
-              <ProfileMessageAction profile={profile} canMessage={canMessage} />
             </>
           )}
           <Button onClick={() => onOpenFollowList("friends")}>

@@ -1,12 +1,4 @@
-import { Id, type Profile } from "@xom/protocol";
-
-export function buildProfileDirectMessageHref(
-  profile: Pick<Profile, "userId" | "sharedSpaces">,
-): string | null {
-  const sharedSpace = profile.sharedSpaces[0];
-  if (!sharedSpace) return null;
-  return `/s/${encodeURIComponent(sharedSpace.spaceId)}?dm=${encodeURIComponent(profile.userId)}`;
-}
+import { Id } from "@xom/protocol";
 
 export function readDirectMessageRoute(href: string): {
   userId: string | null;
