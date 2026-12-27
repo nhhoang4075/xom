@@ -8,6 +8,7 @@ import { Avatar } from "#src/components/avatar.tsx";
 import { NotificationBell } from "#src/components/notification-bell.tsx";
 import { ThemeMenu } from "#src/components/theme-menu.tsx";
 import { useAuth } from "#src/providers/auth.tsx";
+import { useLeaveGuard } from "#src/providers/leave-guard.tsx";
 import styles from "./account-cluster.module.css";
 import surface from "./hud-surface.module.css";
 import { WalletChip } from "./wallet-chip.tsx";
@@ -26,12 +27,23 @@ export function AccountCluster({
   onOpenWallet?: (button: HTMLElement) => void;
 }) {
   const router = useRouter();
+  const guardLeave = useLeaveGuard();
   const { logout } = useAuth();
   if (!me) return null;
 
   const items: MenuItem[] = [
-    { key: "profile", label: "Hồ sơ", icon: User, onSelect: () => router.push(`/u/${me.handle}`) },
-    { key: "look", label: "Diện mạo", icon: Palette, onSelect: () => router.push("/me/look") },
+    {
+      key: "profile",
+      label: "Hồ sơ",
+      icon: User,
+      onSelect: () => guardLeave(() => router.push(`/u/${me.handle}`)),
+    },
+    {
+      key: "look",
+      label: "Diện mạo",
+      icon: Palette,
+      onSelect: () => guardLeave(() => router.push("/me/look")),
+    },
     {
       key: "online",
       group: "Trạng thái",
@@ -50,7 +62,12 @@ export function AccountCluster({
       disabled: !presence,
       onSelect: () => onSetPresence("busy"),
     },
-    { key: "settings", label: "Cài đặt", icon: Settings, onSelect: () => router.push("/settings") },
+    {
+      key: "settings",
+      label: "Cài đặt",
+      icon: Settings,
+      onSelect: () => guardLeave(() => router.push("/settings")),
+    },
     { key: "logout", label: "Đăng xuất", icon: LogOut, danger: true, onSelect: () => void logout() },
   ];
 
