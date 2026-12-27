@@ -26,13 +26,13 @@ function serviceWorker() {
 
 test("an event reminder push offers Đi tới, which opens the room link", async () => {
   const worker = serviceWorker();
-  await worker.push({ kind: "meetup_starting", url: "/s/a?goTo=z", data: { zoneId: "z" } });
+  await worker.push({ kind: "meetup_starting", url: "/s/a?goToMeetup=m&startsAt=1", data: { zoneId: "z" } });
   expect(worker.shown[0]?.actions).toEqual([{ action: "go-to", title: "Đi tới" }]);
   await worker.emit("notificationclick", {
     action: "go-to",
     notification: { ...worker.shown[0], close: () => {} },
   });
-  expect(worker.opened).toEqual(["https://xom.test/s/a?goTo=z"]);
+  expect(worker.opened).toEqual(["https://xom.test/s/a?goToMeetup=m&startsAt=1"]);
 });
 
 test("an event reminder without a room has no action", async () => {
