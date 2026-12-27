@@ -2,7 +2,7 @@
 
 import type { CreateMeetupRequest, NpcReply, RsvpRequest } from "@xom/protocol";
 import { Button, Field, Select, Switch, TextareaField } from "@xom/ui";
-import { useRef, useState } from "react";
+import { type RefObject, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import { proposalInstant, proposalUpdate } from "#src/lib/calendar/proposal-edit.ts";
 import { zonedParts } from "#src/lib/calendar/zoned-time.ts";
@@ -13,18 +13,24 @@ import styles from "./npc-proposal-card.module.css";
 type Proposal = NonNullable<NpcReply["proposal"]>;
 const NO_ZONE = "none";
 
+export type CreateAttempt = { body: string; idempotencyKey: string } | null;
+
 export function NpcProposalCard({
   proposal,
   spaceId,
   timeZone,
   model,
+  applied,
+  createAttempt,
   onApplied,
 }: {
   proposal: Proposal;
   spaceId: string;
   timeZone: string;
   model: WorldModel;
-  onApplied: () => void;
+  applied: boolean;
+  createAttempt: RefObject<CreateAttempt>;
+  onApplied: (submitted: Proposal) => void;
 }) {
   const [title, setTitle] = useState(proposal.event.title);
   const [description, setDescription] = useState(proposal.event.description);
@@ -40,9 +46,7 @@ export function NpcProposalCard({
   const [endTime, setEndTime] = useState(ending.time);
   const [answer, setAnswer] = useState<RsvpRequest["answer"]>(proposal.answer ?? "yes");
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const createAttempt = useRef<{ body: string; idempotencyKey: string } | null>(null);
 
   const titleText =
     proposal.action === "create"
@@ -54,13 +58,15 @@ export function NpcProposalCard({
           : "Trả lời sự kiện";
 
   async function apply() {
-    if (busy || done) return;
+    if (busy || applied) return;
     setBusy(true);
     setError(null);
+    let submitted: Proposal = proposal;
     try {
       if (proposal.action === "rsvp") {
         if (!proposal.meetupId) throw new Error("Không tìm thấy sự kiện.");
         await api.setRsvp(proposal.meetupId, answer);
+        submitted = { ...proposal, answer };
       } else if (proposal.action === "cancel") {
         if (!proposal.meetupId) throw new Error("Không tìm thấy sự kiện.");
         await api.cancelMeetup(proposal.meetupId);
@@ -81,6 +87,7 @@ export function NpcProposalCard({
           startsAt: starts,
           endsAt: ends,
         };
+        submitted = { ...proposal, event };
         if (proposal.action === "create") {
           const body: CreateMeetupRequest = {
             ...event,
@@ -101,8 +108,7 @@ export function NpcProposalCard({
           if (Object.keys(body).length > 0) await api.updateMeetup(proposal.meetupId, body);
         }
       }
-      setDone(true);
-      onApplied();
+      onApplied(submitted);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không lưu được sự kiện.");
     } finally {
@@ -236,7 +242,7 @@ export function NpcProposalCard({
           {error}
         </p>
       ) : null}
-      {done ? (
+      {applied ? (
         <p role="status" className={styles.success}>
           {proposal.action === "rsvp"
             ? "Đã gửi trả lời."
