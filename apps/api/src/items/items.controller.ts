@@ -1,6 +1,14 @@
-import { Controller, Get, Inject, Req } from "@nestjs/common";
+import { Controller, Get, HttpCode, Inject, Post, Req } from "@nestjs/common";
 import type { Db } from "@xom/db";
-import { getItem, listItems, listSpaceItems, listSpacePurchases, type ServiceConfig } from "@xom/services";
+import { IDEMPOTENCY_HEADER } from "@xom/protocol";
+import {
+  createSpacePurchase,
+  getItem,
+  listItems,
+  listSpaceItems,
+  listSpacePurchases,
+  type ServiceConfig,
+} from "@xom/services";
 import type { Request } from "express";
 import { DB, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
@@ -31,6 +39,16 @@ export class ItemsController {
     const query = contract("listSpaceItems").query(req.query);
     return contract("listSpaceItems").response(
       await listSpaceItems({ db: this.db }, userId, spaceId, { stored: query.stored }),
+    );
+  }
+
+  @Post("spaces/:spaceId/purchases")
+  @HttpCode(201)
+  async purchase(@AuthUserId() userId: string, @Req() req: Request) {
+    const { spaceId } = contract("createSpacePurchase").params(req.params);
+    const body = contract("createSpacePurchase").body(req.body);
+    return contract("createSpacePurchase").response(
+      await createSpacePurchase({ db: this.db }, userId, spaceId, req.header(IDEMPOTENCY_HEADER) ?? "", body),
     );
   }
 

@@ -81,6 +81,7 @@ Each table is written by only one app; other apps read or send a `BusEvent`, exc
 | collab | `collab_docs`, `collab_reward_updates` |
 | worker | `gatherings`, `gathering_members`, `gathering_checks`, `reward_examinations`, `streaks`, `quests`, `quest_progress`, `quest_participants`, `space_areas`, `trees`, `meetup_attendance`, `notifications`; `idempotency_keys` (DELETE of expired rows only); `files` (DELETE of expired rows only, 06 §6); `radio_tracks` (DELETE of rows soft-deleted more than 30 days ago only); `chat_images` and `chat_message_images` (retention cleanup only, 06 §8) |
 | api | `wallet_changes`: records both pending `wallet.changed` publications in the contribution transaction through `packages/services/economy` and removes each record after Redis acknowledges it. |
+| api | `item_purchase_publications`: records pending `item.purchased` and fund `wallet.changed` in the purchase transaction. The API clears each record after Redis acknowledges both events. |
 | api **and** worker | `wallets`, `ledger_entries`: api debits on purchase and posts both sides of a manual fund contribution, worker credits on reward; both go only through the functions in `packages/services/economy` (lock the wallet row with `SELECT … FOR UPDATE`, `idempotency_key` unique) |
 
 Table- and column-level exceptions (only the actions listed, nothing more):

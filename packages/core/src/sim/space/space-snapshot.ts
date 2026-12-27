@@ -57,7 +57,7 @@ export function buildSnapshot(
       areaKey: a.areaKey,
       state: a.unlocked ? ("unlocked" as const) : ("locked" as const),
     })),
-    spaceItems: state.spaceItems,
+    spaceItems: [...state.spaceItems],
     activeMeetups: state.activeMeetups.map((m) => meetupSeenBy(m, me)),
     zoneAccess: [...me.zoneAccess],
     ...(recorders.length > 0 ? { recorders } : {}),

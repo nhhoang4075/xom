@@ -128,6 +128,13 @@ export const walletChanges = pgTable("wallet_changes", {
     .references(() => ledgerEntries.id, { onDelete: "cascade" }),
 });
 
+export const itemPurchasePublications = pgTable("item_purchase_publications", {
+  ledgerEntryId: uuid("ledger_entry_id")
+    .primaryKey()
+    .references(() => ledgerEntries.id, { onDelete: "cascade" }),
+  buyerId: uuid("buyer_id").notNull(),
+});
+
 export const rewardExaminations = pgTable(
   "reward_examinations",
   {
