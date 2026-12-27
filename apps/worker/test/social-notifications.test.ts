@@ -45,7 +45,11 @@ beforeAll(async () => {
     logger: { info() {}, warn() {}, error() {} },
   };
   observer = await bus.subscribe(
-    { group: "social-notifications-test", consumer: "observer", types: ["notification.created"] },
+    {
+      group: "social-notifications-test",
+      consumer: "observer",
+      types: ["notification.created", "notification.push_requested"],
+    },
     async (event) => void received.push(event),
   );
 });
@@ -196,12 +200,37 @@ describe("social notifications", () => {
     }
   });
 
-  test("skips a follow notification when in-app notifications are disabled", async () => {
+  test("asks only for a push when a follow has in-app off and push on", async () => {
     const followerId = await makeUser("follower");
     const recipientId = await makeUser("recipient");
     await deps.db.insert(userSettings).values({
       userId: recipientId,
-      settings: { notifications: { followed: { in_app: false } } },
+      settings: { notifications: { followed: { in_app: false, push: true } } },
+    });
+
+    await socialNotificationsConsumer.handle(followCreated(followerId, recipientId), deps);
+    await until(() => received.length === 1);
+
+    expect(received[0]).toMatchObject({
+      type: "notification.push_requested",
+      spaceId: null,
+      data: {
+        pushDeliveryId: `followed:${followerId}:${recipientId}`,
+        userId: recipientId,
+        kind: "followed",
+        data: { followerId, actorId: followerId },
+      },
+    });
+    const rows = (await deps.db.select().from(notifications)).filter((row) => row.userId === recipientId);
+    expect(rows).toHaveLength(0);
+  });
+
+  test("skips a follow notification when in-app and push are both off", async () => {
+    const followerId = await makeUser("follower");
+    const recipientId = await makeUser("recipient");
+    await deps.db.insert(userSettings).values({
+      userId: recipientId,
+      settings: { notifications: { followed: { in_app: false, push: false } } },
     });
 
     await socialNotificationsConsumer.handle(followCreated(followerId, recipientId), deps);

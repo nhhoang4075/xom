@@ -67,15 +67,25 @@ export async function notifyFollowed(
   if (targetKind !== "user" || followerId === targetId) return;
 
   const userSettings = await getUserSettingsOrNull(deps, targetId);
-  if (!userSettings?.notifications.followed.in_app) return;
+  if (!userSettings) return;
+  const { in_app: inAppEnabled, push: pushEnabled } = userSettings.notifications.followed;
+  if (!inAppEnabled && !pushEnabled) return;
 
-  await createNotification(deps, {
-    userId: targetId,
-    kind: "followed",
-    spaceId: null,
-    data: { followerId, actorId: followerId },
-    dedupeKey: `followed:${followerId}:${targetId}`,
-  });
+  const data = { followerId, actorId: followerId };
+  const dedupeKey = `followed:${followerId}:${targetId}`;
+  if (!inAppEnabled) {
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "notification.push_requested",
+      v: BUS_EVENT_VERSION,
+      t: deps.clock.now().getTime(),
+      spaceId: null,
+      data: { pushDeliveryId: dedupeKey, userId: targetId, kind: "followed", data },
+    });
+    return;
+  }
+
+  await createNotification(deps, { userId: targetId, kind: "followed", spaceId: null, data, dedupeKey });
 }
 
 export async function notifyThanksReceived(
