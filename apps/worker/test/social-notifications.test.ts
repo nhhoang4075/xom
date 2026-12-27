@@ -9,6 +9,7 @@ import {
 } from "@xom/adapters";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
+import { listNotifications } from "@xom/services";
 import { SQL } from "bun";
 import type { WorkerDeps } from "#src/consumer.ts";
 import { socialNotificationsConsumer } from "#src/consumers/social-notifications.ts";
@@ -162,7 +163,7 @@ describe("social notifications", () => {
     const rows = (await deps.db.select().from(notifications)).filter((row) => row.userId === recipientId);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind).toBe("followed");
-    expect(rows[0]?.payload).toEqual({ followerId });
+    expect(rows[0]?.payload).toEqual({ followerId, actorId: followerId });
     expect(rows[0]?.dedupeKey).toBe(`followed:${followerId}:${recipientId}`);
     expect(notificationEventsFor("followed", "followerId", followerId)).toHaveLength(1);
 
@@ -172,6 +173,27 @@ describe("social notifications", () => {
       (row) => row.userId === recipientId,
     );
     expect(afterSelfAction).toHaveLength(1);
+  });
+
+  test("names the follower when listing, including rows written without actorId", async () => {
+    const followerId = await makeUser("follower");
+    const recipientId = await makeUser("recipient");
+    const oldRecipientId = await makeUser("recipient");
+    await socialNotificationsConsumer.handle(followCreated(followerId, recipientId), deps);
+    await deps.db.insert(notifications).values({
+      userId: oldRecipientId,
+      kind: "followed",
+      payload: { followerId },
+      dedupeKey: `old:${oldRecipientId}`,
+    });
+
+    for (const userId of [recipientId, oldRecipientId]) {
+      const page = await listNotifications({ db: deps.db, config: { cursorSecret: "secret" } }, userId, {
+        unreadOnly: false,
+        limit: 10,
+      });
+      expect(page.items[0]?.actor?.userId).toBe(followerId);
+    }
   });
 
   test("skips a follow notification when in-app notifications are disabled", async () => {
@@ -213,7 +235,7 @@ describe("social notifications", () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]?.kind).toBe("thanks_received");
     expect(rows[0]?.spaceId).toBe(space.spaceId);
-    expect(rows[0]?.payload).toEqual({ thanksId: event.data.thanksId });
+    expect(rows[0]?.payload).toEqual({ thanksId: event.data.thanksId, actorId: senderId });
     expect(rows[0]?.dedupeKey).toBe(`thanks_received:${event.data.thanksId}:${recipientId}`);
     expect(notificationEventsFor("thanks_received", "thanksId", event.data.thanksId)).toHaveLength(1);
 

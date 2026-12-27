@@ -73,7 +73,7 @@ export async function notifyFollowed(
     userId: targetId,
     kind: "followed",
     spaceId: null,
-    data: { followerId },
+    data: { followerId, actorId: followerId },
     dedupeKey: `followed:${followerId}:${targetId}`,
   });
 }
@@ -105,7 +105,7 @@ export async function notifyThanksReceived(
     userId: toUserId,
     kind: "thanks_received",
     spaceId: event.spaceId,
-    data: { thanksId },
+    data: { thanksId, actorId: fromUserId },
     dedupeKey: `thanks_received:${thanksId}:${toUserId}`,
   });
 }

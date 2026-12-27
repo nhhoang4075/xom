@@ -119,6 +119,8 @@ export function notificationGoTo(notification: NotificationView, now = Date.now(
 }
 
 export function notificationTarget(notification: NotificationView): string | null {
+  if (notification.kind === "followed")
+    return notification.actor ? `/u/${encodeURIComponent(notification.actor.handle)}` : null;
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId ?? null;
   if (!spaceId) return null;
   const goTo = notificationGoTo(notification);
