@@ -1838,3 +1838,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 ## 27/12/2026 — Space creation template choices
 
 The project owner reduced the S7 picker from four choices to two to remove the classroom row and shared house placeholders. Keep the team office and club house. The template catalog itself is unchanged.
+
+## Signed URL endpoint for post photos
+
+- **Who and when:** project owner, 27/12/2026.
+- **Original:** post photos were read only through the 302 redirect of `GET /photos/*key`, fetched by the web app with a bearer token.
+- **Changed to:** add `GET /post-photo-urls/*key`, which returns the same signed URL as JSON under the same audience rules. The web app uses it as the image source.
+- **Reason:** after the cross-origin redirect the browser sends `Origin: null`, which the storage CORS rule refuses, so post photos did not load in production.

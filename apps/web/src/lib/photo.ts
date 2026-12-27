@@ -150,26 +150,8 @@ export async function uploadPostPhoto(blob: Blob, contentType: "image/webp" | "i
   return putPhoto(await api.createPostPhotoUpload({ contentType, sizeBytes: blob.size }), blob);
 }
 
-export async function fetchPostPhoto(photoKey: string, signal?: AbortSignal): Promise<Blob> {
-  const url = photoUrl(photoKey);
-  if (!url) throw new Error("Missing photo key");
-  const token = await accessTokens.ready();
-  const get = (bearer: string | null) =>
-    fetch(url, {
-      credentials: "omit",
-      cache: "no-store",
-      ...(signal ? { signal } : {}),
-      headers: bearer ? { Authorization: `Bearer ${bearer}` } : {},
-    });
-  let res = await get(token);
-  if (
-    res.status === 401 &&
-    ((accessTokens.current && accessTokens.current !== token) || (await accessTokens.refresh()))
-  ) {
-    res = await get(accessTokens.current);
-  }
-  if (!res.ok) throw new Error("Không tải được ảnh.");
-  const blob = await res.blob();
-  if (blob.type !== "image/jpeg" && blob.type !== "image/webp") throw new Error("Ảnh không hợp lệ.");
-  return blob;
+export async function fetchPostPhoto(photoKey: string): Promise<string> {
+  if (!photoKey) throw new Error("Missing photo key");
+  const { url } = await api.postPhotoUrl(photoKey);
+  return url;
 }

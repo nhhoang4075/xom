@@ -116,6 +116,13 @@ describe("GET /photos/*key", () => {
     }
   });
 
+  test("gives no signed post photo URL for a profile photo key", async () => {
+    const controller = new PhotosController(objectStore, null as never);
+    await expect(controller.getPostPhotoUrl(requestFor(PHOTO_KEY), null)).rejects.toMatchObject({
+      code: "not_found",
+    });
+  });
+
   test("returns 404 for invalid photo keys", async () => {
     const controller = new PhotosController(objectStore, null as never);
     const invalidKeys = [

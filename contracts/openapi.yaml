@@ -554,6 +554,44 @@ paths:
           $ref: "#/components/responses/E429"
         "500":
           $ref: "#/components/responses/E500"
+  "/v1/post-photo-urls/{key}":
+    get:
+      operationId: getPostPhotoUrl
+      tags:
+        - users
+      summary: Signed read URL of a post photo
+      description: "Minimum permission: follows the audience of the post that holds it, and only its uploader before that.\n\nSame key and audience rules as GET /photos/*key, answering 404 the same way. Returns the 1-hour signed URL as JSON, so a page that sends a bearer token never follows a cross-origin redirect."
+      x-xom-auth: optional
+      security:
+        - bearer: []
+        - {}
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GetPostPhotoUrlResponse"
+        "400":
+          $ref: "#/components/responses/E400"
+        "401":
+          $ref: "#/components/responses/E401"
+        "403":
+          $ref: "#/components/responses/E403"
+        "404":
+          $ref: "#/components/responses/E404"
+        "409":
+          $ref: "#/components/responses/E409"
+        "429":
+          $ref: "#/components/responses/E429"
+        "500":
+          $ref: "#/components/responses/E500"
   /v1/me/settings:
     get:
       operationId: getMySettings
@@ -10956,6 +10994,13 @@ components:
       required:
         - items
         - nextCursor
+    GetPostPhotoUrlResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
     GuestbookEntry:
       type: object
       properties:

@@ -3859,6 +3859,13 @@ components:
       required:
         - items
         - nextCursor
+    GetPostPhotoUrlResponse:
+      type: object
+      properties:
+        url:
+          type: string
+      required:
+        - url
     GuestbookEntry:
       type: object
       properties:

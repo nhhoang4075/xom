@@ -59,7 +59,7 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
     setMe: () => undefined,
     logout: async () => undefined,
   });
-  const loadPhoto = spyOn(photo, "fetchPostPhoto").mockReturnValue(new Promise<Blob>(() => undefined));
+  const loadPhoto = spyOn(photo, "fetchPostPhoto").mockReturnValue(new Promise<string>(() => undefined));
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const container = browser.document.createElement("div");
   browser.document.body.append(container);
