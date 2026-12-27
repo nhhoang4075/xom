@@ -1453,6 +1453,52 @@ describe("reward BusEvents", () => {
     }
   });
 
+  test("restores opened areas per space and broadcasts a live unlock only once", async () => {
+    const restored = await mkEnv();
+    const live = await mkEnv();
+    const areaKey = "terrace";
+    await deps.db.insert(schema.spaceAreas).values({ spaceId: restored.spaceId, areaKey });
+    const other = await enter(restored, restored.owner);
+    const owner = await enter(live, live.owner);
+    const member = await enter(live, live.a);
+    try {
+      expect((await other.waitFor("space:snapshot")).areas).toContainEqual({ areaKey, state: "unlocked" });
+      expect((await owner.waitFor("space:snapshot")).areas).toContainEqual({ areaKey, state: "locked" });
+      await deps.db.insert(schema.spaceAreas).values({ spaceId: live.spaceId, areaKey });
+      const data = { areaKey, questId: null };
+      const publish = () =>
+        eventBus.publish({
+          type: "area.unlocked",
+          busEventId: Bun.randomUUIDv7(),
+          v: 1,
+          t: clock.now().getTime(),
+          spaceId: live.spaceId,
+          data,
+        });
+      await publish();
+      await Promise.all(
+        [owner, member].map(async (client) => {
+          const message = await client.waitFor("area:unlocked");
+          expect(message).toMatchObject(data);
+        }),
+      );
+      await publish();
+      const newcomer = await enter(live, live.b);
+      try {
+        expect((await newcomer.waitFor("space:snapshot")).areas).toContainEqual({
+          areaKey,
+          state: "unlocked",
+        });
+      } finally {
+        newcomer.ws.close();
+      }
+      expect(other.of("area:unlocked")).toHaveLength(0);
+      for (const client of [owner, member]) expect(client.of("area:unlocked")).toHaveLength(1);
+    } finally {
+      for (const client of [owner, member, other]) client.ws.close();
+    }
+  });
+
   test("publishes manual and automatic SpaceLevel increases to all joined members within five seconds", async () => {
     const env = await mkEnv();
     const owner = await enter(env, env.owner);

@@ -582,6 +582,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "item.purchased",
           "item.moved",
           "item.removed",
+          "area.unlocked",
           "space.level_changed",
           "chat.removed",
           "meetup.created",
@@ -655,6 +656,15 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
           if (!runtime) return;
           await runtimes.refreshRadio(runtime);
+          return;
+        }
+        if (busEvent.type === "area.unlocked") {
+          const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
+          if (runtime) {
+            const t = now();
+            const { areaKey, questId } = busEvent.data;
+            runtimes.emit(runtime, runtime.sim.unlockArea(areaKey, questId, t), t);
+          }
           return;
         }
         if (busEvent.type === "space.level_changed") {
