@@ -13,10 +13,12 @@ export function ChatScrollArea({
   children,
   loading,
   loadOlder,
+  loadFailed,
 }: {
   children: ReactNode;
   loading: boolean;
   loadOlder?: (() => void) | undefined;
+  loadFailed?: boolean;
 }) {
   const list = useRef<HTMLDivElement>(null);
   const rows = useRef<HTMLDivElement>(null);
@@ -74,7 +76,7 @@ export function ChatScrollArea({
       <div ref={list} className={styles.list} data-testid="messages" onScroll={trackPosition}>
         {loadOlder ? (
           <Button type="button" variant="ghost" size="sm" disabled={loading} onClick={readOlder}>
-            {loading ? "Đang tải…" : "Tải thêm tin cũ"}
+            {loading ? "Đang tải…" : loadFailed ? "Thử lại" : "Tải thêm tin cũ"}
           </Button>
         ) : null}
         <div ref={rows} className={styles.rows}>

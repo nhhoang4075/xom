@@ -3,36 +3,36 @@
 import { CHAT_IMAGE_CONTENT_TYPES, MAX_FILE_BYTES, type UserSummary } from "@xom/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import type { DmPage } from "#src/hooks/use-dm-threads.ts";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { isPrivateChatImageFile, uploadPrivateChatImage } from "#src/lib/chat/private-image-upload.ts";
 import { ChatComposer } from "./chat-composer.tsx";
 import { ChatMessageList } from "./chat-message-list.tsx";
 import styles from "./dm-conversation.module.css";
+import { DmLoadStatus } from "./dm-load-status.tsx";
 
 export function DmConversation({
   user,
   selfUserId,
   onUploading,
   messages,
-  loading,
+  page,
   error,
   text,
   onTextChange,
   onSend,
   onDelete,
-  loadOlder,
 }: {
   user: UserSummary;
   selfUserId: string;
   onUploading: (busy: boolean) => void;
   messages: readonly ChatListMessage[];
-  loading: boolean;
+  page: DmPage;
   error: string | null;
   text: string;
   onTextChange: (next: string) => void;
   onSend?: ((chatImageIds?: readonly string[]) => void) | undefined;
   onDelete: (id: string) => void;
-  loadOlder?: (() => void) | undefined;
 }) {
   const [files, setFiles] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
@@ -140,13 +140,15 @@ export function DmConversation({
         messages={messages}
         selfUserId={selfUserId}
         canDeleteOthers={false}
-        loading={loading}
-        loadOlder={loadOlder}
+        loading={page.status === "loading"}
+        loadOlder={page.cursor ? page.load : undefined}
+        loadFailed={page.status === "failed"}
         emptyTitle="Chưa có tin nhắn"
         emptyHint={`Bắt đầu cuộc trò chuyện với ${user.displayName}.`}
         onDelete={onDelete}
         scrollKey={user.userId}
       />
+      <DmLoadStatus page={page} target="messages" />
       {error ? <p className={styles.error}>{error}</p> : null}
       {imageError ? (
         <p role="alert" className={styles.error}>

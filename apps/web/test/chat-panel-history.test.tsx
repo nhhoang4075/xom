@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ChatMessageV2Dto, UserSummary } from "@xom/protocol";
 import { Window } from "happy-dom";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -9,6 +11,8 @@ import { WorldModel } from "#src/lib/world/model.ts";
 
 type Page = Awaited<ReturnType<typeof api.listSpaceChat>>;
 const original = api.listSpaceChat;
+const originalThreads = api.listDmThreads;
+const originalMessages = api.listDmMessages;
 const globals = new Map<string, PropertyDescriptor | undefined>();
 const requests: Array<{
   options: Parameters<typeof api.listSpaceChat>[1];
@@ -21,6 +25,7 @@ let root: Root;
 let container: HTMLElement;
 let model: WorldModel;
 let dmStore: DmThreadStore;
+let client: QueryClient;
 
 beforeEach(async () => {
   browser = new Window();
@@ -40,13 +45,17 @@ beforeEach(async () => {
   root = createRoot(container);
   model = new WorldModel();
   dmStore = new DmThreadStore();
+  client = new QueryClient();
   api.listSpaceChat = (_space, options) =>
     new Promise((resolve, reject) => requests.push({ options, resolve, reject }));
 });
 
 afterEach(async () => {
   api.listSpaceChat = original;
+  api.listDmThreads = originalThreads;
+  api.listDmMessages = originalMessages;
   await act(async () => root.unmount());
+  client.clear();
   requests.length = 0;
   await browser.happyDOM.abort();
   for (const [name, descriptor] of globals) {
@@ -56,26 +65,28 @@ afterEach(async () => {
   globals.clear();
 });
 
-async function render(zoneId = "a", visible = true) {
+async function render(zoneId = "a", visible = true, recipient?: UserSummary) {
   Object.defineProperty(model, "selfZoneId", { configurable: true, value: zoneId });
   await act(async () =>
     root.render(
-      <ChatPanel
-        spaceId="space"
-        model={model}
-        myRole="member"
-        members={[]}
-        dmStore={dmStore}
-        visible={visible}
-        zoneName={zoneId}
-        directTarget={null}
-        onSend={() => true}
-        onSendDm={() => true}
-        onOpenUser={noop}
-        onDmUploading={noop}
-        onRetry={noop}
-        onActiveChannelChange={noop}
-      />,
+      <QueryClientProvider client={client}>
+        <ChatPanel
+          spaceId="space"
+          model={model}
+          myRole="member"
+          members={[]}
+          dmStore={dmStore}
+          visible={visible}
+          zoneName={zoneId}
+          directTarget={recipient ? { user: recipient, nonce: 1 } : null}
+          onSend={() => true}
+          onSendDm={() => true}
+          onOpenUser={noop}
+          onDmUploading={noop}
+          onRetry={noop}
+          onActiveChannelChange={noop}
+        />
+      </QueryClientProvider>,
     ),
   );
 }
@@ -114,6 +125,113 @@ async function click(selector: string) {
 
 const older = '[data-testid="messages"] > button';
 const latest = 'button[aria-label="Đến tin nhắn mới nhất"]';
+
+const an = { userId: "an", handle: "ann", displayName: "An", photoKey: null };
+const mai = { userId: "mai", handle: "mai", displayName: "Mai", photoKey: null };
+
+function directMessage(sender: UserSummary, text: string): ChatMessageV2Dto {
+  return {
+    chatMessageId: text,
+    text,
+    sender,
+    channel: "dm",
+    spaceId: null,
+    zoneId: null,
+    toUserId: "me",
+    fileIds: [],
+    chatImageIds: [],
+    mentions: [],
+    mentionAll: false,
+    createdAt: "2026-12-27T04:00:00Z",
+  };
+}
+
+function button(label: string) {
+  const match = Array.from(container.querySelectorAll("button")).find((item) => item.textContent === label);
+  if (!match) throw new Error(`Missing button ${label}`);
+  return match;
+}
+
+test("the DM list retries the failed page once and preserves already loaded threads", async () => {
+  const calls: Parameters<typeof api.listDmThreads>[0][] = [];
+  api.listDmThreads = async (options) => {
+    calls.push(options);
+    if (calls.length === 1 || calls.length === 3) throw new Error("offline");
+    const user = options?.cursor ? mai : an;
+    return {
+      items: [{ withUser: user, lastMessage: directMessage(user, user.handle), unreadCount: 0 }],
+      nextCursor: options?.cursor ? null : "next",
+    };
+  };
+  await render();
+  await click('input[value="direct"]');
+  expect(container.querySelector('[role="alert"]')?.textContent).toContain("Không tải được danh sách");
+  expect(container.textContent).not.toContain("Chưa có hội thoại");
+  const retry = button("Thử lại");
+  await act(async () => {
+    retry.click();
+    retry.click();
+  });
+  await act(async () => button("Xem thêm").click());
+  expect(container.textContent).toContain("An");
+  expect(container.textContent).toContain("Không tải thêm được hội thoại");
+  await act(async () => button("Thử lại").click());
+  expect(calls).toEqual([
+    { limit: 50 },
+    { limit: 50 },
+    { limit: 50, cursor: "next" },
+    { limit: 50, cursor: "next" },
+  ]);
+  expect(container.textContent).toMatch(/An.*Mai/);
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+  expect(container.textContent).not.toContain("Thử lại");
+});
+
+test("a DM retries the same recipient and history cursor without hiding current messages", async () => {
+  const calls: string[] = [];
+  api.listDmMessages = async (userId, options) => {
+    calls.push(`${userId}/${options?.cursor ?? "first"}`);
+    if (calls.length === 1 || calls.length === 3) throw new Error("offline");
+    return {
+      items: [directMessage(an, options?.cursor ? "older message" : "current message")],
+      nextCursor: options?.cursor ? null : "older",
+    };
+  };
+  await render("a", true, an);
+  expect(container.textContent).not.toContain("Chưa có tin nhắn");
+  expect(container.textContent).toContain("Không tải được hội thoại");
+  await act(async () => button("Thử lại").click());
+  await act(async () => button("Tải thêm tin cũ").click());
+  expect(container.textContent).toContain("current message");
+  expect(container.textContent).toContain("Không tải thêm được tin nhắn");
+  await act(async () => button("Thử lại").click());
+  expect(calls).toEqual(["an/first", "an/first", "an/older", "an/older"]);
+  expect(container.textContent).toContain("older message");
+  expect(container.textContent).not.toContain("Thử lại");
+  expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
+test("a pending DM retry cannot replace a different conversation or its pagination", async () => {
+  let resolveRetry!: (result: Page) => void;
+  const pending = new Promise<Page>((resolve) => {
+    resolveRetry = resolve;
+  });
+  let attempts = 0;
+  api.listDmMessages = async (userId) => {
+    if (userId === mai.userId) return { items: [directMessage(mai, "new conversation")], nextCursor: null };
+    if (++attempts === 1) throw new Error("offline");
+    return pending;
+  };
+  await render("a", true, an);
+  await act(async () => button("Thử lại").click());
+  expect(container.textContent).toContain("Đang tải");
+  expect(container.textContent).not.toContain("Thử lại");
+  await render("a", true, mai);
+  await act(async () => resolveRetry({ items: [directMessage(an, "stale message")], nextCursor: "stale" }));
+  expect(container.textContent).toContain("new conversation");
+  expect(container.textContent).not.toContain("stale message");
+  expect(container.querySelector(older)).toBeNull();
+});
 
 function chatViewport() {
   const viewport = container.querySelector<HTMLElement>('[data-testid="messages"]');

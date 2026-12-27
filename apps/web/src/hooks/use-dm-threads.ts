@@ -1,111 +1,89 @@
 "use client";
 
-import type { DmThreadV2, UserSummary } from "@xom/protocol";
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import type { ChatMessageV2Dto, DmThreadV2, UserSummary } from "@xom/protocol";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { DmThreadEntry, DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 
 const PAGE_SIZE = 50;
 const EMPTY_ENTRIES: readonly DmThreadEntry[] = [];
 
-export function useDmThreads(visible: boolean) {
-  const [threads, setThreads] = useState<DmThreadV2[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+export type DmPage = {
+  status: "loading" | "ready" | "failed";
+  cursor: string | null;
+  load?: () => void;
+};
+
+type PageOptions = { cursor?: string; limit: number };
+
+function useDmPages<T>(
+  enabled: boolean,
+  fetchPage: ((options: PageOptions) => Promise<{ items: T[]; nextCursor: string | null }>) | null,
+  accept: (items: T[], append: boolean) => void,
+) {
+  const [page, setPage] = useState<DmPage>({ status: "loading", cursor: null });
 
   useEffect(() => {
-    if (!visible) return;
+    if (!enabled || !fetchPage) return;
     let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .listDmThreads({ limit: PAGE_SIZE })
-      .then((result) => {
+    let busy = false;
+
+    const load = async (cursor: string | null) => {
+      if (!active || busy) return;
+      busy = true;
+      const retry = () => void load(cursor);
+      setPage({ status: "loading", cursor, load: cursor ? retry : undefined });
+      try {
+        const result = await fetchPage({ limit: PAGE_SIZE, ...(cursor ? { cursor } : {}) });
         if (!active) return;
-        setThreads(result.items);
-        setCursor(result.nextCursor);
-      })
-      .catch((reason) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Không tải được danh sách tin nhắn.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+        accept(result.items, cursor !== null);
+        const next = result.nextCursor;
+        setPage({ status: "ready", cursor: next, load: next ? () => void load(next) : undefined });
+      } catch {
+        if (active) setPage({ status: "failed", cursor, load: retry });
+      } finally {
+        busy = false;
+      }
+    };
+
+    void load(null);
     return () => {
       active = false;
     };
-  }, [visible]);
+  }, [enabled, fetchPage, accept]);
 
-  const loadMore = useCallback(async () => {
-    if (!cursor || loading) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await api.listDmThreads({ cursor, limit: PAGE_SIZE });
-      setThreads((current) => [...current, ...result.items]);
-      setCursor(result.nextCursor);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Không tải thêm được hội thoại.");
-    } finally {
-      setLoading(false);
-    }
-  }, [cursor, loading]);
+  return page;
+}
 
-  return { threads, cursor, loading, error, loadMore };
+export function useDmThreads(visible: boolean) {
+  const [threads, setThreads] = useState<DmThreadV2[]>([]);
+  const accept = useCallback((items: DmThreadV2[], append: boolean) => {
+    setThreads((current) => (append ? [...current, ...items] : items));
+  }, []);
+  const page = useDmPages(visible, api.listDmThreads, accept);
+  return { threads, page };
 }
 
 export function useDmThreadHistory(store: DmThreadStore, user: UserSummary | null, visible: boolean) {
   const userId = user?.userId ?? null;
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setCursor(null);
-    if (!visible || !userId) return;
-    let active = true;
-    setLoading(true);
-    setError(null);
-    api
-      .listDmMessages(userId, { limit: PAGE_SIZE })
-      .then((result) => {
-        if (!active) return;
-        store.mergeHistory(userId, result.items);
-        setCursor(result.nextCursor);
-      })
-      .catch((reason) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Không tải được hội thoại.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [store, userId, visible]);
-
-  const loadOlder = useCallback(async () => {
-    if (!userId || !cursor || loading) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const result = await api.listDmMessages(userId, { cursor, limit: PAGE_SIZE });
-      store.mergeHistory(userId, result.items);
-      setCursor(result.nextCursor);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Không tải thêm được tin nhắn.");
-    } finally {
-      setLoading(false);
-    }
-  }, [cursor, loading, store, userId]);
+  const fetchPage = useMemo(
+    () => (userId ? (options: PageOptions) => api.listDmMessages(userId, options) : null),
+    [userId],
+  );
+  const accept = useCallback(
+    (items: ChatMessageV2Dto[]) => {
+      if (userId) store.mergeHistory(userId, items);
+    },
+    [store, userId],
+  );
+  const page = useDmPages(visible, fetchPage, accept);
 
   const getMessages = useCallback(
     () => (userId ? store.getMessages(userId) : EMPTY_ENTRIES),
     [store, userId],
   );
   const messages: readonly DmThreadEntry[] = useSyncExternalStore(store.subscribe, getMessages, getMessages);
-  return { messages, cursor, loading, error, loadOlder };
+  return { messages, page };
 }
 
 export function useDmUnread(store: DmThreadStore) {

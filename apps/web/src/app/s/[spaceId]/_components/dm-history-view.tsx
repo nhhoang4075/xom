@@ -9,6 +9,7 @@ import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatError } from "#src/lib/world/chat-error.ts";
 import type { DmThreadStore } from "#src/lib/world/dm-thread-store.ts";
 import { DmConversation } from "./chat/dm-conversation.tsx";
+import { DmLoadStatus } from "./chat/dm-load-status.tsx";
 import { DmThreadList } from "./chat/dm-thread-list.tsx";
 
 export function DmHistoryView({
@@ -100,26 +101,25 @@ export function DmHistoryView({
         onUploading={onUploading}
         selfUserId={selfUserId}
         messages={messages}
-        loading={history.loading}
-        error={history.error ?? actionError}
+        page={history.page}
+        error={actionError}
         text={draft}
         onTextChange={setDraft}
         onSend={send}
         onDelete={(chatMessageId) => void removeMessage(chatMessageId)}
-        loadOlder={history.cursor ? () => void history.loadOlder() : undefined}
       />
     );
   }
 
   return (
-    <DmThreadList
-      threads={threadList.threads}
-      loading={threadList.loading}
-      error={threadList.error}
-      hasMore={threadList.cursor !== null}
-      unread={unread}
-      onOpen={(thread) => onOpenUser(thread.withUser)}
-      onLoadMore={() => void threadList.loadMore()}
-    />
+    <>
+      <DmThreadList
+        threads={threadList.threads}
+        page={threadList.page}
+        unread={unread}
+        onOpen={(thread) => onOpenUser(thread.withUser)}
+      />
+      <DmLoadStatus page={threadList.page} target="threads" />
+    </>
   );
 }

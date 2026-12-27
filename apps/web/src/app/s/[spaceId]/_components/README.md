@@ -14,7 +14,7 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `recorder-notices.tsx` | Shows pending and live recorder state across the space. Only a targeted consent request opens the timed dialog. Closing it declines the request. |
 | `recordings-panel.tsx` | Shows finished recordings under Thêm → Bản ghi. Fetches a fresh signed URL on each download and handles guest, denied, loading, empty and error states. |
 | `chat-panel.tsx` | `ChatPanel` switches between Phòng, Xóm and Trực tiếp. It mounts a fresh `ChannelMessages` for each visit to a space or zone channel so late responses cannot update another visit. |
-| `dm-history-view.tsx` | `DmHistoryView`: shows the DM thread list and paginated conversation history in the Trực tiếp tab. |
+| `dm-history-view.tsx` | `DmHistoryView` shows DM threads and message history. `DmLoadStatus` offers a retry outside the scroll area for the thread list and the first message page. Older messages use the existing history button to preserve the reading position. |
 | `chat/` | `ChannelMessages` merges paginated history with live and pending messages. `ChatMessageList` groups bubbles and handles delete confirmation. `ChatScrollArea` preserves the reading position when loading history and follows new messages within 24 px of the bottom in all three channels. `ChatComposer` offers suggestions through `MentionSuggest`. `MessageText` renders mentions. `DmThreadList` and `DmConversation` serve the Trực tiếp tab. |
 | `member-panel.tsx` | `MemberPanel`: members grouped by room, lobby and not in the xóm, with a name search. |
 | `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |

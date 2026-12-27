@@ -10,7 +10,7 @@ React hooks shared by several routes.
 | `use-optimistic-action.ts` | `useOptimisticAction`: scoped optimistic actions with rollback and the shared retry toast. |
 | `use-notification-read.ts` | `useNotificationRead`: marks one or all notifications as read with an optimistic cache update. |
 | `use-dm-send.ts` | `useDmSend`: optimistic DM sends serialized per thread; waits for `message:acked` or retains `message:rejected` entries for retry. |
-| `use-dm-threads.ts` | Loads paginated DM thread lists and message history from REST, merging each page into `DmThreadStore`. |
+| `use-dm-threads.ts` | Loads DM threads and history from REST. Retrying repeats the failed page with the same cursor. Only the active view accepts responses. Message pages merge into `DmThreadStore`. |
 | `use-account-settings.ts` | `useAccountSettings`: the account `UserSettings` with a partial optimistic save (toast "Đã lưu") and a load error text. |
 | `use-world-view-source.ts` | `useWorldViewSource`: the stable `WorldViewSource` of a `WorldModel`; its `display()` returns the newest account display settings. |
 | `use-web-push.ts` | `useWebPush`: browser support/status detection, user-initiated subscription and server-backed unsubscribe. |

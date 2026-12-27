@@ -20,6 +20,7 @@ export function ChatMessageList({
   canDeleteOthers,
   loading,
   loadOlder,
+  loadFailed,
   emptyTitle,
   emptyHint,
   onDelete,
@@ -30,6 +31,7 @@ export function ChatMessageList({
   canDeleteOthers: boolean;
   loading: boolean;
   loadOlder?: (() => void) | undefined;
+  loadFailed?: boolean;
   emptyTitle: string;
   emptyHint: string;
   onDelete: (id: string) => void;
@@ -39,8 +41,8 @@ export function ChatMessageList({
   const grouped = groupMessages(messages);
 
   return (
-    <ChatScrollArea key={scrollKey} loading={loading} loadOlder={loadOlder}>
-      {!loading && grouped.length === 0 ? (
+    <ChatScrollArea key={scrollKey} loading={loading} loadOlder={loadOlder} loadFailed={loadFailed}>
+      {!loading && !loadFailed && grouped.length === 0 ? (
         <div className={styles.empty}>
           <span className={styles.emptyIcon}>
             <Icon icon={MessageCircle} size={24} />
