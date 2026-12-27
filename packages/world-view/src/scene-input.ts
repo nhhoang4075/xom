@@ -47,7 +47,13 @@ export interface SpaceItemSnapshot {
   active: boolean;
 }
 
+export interface MapDisplaySettings {
+  showChatBubbles: boolean;
+  showNamesAtMidZoom: boolean;
+}
+
 export interface WorldViewSource {
+  display(): MapDisplaySettings;
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;

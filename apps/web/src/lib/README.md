@@ -6,6 +6,7 @@ Plain TypeScript helpers of the web app (no React components). Subfolders group 
 
 | File | Responsibility |
 | --- | --- |
+| `account-settings-channel.ts` | Tells the other open tabs of this browser that the account settings were saved, so they reload them. Carries no data. |
 | `optimistic-patch.ts` | Pure part of the optimistic save: merges the server copy with pending changes, drops one change, and runs one save with 409 handling. |
 | `google-login.ts` | `isGoogleLoginEnabled`: the login page disables the Google button when `NEXT_PUBLIC_GOOGLE_LOGIN` is `off`; any other value or none keeps it on. |
 | `turnstile.ts` | Resolves the public Turnstile site key and the `humanCheckToken` sent to email sign-in, using `dev` when the key is empty. |

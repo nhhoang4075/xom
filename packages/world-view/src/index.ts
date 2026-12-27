@@ -6,6 +6,7 @@ export type {
   AvatarBubble,
   AvatarEmote,
   AvatarSnapshot,
+  MapDisplaySettings,
   PresenceColors,
   ViewRect,
   WorldColors,

@@ -10,6 +10,7 @@ import type { ZoomLevel } from "#src/camera/zoom.ts";
 import { FRAME_HEIGHT } from "#src/look/sheet-layout.ts";
 import { indicatorDepth } from "#src/scene/depth.ts";
 import type { NameTag, NameTags } from "#src/scene/name-tags.ts";
+import type { MapDisplaySettings } from "#src/scene-input.ts";
 
 const NAME_TEXT = "#141417";
 const SELF_NAME_TEXT = "#3242af";
@@ -30,6 +31,7 @@ export interface LabelInput {
   focusing: boolean;
   bubble: BubbleSource | null;
   now: number;
+  display: MapDisplaySettings;
 }
 
 export class AvatarLabel {
@@ -48,7 +50,7 @@ export class AvatarLabel {
   }
 
   private updateName(input: LabelInput): void {
-    if (!nameVisible(input.level, input)) {
+    if (!nameVisible(input.level, input, input.display)) {
       this.name.hide();
       return;
     }
@@ -72,7 +74,7 @@ export class AvatarLabel {
   }
 
   private updateBubble(input: LabelInput): void {
-    if (!bubbleVisible(input.level, input.bubble, input.now)) {
+    if (!bubbleVisible(input.level, input.bubble, input.now, input.display)) {
       this.bubble?.remove();
       this.bubble = undefined;
       return;

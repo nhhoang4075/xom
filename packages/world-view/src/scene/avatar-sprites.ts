@@ -20,7 +20,7 @@ import { createCanvasSurface, publishLookTexture, retireLookTexture } from "#src
 import type { NameTags } from "#src/scene/name-tags.ts";
 import { publishReducedWalk, retireReducedWalk } from "#src/scene/reduced-walk-animations.ts";
 import { ensureShadowTexture, SHADOW_TEXTURE_KEY } from "#src/scene/shadow-texture.ts";
-import type { AvatarSnapshot, WorldColors } from "#src/scene-input.ts";
+import type { AvatarSnapshot, MapDisplaySettings, WorldColors } from "#src/scene-input.ts";
 
 const SHADOW_WIDTH = 24;
 const SHADOW_HEIGHT = 8;
@@ -97,7 +97,13 @@ export class AvatarSprites {
     return this.self !== undefined ? this.entries.get(this.self)?.sprite : undefined;
   }
 
-  update(avatars: readonly AvatarSnapshot[], now: number, zoom: number, pointer: WorldPointer | null): void {
+  update(
+    avatars: readonly AvatarSnapshot[],
+    now: number,
+    zoom: number,
+    pointer: WorldPointer | null,
+    display: MapDisplaySettings,
+  ): void {
     const level = zoomLevel(zoom);
     const scale = indicatorScale(zoom);
     const selfZone = avatars.find((a) => a.isSelf)?.zoneId ?? null;
@@ -146,6 +152,7 @@ export class AvatarSprites {
         focusing: focusIconVisible(level, a.presence, a.activity),
         bubble: a.bubble,
         now,
+        display,
       });
     }
     for (const [id, entry] of this.entries)

@@ -1,6 +1,7 @@
 import type { UpdateUserSettingsRequest, UserSettings } from "@xom/protocol";
 import { deepMerge } from "@xom/protocol";
 import { useOptimisticPatch } from "#src/hooks/use-optimistic-patch.ts";
+import { announceSettingsSaved } from "#src/lib/account-settings-channel.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 
 export type SaveSettingChange = (patch: UpdateUserSettingsRequest) => void;
@@ -10,7 +11,11 @@ export function useAccountSettings() {
     queryKey: ["me", "settings"],
     load: () => api.settings(),
     apply: (base, patch) => deepMerge(base, patch as Record<string, unknown>),
-    save: (patch, server) => api.updateSettings({ ...patch, revision: server.revision }),
+    save: async (patch, server) => {
+      const saved = await api.updateSettings({ ...patch, revision: server.revision });
+      announceSettingsSaved();
+      return saved;
+    },
     successMessage: "Đã lưu",
   });
   return {
