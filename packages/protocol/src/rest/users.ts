@@ -1,5 +1,7 @@
 import { z } from "zod";
 import {
+  BACKGROUND_BLUR_LEVELS,
+  CAMERA_BACKGROUND_IMAGES,
   DM_AUDIENCES,
   FOLLOW_TARGETS,
   LOCALES,
@@ -286,7 +288,11 @@ export const DeviceSettings = named(
     micDeviceId: z.string().nullable(),
     speakerDeviceId: z.string().nullable(),
     mirrorSelf: z.boolean(),
-    backgroundBlur: z.enum(["off", "light", "strong"]),
+    backgroundBlur: z.enum(BACKGROUND_BLUR_LEVELS),
+    backgroundImage: z
+      .templateLiteral(["image:", z.enum(CAMERA_BACKGROUND_IMAGES)])
+      .nullable()
+      .default(null),
     videoSend: z.enum(VIDEO_SEND_QUALITIES),
     videoReceive: z.enum(VIDEO_RECEIVE_QUALITIES),
     screenShareMode: z.enum(SCREEN_SHARE_MODES),
@@ -307,6 +313,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   speakerDeviceId: null,
   mirrorSelf: true,
   backgroundBlur: "off",
+  backgroundImage: null,
   videoSend: "auto",
   videoReceive: "auto",
   screenShareMode: "text",

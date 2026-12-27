@@ -478,6 +478,10 @@ export const VIDEO_RECEIVE_QUALITIES = ["auto", "data_saver", "audio_only"] as c
 /** Hằng số: chế độ chia sẻ màn hình (DeviceSettings.screenShareMode): `text` hoặc `video` (tối ưu cho chữ hay cho chuyển động). */
 export const SCREEN_SHARE_MODES = ["text", "video"] as const;
 
+export const BACKGROUND_BLUR_LEVELS = ["off", "light", "strong"] as const;
+
+export const CAMERA_BACKGROUND_IMAGES = ["bright_room", "sunset", "green_hills"] as const;
+
 /** Hằng số: cạnh một ô bản đồ, 32 pixel (đổi giữa `Tile` và `Px`). Nguồn duy nhất; core và protocol import từ đây. */
 export const TILE_PX = 32;
 
