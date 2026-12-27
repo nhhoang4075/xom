@@ -10,6 +10,8 @@ import { getRole } from "#src/spaces/spaces.ts";
 
 const { files } = schema;
 
+export const fileUploadKey = (objectKey: string): string => `${objectKey}-upload`;
+
 export const FILE_NOT_FOUND = "Không tìm thấy file.";
 
 export function rejectShelf(zoneId: string | null | undefined): void {

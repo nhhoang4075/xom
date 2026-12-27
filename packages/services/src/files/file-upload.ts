@@ -18,6 +18,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import {
   FILE_NOT_FOUND,
+  fileUploadKey,
   findFile,
   rejectShelf,
   spaceMaxBytes,
@@ -75,7 +76,9 @@ export async function createFile(
       updatedAt: now,
     });
   });
-  const signed = await deps.objectStore.presignPut(objectKey, contentType, input.sizeBytes, PUT_TTL_SECONDS);
+  const store = deps.objectStore;
+  const sign = store.presignPutExact?.bind(store) ?? store.presignPut.bind(store);
+  const signed = await sign(fileUploadKey(objectKey), contentType, input.sizeBytes, PUT_TTL_SECONDS);
   return {
     fileId,
     uploadUrl: signed.url,
@@ -89,8 +92,12 @@ async function discard(
   file: FileRow,
   error: AppError,
 ): Promise<never> {
-  await deps.objectStore.delete(file.objectKey);
-  await deps.db.delete(files).where(and(eq(files.id, file.id), isNull(files.completedAt)));
+  await deps.objectStore.delete(fileUploadKey(file.objectKey));
+  const dropped = await deps.db
+    .delete(files)
+    .where(and(eq(files.id, file.id), isNull(files.completedAt)))
+    .returning({ id: files.id });
+  if (dropped.length > 0) await deps.objectStore.delete(file.objectKey);
   throw error;
 }
 
@@ -108,7 +115,8 @@ export async function completeFile(
   await requireMember(deps, file.spaceId, actorId);
   if (file.completedAt) return toFileDto(deps, file);
 
-  const meta = await deps.objectStore.head(file.objectKey);
+  const uploadKey = fileUploadKey(file.objectKey);
+  const meta = await deps.objectStore.head(uploadKey);
   if (!meta) throw new AppError("validation_failed", "File chưa tải lên xong. Hãy thử lại.");
   if (meta.sizeBytes > MAX_FILE_BYTES) return discard(deps, file, new AppError("file_too_large", TOO_LARGE));
   if (meta.sizeBytes !== file.sizeBytes)
@@ -117,9 +125,16 @@ export async function completeFile(
       file,
       new AppError("validation_failed", "Kích thước file không khớp lúc xin tải lên."),
     );
-  const head = await deps.objectStore.readHead(file.objectKey, FILE_MAGIC_HEAD_BYTES);
-  if (!head || !isFileContentType(file.mime) || !matchesMagicBytes(file.mime, head))
+  const bytes = await deps.objectStore.readHead(uploadKey, file.sizeBytes);
+  if (
+    !bytes ||
+    bytes.length !== file.sizeBytes ||
+    !isFileContentType(file.mime) ||
+    !matchesMagicBytes(file.mime, bytes.subarray(0, FILE_MAGIC_HEAD_BYTES))
+  )
     return discard(deps, file, new AppError("file_type_not_allowed", TYPE_NOT_ALLOWED));
+  if (!deps.objectStore.put) throw new Error("object store does not support verified uploads");
+  await deps.objectStore.put(file.objectKey, bytes, { contentType: file.mime });
 
   const now = deps.clock.now();
   const outcome = await deps.db.transaction(async (tx) => {
@@ -138,6 +153,7 @@ export async function completeFile(
   if (outcome.kind === "full") return discard(deps, file, new AppError("quota_exceeded", QUOTA_FULL));
   const completed = outcome.row;
   if (!completed?.completedAt || completed.deletedAt) throw notFound(FILE_NOT_FOUND);
+  await deps.objectStore.delete(uploadKey);
   if (outcome.kind === "completed")
     await deps.eventBus.publish({
       busEventId: deps.ids.uuid(),

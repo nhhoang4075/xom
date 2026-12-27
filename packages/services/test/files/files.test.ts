@@ -51,6 +51,8 @@ function putObject(key: string, body: Uint8Array) {
   fs.writeFileSync(full, body);
 }
 
+const keyOf = (uploadUrl: string) => new URL(uploadUrl).pathname.replace("/dev/objects/", "");
+
 const objectExists = (key: string) => fs.existsSync(path.join(objectStore.baseDir, key));
 
 async function seed(visibility: "public" | "private" = "private") {
@@ -81,8 +83,8 @@ const pdfRequest = (name = "Báo cáo.pdf", sizeBytes = PDF.length) => ({
 
 async function uploaded(spaceId: string, userId: string, name = "Báo cáo.pdf", body = PDF) {
   const { d } = capture();
-  const { fileId } = await createFile(d, userId, spaceId, pdfRequest(name, body.length));
-  putObject(`spaces/${spaceId}/files/${fileId}`, body);
+  const { fileId, uploadUrl } = await createFile(d, userId, spaceId, pdfRequest(name, body.length));
+  putObject(keyOf(uploadUrl), body);
   await completeFile(d, userId, fileId);
   return fileId;
 }
@@ -194,14 +196,29 @@ describe("completeFile", () => {
   test("a good upload is completed once and emits file.added once", async () => {
     const { spaceId, memberId } = await seed();
     const { d, events } = capture();
-    const { fileId } = await createFile(d, memberId, spaceId, pdfRequest());
-    putObject(`spaces/${spaceId}/files/${fileId}`, PDF);
+    const { fileId, uploadUrl } = await createFile(d, memberId, spaceId, pdfRequest());
+    putObject(keyOf(uploadUrl), PDF);
     const file = await completeFile(d, memberId, fileId);
     expect(file).toMatchObject({ fileId, name: "Báo cáo.pdf", sizeBytes: PDF.length, openCount: 0 });
     expect(await completeFile(d, memberId, fileId)).toEqual(file);
     expect(events.map((e) => [e.type, e.data])).toEqual([
       ["file.added", { fileId, uploaderId: memberId, zoneId: null, source: "upload", sizeBytes: PDF.length }],
     ]);
+  });
+
+  test("writing to the upload URL again after completion does not change the stored file", async () => {
+    const { spaceId, memberId } = await seed();
+    const { fileId, uploadUrl } = await createFile(deps, memberId, spaceId, pdfRequest());
+    putObject(keyOf(uploadUrl), PDF);
+    await completeFile(capture().d, memberId, fileId);
+    const stored = path.join(objectStore.baseDir, `spaces/${spaceId}/files/${fileId}`);
+    expect(objectExists(keyOf(uploadUrl))).toBe(false);
+
+    putObject(keyOf(uploadUrl), new TextEncoder().encode("PK swapped after the check"));
+
+    expect(new Uint8Array(fs.readFileSync(stored))).toEqual(PDF);
+    await completeFile(capture().d, memberId, fileId);
+    expect(new Uint8Array(fs.readFileSync(stored))).toEqual(PDF);
   });
 
   test("before the object exists it is a 400 and the row stays for a retry", async () => {
@@ -220,24 +237,25 @@ describe("completeFile", () => {
       [zip, "file_type_not_allowed", zip.length],
     ];
     for (const [body, code, declared] of cases) {
-      const { fileId } = await createFile(deps, memberId, spaceId, pdfRequest("a.pdf", declared));
+      const { fileId, uploadUrl } = await createFile(deps, memberId, spaceId, pdfRequest("a.pdf", declared));
       const key = `spaces/${spaceId}/files/${fileId}`;
-      putObject(key, body);
+      putObject(keyOf(uploadUrl), body);
       expect(await codeOf(completeFile(deps, memberId, fileId))).toBe(code);
       expect(await rowOf(fileId)).toBeNull();
       expect(objectExists(key)).toBe(false);
+      expect(objectExists(keyOf(uploadUrl))).toBe(false);
     }
   });
 
   test("the quota is checked again with the real size", async () => {
     const { spaceId, memberId, otherId } = await seed();
-    const { fileId } = await createFile(deps, memberId, spaceId, pdfRequest());
+    const { fileId, uploadUrl } = await createFile(deps, memberId, spaceId, pdfRequest());
     const filler = await createFile(deps, otherId, spaceId, pdfRequest("filler.pdf", 10));
     await deps.db
       .update(schema.files)
       .set({ sizeBytes: GB - 5 })
       .where(eq(schema.files.id, filler.fileId));
-    putObject(`spaces/${spaceId}/files/${fileId}`, PDF);
+    putObject(keyOf(uploadUrl), PDF);
     expect(await codeOf(completeFile(deps, memberId, fileId))).toBe("quota_exceeded");
     expect(await rowOf(fileId)).toBeNull();
   });
@@ -249,18 +267,18 @@ describe("completeFile", () => {
     const second = await createFile(deps, memberId, spaceId, pdfRequest("second.pdf"));
     const filler = await createFile(deps, otherId, spaceId, pdfRequest("filler.pdf", 10));
     await setFileSize(filler.fileId, GB);
-    putObject(`spaces/${spaceId}/files/${first.fileId}`, PDF);
+    putObject(keyOf(first.uploadUrl), PDF);
     expect(await codeOf(completeFile(deps, memberId, first.fileId))).toBe("no error");
     await setFileSize(filler.fileId, 3 * GB - 2 * PDF.length + 1);
-    putObject(`spaces/${spaceId}/files/${second.fileId}`, PDF);
+    putObject(keyOf(second.uploadUrl), PDF);
     expect(await codeOf(completeFile(deps, memberId, second.fileId))).toBe("quota_exceeded");
     expect(await rowOf(second.fileId)).toBeNull();
   });
 
   test("someone else gets 404 for a pending file", async () => {
     const { spaceId, memberId, otherId } = await seed();
-    const { fileId } = await createFile(deps, memberId, spaceId, pdfRequest());
-    putObject(`spaces/${spaceId}/files/${fileId}`, PDF);
+    const { fileId, uploadUrl } = await createFile(deps, memberId, spaceId, pdfRequest());
+    putObject(keyOf(uploadUrl), PDF);
     expect(await codeOf(completeFile(deps, otherId, fileId))).toBe("not_found");
   });
 });
@@ -382,11 +400,11 @@ describe("getFilePreview", () => {
   async function uploadedText(spaceId: string, userId: string) {
     const { d } = capture();
     const body = new TextEncoder().encode("Xin chào");
-    const { fileId } = await createFile(d, userId, spaceId, {
+    const { fileId, uploadUrl } = await createFile(d, userId, spaceId, {
       ...pdfRequest("ghi chú.txt", body.length),
       contentType: "text/plain",
     });
-    putObject(`spaces/${spaceId}/files/${fileId}`, body);
+    putObject(keyOf(uploadUrl), body);
     await completeFile(d, userId, fileId);
     return { fileId, size: body.length };
   }
@@ -557,11 +575,23 @@ describe("purgeExpiredFiles", () => {
     expect((await getFileQuota(deps, memberId, spaceId, {})).usedBytes).toBe(PDF.length);
   });
 
+  test("purging a file also removes whatever was written to its upload URL afterwards", async () => {
+    const { spaceId, memberId } = await seed();
+    const { fileId, uploadUrl } = await createFile(deps, memberId, spaceId, pdfRequest());
+    putObject(keyOf(uploadUrl), PDF);
+    await completeFile(capture().d, memberId, fileId);
+    putObject(keyOf(uploadUrl), PDF);
+    await deleteFile(capture().d, memberId, fileId);
+    clock.advance(30 * DAY + 1);
+    await purgeExpiredFiles(deps);
+    expect(objectExists(keyOf(uploadUrl))).toBe(false);
+  });
+
   test("an upload left pending for more than 24 hours loses its object and its row", async () => {
     const { spaceId, memberId } = await seed();
     const pending = await createFile(deps, memberId, spaceId, pdfRequest("left.pdf"));
     const objectKey = `spaces/${spaceId}/files/${pending.fileId}`;
-    putObject(objectKey, PDF);
+    putObject(keyOf(pending.uploadUrl), PDF);
     clock.advance(24 * 60 * 60 * 1000);
     const fresh = await createFile(deps, memberId, spaceId, pdfRequest("fresh.pdf"));
     await purgeExpiredFiles(deps);
@@ -604,7 +634,7 @@ test("chat uploads must be verified before attachment and previews do not count 
   const { spaceId, memberId, otherId, strangerId } = await seed();
   const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
   const { d, events } = capture();
-  const { fileId } = await createFile(d, memberId, spaceId, {
+  const { fileId, uploadUrl } = await createFile(d, memberId, spaceId, {
     name: "clip.png",
     contentType: "image/png",
     sizeBytes: png.length,
@@ -614,7 +644,7 @@ test("chat uploads must be verified before attachment and previews do not count 
   });
   expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(false);
   expect(await codeOf(getChatImage(d, otherId, fileId))).toBe("not_found");
-  putObject(`spaces/${spaceId}/files/${fileId}`, png);
+  putObject(keyOf(uploadUrl), png);
   expect(await completeFile(d, memberId, fileId)).toMatchObject({ source: "chat", folder: "Từ chat" });
   expect(await canAttachChatImage(d, spaceId, memberId, fileId)).toBe(true);
   expect(await canAttachChatImages(d, spaceId, memberId, [fileId])).toBe(true);
@@ -635,7 +665,7 @@ test("owner/admin can read a trashed chat image for 30 days; members cannot", as
   const { spaceId, memberId, otherId, adminId } = await seed();
   const png = Uint8Array.of(137, 80, 78, 71, 13, 10, 26, 10);
   const { d } = capture();
-  const { fileId } = await createFile(d, memberId, spaceId, {
+  const { fileId, uploadUrl } = await createFile(d, memberId, spaceId, {
     name: "clip.png",
     contentType: "image/png",
     sizeBytes: png.length,
@@ -643,7 +673,7 @@ test("owner/admin can read a trashed chat image for 30 days; members cannot", as
     folder: "Ignored",
     source: "chat",
   });
-  putObject(`spaces/${spaceId}/files/${fileId}`, png);
+  putObject(keyOf(uploadUrl), png);
   await completeFile(d, memberId, fileId);
   await deleteFile(d, memberId, fileId);
   expect((await getChatImage(d, adminId, fileId)).url).toContain(fileId);
