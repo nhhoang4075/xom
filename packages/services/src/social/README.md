@@ -14,6 +14,7 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 | `reactions.ts` | `addReaction`, `removeReaction` | Idempotent reactions on posts and comments; whoever can read the target can react. |
 | `reaction-summaries.ts` | `reactionsByTarget`, `emptyReactions` | Load per-emoji counts and distinct users for a page of readable posts or comments. Show the two most recent reactors, breaking ties by user ID. |
 | `comments.ts` | `listComments`, `createComment`, `deleteComment` | Readable comments, creation events and soft deletion. |
+| `search.ts` | `search` (F-SOC-07): people by display name or @handle and public xóm by name, newest first, one cursor over both. `private` and `unlisted` xóm never appear; posts are not searched yet. |
 
 ## Post photos
 

@@ -24,7 +24,8 @@ export type CursorKind =
   | "fund_ledger"
   | "space_purchases"
   | "focus_sessions"
-  | "join_requests";
+  | "join_requests"
+  | "search";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

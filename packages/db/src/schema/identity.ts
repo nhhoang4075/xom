@@ -25,6 +25,8 @@ export const users = pgTable(
   (t) => [
     uniqueIndex("users_handle_key").on(t.handle),
     uniqueIndex("users_email_key").on(t.email),
+    index("users_handle_trgm_idx").using("gin", t.handle.op("gin_trgm_ops")),
+    index("users_display_name_trgm_idx").using("gin", t.displayName.op("gin_trgm_ops")),
     check("users_handle_format", sql`${t.handle} ~ '^[a-z0-9_]{3,30}$'`),
     check("users_email_lower", sql`${t.email} IS NULL OR ${t.email} = lower(${t.email})`),
     check("users_email_present", sql`${t.deletedAt} IS NOT NULL OR ${t.email} IS NOT NULL`),

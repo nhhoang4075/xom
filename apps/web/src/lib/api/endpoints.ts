@@ -57,6 +57,7 @@ import type {
   RecordingDto,
   RenameBoardPageRequest,
   ResolveJoinRequestRequest,
+  SearchResult,
   ShowBoardPageRequest,
   Space,
   SpaceItem,
@@ -86,6 +87,7 @@ const occurrenceQuery = (occurrence?: string) =>
   occurrence === undefined ? "" : `?occurrence=${encodeURIComponent(occurrence)}`;
 
 export const api = {
+  search: (q: string) => request<{ items: SearchResult[] }>("GET", `/search?q=${encodeURIComponent(q)}`),
   createChatImage: (body: CreateChatImageRequest) =>
     request<{ chatImageId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
       "POST",

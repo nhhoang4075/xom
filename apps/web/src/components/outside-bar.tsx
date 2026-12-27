@@ -1,14 +1,14 @@
 "use client";
 
 import { Button, Icon, Logo, Menu } from "@xom/ui";
-import { LogOut, Palette, Search, Settings, User } from "lucide-react";
+import { LogOut, Palette, Settings, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
 import { NotificationBell } from "#src/components/notification-bell.tsx";
+import { QuickSearch } from "#src/components/quick-search.tsx";
 import { useAuth } from "#src/providers/auth.tsx";
 import styles from "./outside-bar.module.css";
-import { Soon } from "./soon.tsx";
 import { ThemeMenu } from "./theme-menu.tsx";
 
 export function OutsideBar() {
@@ -33,13 +33,7 @@ export function OutsideBar() {
         <span className={styles.spacer} />
         {me ? (
           <>
-            <Soon className={styles.searchSlot}>
-              <button type="button" className={styles.search} disabled>
-                <Icon icon={Search} size={16} />
-                Tìm…
-                <kbd className={styles.kbd}>⌘K</kbd>
-              </button>
-            </Soon>
+            <QuickSearch />
             <ThemeMenu className={styles.bell} />
             <NotificationBell className={styles.bell} />
             <Menu

@@ -372,6 +372,13 @@
       "when": 1798380487895,
       "tag": "0052_builtin_note_board",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1798385479978,
+      "tag": "0053_search_trigram_indexes",
+      "breakpoints": true
     }
   ]
 }
