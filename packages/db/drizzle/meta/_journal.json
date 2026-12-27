@@ -358,6 +358,13 @@
       "when": 1798375752664,
       "tag": "0050_vote_reason_voters",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1798376460218,
+      "tag": "0051_profile_fields",
+      "breakpoints": true
     }
   ]
 }
