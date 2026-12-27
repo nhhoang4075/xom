@@ -691,7 +691,7 @@ export const busExamples: BusByType = {
   "meetup.reminded": {
     ...env("meetup.reminded"),
     type: "meetup.reminded",
-    data: { meetupId: ids.meetup, userIds: [ids.an, ids.minh] },
+    data: { meetupId: ids.meetup, startsAt: T + 600_000, userIds: [ids.an, ids.minh] },
   },
   "reward.granted": {
     ...env("reward.granted"),

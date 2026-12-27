@@ -571,6 +571,7 @@ export const MeetupRemindedEvent = defineBusEvent(
   "Job nhắc 10 phút trước đã chạy; world gửi meetup:starting.",
   {
     meetupId: Id,
+    startsAt: EpochMs.optional(),
     userIds: z.array(Id),
   },
 );

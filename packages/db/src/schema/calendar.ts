@@ -39,6 +39,7 @@ export const meetups = pgTable(
     seriesEndsAt: tstz("series_ends_at"),
     exceptions: jsonb<readonly MeetupException[]>("exceptions").notNull().default(sql`'[]'::jsonb`),
     reserveZone: boolean("reserve_zone").notNull().default(false),
+    timeSetAt: tstz("time_set_at"),
     notesDocName: text("notes_doc_name"),
     cancelledAt: tstz("cancelled_at"),
     ...timestamps(),

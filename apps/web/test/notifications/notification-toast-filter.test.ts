@@ -44,3 +44,9 @@ test("a mention toast appears when the user is not reading that exact channel", 
 test("non-mention notifications are not suppressed by the chat filter", () => {
   expect(shouldShowNotificationToast({ kind: "chat_dm", data: {} }, null)).toBe(true);
 });
+
+test("an event reminder of the open xóm leaves its toast to meetup:starting", () => {
+  const reminder = { kind: "meetup_starting" as const, data: { spaceId: "space-1" } };
+  expect(shouldShowNotificationToast(reminder, null, "space-1")).toBe(false);
+  expect(shouldShowNotificationToast(reminder, null, "space-2")).toBe(true);
+});

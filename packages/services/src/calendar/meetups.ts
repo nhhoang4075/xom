@@ -159,9 +159,10 @@ function rootView(row: MeetupRow): OccurrenceView {
 
 export function occurrenceView(row: MeetupRow, occurrence: EffectiveOccurrence): OccurrenceView {
   const seriesCancelled = row.cancelledAt !== null && occurrence.endsAt > row.cancelledAt.getTime();
+  const { timeSetAt: _, ...effective } = occurrence;
   return {
     ...row,
-    ...occurrence,
+    ...effective,
     startsAt: new Date(occurrence.startsAt),
     endsAt: new Date(occurrence.endsAt),
     cancelledAt:
@@ -439,10 +440,15 @@ export async function updateMeetup(
     );
     ensureOccurrencesApart(occurrences);
     await reserveZones(tx, row.spaceId, occurrences, row.id);
+    const rescheduled =
+      series.startsAt.getTime() !== locked.startsAt.getTime() ||
+      series.rrule !== locked.rrule ||
+      series.timezone !== locked.timezone;
     const [next] = await tx
       .update(meetups)
       .set({
         ...series,
+        ...(rescheduled ? { timeSetAt: now } : {}),
         ...seriesBounds(series),
         ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
         updatedAt: now,

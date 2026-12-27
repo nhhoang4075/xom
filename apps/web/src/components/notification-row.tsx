@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Avatar } from "#src/components/avatar.tsx";
 import {
   formatNotificationTime,
+  notificationGoTo,
   notificationIcon,
   notificationTarget,
   notificationText,
@@ -48,6 +49,7 @@ export function NotificationRow({
         <span className={styles.text}>{notificationText(notification)}</span>
         <span className={styles.time}>{formatNotificationTime(notification.t)}</span>
       </span>
+      {notificationGoTo(notification) ? <span className={styles.goTo}>Đi tới</span> : null}
       {notification.readAt === null ? <Badge variant="dot" tone="accent" label="Chưa đọc" /> : null}
     </>
   );

@@ -42,6 +42,7 @@ import { consoleLogger, type Logger } from "./logger.ts";
 import { createLookSync } from "./look-sync.ts";
 import { createMediaGrants } from "./media-grants.ts";
 import { createMediaRemovals } from "./media-removals.ts";
+import { createMeetupReminderSync } from "./meetup-reminder-sync.ts";
 import { createMeetupSync } from "./meetup-sync.ts";
 import { createMemberEviction, WORLD_GROUP_PREFIX } from "./member-eviction.ts";
 import { createMembershipCheck } from "./membership.ts";
@@ -555,6 +556,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     const onZoneSettings = createZoneSettingsSync({ db, log, now, runtimes });
     const onLookChanged = createLookSync({ db, now, runtimes, userConns });
     const onChatRemoved = createChatRemovalSync({ runtimes, userConns, now, encode, sendBytes });
+    const onMeetupReminded = createMeetupReminderSync({ db, runtimes, now, encode, sendBytes });
     const onMeetupEvent = createMeetupSync({ runtimes, now, encode, sendBytes });
     const onReservationsChanged = createZoneReservationSync({
       log,
@@ -578,6 +580,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "meetup.updated",
           "meetup.cancelled",
           "meetup.rsvp_changed",
+          "meetup.reminded",
           "radio.playlist_changed",
         ],
       },
@@ -629,6 +632,10 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
         }
         if (busEvent.type === "chat.removed") {
           await onChatRemoved(busEvent);
+          return;
+        }
+        if (busEvent.type === "meetup.reminded") {
+          await onMeetupReminded(busEvent);
           return;
         }
         if (
