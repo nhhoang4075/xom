@@ -22,6 +22,7 @@ import {
   zoneRoomLive,
 } from "@xom/core/rules/proximity";
 import type { ServerMessage } from "@xom/protocol";
+import { cameraBackgroundOf } from "#src/lib/media/camera-background.ts";
 import type {
   MediaErrorKind,
   MediaErrorView,
@@ -76,6 +77,7 @@ export const IDLE_MEDIA_SNAPSHOT: MediaSnapshot = {
   localMic: false,
   localSpeaking: false,
   localCamera: false,
+  localCameraStream: null,
   localScreenShare: false,
   localScreenSurface: null,
   participants: [],
@@ -115,6 +117,7 @@ export class MediaSession {
     camera: null,
     speaker: null,
   };
+  private appliedCameraBackground = "null";
   private appliedSendQuality: MediaSendQuality | null = null;
   private snapshot: MediaSnapshot = IDLE_MEDIA_SNAPSHOT;
   private signature = "";
@@ -557,6 +560,7 @@ export class MediaSession {
     slot.status = "connected";
     this.errors.delete("room");
     await this.applySendQuality(client);
+    await this.applyCameraBackground(client);
     await this.applyDevices(client);
     await this.applyLocal();
     if (slot.generation !== generation) return;
@@ -697,6 +701,10 @@ export class MediaSession {
         if (slot.generation !== generation) return;
         this.deviceFailed(device, code);
       },
+      onCameraBackgroundStopped: (reason) => {
+        if (slot.generation !== generation) return;
+        this.deps.onCameraBackgroundStopped?.(reason);
+      },
       onScreenShareEnded: () => {
         if (slot.generation !== generation || kind !== "zone") return;
         if (this.actualScreenShare) {
@@ -754,6 +762,17 @@ export class MediaSession {
     if (!result.ok) this.errors.set("camera", { kind: "camera", code: result.error, room: this.active });
   }
 
+  private async applyCameraBackground(client: MediaClient): Promise<void> {
+    const wanted = cameraBackgroundOf(this.deps.settings.get());
+    this.appliedCameraBackground = JSON.stringify(wanted);
+    const result = await client.setCameraBackground(wanted);
+    if (!result.ok) this.errors.set("camera", { kind: "camera", code: result.error, room: this.active });
+  }
+
+  private activeClient(): MediaClient | null {
+    return this.active ? this.slots[this.active].client : null;
+  }
+
   private async applyDevices(client: MediaClient): Promise<void> {
     const s = this.deps.settings.get();
     const wanted: Record<MediaDeviceKind, string | null> = {
@@ -790,6 +809,9 @@ export class MediaSession {
     this.appliedSubscription.clear();
     this.appliedVolume.clear();
     this.updateSubscriptions();
+    this.refresh();
+    if (JSON.stringify(cameraBackgroundOf(s)) === this.appliedCameraBackground) return;
+    await this.applyCameraBackground(client);
     this.refresh();
   }
 
@@ -908,6 +930,7 @@ export class MediaSession {
       localMic: this.reported(this.desiredMic, this.actualMic),
       localSpeaking: this.localSpeaking(),
       localCamera: this.reported(this.desiredCamera, this.actualCamera),
+      localCameraStream: this.actualCamera ? (this.activeClient()?.localCameraStream() ?? null) : null,
       localScreenShare: this.active === "zone" && this.actualScreenShare,
       localScreenSurface:
         this.active === "zone" && this.actualScreenShare
@@ -919,6 +942,7 @@ export class MediaSession {
     };
     const signature = JSON.stringify({
       ...next,
+      localCameraStream: next.localCameraStream?.id ?? null,
       participants: participants.map((p) => ({
         ...p,
         attachVideo: undefined,

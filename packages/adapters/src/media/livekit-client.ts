@@ -1,4 +1,7 @@
 import type {
+  CameraBackground,
+  CameraBackgroundStop,
+  MediaCameraStream,
   MediaClient,
   MediaClientErrorCode,
   MediaClientEvents,
@@ -18,6 +21,7 @@ import type {
 import {
   ConnectionQuality,
   DisconnectReason,
+  LocalVideoTrack,
   MediaDeviceFailure,
   type RemoteParticipant,
   type RemoteTrackPublication,
@@ -30,6 +34,7 @@ import {
   VideoPresets,
   VideoQuality,
 } from "livekit-client";
+import type { CameraBackgroundEffect } from "#src/media/camera-background.ts";
 import { LocalVoiceMeter } from "#src/media/local-voice-meter.ts";
 
 function mountVideo(
@@ -112,6 +117,17 @@ export function cameraPlanOf(quality: MediaSendQuality): {
   }
 }
 
+const BACKGROUND_CAPTURE_FPS = 30;
+
+export function cameraCaptureOf(
+  quality: MediaSendQuality,
+  background: CameraBackground | null,
+): VideoCaptureOptions {
+  const { capture } = cameraPlanOf(quality);
+  if (!background || !capture.resolution) return capture;
+  return { ...capture, resolution: { ...capture.resolution, frameRate: BACKGROUND_CAPTURE_FPS } };
+}
+
 export function screenSharePlanOf(mode: MediaScreenShareMode): {
   capture: ScreenShareCaptureOptions;
   publish: TrackPublishOptions;
@@ -156,6 +172,9 @@ export class LiveKitMediaClient implements MediaClient {
   private cameraWanted = false;
   private cameraQueue: Promise<void> = Promise.resolve();
   private receiveVideoQuality: MediaReceiveVideoQuality = "auto";
+  private background: CameraBackground | null = null;
+  private effect: CameraBackgroundEffect | null = null;
+  private processedStream: MediaStream | null = null;
   private readonly voice: LocalVoiceMeter;
 
   constructor(private readonly events: MediaClientEvents) {
@@ -240,6 +259,9 @@ export class LiveKitMediaClient implements MediaClient {
     document.removeEventListener("pointerdown", this.resumeAudio);
     document.removeEventListener("keydown", this.resumeAudio);
     this.voice.stop();
+    this.cameraWanted = false;
+    this.background = null;
+    this.closeEffect();
     await this.room.disconnect();
     this.subscriptions.clear();
   }
@@ -274,9 +296,109 @@ export class LiveKitMediaClient implements MediaClient {
     return result;
   }
 
-  private publishCamera(enabled: boolean): Promise<unknown> {
-    const plan = cameraPlanOf(this.sendQuality);
-    return this.room.localParticipant.setCameraEnabled(enabled, plan.capture, plan.publish);
+  private async publishCamera(enabled: boolean): Promise<void> {
+    const participant = this.room.localParticipant;
+    const { publish } = cameraPlanOf(this.sendQuality);
+    const capture = cameraCaptureOf(this.sendQuality, this.background);
+    if (!enabled || !this.background || participant.getTrackPublication(Track.Source.Camera)) {
+      await participant.setCameraEnabled(enabled, capture, publish);
+      return;
+    }
+    const [track] = await participant.createTracks({ video: capture });
+    if (!(track instanceof LocalVideoTrack)) return;
+    try {
+      await this.startEffect(track);
+      if (this.cameraWanted) await participant.publishTrack(track, publish);
+      else this.dropTrack(track);
+    } catch (error) {
+      this.dropTrack(track);
+      throw error;
+    }
+  }
+
+  private dropTrack(track: LocalVideoTrack): void {
+    this.closeEffect();
+    track.stop();
+  }
+
+  private cameraTrack(): LocalVideoTrack | null {
+    const track = this.room.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+    return track instanceof LocalVideoTrack ? track : null;
+  }
+
+  private closeEffect(): void {
+    this.effect?.close();
+    this.effect = null;
+    this.processedStream = null;
+  }
+
+  private async startEffect(track: LocalVideoTrack): Promise<void> {
+    const background = this.background;
+    if (!background) return;
+    try {
+      const { CameraBackgroundEffect } = await import("#src/media/camera-background.ts");
+      const effect = await CameraBackgroundEffect.create(background, () => {
+        if (this.effect === effect) this.stopBackground("too_slow");
+      });
+      this.effect = effect;
+      await track.setProcessor(effect.processor);
+      await effect.ready();
+    } catch (error) {
+      if (track.getProcessor()) await track.stopProcessor().catch(() => {});
+      this.closeEffect();
+      if (this.background !== background) return;
+      this.background = null;
+      const { stopReasonOf } = await import("#src/media/camera-background.ts");
+      this.events.onCameraBackgroundStopped?.(stopReasonOf(error));
+    }
+  }
+
+  private stopBackground(reason: CameraBackgroundStop): void {
+    void this.setCameraBackground(null);
+    this.events.onCameraBackgroundStopped?.(reason);
+  }
+
+  async setCameraBackground(background: CameraBackground | null): Promise<MediaClientResult> {
+    this.background = background;
+    return this.enqueueCamera(async () => {
+      if (this.background !== background) return;
+      const track = this.cameraTrack();
+      if (!track) return;
+      if (track.isMuted) {
+        this.closeEffect();
+        await this.room.localParticipant.unpublishTrack(track);
+        return;
+      }
+      if (!background) {
+        this.closeEffect();
+        await track.stopProcessor();
+        return;
+      }
+      if (this.effect) {
+        try {
+          await this.effect.switchTo(background);
+        } catch {
+          this.stopBackground("load_failed");
+        }
+        return;
+      }
+      const { deviceId } = track.getSourceTrackSettings();
+      if (cameraPlanOf(this.sendQuality).capture.resolution?.frameRate !== BACKGROUND_CAPTURE_FPS)
+        await track.restartTrack({
+          ...cameraCaptureOf(this.sendQuality, background),
+          ...(deviceId ? { deviceId } : {}),
+        });
+      await this.startEffect(track);
+    });
+  }
+
+  localCameraStream(): MediaCameraStream | null {
+    const track = this.effect ? this.cameraTrack() : null;
+    if (!track || track.isMuted || !track.getProcessor()) return null;
+    const processed = track.mediaStreamTrack;
+    if (this.processedStream?.getVideoTracks()[0] !== processed)
+      this.processedStream = new MediaStream([processed]);
+    return this.processedStream;
   }
 
   async setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult> {

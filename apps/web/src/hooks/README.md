@@ -19,6 +19,8 @@ React hooks shared by several routes.
 | `use-table-tennis-controls.ts` | `useTableTennisControls`: table tennis paddle input. Left/Right or A/D move the paddle; Space, Up or W swing with spin from the held direction; on touch, a quick upward flick (24 px within 180 ms, spin from the sideways distance / 80) swings and a tap can serve. Returns the local aim used for the target ghost. |
 | `use-reduced-motion.ts` | `useReducedMotion()`: the account choice on `html[data-motion]`, else the system setting. |
 | `use-device-settings.ts` | `useDeviceSettings`: the stored `DeviceSettings` and a patch function. |
+| `use-camera-background.ts` | `useCameraBackground(stream, settings)`: the own preview with the background applied; the untouched stream while it loads or when it is off. |
+| `use-camera-background-stop.ts` | `useCameraBackgroundStop`: why the background turned itself off. `useCameraBackgroundNotice`: a toast when that happens. |
 | `use-media-devices.ts` | `useMediaDevices`: cameras, microphones and speakers, refreshed on `devicechange`. |
 | `use-device-stream.ts`, `use-mic-level.ts` | Preview stream of one device with its problem (`prompt`, `blocked`, `missing`, `busy`) and the 0 to 8 microphone level. |
 | `use-handle-status.ts` | `useHandleStatus`: whether a typed handle is free, checked with `GET /users/:handle` 300 ms after the last key. |

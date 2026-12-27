@@ -1,13 +1,14 @@
 "use client";
 
 import type { DeviceSettings } from "@xom/protocol";
-import { Button, Select, Switch } from "@xom/ui";
+import { Button, Select } from "@xom/ui";
 import { useEffect, useState } from "react";
+import { usePhone } from "#src/hooks/use-media-query.ts";
 import { deviceIdOf, deviceOptions, selectedDevice } from "#src/lib/device/device-select.ts";
 import type { DeviceLists } from "#src/lib/device/enumerate-devices.ts";
 import { canChooseSpeaker, playTestTone } from "#src/lib/device/play-test-tone.ts";
+import { BackgroundBlurControl, BackgroundImageControl } from "./camera-background-control.tsx";
 import styles from "./device-pickers.module.css";
-import { Soon } from "./soon.tsx";
 
 export function DevicePickers({
   devices,
@@ -20,6 +21,7 @@ export function DevicePickers({
   onChange: (patch: Partial<DeviceSettings>) => void;
   blurHint?: string;
 }) {
+  const phone = usePhone();
   const [canPickSpeaker, setCanPickSpeaker] = useState(true);
   useEffect(() => setCanPickSpeaker(canChooseSpeaker()), []);
 
@@ -66,14 +68,21 @@ export function DevicePickers({
         />
         <Button onClick={() => void playTestTone(settings.speakerDeviceId).catch(() => {})}>Thử</Button>
       </div>
-      <Soon className={styles.blur}>
-        <Switch
-          label="Làm mờ nền"
-          {...(blurHint ? { hint: blurHint } : {})}
-          checked={settings.backgroundBlur !== "off"}
-          disabled
-        />
-      </Soon>
+      {phone ? null : (
+        <>
+          <BackgroundBlurControl
+            settings={settings}
+            onChange={onChange}
+            {...(blurHint ? { hint: blurHint } : {})}
+          />
+          <div className={styles.row}>
+            <span className={styles.label} aria-hidden="true">
+              Ảnh nền
+            </span>
+            <BackgroundImageControl settings={settings} onChange={onChange} className={styles.control} />
+          </div>
+        </>
+      )}
     </>
   );
 }

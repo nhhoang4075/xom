@@ -1,4 +1,6 @@
 import type {
+  CameraBackgroundStop,
+  MediaCameraStream,
   MediaClientErrorCode,
   MediaClientFactory,
   MediaNetworkQuality,
@@ -45,6 +47,7 @@ export interface MediaSnapshot {
   localMic: boolean;
   localSpeaking: boolean;
   localCamera: boolean;
+  localCameraStream: MediaCameraStream | null;
   localScreenShare: boolean;
   localScreenSurface: MediaScreenSurface | null;
   participants: readonly MediaParticipantView[];
@@ -79,6 +82,7 @@ export interface MediaSessionDeps {
   loadFactory: (url: string) => Promise<MediaClientFactory>;
   sendRenew: (mediaRoom: string) => boolean;
   sendPublishing: (publishing: boolean) => boolean;
+  onCameraBackgroundStopped?: (reason: CameraBackgroundStop) => void;
   isPageVisible?: () => boolean;
   now: () => number;
 }

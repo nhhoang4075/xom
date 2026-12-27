@@ -536,6 +536,7 @@ Keys follow the contract (`DeviceSettings`, `DEFAULT_DEVICE_SETTINGS`).
 | `cameraDeviceId`, `micDeviceId`, `speakerDeviceId` | device id or null | null (system default) |
 | `mirrorSelf` | bool | `true` |
 | `backgroundBlur` | `off` · `light` · `strong` | `off` |
+| `backgroundImage` | `image:<key>` or null, key `bright_room` · `sunset` · `green_hills`; used instead of the blur | null |
 | `videoSend` | `auto` · `saver` · `standard` · `high` | `auto` |
 | `videoReceive` | `auto` · `data_saver` · `audio_only` | `auto` |
 | `screenShareMode` | `text` · `video` | `text` |
@@ -553,7 +554,6 @@ Not yet in the contract, to be added when building the matching feature:
 | `micOnJoin`, `camOnJoin` | bool | `true`, `false` | device check screen (S9) |
 | `skipPrejoin` | bool | `false` | device check screen (S9) |
 | `noiseSuppression` | bool | `true` | device check screen (S9) |
-| image background (`image:<key>` alongside `backgroundBlur`) | | | virtual background with an image |
 
 ### 6.4 Default notification matrix (`notify[type][channel]`)
 
@@ -683,3 +683,4 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.15 | 27/12/2026 | §4.4: editing the whole series changes only the occurrences that have not started (F-CAL-02, project owner decided, see `_decisions.md`) |
 | 1.16 | 27/12/2026 | §6.1: `focus.autoJoinZoneRhythm` moves from "Not yet in the contract" to the main table (#369; project owner approved 27/12/2026, see `_decisions.md`) |
 | 1.17 | 27/12/2026 | §4.2 removes automatic microphone behavior at shared rhythm breaks; §6.1 removes `focus.unmuteOnBreak` (project owner decision, see `_decisions.md`) |
+| 1.18 | 27/12/2026 | §6.3: `backgroundImage` (`image:<key>`) moves from "Not yet in the contract" to the main table (F-MED-04, project owner decided, see `_decisions.md`) |
