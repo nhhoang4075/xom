@@ -6,10 +6,12 @@ import styles from "./calendar-view.module.css";
 
 export function MeetupFacts({
   meetup,
+  timeZone,
   zoneName,
   onGoTo,
 }: {
   meetup: Meetup;
+  timeZone: string;
   zoneName: string | undefined;
   onGoTo?: (() => void) | undefined;
 }) {
@@ -18,7 +20,7 @@ export function MeetupFacts({
     <ul className={styles.facts}>
       <li className={styles.fact}>
         <Icon icon={Clock} size={16} />
-        {dateLabel(meetup.startsAt)} · {timeRange(meetup)}
+        {dateLabel(meetup.startsAt, timeZone)} · {timeRange(meetup, timeZone)}
       </li>
       {repeat ? (
         <li className={styles.fact}>

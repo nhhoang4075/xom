@@ -1,35 +1,62 @@
+import { DAY_MS, dayKey, dayStart } from "@xom/core/rules/time";
 import type { Meetup } from "@xom/protocol";
+import { zonedParts } from "./zoned-time.ts";
 
 export type MeetupStatus = "upcoming" | "live" | "ended" | "cancelled";
 
-export type DayGroup = { key: string; date: Date; items: Meetup[] };
+export type DayGroup = { key: string; items: Meetup[] };
 
-const DAY_MS = 86_400_000;
+const dayNumber = (day: string) => Date.parse(day) / DAY_MS;
+const dayAt = (number: number) => new Date(number * DAY_MS).toISOString().slice(0, 10);
 
-export function startOfWeek(now: Date): Date {
-  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const offset = (day.getDay() + 6) % 7;
-  return new Date(day.getFullYear(), day.getMonth(), day.getDate() - offset);
+function dayParts(day: string): { year: number; month: number; date: number; weekday: number } {
+  const utc = new Date(day);
+  return {
+    year: utc.getUTCFullYear(),
+    month: utc.getUTCMonth() + 1,
+    date: utc.getUTCDate(),
+    weekday: utc.getUTCDay(),
+  };
 }
 
-export function weekRange(now: Date, weekOffset = 0): { from: Date; to: Date } {
-  const start = startOfWeek(now);
-  const from = new Date(start.getFullYear(), start.getMonth(), start.getDate() + weekOffset * 7);
-  const to = new Date(from.getFullYear(), from.getMonth(), from.getDate() + 7);
-  return { from, to };
+export function addDays(day: string, delta: number): string {
+  return dayAt(dayNumber(day) + delta);
 }
 
-export function monthRange(date: Date): { from: Date; to: Date } {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  return { from: new Date(year, month, 1), to: new Date(year, month + 1, 1) };
+export function startOfWeek(day: string): string {
+  return addDays(day, -((dayParts(day).weekday + 6) % 7));
 }
 
-export function shiftMonth(date: Date, delta: number): Date {
-  const year = date.getFullYear();
-  const month = date.getMonth() + delta;
-  const last = new Date(year, month + 1, 0).getDate();
-  return new Date(year, month, Math.min(date.getDate(), last));
+function daysRange(first: string, next: string, timeZone: string): { from: Date; to: Date } {
+  return {
+    from: new Date(dayStart(dayNumber(first), timeZone)),
+    to: new Date(dayStart(dayNumber(next), timeZone)),
+  };
+}
+
+export function weekRange(day: string, timeZone: string): { from: Date; to: Date } {
+  const first = startOfWeek(day);
+  return daysRange(first, addDays(first, 7), timeZone);
+}
+
+export function monthDays(day: string): string[] {
+  const { year, month } = dayParts(day);
+  const first = Date.UTC(year, month - 1, 1) / DAY_MS;
+  return Array.from({ length: Date.UTC(year, month, 1) / DAY_MS - first }, (_, index) =>
+    dayAt(first + index),
+  );
+}
+
+export function monthRange(day: string, timeZone: string): { from: Date; to: Date } {
+  const days = monthDays(day);
+  const first = days[0] ?? day;
+  return daysRange(first, addDays(first, days.length), timeZone);
+}
+
+export function shiftMonth(day: string, delta: number): string {
+  const { year, month, date } = dayParts(day);
+  const last = new Date(Date.UTC(year, month + delta, 0)).getUTCDate();
+  return dayAt(Date.UTC(year, month - 1 + delta, Math.min(date, last)) / DAY_MS);
 }
 
 export function meetupStatus(meetup: Meetup, now: number): MeetupStatus {
@@ -39,59 +66,66 @@ export function meetupStatus(meetup: Meetup, now: number): MeetupStatus {
   return "ended";
 }
 
-export function dayKey(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+export function occurrenceKey(meetup: Pick<Meetup, "meetupId" | "occurrence">): string {
+  return `${meetup.meetupId}:${meetup.occurrence}`;
 }
 
-export function groupByDay(meetups: readonly Meetup[]): DayGroup[] {
+export function replaceMeetup(items: readonly Meetup[], updated: Meetup): Meetup[] {
+  return items.map((item) => {
+    if (item.meetupId !== updated.meetupId) return item;
+    if (item.rrule === null) return updated;
+    return { ...item, rsvpCounts: updated.rsvpCounts, myRsvp: updated.myRsvp };
+  });
+}
+
+export function groupByDay(meetups: readonly Meetup[], timeZone: string): DayGroup[] {
   const groups = new Map<string, DayGroup>();
   const sorted = [...meetups].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
   for (const meetup of sorted) {
-    const start = new Date(meetup.startsAt);
-    const key = dayKey(start);
+    const key = dayKey(Date.parse(meetup.startsAt), timeZone);
     const group = groups.get(key);
     if (group) group.items.push(meetup);
-    else
-      groups.set(key, {
-        key,
-        date: new Date(start.getFullYear(), start.getMonth(), start.getDate()),
-        items: [meetup],
-      });
+    else groups.set(key, { key, items: [meetup] });
   }
   return [...groups.values()];
 }
 
 const WEEKDAYS = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"] as const;
 
-export function dayLabel(date: Date, now: Date): string {
-  const label = `${WEEKDAYS[date.getDay()]} ${date.getDate()}/${date.getMonth() + 1}`;
-  const diff = Math.round(
-    (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) -
-      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) /
-      DAY_MS,
-  );
-  if (diff === 0) return `Hôm nay · ${label}`;
-  if (diff === 1) return `Ngày mai · ${label}`;
+function shortDate(day: string): string {
+  const { month, date } = dayParts(day);
+  return `${date}/${month}`;
+}
+
+export function monthLabel(day: string): string {
+  const { year, month } = dayParts(day);
+  return `Tháng ${month}/${year}`;
+}
+
+export function dayName(day: string): string {
+  const { year, month, date, weekday } = dayParts(day);
+  return `${WEEKDAYS[weekday]}, ngày ${date} tháng ${month} năm ${year}`;
+}
+
+export function dayLabel(day: string, today: string): string {
+  const label = `${WEEKDAYS[dayParts(day).weekday]} ${shortDate(day)}`;
+  if (day === today) return `Hôm nay · ${label}`;
+  if (day === addDays(today, 1)) return `Ngày mai · ${label}`;
   return label;
 }
 
-export function weekLabel(from: Date, to: Date): string {
-  const last = new Date(to.getFullYear(), to.getMonth(), to.getDate() - 1);
-  return `${from.getDate()}/${from.getMonth() + 1} – ${last.getDate()}/${last.getMonth() + 1}`;
+export function weekLabel(day: string): string {
+  const first = startOfWeek(day);
+  return `${shortDate(first)} – ${shortDate(addDays(first, 6))}`;
 }
 
-function clock(iso: string): string {
-  const date = new Date(iso);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+export function dateLabel(iso: string, timeZone: string): string {
+  const day = dayKey(Date.parse(iso), timeZone);
+  return `${WEEKDAYS[dayParts(day).weekday]}, ${shortDate(day)}`;
 }
 
-export function dateLabel(iso: string): string {
-  const date = new Date(iso);
-  return `${WEEKDAYS[date.getDay()]}, ${date.getDate()}/${date.getMonth() + 1}`;
-}
-
-export function timeRange(meetup: Pick<Meetup, "startsAt" | "endsAt">): string {
+export function timeRange(meetup: Pick<Meetup, "startsAt" | "endsAt">, timeZone: string): string {
+  const clock = (iso: string) => zonedParts(Date.parse(iso), timeZone).time;
   return `${clock(meetup.startsAt)}–${clock(meetup.endsAt)}`;
 }
 
@@ -99,19 +133,22 @@ export function repeatLabel(rrule: string | null): string | null {
   if (!rrule) return null;
   if (rrule.includes("FREQ=DAILY")) return "Lặp hằng ngày";
   if (rrule.includes("FREQ=WEEKLY")) return "Lặp hằng tuần";
+  if (rrule.includes("FREQ=MONTHLY")) return "Lặp hằng tháng";
   return "Lặp lại";
 }
 
-export type Repeat = "none" | "daily" | "weekly";
+export type Repeat = "none" | "daily" | "weekly" | "monthly";
 
 export function rruleOf(repeat: Repeat): string | null {
   if (repeat === "daily") return "FREQ=DAILY";
   if (repeat === "weekly") return "FREQ=WEEKLY";
+  if (repeat === "monthly") return "FREQ=MONTHLY";
   return null;
 }
 
-export function localDateTime(date: string, time: string): Date {
-  const [year = 0, month = 1, day = 1] = date.split("-").map(Number);
-  const [hour = 0, minute = 0] = time.split(":").map(Number);
-  return new Date(year, month - 1, day, hour, minute);
+export function repeatOf(rrule: string | null): Repeat {
+  if (rrule?.includes("FREQ=DAILY")) return "daily";
+  if (rrule?.includes("FREQ=WEEKLY")) return "weekly";
+  if (rrule?.includes("FREQ=MONTHLY")) return "monthly";
+  return "none";
 }

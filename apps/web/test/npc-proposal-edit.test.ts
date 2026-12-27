@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { NpcProposal } from "@xom/protocol";
-import { localClock, localDate, proposalInstant, proposalUpdate } from "#src/lib/calendar/proposal-edit.ts";
+import { proposalInstant, proposalUpdate } from "#src/lib/calendar/proposal-edit.ts";
+import { zonedParts } from "#src/lib/calendar/zoned-time.ts";
 
 const event = {
   title: "New title",
@@ -32,8 +33,10 @@ describe("calendar proposal edits", () => {
     });
   });
   test("untouched times preserve seconds, milliseconds and ambiguous local hour", () => {
-    for (const instant of [event.startsAt, event.endsAt, "2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"])
-      expect(proposalInstant(instant, localDate(instant), localClock(instant))).toBe(instant);
+    for (const instant of [event.startsAt, event.endsAt, "2026-11-01T05:30:00Z", "2026-11-01T06:30:00Z"]) {
+      const { date, time } = zonedParts(Date.parse(instant), "America/New_York");
+      expect(proposalInstant(instant, date, time, "America/New_York")).toBe(instant);
+    }
   });
   test("a proposed time is included without rounding", () => {
     expect(proposalUpdate({ ...proposal, changedFields: ["startsAt"] }, event)).toEqual({
@@ -44,7 +47,7 @@ describe("calendar proposal edits", () => {
     expect(() => proposalUpdate(NpcProposal.parse({ action: "update", event }), event)).toThrow();
   });
   test("invalid local dates are rejected rather than normalized", () => {
-    expect(() => proposalInstant(event.startsAt, "2026-02-30", "12:00")).toThrow();
+    expect(() => proposalInstant(event.startsAt, "2026-02-30", "12:00", "Asia/Ho_Chi_Minh")).toThrow();
   });
   test("the wire schema rejects unknown changed fields", () => {
     expect(NpcProposal.safeParse({ action: "update", event, changedFields: ["wrong"] }).success).toBe(false);

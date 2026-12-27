@@ -27,6 +27,7 @@ const render = (m: Meetup, onGoTo?: () => boolean) =>
   renderToStaticMarkup(
     <MeetupDetail
       meetup={m}
+      timeZone="Asia/Ho_Chi_Minh"
       rsvpRevision={0}
       zoneName="Phòng họp A"
       canManage={false}

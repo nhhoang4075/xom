@@ -1,10 +1,10 @@
 "use client";
 
-import { dayKey } from "#src/lib/calendar/week.ts";
+import { DAY_MS } from "@xom/core/rules/time";
+import { dayName, monthDays, monthLabel, startOfWeek } from "#src/lib/calendar/week.ts";
 import styles from "./month-grid.module.css";
 
 const WEEKDAY_LABELS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"] as const;
-const WEEKDAY_NAMES = ["Chủ nhật", "Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"] as const;
 
 export function MonthGrid({
   selected,
@@ -12,43 +12,37 @@ export function MonthGrid({
   eventDays,
   onSelect,
 }: {
-  selected: Date;
-  today: Date;
+  selected: string;
+  today: string;
   eventDays: ReadonlySet<string>;
-  onSelect: (date: Date) => void;
+  onSelect: (day: string) => void;
 }) {
-  const year = selected.getFullYear();
-  const month = selected.getMonth();
-  const monthStart = new Date(year, month, 1);
-  const leadingCells = (monthStart.getDay() + 6) % 7;
-  const dayCount = new Date(year, month + 1, 0).getDate();
-  const dates = Array.from({ length: dayCount }, (_, i) => new Date(year, month, i + 1));
-  const selectedKey = dayKey(selected);
-  const todayKey = dayKey(today);
+  const days = monthDays(selected);
+  const first = days[0] ?? selected;
+  const leadingCells = (Date.parse(first) - Date.parse(startOfWeek(first))) / DAY_MS;
 
   return (
-    <section className={styles.grid} aria-label={`Tháng ${month + 1} năm ${year}`}>
+    <section className={styles.grid} aria-label={monthLabel(selected)}>
       {WEEKDAY_LABELS.map((label) => (
         <span key={label} className={styles.weekday} aria-hidden="true">
           {label}
         </span>
       ))}
-      {dates.map((date) => {
-        const dateKey = dayKey(date);
-        const hasEvents = eventDays.has(dateKey);
+      {days.map((day) => {
+        const hasEvents = eventDays.has(day);
         return (
           <button
-            key={dateKey}
+            key={day}
             type="button"
             className={styles.day}
-            style={date.getDate() === 1 ? { gridColumnStart: leadingCells + 1 } : undefined}
-            aria-label={`${WEEKDAY_NAMES[date.getDay()]}, ngày ${date.getDate()} tháng ${month + 1} năm ${year}${hasEvents ? ", có sự kiện" : ""}`}
-            aria-current={dateKey === todayKey ? "date" : undefined}
-            aria-pressed={dateKey === selectedKey}
+            style={day === first ? { gridColumnStart: leadingCells + 1 } : undefined}
+            aria-label={`${dayName(day)}${hasEvents ? ", có sự kiện" : ""}`}
+            aria-current={day === today ? "date" : undefined}
+            aria-pressed={day === selected}
             data-has-events={hasEvents ? "" : undefined}
-            onClick={() => onSelect(date)}
+            onClick={() => onSelect(day)}
           >
-            {date.getDate()}
+            {Number(day.slice(8))}
           </button>
         );
       })}

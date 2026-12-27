@@ -1,4 +1,4 @@
-import { can, overlaps, validDuration } from "@xom/core/rules";
+import { can, type EffectiveOccurrence, hasOverlap, validDuration, validRepeat } from "@xom/core/rules";
 import { type DbOrTx, schema } from "@xom/db";
 import type {
   CreateMeetupRequest,
@@ -8,15 +8,25 @@ import type {
   UpdateMeetupRequest,
 } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, notInArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import type { z } from "zod";
+import {
+  keepStartedOccurrences,
+  meetupOccurrences,
+  rootOccurrences,
+  seriesBounds,
+  seriesTouches,
+} from "#src/calendar/meetup-occurrences.ts";
+import { ensureZoneForMeetup, reserveZones } from "#src/calendar/zone-reservations.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
+import { creatorTimezone, effectiveSpaceTimezone } from "#src/spaces/space-timezone.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 
-const { meetups, meetupRsvps, spaceBans, spaceMembers, users, zones } = schema;
+const { meetups, meetupRsvps, spaceBans, spaceMembers, users } = schema;
 type MeetupRow = typeof meetups.$inferSelect;
+type OccurrenceView = MeetupRow & { occurrence: string };
 
 async function requireMeetupMember(deps: Pick<Deps, "db">, spaceId: string, actorId: string) {
   const membership = await requireMember(deps, spaceId, actorId);
@@ -32,29 +42,27 @@ async function requireMeetupMember(deps: Pick<Deps, "db">, spaceId: string, acto
   return membership;
 }
 
-async function ensureZoneForMeetup(
-  deps: Pick<Deps, "db">,
-  spaceId: string,
-  zoneId: string,
-  role: "owner" | "admin" | "member" | "guest",
-  reserveZone: boolean,
-): Promise<void> {
-  const [zone] = await deps.db
-    .select({ id: zones.id })
-    .from(zones)
-    .where(and(eq(zones.id, zoneId), eq(zones.spaceId, spaceId)))
-    .limit(1);
-  if (!zone) throw notFound("Không tìm thấy phòng.");
-  if (reserveZone && !can(role, "meetup.reserve_zone")) {
-    throw forbidden("Bạn không có quyền giữ chỗ phòng này.");
+function ensureValidRepeat(startsAt: Date, rrule: string, timeZone: string): void {
+  if (!validRepeat({ startsAt: startsAt.getTime(), rrule, timeZone })) {
+    throw new AppError(
+      "validation_failed",
+      "Quy tắc lặp không hợp lệ: chỉ lặp hằng ngày, hằng tuần theo thứ (có thứ của ngày bắt đầu) hoặc hằng tháng, tối đa 52 lần.",
+    );
   }
 }
 
-function rejectRepeat(rrule: string | null | undefined): void {
-  // TODO(spec/01 §4.7): repeating events are not built yet, so a non-null rrule is rejected instead of being stored as a one-off event.
-  if (rrule !== undefined && rrule !== null) {
-    throw new AppError("validation_failed", "Sự kiện lặp lại chưa được hỗ trợ.");
+export function ensureOccurrencesApart(occurrences: readonly EffectiveOccurrence[]): void {
+  if (hasOverlap(occurrences.filter((occurrence) => occurrence.cancelledAt === null))) {
+    throw conflict("Các lần lặp của sự kiện bị trùng giờ với nhau.");
   }
+}
+
+async function meetupTimezone(
+  deps: Pick<Deps, "db" | "clock">,
+  space: typeof schema.spaces.$inferSelect,
+  hostId: string,
+): Promise<string> {
+  return effectiveSpaceTimezone(space, deps.clock.now().getTime()) ?? (await creatorTimezone(deps, hostId));
 }
 
 function rejectDeferredMeetupFeatures(input: {
@@ -68,13 +76,13 @@ function rejectDeferredMeetupFeatures(input: {
 }
 
 async function ensureInviteesAreMembers(
-  deps: Pick<Deps, "db">,
+  db: DbOrTx,
   spaceId: string,
   inviteeIds: string[],
 ): Promise<string[]> {
   const unique = [...new Set(inviteeIds)];
   if (unique.length === 0) return unique;
-  const rows = await deps.db
+  const rows = await db
     .select({ userId: spaceMembers.userId })
     .from(spaceMembers)
     .where(and(eq(spaceMembers.spaceId, spaceId), inArray(spaceMembers.userId, unique)));
@@ -84,40 +92,11 @@ async function ensureInviteesAreMembers(
   return unique;
 }
 
-async function lockZone(tx: DbOrTx, zoneId: string): Promise<void> {
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`meetup_zone:${zoneId}`}, 0))`);
-}
-
-async function ensureNoZoneOverlap(
-  db: DbOrTx,
-  zoneId: string,
-  startsAt: Date,
-  endsAt: Date,
-  excludeMeetupId?: string,
-): Promise<void> {
-  const conditions = [
-    eq(meetups.zoneId, zoneId),
-    eq(meetups.reserveZone, true),
-    isNull(meetups.cancelledAt),
-    lte(meetups.startsAt, endsAt),
-    gte(meetups.endsAt, startsAt),
-  ];
-  if (excludeMeetupId) conditions.push(ne(meetups.id, excludeMeetupId));
-
-  const candidates = await db
-    .select({ startsAt: meetups.startsAt, endsAt: meetups.endsAt })
-    .from(meetups)
-    .where(and(...conditions));
-
-  const target = { startsAt: startsAt.getTime(), endsAt: endsAt.getTime() };
-  for (const c of candidates) {
-    if (overlaps(target, { startsAt: c.startsAt.getTime(), endsAt: c.endsAt.getTime() })) {
-      throw conflict("Phòng đã được giữ chỗ trong khoảng thời gian này.");
-    }
-  }
-}
-
-async function hydrateMeetups(deps: Pick<Deps, "db">, rows: MeetupRow[], actorId: string): Promise<Meetup[]> {
+async function hydrateMeetups(
+  deps: Pick<Deps, "db">,
+  rows: OccurrenceView[],
+  actorId: string,
+): Promise<Meetup[]> {
   if (!rows.length) return [];
 
   const hostIds = [...new Set(rows.map((r) => r.hostId))];
@@ -157,6 +136,8 @@ async function hydrateMeetups(deps: Pick<Deps, "db">, rows: MeetupRow[], actorId
       startsAt: row.startsAt.toISOString(),
       endsAt: row.endsAt.toISOString(),
       rrule: row.rrule,
+      occurrence: row.occurrence,
+      timezone: row.timezone,
       autoRhythm: null,
       notesCollabDocId: null,
       rsvpCounts: counts.get(row.id) ?? { yes: 0, maybe: 0, no: 0 },
@@ -167,12 +148,36 @@ async function hydrateMeetups(deps: Pick<Deps, "db">, rows: MeetupRow[], actorId
   });
 }
 
-async function hydrateOne(
+function rootView(row: MeetupRow): OccurrenceView {
+  const [root] = rootOccurrences({ ...row, rrule: null });
+  if (!root) throw notFound("Không tìm thấy sự kiện.");
+  const kept = row.exceptions.some((exception) => exception.occurrence === root.occurrence && exception.kept);
+  return kept
+    ? occurrenceView(row, findOccurrence(row, root.occurrence))
+    : { ...row, occurrence: root.occurrence };
+}
+
+export function occurrenceView(row: MeetupRow, occurrence: EffectiveOccurrence): OccurrenceView {
+  const seriesCancelled = row.cancelledAt !== null && occurrence.endsAt > row.cancelledAt.getTime();
+  return {
+    ...row,
+    ...occurrence,
+    startsAt: new Date(occurrence.startsAt),
+    endsAt: new Date(occurrence.endsAt),
+    cancelledAt:
+      occurrence.cancelledAt !== null
+        ? new Date(occurrence.cancelledAt)
+        : seriesCancelled
+          ? row.cancelledAt
+          : null,
+  };
+}
+
+export async function hydrateOne(
   deps: Pick<Deps, "db">,
-  row: MeetupRow | undefined,
+  row: OccurrenceView,
   actorId: string,
 ): Promise<Meetup> {
-  if (!row) throw notFound("Không tìm thấy sự kiện.");
   const [meetup] = await hydrateMeetups(deps, [row], actorId);
   if (!meetup) throw notFound("Không tìm thấy sự kiện.");
   return meetup;
@@ -182,11 +187,15 @@ export async function getVisibleMeetupRow(
   deps: Pick<Deps, "db">,
   actorId: string,
   meetupId: string,
-): Promise<{ row: MeetupRow; role: "owner" | "admin" | "member" | "guest" }> {
+): Promise<{
+  row: MeetupRow;
+  role: "owner" | "admin" | "member" | "guest";
+  space: typeof schema.spaces.$inferSelect;
+}> {
   const [row] = await deps.db.select().from(meetups).where(eq(meetups.id, meetupId)).limit(1);
   if (!row) throw notFound("Không tìm thấy sự kiện.");
 
-  const { role } = await requireMeetupMember(deps, row.spaceId, actorId);
+  const { role, space } = await requireMeetupMember(deps, row.spaceId, actorId);
   if (row.visibility === "invited" && row.hostId !== actorId && role !== "owner" && role !== "admin") {
     const [invite] = await deps.db
       .select({ invited: meetupRsvps.invited })
@@ -203,7 +212,12 @@ export async function getVisibleMeetupRow(
       throw notFound("Không tìm thấy sự kiện.");
     }
   }
-  return { row, role };
+  return { row, role, space };
+}
+
+function occurrenceViews(row: MeetupRow): OccurrenceView[] {
+  if (row.rrule === null) return [rootView(row)];
+  return meetupOccurrences(row).map((occurrence) => occurrenceView(row, occurrence));
 }
 
 export async function listMeetups(
@@ -219,7 +233,7 @@ export async function listMeetups(
   const rows = await deps.db
     .select()
     .from(meetups)
-    .where(and(eq(meetups.spaceId, spaceId), gte(meetups.endsAt, fromDate), lte(meetups.startsAt, toDate)))
+    .where(and(eq(meetups.spaceId, spaceId), seriesTouches(fromDate, toDate)))
     .orderBy(asc(meetups.startsAt));
 
   if (!rows.length) return { items: [] };
@@ -251,7 +265,12 @@ export async function listMeetups(
       invitedIds.has(r.id),
   );
 
-  return { items: await hydrateMeetups(deps, visible, actorId) };
+  const expanded = visible
+    .flatMap((row) => occurrenceViews(row))
+    .filter((row) => row.endsAt >= fromDate && row.startsAt <= toDate)
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+
+  return { items: await hydrateMeetups(deps, expanded, actorId) };
 }
 
 export async function createMeetup(
@@ -260,7 +279,7 @@ export async function createMeetup(
   spaceId: string,
   input: z.output<typeof CreateMeetupRequest>,
 ): Promise<Meetup> {
-  const { role } = await requireMeetupMember(deps, spaceId, actorId);
+  const { role, space } = await requireMeetupMember(deps, spaceId, actorId);
   if (!can(role, "meetup.create")) throw forbidden("Bạn không có quyền tạo sự kiện.");
 
   const startsAt = new Date(input.startsAt);
@@ -268,39 +287,39 @@ export async function createMeetup(
   if (!validDuration(startsAt.getTime(), endsAt.getTime())) {
     throw new AppError("validation_failed", "Thời lượng sự kiện phải từ 5 phút đến 12 giờ.");
   }
-  rejectRepeat(input.rrule);
+  const timezone = await meetupTimezone(deps, space, actorId);
+  if (input.rrule !== null) ensureValidRepeat(startsAt, input.rrule, timezone);
   rejectDeferredMeetupFeatures(input);
-  if (input.reserveZone && !input.zoneId) {
-    throw new AppError("validation_failed", "Cần chọn phòng khi giữ chỗ.");
-  }
-  if (input.zoneId) {
-    await ensureZoneForMeetup(deps, spaceId, input.zoneId, role, input.reserveZone);
-  }
+  await ensureZoneForMeetup(deps.db, spaceId, role, input);
   const invitees =
-    input.visibility === "invited" ? await ensureInviteesAreMembers(deps, spaceId, input.inviteeIds) : [];
+    input.visibility === "invited" ? await ensureInviteesAreMembers(deps.db, spaceId, input.inviteeIds) : [];
 
   const now = deps.clock.now();
+  const { title, description, kind, zoneId, reserveZone, rrule } = input;
+  const series = {
+    title,
+    description,
+    kind,
+    zoneId,
+    reserveZone,
+    startsAt,
+    endsAt,
+    rrule,
+    timezone,
+    exceptions: [],
+  };
   const id = deps.ids.uuid();
   const inserted = await deps.db.transaction(async (tx) => {
-    if (input.reserveZone && input.zoneId) {
-      await lockZone(tx, input.zoneId);
-      await ensureNoZoneOverlap(tx, input.zoneId, startsAt, endsAt);
-    }
+    await reserveZones(tx, spaceId, meetupOccurrences(series));
     const [row] = await tx
       .insert(meetups)
       .values({
+        ...series,
+        ...seriesBounds(series),
         id,
         spaceId,
-        zoneId: input.zoneId,
         hostId: actorId,
-        title: input.title,
-        description: input.description,
-        kind: input.kind,
         visibility: input.visibility,
-        startsAt,
-        endsAt,
-        rrule: null,
-        reserveZone: input.reserveZone,
         createdAt: now,
         updatedAt: now,
       })
@@ -324,7 +343,7 @@ export async function createMeetup(
   });
   if (!inserted) throw new Error("Meetup insert returned no row");
 
-  const meetup = await hydrateOne(deps, inserted, actorId);
+  const meetup = await hydrateOne(deps, rootView(inserted), actorId);
   await deps.eventBus.publish({
     busEventId: deps.ids.uuid(),
     type: "meetup.created",
@@ -342,9 +361,23 @@ export async function createMeetup(
   return meetup;
 }
 
-export async function getMeetup(deps: Pick<Deps, "db">, actorId: string, meetupId: string): Promise<Meetup> {
+export function findOccurrence(row: MeetupRow, occurrence: string): EffectiveOccurrence {
+  const found =
+    row.rrule === null ? undefined : meetupOccurrences(row).find((o) => o.occurrence === occurrence);
+  if (!found) throw notFound("Không tìm thấy lần lặp này của sự kiện.");
+  return found;
+}
+
+export async function getMeetup(
+  deps: Pick<Deps, "db">,
+  actorId: string,
+  meetupId: string,
+  occurrence?: string,
+): Promise<Meetup> {
   const { row } = await getVisibleMeetupRow(deps, actorId, meetupId);
-  return hydrateOne(deps, row, actorId);
+  const view =
+    occurrence === undefined ? rootView(row) : occurrenceView(row, findOccurrence(row, occurrence));
+  return hydrateOne(deps, view, actorId);
 }
 
 export async function updateMeetup(
@@ -353,7 +386,7 @@ export async function updateMeetup(
   meetupId: string,
   input: z.output<typeof UpdateMeetupRequest>,
 ): Promise<Meetup> {
-  const { row, role } = await getVisibleMeetupRow(deps, actorId, meetupId);
+  const { row, role, space } = await getVisibleMeetupRow(deps, actorId, meetupId);
   if (!can(role, "meetup.update", { isAuthor: row.hostId === actorId })) {
     throw forbidden("Bạn không có quyền sửa sự kiện này.");
   }
@@ -361,45 +394,57 @@ export async function updateMeetup(
     throw conflict("Không thể sửa sự kiện đã bị huỷ.");
   }
 
-  const nextStartsAt = input.startsAt !== undefined ? new Date(input.startsAt) : row.startsAt;
-  const nextEndsAt = input.endsAt !== undefined ? new Date(input.endsAt) : row.endsAt;
-  if (!validDuration(nextStartsAt.getTime(), nextEndsAt.getTime())) {
-    throw new AppError("validation_failed", "Thời lượng sự kiện phải từ 5 phút đến 12 giờ.");
-  }
-  rejectRepeat(input.rrule);
   rejectDeferredMeetupFeatures(input);
-
-  const nextZoneId = input.zoneId !== undefined ? input.zoneId : row.zoneId;
-  const nextReserveZone = input.reserveZone !== undefined ? input.reserveZone : row.reserveZone;
-  if (nextReserveZone && !nextZoneId) {
-    throw new AppError("validation_failed", "Cần chọn phòng khi giữ chỗ.");
-  }
-  if (nextZoneId) {
-    await ensureZoneForMeetup(deps, row.spaceId, nextZoneId, role, nextReserveZone);
-  }
-  const nextVisibility = input.visibility ?? row.visibility;
-  const invitees =
-    input.inviteeIds !== undefined && nextVisibility === "invited"
-      ? await ensureInviteesAreMembers(deps, row.spaceId, input.inviteeIds)
-      : undefined;
+  const newSeriesTimezone = input.rrule != null ? await meetupTimezone(deps, space, row.hostId) : null;
 
   const now = deps.clock.now();
   const updated = await deps.db.transaction(async (tx) => {
-    if (nextReserveZone && nextZoneId) {
-      await lockZone(tx, nextZoneId);
-      await ensureNoZoneOverlap(tx, nextZoneId, nextStartsAt, nextEndsAt, row.id);
+    const [locked] = await tx.select().from(meetups).where(eq(meetups.id, meetupId)).for("update");
+    if (!locked) throw notFound("Không tìm thấy sự kiện.");
+    if (locked.cancelledAt !== null) throw conflict("Không thể sửa sự kiện đã bị huỷ.");
+    const rrule = input.rrule !== undefined ? input.rrule : locked.rrule;
+    const root = {
+      startsAt: input.startsAt !== undefined ? new Date(input.startsAt) : locked.startsAt,
+      endsAt: input.endsAt !== undefined ? new Date(input.endsAt) : locked.endsAt,
+      rrule,
+      timezone: locked.rrule === null ? (newSeriesTimezone ?? locked.timezone) : locked.timezone,
+    };
+    if (!validDuration(root.startsAt.getTime(), root.endsAt.getTime())) {
+      throw new AppError("validation_failed", "Thời lượng sự kiện phải từ 5 phút đến 12 giờ.");
     }
+    if (rrule !== null) ensureValidRepeat(root.startsAt, rrule, root.timezone);
+    const zoneId = input.zoneId !== undefined ? input.zoneId : locked.zoneId;
+    const reserveZone = input.reserveZone ?? locked.reserveZone;
+    await ensureZoneForMeetup(tx, locked.spaceId, role, { zoneId, reserveZone });
+    const invitees =
+      input.inviteeIds !== undefined && (input.visibility ?? locked.visibility) === "invited"
+        ? await ensureInviteesAreMembers(tx, locked.spaceId, input.inviteeIds)
+        : undefined;
+    const dates = new Set(rootOccurrences(root).map((occurrence) => occurrence.occurrence));
+    const edited = {
+      title: input.title ?? locked.title,
+      description: input.description ?? locked.description,
+      kind: input.kind ?? locked.kind,
+      zoneId,
+      reserveZone,
+      ...root,
+      exceptions:
+        rrule === null
+          ? []
+          : locked.exceptions.filter((exception) => dates.has(exception.occurrence) && !exception.skipped),
+    };
+    const series = keepStartedOccurrences(locked, edited, now.getTime());
+    const occurrences = meetupOccurrences(series).filter(
+      (occurrence) => series.rrule === null || occurrence.endsAt > now.getTime(),
+    );
+    ensureOccurrencesApart(occurrences);
+    await reserveZones(tx, row.spaceId, occurrences, row.id);
     const [next] = await tx
       .update(meetups)
       .set({
-        ...(input.title !== undefined ? { title: input.title } : {}),
-        ...(input.description !== undefined ? { description: input.description } : {}),
-        ...(input.kind !== undefined ? { kind: input.kind } : {}),
+        ...series,
+        ...seriesBounds(series),
         ...(input.visibility !== undefined ? { visibility: input.visibility } : {}),
-        ...(input.zoneId !== undefined ? { zoneId: input.zoneId } : {}),
-        ...(input.reserveZone !== undefined ? { reserveZone: input.reserveZone } : {}),
-        ...(input.startsAt !== undefined ? { startsAt: nextStartsAt } : {}),
-        ...(input.endsAt !== undefined ? { endsAt: nextEndsAt } : {}),
         updatedAt: now,
       })
       .where(eq(meetups.id, meetupId))
@@ -435,7 +480,7 @@ export async function updateMeetup(
   });
   if (!updated) throw notFound("Không tìm thấy sự kiện.");
 
-  const meetup = await hydrateOne(deps, updated, actorId);
+  const meetup = await hydrateOne(deps, rootView(updated), actorId);
   await deps.eventBus.publish({
     busEventId: deps.ids.uuid(),
     type: "meetup.updated",
@@ -501,7 +546,7 @@ export async function setRsvp(
       set: { answer: input.answer, updatedAt: now },
     });
 
-  const meetup = await hydrateOne(deps, row, actorId);
+  const meetup = await hydrateOne(deps, rootView(row), actorId);
   if (row.visibility !== "invited")
     await deps.eventBus.publish({
       busEventId: deps.ids.uuid(),

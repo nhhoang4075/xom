@@ -142,6 +142,7 @@ export function NpcDialog({
   canvasRef,
   focusMap,
   spaceId,
+  timeZone,
   onMeetupApplied,
 }: {
   model: WorldModel;
@@ -155,6 +156,7 @@ export function NpcDialog({
   canvasRef: RefObject<HTMLCanvasElement | null>;
   focusMap: () => void;
   spaceId: string;
+  timeZone: string;
   onMeetupApplied: () => void;
 }) {
   const { toast } = useToast();
@@ -536,6 +538,7 @@ export function NpcDialog({
                     <NpcProposalCard
                       proposal={line.proposal}
                       spaceId={spaceId}
+                      timeZone={timeZone}
                       model={model}
                       onApplied={onMeetupApplied}
                     />

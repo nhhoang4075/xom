@@ -1,10 +1,11 @@
 import { type Db, type DbOrTx, schema } from "@xom/db";
 import { type GameStats, NpcMemory, NpcPreferences } from "@xom/protocol";
 import { TABLE_TENNIS_WIN_SCORE } from "@xom/protocol/realtime";
-import { and, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { listOccupiedZoneIds } from "#src/calendar/meetup-occurrences.ts";
 import { requireNpcMember } from "./npc-member.ts";
 
-const { npcMemories: m, meetups } = schema;
+const { npcMemories: m } = schema;
 function identity(spaceId: string, userId: string, npcKey: string) {
   return and(eq(m.spaceId, spaceId), eq(m.userId, userId), eq(m.npcKey, npcKey));
 }
@@ -120,17 +121,5 @@ export async function rememberNpcPreferences(
 }
 export async function reservedNpcRooms(db: Db, spaceId: string, userId: string, from: Date, to: Date) {
   await requireNpcMember(db, spaceId, userId);
-  const rows = await db
-    .selectDistinct({ id: meetups.zoneId })
-    .from(meetups)
-    .where(
-      and(
-        eq(meetups.spaceId, spaceId),
-        eq(meetups.reserveZone, true),
-        isNull(meetups.cancelledAt),
-        lt(meetups.startsAt, to),
-        gt(meetups.endsAt, from),
-      ),
-    );
-  return new Set(rows.map((row) => row.id));
+  return listOccupiedZoneIds(db, spaceId, from, to, { reservedOnly: true });
 }

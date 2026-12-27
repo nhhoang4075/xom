@@ -2391,7 +2391,7 @@ paths:
       tags:
         - meetups
       summary: Meetups within a time range (recurrences expanded)
-      description: "Minimum permission: member/guest (invited meetups: the invitees)."
+      description: "Minimum permission: member/guest (invited meetups: the invitees).\n\nA repeating meetup returns one item per occurrence in the range: the same `meetupId`, `rrule` and RSVPs, with the `startsAt` and `endsAt` of that occurrence and the changes made to it alone. `occurrence` is its start date in `timezone` before any change, and names it in `updateMeetup` and `cancelMeetup`. An occurrence cancelled on its own carries `cancelledAt`; after the series is cancelled only occurrences that had not ended carry it."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2443,7 +2443,7 @@ paths:
       tags:
         - meetups
       summary: Create a meetup
-      description: "Minimum permission: member (reserving a zone also needs permission to enter it, per 02-domain)."
+      description: "Minimum permission: member (reserving a zone also needs permission to enter it, per 02-domain).\n\n`rrule` accepts `FREQ=DAILY`, `FREQ=WEEKLY` (optional `BYDAY`, which must include the weekday of `startsAt`) or `FREQ=MONTHLY` (months without that day are skipped), with an optional `COUNT` (at most 52) or `UNTIL` (UTC date-time); without them the series has 52 occurrences. Days are computed in the time zone of the xóm at creation. Anything else answers 400 `validation_failed`. A reserved zone is checked for every occurrence."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2496,7 +2496,7 @@ paths:
       tags:
         - meetups
       summary: One meetup
-      description: "Minimum permission: member/guest."
+      description: "Minimum permission: member/guest.\n\nWithout `occurrence` this answers the event itself, for a repeating meetup its first occurrence. With `?occurrence=` it answers that occurrence of a repeating meetup with the changes made to it alone; 404 `not_found` when it is unknown."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2508,6 +2508,13 @@ paths:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: occurrence
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
       responses:
         "200":
           description: OK
@@ -2534,7 +2541,7 @@ paths:
       tags:
         - meetups
       summary: Edit a meetup
-      description: "Minimum permission: host or owner/admin."
+      description: "Minimum permission: host or owner/admin.\n\nWithout `occurrence` this edits the whole series: `startsAt` and `endsAt` are those of the first occurrence, and `rrule: null` stops the repetition. Only occurrences that have not started change: earlier ones keep their title, time, room and attendance, and after `rrule: null` they stay together with the next one. Changes made to one occurrence stay as long as its date is still in the series. With `?occurrence=` only that occurrence of a repeating meetup changes and is returned; it accepts `title`, `description`, `kind`, `zoneId`, `reserveZone`, `startsAt` and `endsAt`, anything else answers 400 `validation_failed`. An unknown occurrence answers 404 `not_found`; one that is over, is cancelled or would overlap another occurrence answers 409 `conflict`."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2546,6 +2553,13 @@ paths:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: occurrence
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
       requestBody:
         required: true
         content:
@@ -2578,7 +2592,7 @@ paths:
       tags:
         - meetups
       summary: Cancel a meetup
-      description: "Minimum permission: host or owner/admin."
+      description: "Minimum permission: host or owner/admin.\n\nWithout `occurrence` the whole series is cancelled. With `?occurrence=` only that occurrence of a repeating meetup is; 404 `not_found` when it is unknown, 409 `conflict` when it is over."
       x-xom-auth: user
       security:
         - bearer: []
@@ -2590,6 +2604,13 @@ paths:
             type: string
             format: uuid
             pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        - name: occurrence
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
       responses:
         "204":
           description: No Content
@@ -12538,6 +12559,12 @@ components:
             - type: string
               maxLength: 500
             - type: "null"
+        occurrence:
+          type: string
+          format: date
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+        timezone:
+          $ref: "#/components/schemas/TimeZone"
         autoRhythm:
           anyOf:
             - type: string
@@ -12584,6 +12611,8 @@ components:
         - startsAt
         - endsAt
         - rrule
+        - occurrence
+        - timezone
         - autoRhythm
         - notesCollabDocId
         - rsvpCounts
@@ -17365,7 +17394,6 @@ components:
           minLength: 1
           maxLength: 120
         description:
-          default: ""
           type: string
           maxLength: 5000
         kind:
@@ -17376,20 +17404,17 @@ components:
             - fun
             - other
         visibility:
-          default: members
           type: string
           enum:
             - members
             - invited
         zoneId:
-          default: null
           anyOf:
             - type: string
               format: uuid
               pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
             - type: "null"
         reserveZone:
-          default: false
           type: boolean
         startsAt:
           type: string
@@ -17400,13 +17425,11 @@ components:
           format: date-time
           pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
         rrule:
-          default: null
           anyOf:
             - type: string
               maxLength: 500
             - type: "null"
         autoRhythm:
-          default: null
           anyOf:
             - type: string
               enum:
@@ -17414,10 +17437,8 @@ components:
                 - 50_10
             - type: "null"
         createNotes:
-          default: false
           type: boolean
         inviteeIds:
-          default: []
           maxItems: 500
           type: array
           items:

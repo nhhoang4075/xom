@@ -5,12 +5,14 @@ import type { IdGenerator } from "@xom/core/ports/id";
 import type { Db } from "@xom/db";
 import {
   cancelMeetup,
+  cancelMeetupOccurrence,
   createMeetup,
   getMeetup,
   listMeetups,
   listRsvps,
   setRsvp,
   updateMeetup,
+  updateMeetupOccurrence,
 } from "@xom/services";
 import type { Request } from "express";
 import { CLOCK, DB, EVENT_BUS, IDS } from "#src/config/tokens.ts";
@@ -51,20 +53,20 @@ export class CalendarController {
   @Get("meetups/:meetupId")
   async get(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("getMeetup").params(req.params);
-    return contract("getMeetup").response(await getMeetup({ db: this.db }, actor, meetupId));
+    const { occurrence } = contract("getMeetup").query(req.query);
+    return contract("getMeetup").response(await getMeetup({ db: this.db }, actor, meetupId, occurrence));
   }
 
   @Patch("meetups/:meetupId")
   async update(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("updateMeetup").params(req.params);
+    const { occurrence } = contract("updateMeetup").query(req.query);
     const body = contract("updateMeetup").body(req.body ?? {});
+    const deps = { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus };
     return contract("updateMeetup").response(
-      await updateMeetup(
-        { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
-        actor,
-        meetupId,
-        body,
-      ),
+      occurrence === undefined
+        ? await updateMeetup(deps, actor, meetupId, body)
+        : await updateMeetupOccurrence(deps, actor, meetupId, occurrence, body),
     );
   }
 
@@ -72,11 +74,10 @@ export class CalendarController {
   @HttpCode(204)
   async cancel(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("cancelMeetup").params(req.params);
-    await cancelMeetup(
-      { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus },
-      actor,
-      meetupId,
-    );
+    const { occurrence } = contract("cancelMeetup").query(req.query);
+    const deps = { db: this.db, clock: this.clock, ids: this.ids, eventBus: this.eventBus };
+    if (occurrence === undefined) await cancelMeetup(deps, actor, meetupId);
+    else await cancelMeetupOccurrence(deps, actor, meetupId, occurrence);
   }
 
   @Put("meetups/:meetupId/rsvp")
