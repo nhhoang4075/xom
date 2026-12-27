@@ -26,7 +26,8 @@ export function SpaceCard({ space, joining, onJoin }: SpaceCardProps) {
         <div className={styles.titles}>
           <h2 className={styles.name}>{space.name}</h2>
           <span className={styles.meta}>
-            {space.memberCount} thành viên · {space.onlineCount} đang online
+            {space.memberCount} thành viên
+            {space.onlineCount > 0 ? ` · ${space.onlineCount} đang online` : null}
           </span>
         </div>
       </div>

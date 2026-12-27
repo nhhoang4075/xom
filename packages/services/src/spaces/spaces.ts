@@ -352,8 +352,20 @@ export async function updateMemberSettings(
 /**
  * Xem một xóm. Xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại.
  */
+async function onlineMemberCount(deps: Pick<Deps, "db" | "presenceStore">, spaceId: string): Promise<number> {
+  const members = await deps.db
+    .select({ userId: spaceMembers.userId })
+    .from(spaceMembers)
+    .where(eq(spaceMembers.spaceId, spaceId));
+  const records = await deps.presenceStore.getMany(
+    spaceId,
+    members.map((member) => member.userId),
+  );
+  return [...records.values()].filter((record) => record.state !== "offline").length;
+}
+
 export async function getSpace(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock"> & Partial<Pick<Deps, "presenceStore">>,
   spaceId: string,
   viewerId: string | null,
 ): Promise<Space> {
@@ -361,5 +373,8 @@ export async function getSpace(
   if (!space) throw notFound("Không tìm thấy xóm.");
   const role = viewerId ? await getRole(deps, spaceId, viewerId) : null;
   if (space.visibility === "private" && !role) throw notFound("Không tìm thấy xóm.");
-  return toSpace(deps, space, role);
+  const view = await toSpace(deps, space, role);
+  const { db, presenceStore } = deps;
+  if (!role || !presenceStore) return view;
+  return { ...view, onlineCount: await onlineMemberCount({ db, presenceStore }, spaceId) };
 }
