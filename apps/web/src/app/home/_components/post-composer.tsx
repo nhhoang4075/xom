@@ -4,11 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Space } from "@xom/protocol";
 import { Button, Card, Dialog, Icon, Menu, TextareaField } from "@xom/ui";
 import { ArrowUp, ChevronDown, ImagePlus, X } from "lucide-react";
-import { type ChangeEvent, type FormEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type ClipboardEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { imageFilesFrom } from "#src/lib/clipboard-images.ts";
 import { type FeedData, prependPost } from "#src/lib/feed.ts";
 import { compressPostPhoto, uploadPostPhoto } from "#src/lib/photo.ts";
 import { useToast } from "#src/providers/toast.tsx";
@@ -44,10 +45,21 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
     setPhotos((current) => current.filter((_, i) => i !== index));
   }
 
-  async function pickPhotos(event: ChangeEvent<HTMLInputElement>) {
-    if (processing || create.isPending) return;
+  function pickPhotos(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.currentTarget.files ?? []);
     event.currentTarget.value = "";
+    return addPhotos(files);
+  }
+
+  function pastePhotos(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const files = imageFilesFrom(event.clipboardData.files);
+    if (!files.length) return;
+    event.preventDefault();
+    void addPhotos(files);
+  }
+
+  async function addPhotos(files: File[]) {
+    if (processing || create.isPending) return;
     if (photos.length + files.length > 4) {
       toast.error("Mỗi bài đăng tối đa 4 ảnh.");
       return;
@@ -168,6 +180,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             value={text}
             disabled={create.isPending}
             onChange={(event) => setText(event.target.value)}
+            onPaste={pastePhotos}
           />
           {photos.length > 0 ? (
             <PhotoGrid count={photos.length}>

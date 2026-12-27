@@ -91,14 +91,12 @@ export function ProfileHeader({
         </div>
         <div className={styles.actions}>
           {isMe ? null : (
-            <>
-              <FollowButton
-                targetUserId={profile.userId}
-                initialFollowedByMe={Boolean(profile.followedByMe)}
-                isMe={isMe}
-                onFollowChange={onFollowChange}
-              />
-            </>
+            <FollowButton
+              targetUserId={profile.userId}
+              initialFollowedByMe={Boolean(profile.followedByMe)}
+              isMe={isMe}
+              onFollowChange={onFollowChange}
+            />
           )}
           <Button onClick={() => onOpenFollowList("friends")}>
             <Icon icon={Users} size={16} /> Bạn bè

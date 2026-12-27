@@ -3,6 +3,7 @@
 import type { UserSummary } from "@xom/protocol";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { RetryNotice } from "#src/components/retry-notice.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { mutualFriends } from "#src/lib/mutual-friends.ts";
 
@@ -19,6 +20,8 @@ interface FollowListDialogProps {
   onClose: () => void;
 }
 
+const LOAD_ERROR = "Không tải được danh sách";
+
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -29,6 +32,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -76,6 +80,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
     };
   }, [onClose]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reloadKey` re-runs the load when the user presses retry
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -121,16 +126,16 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
         setCursor(data.nextCursor);
         setLoading(false);
       })
-      .catch((err) => {
+      .catch(() => {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "Không tải được danh sách.");
+        setError(LOAD_ERROR);
         setLoading(false);
       });
 
     return () => {
       active = false;
     };
-  }, [type, userId]);
+  }, [type, userId, reloadKey]);
 
   async function handleLoadMore() {
     if (!cursor || loadingMore || type === "friends") return;
@@ -161,8 +166,8 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
         ]);
         setCursor(res.nextCursor);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Không tải được thêm dữ liệu.");
+    } catch {
+      setError(LOAD_ERROR);
     } finally {
       setLoadingMore(false);
     }
@@ -213,10 +218,10 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
           </button>
         </div>
 
-        {error && <p className="error">{error}</p>}
-
         {loading ? (
           <p className="muted">Đang tải…</p>
+        ) : error && items.length === 0 ? (
+          <RetryNotice message={error} onRetry={() => setReloadKey((key) => key + 1)} />
         ) : items.length === 0 ? (
           <p className="muted">
             {type === "friends"
@@ -281,6 +286,8 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
             })}
           </ul>
         )}
+
+        {error && items.length > 0 ? <p className="error">{error}</p> : null}
 
         {cursor && !loading && (
           <button

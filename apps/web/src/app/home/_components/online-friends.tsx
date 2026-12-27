@@ -1,15 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { EmptyState, Icon, Skeleton } from "@xom/ui";
 import { Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
 import page from "#src/components/page.module.css";
+import { RetryNotice } from "#src/components/retry-notice.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./online-friends.module.css";
-import panels from "./side-panels.module.css";
 
 export const ONLINE_FRIENDS_POLL_MS = 4000;
 
@@ -24,9 +24,11 @@ export function OnlineFriends({ userId }: { userId: string }) {
   if (query.isPending) return <Skeleton />;
   if (query.isError)
     return (
-      <Button className={panels.retry} onClick={() => void query.refetch()}>
-        Không tải được danh sách online. Thử lại
-      </Button>
+      <RetryNotice
+        message="Không tải được danh sách online"
+        loading={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
     );
   if (query.data.items.length === 0)
     return (
