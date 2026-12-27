@@ -34,7 +34,7 @@ function ProfilePosts({ userId, me }: Props) {
   const list = posts.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <div className={styles.list}>
-      {posts.isPending ? <Skeleton /> : null}
+      {posts.isPending ? <Skeleton variant="card" /> : null}
       {posts.isError ? (
         <Button onClick={() => void posts.refetch()}>Không tải được bài đăng. Thử lại</Button>
       ) : null}
@@ -80,7 +80,12 @@ function ProfileSpaces({ userId, me }: Props) {
   const list = spaces.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <div className={styles.spaceGrid}>
-      {spaces.isPending ? <Skeleton /> : null}
+      {spaces.isPending ? (
+        <>
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+        </>
+      ) : null}
       {spaces.isError ? (
         <Button onClick={() => void spaces.refetch()}>Không tải được xóm. Thử lại</Button>
       ) : null}
@@ -123,7 +128,14 @@ function ProfileItems({ userId, me, look }: Props) {
         onValueChange={setLayer}
         options={ALL_LAYERS}
       />
-      {items.isPending ? <Skeleton /> : null}
+      {items.isPending ? (
+        <div className={styles.grid}>
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+        </div>
+      ) : null}
       {items.isError ? (
         <Button onClick={() => void items.refetch()}>Không tải được bộ sưu tập. Thử lại</Button>
       ) : null}
