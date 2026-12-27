@@ -15,6 +15,7 @@ export interface WorldViewOptions {
   emoteImageUrl: (emoteKey: string) => string;
   collision?: MapData;
   collisionDebug?: boolean;
+  collisionDebugKey?: boolean;
   onTap?: (point: { x: number; y: number }) => void;
 }
 
@@ -32,7 +33,16 @@ export interface WorldView {
 export const COLLISION_DEBUG_KEY_CODE = "Backquote";
 
 export function createWorldView(options: WorldViewOptions): WorldView {
-  const { parent, map, source, colors, assetsUrl = "", collisionDebug = false, emoteImageUrl } = options;
+  const {
+    parent,
+    map,
+    source,
+    colors,
+    assetsUrl = "",
+    collisionDebug = false,
+    collisionDebugKey = false,
+    emoteImageUrl,
+  } = options;
   const collision = options.collision ?? collisionMapFor(map);
   const { onTap } = options;
   const scene = new WorldScene({
@@ -56,7 +66,9 @@ export function createWorldView(options: WorldViewOptions): WorldView {
   const canvas = game.canvas;
   canvas.addEventListener("pointerdown", () => canvas.focus({ preventScroll: true }));
   canvas.addEventListener("keydown", (event) => {
-    if (event.code === COLLISION_DEBUG_KEY_CODE && !event.repeat) scene.toggleCollisionDebug();
+    if (collisionDebugKey && event.code === COLLISION_DEBUG_KEY_CODE && !event.repeat) {
+      scene.toggleCollisionDebug();
+    }
   });
   return {
     canvas,
