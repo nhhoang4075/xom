@@ -44,11 +44,17 @@ export function UpcomingEvents({ userId }: { userId: string }) {
 
   if (query.isPending) return <Skeleton />;
   if (query.isError)
-    return <Button onClick={() => void query.refetch()}>Không tải được lịch. Thử lại</Button>;
+    return (
+      <Button className={styles.retry} onClick={() => void query.refetch()}>
+        Không tải được lịch. Thử lại
+      </Button>
+    );
   return (
     <div className={styles.events}>
       {query.data.incomplete ? (
-        <Button onClick={() => void query.refetch()}>Chưa tải được một số lịch. Thử lại</Button>
+        <Button className={styles.retry} onClick={() => void query.refetch()}>
+          Chưa tải được một số lịch. Thử lại
+        </Button>
       ) : null}
       {!query.data.incomplete && !query.data.events.length ? (
         <EmptyState illustration={<Icon icon={CalendarDays} size={24} />} message="Chưa có sự kiện sắp tới" />

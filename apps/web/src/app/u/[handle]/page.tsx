@@ -66,12 +66,11 @@ export default function UserProfilePage() {
       <ProfileHeader
         profile={profile}
         isMe={isMe}
-        canMessage={Boolean(me)}
         followerCount={displayFollowerCount}
         onFollowChange={setIsFollowed}
         onOpenFollowList={setDialogType}
       />
-      <ProfileTabs key={profile.userId} userId={profile.userId} me={me} />
+      <ProfileTabs key={profile.userId} userId={profile.userId} me={me} look={profile.look} />
       {dialogType && (
         <FollowListDialog type={dialogType} userId={profile.userId} onClose={closeFollowDialog} />
       )}

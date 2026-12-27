@@ -7,6 +7,12 @@ import { api } from "#src/lib/api/endpoints.ts";
 import * as photo from "#src/lib/photo.ts";
 import * as auth from "#src/providers/auth.tsx";
 
+const LOOK = {
+  body: { itemKey: "body_01" },
+  outfit: { itemKey: "outfit_01", variant: "01" },
+  hair: { itemKey: "hair_01", variant: "01" },
+};
+
 test("anonymous profile shows posts returned by the authorized endpoint", async () => {
   const browser = new Window({ url: "http://localhost:3000/u/fixture" });
   const globals: Record<string, unknown> = {
@@ -64,7 +70,7 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
     await act(async () =>
       root.render(
         <QueryClientProvider client={client}>
-          <ProfileTabs userId="fixture" me={null} />
+          <ProfileTabs userId="fixture" me={null} look={LOOK} />
         </QueryClientProvider>,
       ),
     );

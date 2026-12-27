@@ -1817,3 +1817,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Decided** (project owner nhhoang4075, 27/12/2026): add one optional public `affiliation` text field for school/workplace (1–80 characters) and public `skills` (up to 8 items, 1–24 characters each, no duplicates ignoring case), editable through `PATCH /me`. Public `Profile` carries `xpInLevel` and `xpToNextLevel` from the existing `50 · n · (n − 1)` rule, capped at level 99, and `streak: { current, alive }` using the existing today/yesterday/one-missed-day-with-ticket rule. The API reads `streaks`; the worker remains its only writer. Persist `handle_changed_at` on `users`, null until the first post-sign-up handle change. Refuse a change within 30 days of the last one with 429 `rate_limited`, `details.retryAt` and `retryAfterMs`; show the next eligible date in settings. The profile page shows level + XP bar, streak, affiliation and skills; settings edits affiliation and skills.
 - **Who:** project owner nhhoang4075, 27/12/2026: "chọn cách 1 cho cả tắt mic và hồ sơ".
 - **Reason:** F-SOC-01 lists these public profile fields and the proposed 30-day handle change limit.
+
+## 27/12/2026 — No message button on the profile (S5)
+
+- **Original:** on another person's profile, "Nhắn tin" started a DM through the most recent shared space and was disabled with "Hai bạn chưa chung xóm nào" when none was shared (`11-screens.md` S5, decision of 12/12/2026).
+- **Decided** (project owner nhhoang4075, 27/12/2026): remove the "Nhắn tin" button and its hint from the profile. A DM is started only inside a xóm, in the "Trực tiếp" channel. `Profile.sharedSpaces` and the DM send path are unchanged. The profile actions are "Theo dõi" and "Bạn bè".
+- **Who:** project owner nhhoang4075, 27/12/2026: "Bỏ luôn nhắn tin bên ngoài này".
+- **Reason:** a DM tied to a shared xóm is confusing outside the xóm, and the button was disabled for people who share no xóm.

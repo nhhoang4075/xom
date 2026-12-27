@@ -9,6 +9,7 @@ import { Avatar } from "#src/components/avatar.tsx";
 import page from "#src/components/page.module.css";
 import { api } from "#src/lib/api/endpoints.ts";
 import styles from "./online-friends.module.css";
+import panels from "./side-panels.module.css";
 
 export const ONLINE_FRIENDS_POLL_MS = 4000;
 
@@ -22,7 +23,11 @@ export function OnlineFriends({ userId }: { userId: string }) {
 
   if (query.isPending) return <Skeleton />;
   if (query.isError)
-    return <Button onClick={() => void query.refetch()}>Không tải được danh sách online. Thử lại</Button>;
+    return (
+      <Button className={panels.retry} onClick={() => void query.refetch()}>
+        Không tải được danh sách online. Thử lại
+      </Button>
+    );
   if (query.data.items.length === 0)
     return (
       <EmptyState

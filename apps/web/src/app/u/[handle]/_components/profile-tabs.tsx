@@ -1,19 +1,27 @@
 "use client";
 
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { getWearable } from "@xom/core/catalog/wearables";
-import type { Me } from "@xom/protocol";
-import { Button, Card, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
+import { getWearable, type LookLayer } from "@xom/core/catalog/wearables";
+import type { Look, Me } from "@xom/protocol";
+import { Button, Card, EmptyState, Icon, SegmentedControl, Skeleton, Tabs } from "@xom/ui";
 import { Backpack, House, Newspaper } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { PostCard } from "#src/app/home/_components/post-card.tsx";
 import { Avatar } from "#src/components/avatar.tsx";
+import { FormError } from "#src/components/form-message.tsx";
+import { LookFigure } from "#src/components/look-figure.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
+import { PAID_LAYERS } from "#src/components/wearable-shop/look-layers.ts";
 import { api } from "#src/lib/api/endpoints.ts";
+import { withStyle } from "#src/lib/look/look-options.ts";
+import { HEAD_CROP } from "#src/lib/look/portrait.ts";
 import styles from "./profile-tabs.module.css";
 
-type Props = { userId: string; me: Me | null | undefined };
+const FULL_CROP = { top: 8, height: 56 };
+
+type Props = { userId: string; me: Me | null | undefined; look: Look };
 
 function ProfilePosts({ userId, me }: Props) {
   const key = ["profile-posts", userId, me?.userId ?? "anonymous"];
@@ -27,9 +35,14 @@ function ProfilePosts({ userId, me }: Props) {
   const list = posts.data?.pages.flatMap((page) => page.items) ?? [];
   return (
     <div className={styles.list}>
-      {posts.isPending ? <Skeleton /> : null}
+      {posts.isPending ? <Skeleton variant="card" /> : null}
       {posts.isError ? (
-        <Button onClick={() => void posts.refetch()}>Không tải được bài đăng. Thử lại</Button>
+        <div className={styles.error}>
+          <FormError>Không tải được bài đăng</FormError>
+          <Button loading={posts.isFetching} onClick={() => void posts.refetch()}>
+            Thử lại
+          </Button>
+        </div>
       ) : null}
       {posts.isSuccess && !list.length ? (
         <EmptyState illustration={<Icon icon={Newspaper} size={24} />} message="Chưa có bài đăng" />
@@ -72,19 +85,29 @@ function ProfileSpaces({ userId, me }: Props) {
   });
   const list = spaces.data?.pages.flatMap((page) => page.items) ?? [];
   return (
-    <div className={styles.list}>
-      {spaces.isPending ? <Skeleton /> : null}
+    <div className={styles.spaceGrid}>
+      {spaces.isPending ? (
+        <>
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+        </>
+      ) : null}
       {spaces.isError ? (
-        <Button onClick={() => void spaces.refetch()}>Không tải được xóm. Thử lại</Button>
+        <div className={styles.error}>
+          <FormError>Không tải được xóm</FormError>
+          <Button loading={spaces.isFetching} onClick={() => void spaces.refetch()}>
+            Thử lại
+          </Button>
+        </div>
       ) : null}
       {spaces.isSuccess && !list.length ? (
         <EmptyState illustration={<Icon icon={House} size={24} />} message="Chưa có xóm công khai" />
       ) : null}
       {list.map((space) => (
-        <Card key={space.spaceId}>
-          <Link className={styles.item} href={`/s/${space.spaceId}`}>
+        <Card key={space.spaceId} className={styles.spaceCard}>
+          <Link className={styles.spaceLink} href={`/s/${space.spaceId}`}>
             <Avatar userId={space.spaceId} displayName={space.name} photoKey={space.photoKey} size={40} />
-            {space.name}
+            <span>{space.name}</span>
           </Link>
         </Card>
       ))}
@@ -97,29 +120,58 @@ function ProfileSpaces({ userId, me }: Props) {
   );
 }
 
-function ProfileItems({ userId, me }: Props) {
+function ProfileItems({ userId, me, look }: Props) {
+  const [layer, setLayer] = useState<LookLayer>("hair");
   const items = useQuery({
     queryKey: ["profile-items", userId, me?.userId ?? "anonymous"],
     queryFn: () => api.userItems(userId),
     enabled: me !== undefined,
   });
+  const owned = (items.data?.items ?? []).flatMap(({ itemKey }) => {
+    const wearable = getWearable(itemKey);
+    return wearable && wearable.layer === layer ? [wearable] : [];
+  });
   return (
     <div className={styles.list}>
-      {items.isPending ? <Skeleton /> : null}
+      <SegmentedControl<LookLayer>
+        label="Loại đồ"
+        value={layer}
+        onValueChange={setLayer}
+        options={PAID_LAYERS}
+      />
+      {items.isPending ? (
+        <div className={styles.grid}>
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+          <Skeleton variant="tile" className={styles.skeletonTile} />
+        </div>
+      ) : null}
       {items.isError ? (
-        <Button onClick={() => void items.refetch()}>Không tải được bộ sưu tập. Thử lại</Button>
+        <div className={styles.error}>
+          <FormError>Không tải được bộ sưu tập</FormError>
+          <Button loading={items.isFetching} onClick={() => void items.refetch()}>
+            Thử lại
+          </Button>
+        </div>
       ) : null}
-      {items.isSuccess && !items.data.items.length ? (
-        <EmptyState illustration={<Icon icon={Backpack} size={24} />} message="Chưa có đồ nào" />
+      {items.isSuccess && !owned.length ? (
+        <EmptyState illustration={<Icon icon={Backpack} size={24} />} message="Chưa có đồ nào ở loại này" />
       ) : null}
-      {items.data?.items.map(({ itemKey }) => (
-        <Card key={itemKey}>
-          <div className={styles.item}>
-            <Icon icon={Backpack} size={24} />
-            {getWearable(itemKey)?.name ?? itemKey}
-          </div>
-        </Card>
-      ))}
+      {owned.length ? (
+        <div className={styles.grid}>
+          {owned.map((wearable) => (
+            <Card key={wearable.itemKey} className={styles.itemCard}>
+              <LookFigure
+                look={withStyle(look, wearable.layer, wearable)}
+                crop={wearable.layer === "outfit" ? FULL_CROP : HEAD_CROP}
+                className={styles.itemFigure}
+              />
+              <span className={styles.itemName}>{wearable.name}</span>
+            </Card>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
