@@ -13,7 +13,7 @@ import { FormError } from "#src/components/form-message.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
-import { ALL_LAYERS } from "#src/components/wearable-shop/look-layers.ts";
+import { PAID_LAYERS } from "#src/components/wearable-shop/look-layers.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { withStyle } from "#src/lib/look/look-options.ts";
 import { HEAD_CROP } from "#src/lib/look/portrait.ts";
@@ -137,7 +137,7 @@ function ProfileItems({ userId, me, look }: Props) {
         label="Loại đồ"
         value={layer}
         onValueChange={setLayer}
-        options={ALL_LAYERS}
+        options={PAID_LAYERS}
       />
       {items.isPending ? (
         <div className={styles.grid}>
