@@ -5,6 +5,7 @@ import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";
+import { RetryNotice } from "#src/components/retry-notice.tsx";
 import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { meetupPageHref } from "#src/lib/calendar/meetup-route.ts";
@@ -45,16 +46,20 @@ export function UpcomingEvents({ userId }: { userId: string }) {
   if (query.isPending) return <Skeleton />;
   if (query.isError)
     return (
-      <Button className={styles.retry} onClick={() => void query.refetch()}>
-        Không tải được lịch. Thử lại
-      </Button>
+      <RetryNotice
+        message="Không tải được lịch"
+        loading={query.isFetching}
+        onRetry={() => void query.refetch()}
+      />
     );
   return (
     <div className={styles.events}>
       {query.data.incomplete ? (
-        <Button className={styles.retry} onClick={() => void query.refetch()}>
-          Chưa tải được một số lịch. Thử lại
-        </Button>
+        <RetryNotice
+          message="Chưa tải được một số lịch"
+          loading={query.isFetching}
+          onRetry={() => void query.refetch()}
+        />
       ) : null}
       {!query.data.incomplete && !query.data.events.length ? (
         <EmptyState illustration={<Icon icon={CalendarDays} size={24} />} message="Chưa có sự kiện sắp tới" />

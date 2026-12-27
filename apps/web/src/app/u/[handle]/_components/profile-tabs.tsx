@@ -9,10 +9,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { PostCard } from "#src/app/home/_components/post-card.tsx";
 import { Avatar } from "#src/components/avatar.tsx";
-import { FormError } from "#src/components/form-message.tsx";
+
 import { LookFigure } from "#src/components/look-figure.tsx";
 import { PhotoGrid } from "#src/components/photo-grid.tsx";
 import { PostPhoto } from "#src/components/post-photo.tsx";
+import { RetryNotice } from "#src/components/retry-notice.tsx";
 import { PAID_LAYERS } from "#src/components/wearable-shop/look-layers.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { withStyle } from "#src/lib/look/look-options.ts";
@@ -37,12 +38,11 @@ function ProfilePosts({ userId, me }: Props) {
     <div className={styles.list}>
       {posts.isPending ? <Skeleton variant="card" /> : null}
       {posts.isError ? (
-        <div className={styles.error}>
-          <FormError>Không tải được bài đăng</FormError>
-          <Button loading={posts.isFetching} onClick={() => void posts.refetch()}>
-            Thử lại
-          </Button>
-        </div>
+        <RetryNotice
+          message="Không tải được bài đăng"
+          loading={posts.isFetching}
+          onRetry={() => void posts.refetch()}
+        />
       ) : null}
       {posts.isSuccess && !list.length ? (
         <EmptyState illustration={<Icon icon={Newspaper} size={24} />} message="Chưa có bài đăng" />
@@ -93,12 +93,11 @@ function ProfileSpaces({ userId, me }: Props) {
         </>
       ) : null}
       {spaces.isError ? (
-        <div className={styles.error}>
-          <FormError>Không tải được xóm</FormError>
-          <Button loading={spaces.isFetching} onClick={() => void spaces.refetch()}>
-            Thử lại
-          </Button>
-        </div>
+        <RetryNotice
+          message="Không tải được xóm"
+          loading={spaces.isFetching}
+          onRetry={() => void spaces.refetch()}
+        />
       ) : null}
       {spaces.isSuccess && !list.length ? (
         <EmptyState illustration={<Icon icon={House} size={24} />} message="Chưa có xóm công khai" />
@@ -148,12 +147,11 @@ function ProfileItems({ userId, me, look }: Props) {
         </div>
       ) : null}
       {items.isError ? (
-        <div className={styles.error}>
-          <FormError>Không tải được bộ sưu tập</FormError>
-          <Button loading={items.isFetching} onClick={() => void items.refetch()}>
-            Thử lại
-          </Button>
-        </div>
+        <RetryNotice
+          message="Không tải được bộ sưu tập"
+          loading={items.isFetching}
+          onRetry={() => void items.refetch()}
+        />
       ) : null}
       {items.isSuccess && !owned.length ? (
         <EmptyState illustration={<Icon icon={Backpack} size={24} />} message="Chưa có đồ nào ở loại này" />

@@ -60,12 +60,3 @@
     display: none;
   }
 }
-
-.retry.retry {
-  width: 100%;
-  height: auto;
-  min-height: var(--xom-size-control-md);
-  padding-block: var(--xom-space-2);
-  white-space: normal;
-  text-align: center;
-}
