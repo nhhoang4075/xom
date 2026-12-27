@@ -13,6 +13,7 @@ import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
 import {
   confirmFocusCheck,
   replaceFocusSession,
+  setShowFocusing,
   startFocusSession,
   stopFocusSession,
   transferFocusTracker,
@@ -336,6 +337,10 @@ export class SpaceSim {
 
   setLook(userId: string, look: Look, now: number): SimResult {
     return setLook(this.state, userId, look, now);
+  }
+
+  setShowFocusing(userId: string, showFocusing: boolean): SimResult {
+    return setShowFocusing(this.state, userId, showFocusing);
   }
 
   setRole(userId: string, role: Role, now: number): SimResult {

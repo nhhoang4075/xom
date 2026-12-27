@@ -393,6 +393,14 @@ export const LookChangedEvent = defineBusEvent("look.changed", "api", "User Ä‘á»
   userId: Id,
   look: Look,
 });
+export const PrivacyChangedEvent = defineBusEvent(
+  "privacy.changed",
+  "api",
+  "A user saved a privacy setting that world applies to a live avatar; world reloads the stored value.",
+  {
+    userId: Id,
+  },
+);
 export const ChatRemovedEvent = defineBusEvent(
   "chat.removed",
   "api",
@@ -752,6 +760,7 @@ export const BusEvent = named(
     MemberLeftEvent,
     SpaceDeletedEvent,
     LookChangedEvent,
+    PrivacyChangedEvent,
     ChatRemovedEvent,
     PostCreatedEvent,
     CommentCreatedEvent,

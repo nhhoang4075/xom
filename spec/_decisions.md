@@ -3,6 +3,12 @@
 > The coordinator's working file: gathers every decision made with the project owner (Hoàng) through PRD v1.0, docs v2 and the discussions. The official spec lives in the files `0x-…md`, `1x-…md`. Once the spec reflects everything, this file is only history.
 > Figures marked "(proposed)" are sensible defaults, rebalanced after beta.
 
+## Applying the focus visibility setting to live avatars (project owner approved 27/12/2026)
+
+- **Original:** world read `privacy.showFocusing` only when the player joined, so turning it off during a focus session left the focusing state visible to others until the player re-entered. `04-realtime.md` had no BusEvent for a changed setting.
+- **Decided** (project owner nhhoang4075, 27/12/2026): add the BusEvent `privacy.changed` (`userId`), published by api; world reloads the stored value and updates the live presence activity.
+- **Reason:** the setting takes effect at once, in the same way as `look.changed`.
+
 ## Private live events over realtime (project owner review 26/12/2026, PR #518)
 
 - **Original:** `02-domain.md` §2.1 lets only the host, invitees, Owner and Admin view an `invited` event, others see "Sự kiện riêng" and the time. `04-realtime.md` sent the full event to the whole space and its schema could not express the generic form.

@@ -362,6 +362,16 @@ export function reconnectFocus(state: FocusSimState, userId: string, now: number
   if (tracker.state.status === "checking") dispatchPendingCheck(state, tracker, now, r);
 }
 
+export function setShowFocusing(state: FocusSimState, userId: string, showFocusing: boolean): SimResult {
+  const av = state.avatars.get(userId);
+  if (!av) return emptyResult();
+  av.showFocusing = showFocusing;
+  if (!showFocusing && av.presence.activity === "focusing") return setActivity(state, userId, null);
+  if (showFocusing && av.focusSession && av.presence.activity === null)
+    return setActivity(state, userId, "focusing");
+  return emptyResult();
+}
+
 export function syncFocusZoneRhythm(state: FocusSimState, userId: string, now: number, r: SimResult): void {
   const tracker = state.focusTrackers.get(userId);
   const av = state.avatars.get(userId);

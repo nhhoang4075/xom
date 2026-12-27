@@ -7,7 +7,7 @@ import {
   RHYTHM_SPECS,
   ZONE_RHYTHM_MAX_MS,
 } from "#src/rules/focus.ts";
-import { SpaceSim, TEST_MAP_DATA, TEST_ZONE_MEETING, TILE_PX } from "#src/sim/index.ts";
+import { SpaceSim, TEST_MAP_DATA, TEST_ZONE_MEETING, TICK_MS, TILE_PX } from "#src/sim/index.ts";
 
 const look = {
   body: { itemKey: "body_01" },
@@ -175,6 +175,35 @@ describe("SpaceSim focus sessions (spec/04 §10)", () => {
     sim.handle(AN, { type: "focus:start", clientMsgId: "privacy-0001", rhythm: "free" }, T0);
     expect(sim.avatarOf(AN)?.presence.activity).toBeNull();
     expect(sim.snapshot(AN, T0).self.focusSession?.focusSessionId).toBeDefined();
+  });
+
+  test("toggling showFocusing during a session hides and restores the activity for others", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN);
+    sim.handle(AN, { type: "focus:start", clientMsgId: "privacy-0002", rhythm: "free" }, T0);
+    sim.tick(T0 + TICK_MS);
+    const activityOf = (now: number) =>
+      sim
+        .tick(now)
+        .out.flatMap((o) => (o.message.type === "presence:changed" ? [o.message.presence.activity] : []));
+
+    sim.setShowFocusing(AN, false);
+    expect(activityOf(T0 + 2 * TICK_MS)).toEqual([null]);
+    expect(sim.snapshot(AN, T0).self.focusSession?.focusSessionId).toBeDefined();
+
+    sim.setShowFocusing(AN, true);
+    expect(activityOf(T0 + 3 * TICK_MS)).toEqual(["focusing"]);
+  });
+
+  test("turning showFocusing on without a session, or off over another activity, changes nothing", () => {
+    const sim = makeSim();
+    joinInLobby(sim, AN, "member", false, false);
+    sim.setShowFocusing(AN, true);
+    expect(sim.avatarOf(AN)?.presence.activity).toBeNull();
+
+    sim.setActivity(AN, "sharing_screen");
+    sim.setShowFocusing(AN, false);
+    expect(sim.avatarOf(AN)?.presence.activity).toBe("sharing_screen");
   });
 
   test("60-minute check-in emits focus:check, confirm extends, missing ends with check_missed", () => {
