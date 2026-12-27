@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ChatComposer } from "#src/app/s/[spaceId]/_components/chat/chat-composer.tsx";
 import { ChatMessageList } from "#src/app/s/[spaceId]/_components/chat/chat-message-list.tsx";
 import { DmConversation } from "#src/app/s/[spaceId]/_components/chat/dm-conversation.tsx";
+import { useChatDraft } from "#src/hooks/use-chat-draft.ts";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 
 const noOp = () => {};
@@ -21,15 +22,18 @@ function message(count: number): ChatListMessage {
 }
 
 test("the composer accepts multiple selected images and can send an image without a caption", () => {
-  const html = renderToStaticMarkup(
-    <ChatComposer
-      value=""
-      onChange={noOp}
-      onSubmit={noOp}
-      placeholder="Nhắn cả xóm"
-      image={{ accept: "image/png", hasImages: true, onSelect: noOp }}
-    />,
-  );
+  function Composer() {
+    const draft = useChatDraft("space");
+    return (
+      <ChatComposer
+        draft={{ ...draft, files: [new File(["image"], "photo.png", { type: "image/png" })] }}
+        attachmentsEnabled
+        onSubmit={noOp}
+        placeholder="Nhắn cả xóm"
+      />
+    );
+  }
+  const html = renderToStaticMarkup(<Composer />);
   expect(html).toContain('aria-label="Chọn ảnh"');
   expect(html).toContain('multiple=""');
   expect(html).toContain("data-ready");
@@ -64,20 +68,23 @@ test("chat bubbles use one large image and a grid for five images", () => {
 });
 
 test("DM conversations show the multi-image upload control", () => {
-  const html = renderToStaticMarkup(
-    <DmConversation
-      user={{ userId: "user-2", handle: "minh", displayName: "Minh", photoKey: null }}
-      selfUserId="user-1"
-      messages={[]}
-      page={{ status: "ready", cursor: null }}
-      error={null}
-      text=""
-      onTextChange={noOp}
-      onSend={noOp}
-      onUploading={noOp}
-      onDelete={noOp}
-    />,
-  );
+  function Conversation() {
+    const draft = useChatDraft("dm");
+    return (
+      <DmConversation
+        user={{ userId: "user-2", handle: "minh", displayName: "Minh", photoKey: null }}
+        selfUserId="user-1"
+        messages={[]}
+        page={{ status: "ready", cursor: null }}
+        error={null}
+        draft={draft}
+        onSend={noOp}
+        onUploading={noOp}
+        onDelete={noOp}
+      />
+    );
+  }
+  const html = renderToStaticMarkup(<Conversation />);
   expect(html).toContain('aria-label="Chọn ảnh"');
   expect(html).toContain('multiple=""');
 });

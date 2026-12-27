@@ -2,6 +2,7 @@
 
 import type { UserSummary } from "@xom/protocol";
 import { useEffect, useState } from "react";
+import type { ChatDraft } from "#src/hooks/use-chat-draft.ts";
 import { useDmSend } from "#src/hooks/use-dm-send.ts";
 import { useDmThreadHistory, type useDmThreads, useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -13,6 +14,7 @@ import { DmLoadStatus } from "./chat/dm-load-status.tsx";
 import { DmThreadList } from "./chat/dm-thread-list.tsx";
 
 export function DmHistoryView({
+  draft,
   selfUserId,
   onUploading,
   selfDisplayName,
@@ -23,6 +25,7 @@ export function DmHistoryView({
   threadList,
   openUser,
 }: {
+  draft: ChatDraft;
   selfUserId: string;
   onUploading: (busy: boolean) => void;
   selfDisplayName: string;
@@ -34,7 +37,6 @@ export function DmHistoryView({
   openUser: { user: UserSummary; nonce: number } | null;
 }) {
   const selectedUser = openUser?.user ?? null;
-  const [draft, setDraft] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const history = useDmThreadHistory(store, selectedUser, visible);
   const unread = useDmUnread(store);
@@ -89,9 +91,9 @@ export function DmHistoryView({
     });
 
     function send(chatImageIds: readonly string[] = []) {
-      if (!draft.trim() && !chatImageIds.length) return;
-      dmSend.send(draft, chatImageIds);
-      setDraft("");
+      if (!draft.text.trim() && !chatImageIds.length) return;
+      dmSend.send(draft.text, chatImageIds);
+      draft.clear();
     }
 
     return (
@@ -103,8 +105,7 @@ export function DmHistoryView({
         messages={messages}
         page={history.page}
         error={actionError}
-        text={draft}
-        onTextChange={setDraft}
+        draft={draft}
         onSend={send}
         onDelete={(chatMessageId) => void removeMessage(chatMessageId)}
       />

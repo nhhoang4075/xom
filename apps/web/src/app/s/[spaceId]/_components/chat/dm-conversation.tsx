@@ -1,11 +1,12 @@
 "use client";
 
-import { CHAT_IMAGE_CONTENT_TYPES, MAX_FILE_BYTES, type UserSummary } from "@xom/protocol";
+import type { UserSummary } from "@xom/protocol";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import type { ChatDraft } from "#src/hooks/use-chat-draft.ts";
 import type { DmPage } from "#src/hooks/use-dm-threads.ts";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
-import { isPrivateChatImageFile, uploadPrivateChatImage } from "#src/lib/chat/private-image-upload.ts";
+import { uploadPrivateChatImage } from "#src/lib/chat/private-image-upload.ts";
 import { ChatComposer } from "./chat-composer.tsx";
 import { ChatMessageList } from "./chat-message-list.tsx";
 import styles from "./dm-conversation.module.css";
@@ -18,8 +19,7 @@ export function DmConversation({
   messages,
   page,
   error,
-  text,
-  onTextChange,
+  draft,
   onSend,
   onDelete,
 }: {
@@ -29,17 +29,14 @@ export function DmConversation({
   messages: readonly ChatListMessage[];
   page: DmPage;
   error: string | null;
-  text: string;
-  onTextChange: (next: string) => void;
+  draft: ChatDraft;
   onSend?: ((chatImageIds?: readonly string[]) => void) | undefined;
   onDelete: (id: string) => void;
 }) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [previews, setPreviews] = useState<string[]>([]);
+  const { files, error: imageError, setError: setImageError } = draft;
   const [busy, setBusy] = useState(false);
-  const [imageError, setImageError] = useState("");
   const uploading = useRef(false);
-  const uploaded = useRef(new Map<File, string>());
+  const uploaded = useRef(new WeakMap<File, string>());
   const live = useRef(false);
   useEffect(() => {
     live.current = true;
@@ -48,36 +45,6 @@ export function DmConversation({
       onUploading(false);
     };
   }, [onUploading]);
-  useEffect(() => {
-    if (!files.length) {
-      setPreviews([]);
-      return;
-    }
-    const urls = files.map((file) => URL.createObjectURL(file));
-    setPreviews(urls);
-    return () =>
-      urls.forEach((url) => {
-        URL.revokeObjectURL(url);
-      });
-  }, [files]);
-
-  function selectImages(candidates: readonly File[]) {
-    if (uploading.current) return;
-    if (candidates.some((candidate) => !isPrivateChatImageFile(candidate))) {
-      setImageError("Chọn PNG, JPEG, WebP hoặc GIF không quá 25 MB.");
-      return;
-    }
-    const next = [...files];
-    for (const candidate of candidates) {
-      if (!next.includes(candidate)) next.push(candidate);
-    }
-    if (next.length > 5 || next.some((file) => file.size > MAX_FILE_BYTES)) {
-      setImageError("Mỗi tin nhắn chỉ được gửi tối đa 5 ảnh.");
-      return;
-    }
-    setImageError("");
-    setFiles(next);
-  }
 
   async function send() {
     if (!onSend || uploading.current) return;
@@ -88,7 +55,7 @@ export function DmConversation({
     uploading.current = true;
     setBusy(true);
     onUploading(true);
-    setImageError("");
+    setImageError(null);
     try {
       const chatImageIds: string[] = [];
       for (const file of files) {
@@ -102,7 +69,6 @@ export function DmConversation({
       if (live.current) {
         onSend(chatImageIds);
         for (const file of files) uploaded.current.delete(file);
-        setFiles([]);
       }
     } catch (error) {
       if (live.current) setImageError(error instanceof Error ? error.message : "Không tải được ảnh.");
@@ -114,21 +80,6 @@ export function DmConversation({
       }
     }
   }
-
-  const imagePreviews = files.flatMap((file, index) => {
-    const url = previews[index];
-    if (!url) return [];
-    return [
-      {
-        url,
-        uploading: busy,
-        onRemove: () => {
-          uploaded.current.delete(file);
-          setFiles((current) => current.filter((item) => item !== file));
-        },
-      },
-    ];
-  });
 
   return (
     <>
@@ -156,18 +107,8 @@ export function DmConversation({
         </p>
       ) : null}
       <ChatComposer
-        image={
-          onSend
-            ? {
-                accept: CHAT_IMAGE_CONTENT_TYPES.join(","),
-                hasImages: files.length > 0,
-                onSelect: selectImages,
-                previews: imagePreviews,
-              }
-            : undefined
-        }
-        value={text}
-        onChange={onTextChange}
+        draft={draft}
+        attachmentsEnabled={!!onSend}
         onSubmit={() => void send()}
         placeholder={onSend ? `Nhắn cho ${user.displayName}` : "Gửi tin trực tiếp sẽ mở sau"}
         disabled={!onSend || busy}

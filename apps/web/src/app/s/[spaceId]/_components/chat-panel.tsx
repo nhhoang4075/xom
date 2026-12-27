@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  CHAT_IMAGE_CONTENT_TYPES,
-  MAX_FILE_BYTES,
-  type Member,
-  type Space,
-  type UserSummary,
-} from "@xom/protocol";
+import type { Member, Space, UserSummary } from "@xom/protocol";
 import { SegmentedControl } from "@xom/ui";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useChatDraft } from "#src/hooks/use-chat-draft.ts";
 import { useDmThreads } from "#src/hooks/use-dm-threads.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { MentionCandidate } from "#src/lib/chat/chat-list-types.ts";
@@ -62,34 +57,28 @@ export function ChatPanel({
 }) {
   const lastSentAll = useRef(false);
   const [tab, setTab] = useState<"space" | "zone" | "direct">("space");
-  const [text, setText] = useState("");
   const [deletedIds, setDeletedIds] = useState<Set<string>>(() => new Set());
-  const [sendError, setSendError] = useState<string | null>(null);
-  const [attached, setAttached] = useState<File[]>([]);
-  const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const busy = useRef(false);
-  const uploaded = useRef(new Map<File, { scope: string; id: string }>());
-  const attachmentScope = useRef("");
-  const activeScope = useRef("");
-  useEffect(() => {
-    if (!attached.length) {
-      setPreviewUrls([]);
-      return;
-    }
-    const urls = attached.map((file) => URL.createObjectURL(file));
-    setPreviewUrls(urls);
-    return () =>
-      urls.forEach((url) => {
-        URL.revokeObjectURL(url);
-      });
-  }, [attached]);
+  const uploaded = useRef(new WeakMap<File, { scope: string; id: string }>());
+  const activeVisit = useRef<{ scope: string } | null>(null);
   useEffect(() => {
     if (directTarget) setTab("direct");
   }, [directTarget]);
   const zoneId = model.selfZoneId;
   const channel: "space" | "zone" | "direct" =
     directTarget || tab === "direct" ? "direct" : tab === "zone" && zoneId ? "zone" : "space";
+
+  const destination = channel === "zone" ? zoneId : directTarget?.user.userId;
+  const scope = JSON.stringify([model.selfUserId, spaceId, channel, destination]);
+  const draft = useChatDraft(scope);
+  const { text, files: selected, error: sendError, setError: setSendError } = draft;
+  useLayoutEffect(() => {
+    activeVisit.current = { scope };
+    return () => {
+      activeVisit.current = null;
+    };
+  }, [scope]);
 
   const threadList = useDmThreads(visible && channel === "direct" && !directTarget);
 
@@ -115,62 +104,20 @@ export function ChatPanel({
       setSendError("Tin nhắn quá dài. Hãy rút ngắn trước khi gửi.");
       return;
     }
-    setSendError(null);
-    setText("");
+    draft.clear();
   }
 
-  const scope = channel === "zone" && zoneId ? `${spaceId}:zone:${zoneId}` : `${spaceId}:${channel}`;
-  activeScope.current = scope;
   const attachmentsEnabled =
     channel !== "direct" && (myRole === "owner" || myRole === "admin" || myRole === "member");
-  const selected = attachmentScope.current === scope ? attached : [];
-  const imagePreviews = selected.flatMap((file, index) => {
-    const url = previewUrls[index];
-    if (!url) return [];
-    return [
-      {
-        url,
-        uploading,
-        onRemove: () => {
-          uploaded.current.delete(file);
-          setAttached((current) => current.filter((item) => item !== file));
-        },
-      },
-    ];
-  });
-
-  function selectImages(files: readonly File[]) {
-    if (busy.current) return;
-    if (
-      files.some(
-        (file) =>
-          !(CHAT_IMAGE_CONTENT_TYPES as readonly string[]).includes(file.type) ||
-          file.size <= 0 ||
-          file.size > MAX_FILE_BYTES,
-      )
-    ) {
-      setSendError("Chọn ảnh PNG, JPEG, WebP hoặc GIF không quá 25 MB.");
-      return;
-    }
-    const next = attachmentScope.current === scope ? [...attached] : [];
-    for (const file of files) {
-      if (!next.includes(file)) next.push(file);
-    }
-    if (next.length > 5) {
-      setSendError("Mỗi tin nhắn chỉ được gửi tối đa 5 ảnh.");
-      return;
-    }
-    attachmentScope.current = scope;
-    setAttached(next);
-    setSendError(null);
-  }
 
   async function send(mentions: readonly string[], mentionAll: boolean) {
-    if (busy.current) return;
-    if (!attachmentsEnabled || !selected.length) {
+    if (busy.current || channel === "direct" || (channel === "zone" && model.selfZoneId !== zoneId)) return;
+    if (!selected.length) {
       sendText(mentions, mentionAll);
       return;
     }
+    const visit = activeVisit.current;
+    if (!attachmentsEnabled || visit?.scope !== scope) return;
     busy.current = true;
     setUploading(true);
     setSendError(null);
@@ -204,18 +151,17 @@ export function ChatPanel({
           id = (await api.completeFile(ticket.fileId)).fileId;
         }
         uploaded.current.set(file, { scope, id });
+        if (activeVisit.current !== visit || (channel === "zone" && model.selfZoneId !== zoneId)) return;
         if (channel === "space") fileIds.push(id);
         else chatImageIds.push(id);
       }
       lastSentAll.current = mentionAll;
-      if (activeScope.current !== scope) return;
       if (!onSend(channel, text.trim(), mentions, mentionAll, fileIds, chatImageIds)) {
         setSendError("Chưa gửi được ảnh. Kiểm tra kết nối hoặc rút ngắn chú thích rồi thử lại.");
         return;
       }
       for (const file of selected) uploaded.current.delete(file);
-      setAttached([]);
-      setText("");
+      draft.clear();
     } catch (error) {
       setSendError(error instanceof Error ? error.message : "Không tải được ảnh. Hãy thử lại.");
     } finally {
@@ -251,7 +197,8 @@ export function ChatPanel({
       )}
       {channel === "direct" ? (
         <DmHistoryView
-          key={directTarget?.nonce ?? "list"}
+          key={`${scope}:${directTarget?.nonce ?? "list"}`}
+          draft={draft}
           selfUserId={model.selfUserId}
           selfDisplayName={model.self?.displayName ?? ""}
           store={dmStore}
@@ -284,19 +231,10 @@ export function ChatPanel({
           ) : null}
           {sendError ? <p className={styles.error}>{sendError}</p> : null}
           <ChatComposer
-            image={
-              attachmentsEnabled
-                ? {
-                    accept: CHAT_IMAGE_CONTENT_TYPES.join(","),
-                    hasImages: selected.length > 0,
-                    onSelect: selectImages,
-                    previews: imagePreviews,
-                  }
-                : undefined
-            }
+            key={`composer:${scope}`}
+            draft={draft}
+            attachmentsEnabled={attachmentsEnabled}
             disabled={uploading}
-            value={text}
-            onChange={setText}
             onSubmit={(mentions, mentionAll) => void send(mentions, mentionAll)}
             candidates={mentionCandidates}
             canMentionAll={canDeleteOthers}

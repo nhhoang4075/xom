@@ -13,6 +13,8 @@ type Page = Awaited<ReturnType<typeof api.listSpaceChat>>;
 const original = api.listSpaceChat;
 const originalThreads = api.listDmThreads;
 const originalMessages = api.listDmMessages;
+const originalCreateImage = api.createChatImage;
+const originalCompleteImage = api.completeChatImage;
 const globals = new Map<string, PropertyDescriptor | undefined>();
 const requests: Array<{
   options: Parameters<typeof api.listSpaceChat>[1];
@@ -20,6 +22,8 @@ const requests: Array<{
   reject: (error: Error) => void;
 }> = [];
 const noop = () => {};
+const sent: Array<{ channel: string; text: string; mentions: readonly string[] }> = [];
+let acceptSend: boolean;
 let browser: Window;
 let root: Root;
 let container: HTMLElement;
@@ -28,11 +32,14 @@ let dmStore: DmThreadStore;
 let client: QueryClient;
 
 beforeEach(async () => {
+  sent.length = 0;
+  acceptSend = true;
   browser = new Window();
   for (const [name, value] of Object.entries({
     window: browser,
     document: browser.document,
     HTMLElement: browser.HTMLElement,
+    requestAnimationFrame: browser.requestAnimationFrame.bind(browser),
     Node: browser.Node,
     IS_REACT_ACT_ENVIRONMENT: true,
   })) {
@@ -54,6 +61,8 @@ afterEach(async () => {
   api.listSpaceChat = original;
   api.listDmThreads = originalThreads;
   api.listDmMessages = originalMessages;
+  api.createChatImage = originalCreateImage;
+  api.completeChatImage = originalCompleteImage;
   await act(async () => root.unmount());
   client.clear();
   requests.length = 0;
@@ -74,12 +83,15 @@ async function render(zoneId = "a", visible = true, recipient?: UserSummary) {
           spaceId="space"
           model={model}
           myRole="member"
-          members={[]}
+          members={[{ user: an, role: "member", joinedAt: "2026-12-27T00:00:00Z", lastSeenAt: null }]}
           dmStore={dmStore}
           visible={visible}
           zoneName={zoneId}
           directTarget={recipient ? { user: recipient, nonce: 1 } : null}
-          onSend={() => true}
+          onSend={(channel, text, mentions) => {
+            sent.push({ channel, text, mentions });
+            return acceptSend;
+          }}
           onSendDm={() => true}
           onOpenUser={noop}
           onDmUploading={noop}
@@ -128,6 +140,139 @@ const latest = 'button[aria-label="Đến tin nhắn mới nhất"]';
 
 const an = { userId: "an", handle: "ann", displayName: "An", photoKey: null };
 const mai = { userId: "mai", handle: "mai", displayName: "Mai", photoKey: null };
+
+function composer() {
+  const input = container.querySelector("textarea");
+  if (!input) throw new Error("Missing composer");
+  return input;
+}
+
+async function typeDraft(text: string) {
+  const input = composer();
+  const setter = Object.getOwnPropertyDescriptor(browser.HTMLTextAreaElement.prototype, "value")?.set;
+  if (!setter) throw new Error("Missing textarea setter");
+  await act(async () => {
+    setter.call(input, text);
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+}
+
+async function attachImage() {
+  const input = container.querySelector('input[type="file"]');
+  if (!input) throw new Error("Missing image picker");
+  const file = new File(["image"], "photo.png", { type: "image/png" });
+  Object.defineProperty(input, "files", { configurable: true, value: [file] });
+  await act(async () => {
+    input.dispatchEvent(new window.Event("change", { bubbles: true }));
+  });
+}
+
+test("leaving a room restores the space draft and sending clears only the current room", async () => {
+  await render();
+  await typeDraft("space text");
+  await click('input[value="zone"]');
+  expect(composer().value).toBe("");
+  await typeDraft("room a");
+  await render("b");
+  expect(composer().value).toBe("");
+  await typeDraft("room b");
+  await render("");
+  expect(composer().value).toBe("space text");
+  await render("a", false);
+  await render("a");
+  expect(composer().value).toBe("room a");
+  await click('button[type="submit"]');
+  expect(sent).toEqual([{ channel: "zone", text: "room a", mentions: [] }]);
+  expect(composer().value).toBe("");
+  await render("b");
+  expect(composer().value).toBe("room b");
+  await click('input[value="space"]');
+  expect(composer().value).toBe("space text");
+});
+
+test("returning to a room before an upload finishes requires a new send without a second upload", async () => {
+  const upload = Promise.withResolvers<{ chatImageId: string }>();
+  let uploads = 0;
+  api.createChatImage = async () => {
+    uploads++;
+    return { chatImageId: "image", uploadUrl: "data:text/plain,ok", uploadHeaders: {} };
+  };
+  api.completeChatImage = () => upload.promise;
+  await render();
+  await click('input[value="zone"]');
+  await typeDraft("caption");
+  await attachImage();
+  await click('button[type="submit"]');
+  expect(composer().disabled).toBe(true);
+  await render("b");
+  expect(composer().value).toBe("");
+  expect(container.querySelectorAll("form img")).toHaveLength(0);
+  await render("a");
+  await act(async () => upload.resolve({ chatImageId: "image" }));
+  expect(sent).toHaveLength(0);
+  expect(composer().value).toBe("caption");
+  expect(container.querySelectorAll("form img")).toHaveLength(1);
+  await click('button[type="submit"]');
+  expect(uploads).toBe(1);
+  expect(sent).toEqual([{ channel: "zone", text: "caption", mentions: [] }]);
+  expect(composer().value).toBe("");
+  expect(container.querySelectorAll("form img")).toHaveLength(0);
+});
+
+test("a picked mention survives a rejected send and cannot tag someone in another channel", async () => {
+  await render();
+  await typeDraft("@An");
+  const option = container.querySelector('[role="option"]');
+  if (!option) throw new Error("Missing mention");
+  await act(async () => {
+    option.dispatchEvent(new window.MouseEvent("mousedown", { bubbles: true }));
+  });
+  acceptSend = false;
+  await click('button[type="submit"]');
+  expect(composer().value.trim()).toBe("@An");
+  expect(container.textContent).toContain("Tin nhắn quá dài");
+  acceptSend = true;
+  await click('input[value="zone"]');
+  expect(container.textContent).not.toContain("Tin nhắn quá dài");
+  await typeDraft("@An");
+  await click('button[type="submit"]');
+  await click('input[value="space"]');
+  await click('button[type="submit"]');
+  expect(sent.map((message) => message.mentions)).toEqual([["an"], [], ["an"]]);
+  expect(composer().value).toBe("");
+});
+
+test("direct drafts retain each recipient's own caption and images after closing the conversation", async () => {
+  api.listDmMessages = async () => ({ items: [], nextCursor: null });
+  api.listDmThreads = async () => ({ items: [], nextCursor: null });
+  const images = () => container.querySelectorAll("form img").length;
+  await render();
+  await attachImage();
+  await render("a", true, an);
+  expect(images()).toBe(0);
+  await typeDraft("first");
+  await attachImage();
+  await attachImage();
+  expect(images()).toBe(2);
+  await render();
+  await render("a", true, mai);
+  expect(composer().value).toBe("");
+  expect(images()).toBe(0);
+  await typeDraft("second");
+  await attachImage();
+  await render("b", true, an);
+  expect(composer().value).toBe("first");
+  expect(images()).toBe(2);
+  await click('button[aria-label="Bỏ ảnh 1"]');
+  expect(images()).toBe(1);
+  await render("b", true, mai);
+  expect(composer().value).toBe("second");
+  expect(images()).toBe(1);
+  await render();
+  await click('input[value="space"]');
+  expect(composer().value).toBe("");
+  expect(images()).toBe(1);
+});
 
 function directMessage(sender: UserSummary, text: string): ChatMessageV2Dto {
   return {
