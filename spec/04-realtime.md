@@ -158,6 +158,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `zone:answer` | `clientMsgId, userId, accept` | 5/second | ✓ | §8 |
 | `media:renew` | `mediaRoom` | 1/10 seconds | | §8 |
 | `media:set_publishing` | `publishing` | 4/second | | §8 |
+| `media:mute_member` | `userId` | 2/5 seconds | | §8 |
 | `table_tennis:join` | `tableKey` | 4/second | | §10a |
 | `table_tennis:aim` | `matchId, x` | 24/second | | §10a |
 | `table_tennis:swing` | `matchId, spin` | 8/second | | §10a |
@@ -205,6 +206,7 @@ C→S frequencies are per-connection limits (sliding window); exceeding drops th
 | `media:granted` | `mediaRoom, zoneId, url, token, expiresAt, canPublish` | one user | |
 | `media:revoked` | `mediaRoom, reason` | one user | |
 | `media:publishing_changed` | `userId, publishing` | whole space | on change |
+| `media:muted` | `byUserId` | the muted person | once per accepted request |
 | `chat:message` | `chatMessage` | by channel (§9) | |
 | `chat:history` | `channel: zone, zoneId, chatMessages ≤ 50` | the person who just entered the zone | |
 | `chat:removed` | `chatMessageId, channel` | the people who received the message | |
@@ -292,6 +294,8 @@ The server still grants both rooms as above; the client decides when to be conne
 The token expires after 10 minutes: the client sends `media:renew {mediaRoom}` when ≤ 5 minutes remain; the server returns a new `media:granted`. World signs the token with the shared function in `packages/services` (the same function as REST `POST /v1/spaces/:spaceId/media-tokens`).
 
 The server also removes the participant itself, so access does not depend on the client obeying `media:revoked`: on leaving a zone it removes the person from `zone-{zoneId}`; when a person is removed from or leaves the space (membership lost) it removes them from `space-{spaceId}` and from the zone room they were in. Removal revokes the tokens issued up to and including that second, and a new token for the same room is signed from the next second on. A zone room is removed a second time once the closed zone visit is stored, unless the person is back in the zone.
+
+`media:mute_member {userId}` uses the sender's current role and the target's current zone from World state with the `member.mute` rule (`02-domain.md` §2.1): Owner/Admin may mute people lower than them; the host of an ongoing event may mute a member or guest in that event's zone. World asks the media provider to mute only the target's microphone track in `zone-{zoneId}`, or `space-{spaceId}` while the target is in the lobby. Rejections use `message:rejected`. On success, World sends `media:muted {byUserId}` only to the target; the web turns off their microphone toggle and shows “<display name> đã tắt mic của bạn”. This is not a hard lock: the person can turn their microphone on again.
 
 ## 9. Chat
 
@@ -522,3 +526,4 @@ A calendar proposal with action `update` carries the full resulting meetup in `e
 | 51 | 27/12/2026 | §10 removes automatic microphone behavior at shared rhythm breaks; no realtime message changes, so `PROTOCOL_VERSION` stays 8 (project owner decision, see `_decisions.md`) |
 | 52 | 27/12/2026 | §13: api publishes `join.requested` and `join.resolved` for requests to join an `approval` xóm (#124); new BusEvents only, so `PROTOCOL_VERSION` stays 8 |
 | 53 | 27/12/2026 | §10a: swings in the first 600 ms of a serve are ignored (project owner reported accidental serves; see `_decisions.md`) |
+| 54 | 27/12/2026 | §6 and §8 add `media:mute_member` and `media:muted` for F-MED-12; additive, so `PROTOCOL_VERSION` stays 8 (project owner decision, see `_decisions.md`) |

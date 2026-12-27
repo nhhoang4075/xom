@@ -132,6 +132,7 @@ export const clientExamples: ByType<ClientMessage> = {
   "zone:answer": { type: "zone:answer", clientMsgId: "c-0004-answer", userId: ids.minh, accept: true },
   "media:renew": { type: "media:renew", mediaRoom },
   "media:set_publishing": { type: "media:set_publishing", publishing: true },
+  "media:mute_member": { type: "media:mute_member", userId: ids.minh },
   "chat:send": {
     type: "chat:send",
     clientMsgId: "c-0005-chat",
@@ -302,6 +303,7 @@ export const serverExamples: ByType<ServerMessage> = {
     canPublish: true,
   },
   "media:revoked": { type: "media:revoked", mediaRoom, reason: "left_zone", t: T },
+  "media:muted": { type: "media:muted", byUserId: ids.an },
   "media:publishing_changed": { type: "media:publishing_changed", userId: ids.minh, publishing: true, t: T },
   "chat:message": { type: "chat:message", chatMessage },
   "chat:history": { type: "chat:history", channel: "zone", zoneId: ids.zone, chatMessages: [chatMessage] },

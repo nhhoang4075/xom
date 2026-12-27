@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { FakeClock, MemoryEventBus, MemoryPresenceStore, MemoryUserTopic } from "@xom/adapters";
+import {
+  FakeClock,
+  FakeMediaProvider,
+  MemoryEventBus,
+  MemoryPresenceStore,
+  MemoryUserTopic,
+} from "@xom/adapters";
 import { SpaceSim, TEST_MAP_DATA, TICK_MS } from "@xom/core/sim";
 import { createDb, type Db, runMigrations, schema } from "@xom/db";
 import { type BusEvent, decodeServerMessage, encodeServerMessage, type ServerMessage } from "@xom/protocol";
@@ -272,6 +278,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
         revokeMembership() {},
         revokeAfterVisitClosed() {},
       },
+      media: new FakeMediaProvider(),
       sendTo,
       reject: (conn, refType, code, extra) =>
         sendTo(conn, { type: "message:rejected", refType, code, ...extra }),

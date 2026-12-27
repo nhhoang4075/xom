@@ -11,6 +11,7 @@ Current contract: `PROTOCOL_VERSION = 8` (`connection.ts`), with tick-tagged mov
 | `connection.ts` | `connection:ping`, `connection:pong`, `connection:closing`, `message:acked`, `message:rejected` (plus `PROTOCOL_VERSION`) |
 | `world.ts` | `space:join`, `space:leave`, `space:snapshot`, `avatar:move`, `avatars:delta`, `avatar:joined`, `avatar:left`, `avatar:look_changed`, `camera:view`, `presence:set`, `presence:changed`, `emote:send`, `emote:shown`, `map_ping:send`, `map_ping:shown` |
 | `zone.ts` | `zone:entered`, `zone:left`, `zone:blocked`, `zone:lock`, `zone:unlock`, `zone:locked`, `zone:unlocked`, `zone:access_changed`, `zone:knock`, `zone:cancel_knock`, `zone:knocked`, `zone:answer`, `zone:knock_answered`, `zone:configured`, `media:granted`, `media:renew`, `media:revoked`, `media:set_publishing`, `media:publishing_changed` |
+| `media.ts` | `media:mute_member`, `media:muted` |
 | `chat.ts` | `chat:send`, `chat:message`, `chat:history`, `chat:removed` |
 | `focus.ts` | `focus:start`, `focus:stop`, `focus:started`, `focus:check`, `focus:confirm`, `focus:ended`, `rhythm:start`, `rhythm:stop`, `rhythm:join`, `rhythm:leave`, `rhythm:state` |
 | `space-state.ts` | `item:placed`, `item:moved`, `item:removed`, `item:set_state`, `item:state_changed`, `area:unlocked`, `quest:progressed`, `space:level_changed`, `wallet:changed`, `files:changed`, `meetup:starting`, `meetup:started`, `meetup:changed`, `meetup:rsvp_changed`, `meetup:ended`, `thanks:send`, `thanks:given`, `notification:created` |
@@ -47,6 +48,7 @@ Naming rule: `entity:verb`. Client-to-server types are imperatives (`move`, `sen
 | `map_ping:send` | 1 per second | `world.ts` |
 | `chat:send` | 5 per 10 seconds | `chat.ts` |
 | `focus:start` | 2 per 5 seconds | `focus.ts` |
+| `media:mute_member` | 2 per 5 seconds | `media.ts` |
 | `thanks:send` | 5 per minute | `space-state.ts` |
 | `avatars:delta` (server to client) | at most 15 per second | `world.ts` |
 

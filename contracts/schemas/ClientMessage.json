@@ -54,6 +54,9 @@
       "$ref": "MediaSetPublishingMessage.json"
     },
     {
+      "$ref": "MediaMuteMemberMessage.json"
+    },
+    {
       "$ref": "ChatSendMessage.json"
     },
     {

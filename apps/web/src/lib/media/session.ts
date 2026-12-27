@@ -166,6 +166,7 @@ export class MediaSession {
   handleMessage(msg: ServerMessage): void {
     if (msg.type === "media:granted") void this.onGranted(msg);
     else if (msg.type === "media:revoked") this.onRevoked(msg);
+    else if (msg.type === "media:muted") void this.onMuted();
     else if (msg.type === "space:snapshot") this.onSocketResumed();
   }
 
@@ -174,6 +175,12 @@ export class MediaSession {
     this.desiredMic = !this.desiredMic;
     this.clearError("microphone");
     this.evaluateRoom(this.deps.now());
+    await this.applyLocal();
+  }
+
+  private async onMuted(): Promise<void> {
+    this.desiredMic = false;
+    this.clearError("microphone");
     await this.applyLocal();
   }
 

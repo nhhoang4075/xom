@@ -6,9 +6,9 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 
 | File | Implements | Port |
 | --- | --- | --- |
-| `livekit.ts` | `LiveKitMediaProvider` (options `LiveKitOptions`: `url`, `apiKey`, `apiSecret`), using `livekit-server-sdk`. | `MediaProvider` (`@xom/core/ports/media`) |
+| `livekit.ts` | `LiveKitMediaProvider` (options `LiveKitOptions`: `url`, `apiKey`, `apiSecret`), using `livekit-server-sdk` to sign tokens, remove participants and mute the microphone publication in a media room. | `MediaProvider` (`@xom/core/ports/media`) |
 | `livekit-webhook.ts` | Verifies the signature and exact request body using the SDK and extracts single-file egress metadata in nanoseconds and bytes through `recorder/egress-report.ts`; an egress still running is `unsupported` here. | API webhook authentication |
-| `fake.ts` | `FakeMediaProvider`, `FAKE_MEDIA_URL`: returns a deterministic token string, makes no network call, keeps every request in `signed` and every removal in `removed`. | `MediaProvider` |
+| `fake.ts` | `FakeMediaProvider`, `FAKE_MEDIA_URL`: returns a deterministic token string, makes no network call, keeps every request in `signed`, `removed` or `muted`. | `MediaProvider` |
 | `livekit-client.ts` | `LiveKitMediaClient`, `createLiveKitMediaClient`, using `livekit-client` (browser only). | `MediaClient` (`@xom/core/ports/media-client`) |
 | `camera-background.ts` | `CameraBackgroundEffect`, `startCameraBackgroundPreview`, using `@livekit/track-processors` (MediaPipe). Loaded with `import()` only when a background is chosen. | used by `livekit-client.ts` and the web preview |
 | `frame-rate-watch.ts` | `FrameRateWatch`: counts processed frames and applies `isCameraBackgroundTooSlow`; skips the first 2 seconds, a hidden page and a camera that is off. | — |

@@ -1838,3 +1838,9 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 ## 27/12/2026 — Space creation template choices
 
 The project owner reduced the S7 picker from four choices to two to remove the classroom row and shared house placeholders. Keep the team office and club house. The template catalog itself is unchanged.
+
+## 27/12/2026 — Realtime path for muting other people (F-MED-12)
+
+- **Original:** `04-realtime.md` had no mute command.
+- **Decided** (project owner nhhoang4075, 27/12/2026): add `media:mute_member {userId}` through World and send `media:muted {byUserId}` to the muted person. World authorizes with `member.mute` from the sender's current server role and the target's current zone, then asks the media provider to mute only the target's microphone track in that zone's LiveKit room. The target can turn the microphone on again.
+- **Reason:** World owns connections and zone membership; muting is a live room action.

@@ -4,6 +4,7 @@ import * as C from "./chat.ts";
 import * as K from "./connection.ts";
 import { messageDefs } from "./define.ts";
 import * as F from "./focus.ts";
+import * as M from "./media.ts";
 import * as R from "./recorder.ts";
 import * as S from "./space-state.ts";
 import * as T from "./table-tennis.ts";
@@ -21,6 +22,7 @@ export {
   type RateLimit,
 } from "./define.ts";
 export * from "./focus.ts";
+export * from "./media.ts";
 export * from "./recorder.ts";
 export * from "./space-state.ts";
 export * from "./table-tennis.ts";
@@ -47,6 +49,7 @@ export const ClientMessage = named(
     Z.ZoneAnswer,
     Z.MediaRenew,
     Z.MediaSetPublishing,
+    M.MediaMuteMember,
     C.ChatSend,
     F.FocusStart,
     F.FocusStop,
@@ -101,6 +104,7 @@ export const ServerMessage = named(
     Z.MediaGranted,
     Z.MediaPublishingChanged,
     Z.MediaRevoked,
+    M.MediaMuted,
     C.ChatMessageMsg,
     C.ChatHistory,
     C.ChatRemoved,

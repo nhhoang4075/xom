@@ -38,6 +38,7 @@ const IMPERATIVE = new Set([
   "confirm",
   "set_state",
   "set_publishing",
+  "mute_member",
   "aim",
   "swing",
   "rematch",
