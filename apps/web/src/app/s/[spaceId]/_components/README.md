@@ -13,9 +13,9 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `map-text-alternative.tsx` | `MapTextAlternative`: text version of the map for screen readers, listing rooms (locked, live event) and people present (spec/10-ui.md section 7.2). |
 | `recorder-notices.tsx` | Shows pending and live recorder state across the space. Only a targeted consent request opens the timed dialog. Closing it declines the request. |
 | `recordings-panel.tsx` | Shows finished recordings under Thêm → Bản ghi. Fetches a fresh signed URL on each download and handles guest, denied, loading, empty and error states. |
-| `chat-panel.tsx` | `ChatPanel`: switches between Phòng, Xóm and Trực tiếp. Shows paginated space and zone history, handles message deletion, and formats send errors with `formatChatError`. |
+| `chat-panel.tsx` | `ChatPanel` switches between Phòng, Xóm and Trực tiếp. It mounts a fresh `ChannelMessages` for each visit to a space or zone channel so late responses cannot update another visit. |
 | `dm-history-view.tsx` | `DmHistoryView`: shows the DM thread list and paginated conversation history in the Trực tiếp tab. |
-| `chat/` | Presentational parts of the chat panel: `ChatMessageList` (grouped bubbles, times, hover/focus delete with a confirm dialog, "Tin đã bị xoá"), `ChatComposer` with the `@` suggestion popup (`MentionSuggest`), `MessageText` (mention chips), `DmThreadList` and `DmConversation` for the Trực tiếp tab. They take data and callbacks as props. |
+| `chat/` | `ChannelMessages` merges paginated history with live and pending messages. `ChatMessageList` groups bubbles and handles delete confirmation. `ChatComposer` offers suggestions through `MentionSuggest`. `MessageText` renders mentions. `DmThreadList` and `DmConversation` serve the Trực tiếp tab. |
 | `member-panel.tsx` | `MemberPanel`: members grouped by room, lobby and not in the xóm, with a name search. |
 | `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |
 | `interact-prompt.tsx` | `InteractPrompt`: floating prompt next to nearby map interactables (keyboard `E` shortcut on desktop, 44 px icon button on touch devices for table tennis). |
