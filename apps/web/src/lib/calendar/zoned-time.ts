@@ -1,11 +1,13 @@
 import { DAY_MS, fromWallTime, wallTime } from "@xom/core/rules/time";
 import type { Space, UserSettings } from "@xom/protocol";
 
+export const DEFAULT_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
 export function calendarTimeZone(
   space: Pick<Space, "timezone"> | null,
   settings: Pick<UserSettings, "timeZone"> | undefined,
 ): string {
-  return space?.timezone ?? settings?.timeZone ?? "Asia/Ho_Chi_Minh";
+  return space?.timezone ?? settings?.timeZone ?? DEFAULT_TIME_ZONE;
 }
 
 export function zonedParts(instant: number, timeZone: string): { date: string; time: string } {

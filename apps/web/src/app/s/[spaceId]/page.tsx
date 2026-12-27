@@ -355,6 +355,7 @@ export default function SpacePage() {
     [],
   );
   const timeZone = calendarTimeZone(space, accountSettings);
+  model.timeZone = timeZone;
   const [selectedMeetupId, setSelectedMeetupId] = useState<string | null>(null);
   const [activeNpcKey, setActiveNpcKey] = useState<NpcKey | null>(null);
   const [npcMeetupRevision, setNpcMeetupRevision] = useState(0);
@@ -1244,6 +1245,8 @@ export default function SpacePage() {
               />
               <RoomChip
                 zone={zone}
+                eventTitle={zone ? model.liveEventTitle(zone.zoneId) : null}
+                eventTime={zone ? model.liveEventTime(zone.zoneId) : null}
                 now={serverNow}
                 userId={model.selfUserId}
                 canStartRhythm={model.role !== "guest" && zone !== undefined}

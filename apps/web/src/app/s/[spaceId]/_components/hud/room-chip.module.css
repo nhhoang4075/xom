@@ -33,6 +33,21 @@
   color: var(--xom-color-lock);
 }
 
+.event {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--xom-space-1);
+  min-width: 0;
+  color: var(--xom-color-accent-soft-text);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+}
+
+.eventTime {
+  grid-column: 2;
+}
+
 .rhythm {
   display: flex;
   flex-wrap: wrap;

@@ -2,7 +2,7 @@
 
 import { isLockableZone } from "@xom/core/rules/zone";
 import { Button, Icon } from "@xom/ui";
-import { Lock, LockOpen, LogIn, LogOut, Square, Timer } from "lucide-react";
+import { CalendarDays, Lock, LockOpen, LogIn, LogOut, Square, Timer } from "lucide-react";
 import { RHYTHM_LABELS, zoneRhythmNotice } from "#src/lib/world/focus-session-display.ts";
 import type { ZoneView } from "#src/lib/world/model.ts";
 import surface from "./hud-surface.module.css";
@@ -10,6 +10,8 @@ import styles from "./room-chip.module.css";
 
 export function RoomChip({
   zone,
+  eventTitle = null,
+  eventTime = null,
   onLock,
   onUnlock,
   now = Date.now(),
@@ -23,6 +25,8 @@ export function RoomChip({
   onLeaveRhythm,
 }: {
   zone: ZoneView | undefined;
+  eventTitle?: string | null;
+  eventTime?: string | null;
   onLock: () => void;
   onUnlock: () => void;
   now?: number;
@@ -66,6 +70,15 @@ export function RoomChip({
           </Button>
         ) : null}
       </div>
+      {eventTitle !== null ? (
+        <div className={styles.event}>
+          <Icon icon={CalendarDays} size={16} />
+          <span className={surface.ellipsis} title={eventTitle}>
+            {`Đang có lịch: ${eventTitle}`}
+          </span>
+          {eventTime !== null ? <span className={styles.eventTime}>{eventTime}</span> : null}
+        </div>
+      ) : null}
       {zone.zoneRhythm ? (
         <div className={styles.rhythm} data-phase={zone.zoneRhythm.phase} role="status">
           <span className={styles.rhythmText}>

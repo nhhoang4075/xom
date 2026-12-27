@@ -35,9 +35,13 @@ import {
   type ZoneRhythm,
 } from "@xom/protocol";
 import { TILE_PX } from "@xom/protocol/enums";
-import type { RecorderState } from "@xom/protocol/realtime";
+import type { ActiveMeetup, RecorderState } from "@xom/protocol/realtime";
+import { timeRange } from "#src/lib/calendar/week.ts";
+import { DEFAULT_TIME_ZONE } from "#src/lib/calendar/zoned-time.ts";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
+
+export const PRIVATE_EVENT_TITLE = "Sự kiện riêng";
 
 type RtChatMessage = Extract<ServerMessage, { type: "chat:message" }>["chatMessage"];
 
@@ -236,6 +240,8 @@ export class WorldModel {
   ready = false;
   readonly avatars = new Map<number, AvatarView>();
   readonly zones = new Map<string, ZoneView>();
+  readonly activeMeetups = new Map<string, ActiveMeetup>();
+  timeZone = DEFAULT_TIME_ZONE;
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
   removedChatIds = new Set<string>();
@@ -507,6 +513,21 @@ export class WorldModel {
     return this.self?.zoneId ?? null;
   }
 
+  liveMeetupIn(zoneId: string): ActiveMeetup | undefined {
+    for (const meetup of this.activeMeetups.values()) if (meetup.zoneId === zoneId) return meetup;
+    return undefined;
+  }
+
+  liveEventTitle(zoneId: string): string | null {
+    const meetup = this.liveMeetupIn(zoneId);
+    return meetup ? (meetup.title ?? PRIVATE_EVENT_TITLE) : null;
+  }
+
+  liveEventTime(zoneId: string): string | null {
+    const meetup = this.liveMeetupIn(zoneId);
+    return meetup && meetup.title === null ? timeRange(meetup, this.timeZone) : null;
+  }
+
   byUser(userId: string): AvatarView | undefined {
     for (const a of this.avatars.values()) if (a.userId === userId) return a;
     return undefined;
@@ -554,6 +575,8 @@ export class WorldModel {
         for (const av of msg.avatars) this.avatars.set(av.shortId, viewOf(av, now));
         this.zones.clear();
         for (const z of msg.zones) this.zones.set(z.zoneId, { ...z });
+        this.activeMeetups.clear();
+        for (const meetup of msg.activeMeetups) this.activeMeetups.set(meetup.meetupId, meetup);
         this.knocks = [];
         this.blocked = null;
         this.myKnock = null;
@@ -670,6 +693,14 @@ export class WorldModel {
           z.locked = false;
           z.lockedBy = null;
         }
+        return "state";
+      }
+      case "meetup:started": {
+        this.activeMeetups.set(msg.meetup.meetupId, msg.meetup);
+        return "state";
+      }
+      case "meetup:ended": {
+        this.activeMeetups.delete(msg.meetupId);
         return "state";
       }
       case "rhythm:state": {
