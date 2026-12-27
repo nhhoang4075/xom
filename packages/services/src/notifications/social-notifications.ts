@@ -24,8 +24,22 @@ async function createNotification(
     spaceId: string | null;
     data: Record<string, unknown>;
     dedupeKey: string;
+    channels: { in_app: boolean; push: boolean };
   },
 ): Promise<void> {
+  if (!input.channels.in_app) {
+    if (!input.channels.push) return;
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "notification.push_requested",
+      v: BUS_EVENT_VERSION,
+      t: deps.clock.now().getTime(),
+      spaceId: input.spaceId,
+      data: { pushDeliveryId: input.dedupeKey, userId: input.userId, kind: input.kind, data: input.data },
+    });
+    return;
+  }
+
   const [notification] = await deps.db
     .insert(notifications)
     .values({
@@ -72,24 +86,15 @@ export async function notifyFollowed(
 
   const userSettings = await getUserSettingsOrNull(deps, targetId);
   if (!userSettings) return;
-  const { in_app: inAppEnabled, push: pushEnabled } = userSettings.notifications.followed;
-  if (!inAppEnabled && !pushEnabled) return;
 
-  const data = { followerId, actorId: followerId };
-  const dedupeKey = `followed:${followerId}:${targetId}`;
-  if (!inAppEnabled) {
-    await deps.eventBus.publish({
-      busEventId: deps.ids.uuid(),
-      type: "notification.push_requested",
-      v: BUS_EVENT_VERSION,
-      t: deps.clock.now().getTime(),
-      spaceId: null,
-      data: { pushDeliveryId: dedupeKey, userId: targetId, kind: "followed", data },
-    });
-    return;
-  }
-
-  await createNotification(deps, { userId: targetId, kind: "followed", spaceId: null, data, dedupeKey });
+  await createNotification(deps, {
+    userId: targetId,
+    kind: "followed",
+    spaceId: null,
+    data: { followerId, actorId: followerId },
+    dedupeKey: `followed:${followerId}:${targetId}`,
+    channels: userSettings.notifications.followed,
+  });
 }
 
 export async function notifyThanksReceived(
@@ -113,7 +118,7 @@ export async function notifyThanksReceived(
   }
 
   const userSettings = await getUserSettingsOrNull(deps, toUserId);
-  if (!userSettings?.notifications.thanks_received.in_app) return;
+  if (!userSettings) return;
 
   await createNotification(deps, {
     userId: toUserId,
@@ -121,6 +126,7 @@ export async function notifyThanksReceived(
     spaceId: event.spaceId,
     data: { thanksId, actorId: fromUserId },
     dedupeKey: `thanks_received:${thanksId}:${toUserId}`,
+    channels: userSettings.notifications.thanks_received,
   });
 }
 
@@ -155,9 +161,16 @@ async function notifyMeetupRecipient(
     throw error;
   }
   const userSettings = await getUserSettingsOrNull(deps, userId);
-  if (!userSettings?.notifications[kind].in_app) return;
+  if (!userSettings) return;
 
-  await createNotification(deps, { userId, kind, spaceId, data: { actorId, meetupId }, dedupeKey });
+  await createNotification(deps, {
+    userId,
+    kind,
+    spaceId,
+    data: { actorId, meetupId },
+    dedupeKey,
+    channels: userSettings.notifications[kind],
+  });
 }
 
 export async function notifyMeetupInvited(

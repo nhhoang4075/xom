@@ -359,3 +359,66 @@ describe("meetup notifications", () => {
     expect(rows[0]?.payload).toEqual({ actorId: guestId, meetupId });
   });
 });
+
+async function pushOnly(userId: string, kind: string) {
+  await deps.db
+    .insert(userSettings)
+    .values({ userId, settings: { notifications: { [kind]: { in_app: false, push: true } } } });
+}
+
+async function expectPushOnly(userId: string, kind: string, pushDeliveryId: string) {
+  await until(() => received.length === 1);
+  expect(received[0]).toMatchObject({
+    type: "notification.push_requested",
+    data: { userId, kind, pushDeliveryId },
+  });
+  const rows = (await deps.db.select().from(notifications)).filter((row) => row.userId === userId);
+  expect(rows).toHaveLength(0);
+}
+
+describe("meetup notifications with in-app off and push on", () => {
+  test("asks for a push to an invitee", async () => {
+    const hostId = await makeUser("host");
+    const guestId = await makeUser("guest");
+    const space = await makeSpace([hostId, guestId]);
+    const { meetupId, startsAt, endsAt } = await makeMeetup(hostId, space.spaceId, [guestId]);
+    await pushOnly(guestId, "meetup_invited");
+
+    await socialNotificationsConsumer.handle(
+      {
+        busEventId: Bun.randomUUIDv7(),
+        type: "meetup.created",
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: space.spaceId,
+        data: { meetupId, hostId, zoneId: null, startsAt, endsAt },
+      },
+      deps,
+    );
+
+    await expectPushOnly(guestId, "meetup_invited", `meetup_invited:${meetupId}:${guestId}`);
+  });
+
+  test("asks for a push to the host about a comment", async () => {
+    const hostId = await makeUser("host");
+    const guestId = await makeUser("guest");
+    const space = await makeSpace([hostId, guestId]);
+    const { meetupId } = await makeMeetup(hostId, space.spaceId);
+    await pushOnly(hostId, "meetup_commented");
+    const commentId = Bun.randomUUIDv7();
+
+    await socialNotificationsConsumer.handle(
+      {
+        busEventId: Bun.randomUUIDv7(),
+        type: "comment.created",
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: space.spaceId,
+        data: { commentId, authorId: guestId, targetKind: "meetup", targetId: meetupId },
+      },
+      deps,
+    );
+
+    await expectPushOnly(hostId, "meetup_commented", `meetup_commented:${commentId}:${hostId}`);
+  });
+});
