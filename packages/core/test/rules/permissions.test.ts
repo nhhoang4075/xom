@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ROLES } from "@xom/protocol/enums";
-import { can, PERMISSION_ACTIONS } from "#src/rules/permissions.ts";
+import { can, canMuteMember, PERMISSION_ACTIONS } from "#src/rules/permissions.ts";
 
 describe("can", () => {
   test("every action returns a boolean for every role", () => {
@@ -69,6 +69,52 @@ describe("can", () => {
     expect(can("admin", "member.kick", { targetRole: "admin" })).toBe(false);
     expect(can("owner", "member.ban", { targetRole: "admin" })).toBe(true);
     expect(can("member", "member.kick", { targetRole: "guest" })).toBe(false);
+  });
+  test("mute other people by role and live event host status", () => {
+    for (const targetRole of ["admin", "member", "guest"] as const) {
+      expect(can("owner", "member.mute", { targetRole })).toBe(true);
+    }
+    expect(can("admin", "member.mute", { targetRole: "owner" })).toBe(false);
+    expect(can("admin", "member.mute", { targetRole: "admin" })).toBe(false);
+    expect(can("admin", "member.mute", { targetRole: "member" })).toBe(true);
+    expect(can("admin", "member.mute", { targetRole: "guest" })).toBe(true);
+    expect(can("member", "member.mute", { targetRole: "member" })).toBe(false);
+    expect(can("guest", "member.mute", { targetRole: "guest" })).toBe(false);
+    expect(can("member", "member.mute", { targetRole: "member", isLiveMeetupHost: true })).toBe(true);
+    expect(can("member", "member.mute", { targetRole: "guest", isLiveMeetupHost: true })).toBe(true);
+    expect(can("guest", "member.mute", { targetRole: "member", isLiveMeetupHost: true })).toBe(true);
+    expect(can("member", "member.mute", { targetRole: "admin", isLiveMeetupHost: true })).toBe(false);
+    expect(can("member", "member.mute", { targetRole: "owner", isLiveMeetupHost: true })).toBe(false);
+  });
+  test("mute permission uses the target's live event zone and excludes self", () => {
+    const liveMeetups = [
+      { hostUserId: "host", zoneId: "zone-a", startsAt: 10, endsAt: 20 },
+      { hostUserId: "other-host", zoneId: "zone-b", startsAt: 10, endsAt: 20 },
+    ];
+    const mayMute = (overrides: Partial<Parameters<typeof canMuteMember>[0]> = {}) =>
+      canMuteMember({
+        byUserId: "host",
+        byRole: "member",
+        targetUserId: "target",
+        targetRole: "guest",
+        targetZoneId: "zone-a",
+        liveMeetups,
+        now: 15,
+        ...overrides,
+      });
+
+    expect(mayMute()).toBe(true);
+    expect(mayMute({ targetRole: "admin" })).toBe(false);
+    expect(mayMute({ targetRole: "owner" })).toBe(false);
+    expect(mayMute({ targetZoneId: "zone-b" })).toBe(false);
+    expect(mayMute({ targetZoneId: null })).toBe(false);
+    expect(mayMute({ now: 10 })).toBe(true);
+    expect(mayMute({ now: 20 })).toBe(false);
+    expect(mayMute({ targetUserId: "host" })).toBe(false);
+    expect(mayMute({ byRole: "owner", targetRole: "guest", targetZoneId: null, liveMeetups: [] })).toBe(true);
+    expect(mayMute({ byRole: "admin", targetRole: "admin", targetZoneId: null, liveMeetups: [] })).toBe(
+      false,
+    );
   });
   test("change role", () => {
     expect(can("owner", "member.set_role", { targetRole: "member", newRole: "admin" })).toBe(true);

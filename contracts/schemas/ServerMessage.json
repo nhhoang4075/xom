@@ -81,6 +81,9 @@
       "$ref": "MediaRevokedMessage.json"
     },
     {
+      "$ref": "MediaMutedMessage.json"
+    },
+    {
       "$ref": "ChatMessageMessage.json"
     },
     {
