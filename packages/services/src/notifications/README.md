@@ -27,3 +27,5 @@ Purpose: manage browser push subscriptions, create notifications in the worker a
 - `mention:{chatMessageId}:{userId}` is also the stable `pushDeliveryId` when push is enabled and in-app notifications are disabled.
 - `muteSpace` and `muteSpaceChat` suppress space notifications; the account's mention setting decides whether in-app, push, or both channels are enabled.
 - Worker may only call `deleteExpiredPushSubscription` after Web Push returns 404 or 410; it cannot insert or update `push_subscriptions`.
+
+`chat.sent` in a DM writes `chat_dm` for the recipient, or asks for Web Push only when in-app is off.
