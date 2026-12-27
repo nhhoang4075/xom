@@ -107,13 +107,13 @@ The catalog contains 39 styles and 224 sheet files.
 
 | Styles | Price (Xu) |
 |---|---:|
-| `body_01`–`body_03`, `outfit_01`–`outfit_04`, `hair_01`, `hair_02`, `hair_03`, `hair_04`, `hair_06`, `hair_07`, `hair_08`, `hair_09` | 0 |
-| `hair_10`–`hair_13` | 30 |
-| `hair_14`–`hair_17` | 50 |
+| `body_01` to `body_03`, `outfit_01` to `outfit_04`, `hair_01`, `hair_02`, `hair_03`, `hair_04`, `hair_06`, `hair_07`, `hair_08`, `hair_09` | 0 |
+| `hair_10` to `hair_13` | 30 |
+| `hair_14` to `hair_17` | 50 |
 | `outfit_05`, `outfit_07` | 60 |
-| `hair_18`–`hair_21` | 70 |
+| `hair_18` to `hair_21` | 70 |
 | `outfit_11`, `outfit_14` | 80 |
-| `outfit_16`, `outfit_19`, `hair_23`–`hair_26` | 100 |
+| `outfit_16`, `outfit_19`, `hair_23` to `hair_26` | 100 |
 | `outfit_20` | 120 |
 | `outfit_21` | 150 |
 
