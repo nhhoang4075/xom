@@ -14,27 +14,6 @@
   width: 100%;
 }
 
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 var(--xom-space-3);
-  border: 1px solid var(--xom-color-border);
-  border-radius: var(--xom-radius-full);
-  background: var(--xom-color-surface);
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
-  font-weight: var(--xom-font-weight-medium);
-  opacity: var(--xom-opacity-disabled);
-}
-
-.on {
-  border-color: transparent;
-  background: var(--xom-color-accent-soft);
-  color: var(--xom-color-accent-soft-text);
-}
-
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

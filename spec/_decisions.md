@@ -1845,3 +1845,10 @@ The project owner reduced the S7 picker from four choices to two to remove the c
 - **Original:** post photos were read only through the 302 redirect of `GET /photos/*key`, fetched by the web app with a bearer token.
 - **Changed to:** add `GET /post-photo-urls/*key`, which returns the same signed URL as JSON under the same audience rules. The web app uses it as the image source.
 - **Reason:** after the cross-origin redirect the browser sends `Origin: null`, which the storage CORS rule refuses, so post photos did not load in production.
+
+## Explore page: name search only, no guest button (S6)
+
+- **Who and when:** project owner, 27/12/2026.
+- **Original:** S6 had a search box with three filters (space template, crowded, has events this week) and a "Vào xem" button that entered a public xóm as a guest.
+- **Changed to:** a search box by xóm name only. The filters and the "Vào xem" button are removed.
+- **Reason:** guest access is dropped, the online count is not available to filter on, there is one usable template and there are no public events. Disabled controls made the page look unfinished.

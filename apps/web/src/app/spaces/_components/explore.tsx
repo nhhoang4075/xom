@@ -2,12 +2,11 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, CardTray, EmptyState, Field, Icon, Skeleton } from "@xom/ui";
-import { ChevronDown, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
-import { Soon } from "#src/components/soon.tsx";
 import { useDebouncedValue } from "#src/hooks/use-debounced-value.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -62,22 +61,6 @@ export function Explore() {
             onChange={(event) => setText(event.target.value)}
           />
         </div>
-        <Soon>
-          <button type="button" className={`${styles.chip} ${styles.on}`} disabled>
-            Mẫu xóm: Tất cả
-            <Icon icon={ChevronDown} size={16} />
-          </button>
-        </Soon>
-        <Soon>
-          <button type="button" className={styles.chip} disabled>
-            Đông người
-          </button>
-        </Soon>
-        <Soon>
-          <button type="button" className={styles.chip} disabled>
-            Có sự kiện tuần này
-          </button>
-        </Soon>
       </div>
       {spaces.isPending ? (
         <div className={styles.grid} aria-busy>

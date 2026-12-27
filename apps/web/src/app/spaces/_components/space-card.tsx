@@ -42,17 +42,11 @@ export function SpaceCard({ space, joining, onJoin }: SpaceCardProps) {
             <Button variant="accent" size="sm" loading={joining} onClick={() => onJoin(space.spaceId)}>
               Tham gia
             </Button>
-            <Button size="sm" onClick={open}>
-              Vào xem
-            </Button>
           </>
         ) : null}
         {state === "approval" ? (
           <>
             <JoinRequestAction spaceId={space.spaceId} size="sm" />
-            <Button size="sm" onClick={open}>
-              Vào xem
-            </Button>
           </>
         ) : null}
       </div>
