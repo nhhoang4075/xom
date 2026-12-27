@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { EmptyState, Icon, Skeleton } from "@xom/ui";
 import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";

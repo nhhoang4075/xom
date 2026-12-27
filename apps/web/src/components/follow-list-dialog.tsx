@@ -80,6 +80,7 @@ export function FollowListDialog({ type, userId, onClose }: FollowListDialogProp
     };
   }, [onClose]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `reloadKey` re-runs the load when the user presses retry
   useEffect(() => {
     let active = true;
     setLoading(true);

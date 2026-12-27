@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { EmptyState, Icon, Skeleton } from "@xom/ui";
 import { Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
