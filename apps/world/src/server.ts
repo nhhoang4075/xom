@@ -328,6 +328,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     dedup,
     runtimes,
     mediaGrants,
+    media,
     presenceWriter,
     recorderEnabled: opts.recorder !== undefined,
     sendTo,

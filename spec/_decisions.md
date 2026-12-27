@@ -1845,3 +1845,9 @@ The project owner reduced the S7 picker from four choices to two to remove the c
 - **Original:** post photos were read only through the 302 redirect of `GET /photos/*key`, fetched by the web app with a bearer token.
 - **Changed to:** add `GET /post-photo-urls/*key`, which returns the same signed URL as JSON under the same audience rules. The web app uses it as the image source.
 - **Reason:** after the cross-origin redirect the browser sends `Origin: null`, which the storage CORS rule refuses, so post photos did not load in production.
+
+## 27/12/2026 — Realtime path for muting other people (F-MED-12)
+
+- **Original:** `04-realtime.md` had no mute command.
+- **Decided** (project owner nhhoang4075, 27/12/2026): add `media:mute_member {userId}` through World and send `media:muted {byUserId}` to the muted person. World authorizes with `member.mute` from the sender's current server role and the target's current zone, then asks the media provider to mute only the target's microphone track in that zone's LiveKit room. The target can turn the microphone on again.
+- **Reason:** World owns connections and zone membership; muting is a live room action.

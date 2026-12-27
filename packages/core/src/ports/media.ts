@@ -18,7 +18,13 @@ export interface MediaParticipantRemoval {
   revokeBeforeMs: number;
 }
 
+export interface MediaMicrophoneMute {
+  mediaRoom: string;
+  identity: string;
+}
+
 export interface MediaProvider {
   signToken(options: MediaTokenOptions): Promise<SignedMediaToken>;
   removeParticipant(removal: MediaParticipantRemoval): Promise<void>;
+  muteMicrophone(mute: MediaMicrophoneMute): Promise<void>;
 }
