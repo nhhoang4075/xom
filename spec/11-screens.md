@@ -95,7 +95,7 @@ The profile has no message button: a DM starts only inside a xóm (the "Trực t
 
 ### S6 · Explore xóms
 
-Search box + filters (space template, crowded, has events this week); grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow, after v1), "Vào xem" (Take a look) (enters as a guest if the xóm is public) and "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the button is "Xin tham gia" (Ask to join); while the request is pending the card shows "Đang chờ duyệt" (Waiting for approval), "đã gửi N ngày trước" (sent N days ago) and "Huỷ yêu cầu" (Cancel the request); a member sees "Vào xóm"). A non-member who opens the link of a public or unlisted xóm gets the same choice, with "Tham gia xóm" for an `open` one. Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
+A search box by xóm name; grid of xóm cards: map thumbnail, name, description, number of members, number online, space stars, space level, buttons "Theo dõi" (Follow, after v1), "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the button is "Xin tham gia" (Ask to join); while the request is pending the card shows "Đang chờ duyệt" (Waiting for approval), "đã gửi N ngày trước" (sent N days ago) and "Huỷ yêu cầu" (Cancel the request); a member sees "Vào xóm"). A non-member who opens the link of a public or unlisted xóm gets the same join choice, with "Tham gia xóm" for an `open` one. Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
 
 ### S7 · Create a xóm
 
@@ -443,3 +443,4 @@ In “Người”, select the pin by An, Mực or Mây to walk towards the NPC. 
 | 27/12/2026 | 3.5 | S5: the profile has no "Nhắn tin" button and no shared-xóm hint; "Bạn bè" opens the friends list (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.5 | S11: one note per note board, route state `?note=:id` and the formatting bar (F-COL-02, see `_decisions.md`) |
 | 27/12/2026 | 3.6 | S7: show only the team office and club house in the picker (project owner decided, see `_decisions.md`). |
+| 27/12/2026 | 3.6 | S6: search by xóm name only; the three filters and the "Vào xem" button are removed (owner decision, see `_decisions.md`) |
