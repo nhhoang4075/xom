@@ -25,7 +25,15 @@ import {
 } from "@xom/adapters";
 import type { UserTopicMessage } from "@xom/core/ports/user-topic";
 import { JOIN_TIMEOUT_MS } from "@xom/core/rules";
-import { AutoWalk, builtInDoorGates, createMap, pathContext, TICK_MS, templateMap } from "@xom/core/sim";
+import {
+  AutoWalk,
+  builtInDoorGates,
+  createMap,
+  pathContext,
+  TICK_MS,
+  TILE_PX,
+  templateMap,
+} from "@xom/core/sim";
 import { createDb, runMigrations, schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { decodeServerMessage, encodeClientMessage, encodeMessage } from "@xom/protocol/codec";
@@ -354,6 +362,17 @@ async function drive(c: Client, dx: number, dy: number, done: () => boolean, max
 }
 
 const cid = () => crypto.randomUUID();
+
+function areaUnlocked(spaceId: string, areaKey: string, questId: string | null = null) {
+  return {
+    type: "area.unlocked",
+    busEventId: Bun.randomUUIDv7(),
+    v: 1,
+    t: clock.now().getTime(),
+    spaceId,
+    data: { areaKey, questId },
+  } satisfies BusEvent;
+}
 
 async function startResidentWorld() {
   const owner = await mkUser("npc_owner");
@@ -1465,24 +1484,15 @@ describe("reward BusEvents", () => {
       expect((await other.waitFor("space:snapshot")).areas).toContainEqual({ areaKey, state: "unlocked" });
       expect((await owner.waitFor("space:snapshot")).areas).toContainEqual({ areaKey, state: "locked" });
       await deps.db.insert(schema.spaceAreas).values({ spaceId: live.spaceId, areaKey });
-      const data = { areaKey, questId: null };
-      const publish = () =>
-        eventBus.publish({
-          type: "area.unlocked",
-          busEventId: Bun.randomUUIDv7(),
-          v: 1,
-          t: clock.now().getTime(),
-          spaceId: live.spaceId,
-          data,
-        });
-      await publish();
+      const unlock = areaUnlocked(live.spaceId, areaKey);
+      await eventBus.publish(unlock);
       await Promise.all(
         [owner, member].map(async (client) => {
           const message = await client.waitFor("area:unlocked");
-          expect(message).toMatchObject(data);
+          expect(message).toMatchObject(unlock.data);
         }),
       );
-      await publish();
+      await eventBus.publish(areaUnlocked(live.spaceId, areaKey));
       const newcomer = await enter(live, live.b);
       try {
         expect((await newcomer.waitFor("space:snapshot")).areas).toContainEqual({
@@ -1496,6 +1506,113 @@ describe("reward BusEvents", () => {
       for (const client of [owner, member]) expect(client.of("area:unlocked")).toHaveLength(1);
     } finally {
       for (const client of [owner, member, other]) client.ws.close();
+    }
+  });
+
+  test("World blocks movement into the terrace until the persisted unlock reaches the same socket", async () => {
+    const env = await mkEnv();
+    const client = await enter(env, env.owner);
+    try {
+      const terrace = templateMap("club_house").areas.find((area) => area.areaKey === "terrace");
+      if (!terrace) throw new Error("Missing terrace");
+      const edge = terrace.bounds.tx * TILE_PX;
+      const x = () => client.pos(client.shortId)?.x ?? 0;
+      await drive(client, 1, 0, () => x() >= 12 * TILE_PX);
+      await drive(
+        client,
+        0,
+        1,
+        () => (client.pos(client.shortId)?.y ?? 0) >= (terrace.bounds.ty + 1) * TILE_PX,
+      );
+      await drive(client, 1, 0, () => x() >= edge - TILE_PX);
+      for (let i = 0; i < 6; i++) {
+        client.move(1, 0);
+        await tick();
+      }
+      expect(x()).toBeLessThan(edge);
+      await deps.db.insert(schema.spaceAreas).values({ spaceId: env.spaceId, areaKey: terrace.areaKey });
+      await eventBus.publish(areaUnlocked(env.spaceId, terrace.areaKey));
+      await client.waitFor("area:unlocked");
+      await drive(client, 1, 0, () => x() > edge + TILE_PX / 2, 8);
+    } finally {
+      client.ws.close();
+    }
+  });
+
+  test("only persisted area events apply, even with stale, concurrent and repeated deliveries", async () => {
+    const owner = await mkUser("owner");
+    const space = await createSpace(deps, owner, {
+      name: "Area test",
+      templateKey: "team_office",
+      visibility: "private",
+      description: "",
+    });
+    const { spaceId } = space;
+    const other = await mkEnv();
+    const observer = await enter(other, other.owner);
+    const client = await enter(space, owner);
+    try {
+      await expect(eventBus.publish(areaUnlocked(spaceId, "bad key"))).rejects.toThrow();
+      await eventBus.publish(areaUnlocked(spaceId, "terrace"));
+      await eventBus.publish(areaUnlocked(spaceId, "garden"));
+      await deps.db.insert(schema.spaceAreas).values({ spaceId: other.spaceId, areaKey: "terrace" });
+      await eventBus.publish(areaUnlocked(other.spaceId, "terrace", Bun.randomUUIDv7()));
+      expect((await observer.waitFor("area:unlocked")).questId).toBeNull();
+      expect(client.of("area:unlocked")).toHaveLength(0);
+
+      const garden = areaUnlocked(spaceId, "garden");
+      const hall = areaUnlocked(spaceId, "event-hall");
+      await deps.db
+        .insert(schema.spaceAreas)
+        .values([garden, hall].map(({ data }) => ({ spaceId, ...data })));
+      await Promise.all([hall, hall, garden].map((busEvent) => eventBus.publish(busEvent)));
+      await client.waitFor("area:unlocked", (message) => message.areaKey === "garden");
+      expect(client.of("area:unlocked").map(({ areaKey, questId }) => ({ areaKey, questId }))).toEqual([
+        hall.data,
+        garden.data,
+      ]);
+      expect(observer.of("area:unlocked")).toHaveLength(1);
+    } finally {
+      observer.ws.close();
+      client.ws.close();
+    }
+  });
+
+  test("a returning member sees an area opened while World was offline without replaying the unlock", async () => {
+    const env = await mkEnv();
+    const start = () =>
+      startWorld({
+        config: { appEnv: "test", databaseUrl: "", port: 0, webOrigin: ORIGIN, instance: "world-areas" },
+        db: deps.db,
+        clock,
+        media: new FakeMediaProvider(),
+        presenceStore: new MemoryPresenceStore(clock),
+        userTopic: new MemoryUserTopic(),
+        bus: new MemoryEventBus(),
+        timers: false,
+        logger: quiet,
+      });
+    const first = await start();
+    try {
+      const client = await enterOn(first, env, env.a);
+      expect((await client.waitFor("space:snapshot")).areas).toContainEqual({
+        areaKey: "terrace",
+        state: "locked",
+      });
+    } finally {
+      await first.shutdown();
+    }
+    await deps.db.insert(schema.spaceAreas).values({ spaceId: env.spaceId, areaKey: "terrace" });
+    const restarted = await start();
+    try {
+      const client = await enterOn(restarted, env, env.a);
+      expect((await client.waitFor("space:snapshot")).areas).toContainEqual({
+        areaKey: "terrace",
+        state: "unlocked",
+      });
+      expect(client.of("area:unlocked")).toHaveLength(0);
+    } finally {
+      await restarted.shutdown();
     }
   });
 

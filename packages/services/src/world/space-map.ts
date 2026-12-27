@@ -37,6 +37,14 @@ export async function loadSpaceMap(deps: Pick<Deps, "db">, spaceId: string): Pro
   return { data, persistedZoneIds };
 }
 
+export async function loadUnlockedArea(deps: Pick<Deps, "db">, spaceId: string, areaKey: string) {
+  const [area] = await deps.db
+    .select({ questId: spaceAreas.questId })
+    .from(spaceAreas)
+    .where(and(eq(spaceAreas.spaceId, spaceId), eq(spaceAreas.areaKey, areaKey)));
+  return area ?? null;
+}
+
 export async function loadZoneSettings(deps: Pick<Deps, "db">, spaceId: string, zoneId: string) {
   const [row] = await deps.db
     .select({ name: zones.name, privacy: zones.privacy, mode: zones.mode })

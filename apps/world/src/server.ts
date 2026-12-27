@@ -26,6 +26,7 @@ import {
   listProcessingRecordings,
   loadPlacedItem,
   loadPlacedPurchasedItem,
+  loadUnlockedArea,
   loadZoneReservations,
   markFocusEndEventPublished,
   touchOpenFocusSessions,
@@ -659,12 +660,17 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           return;
         }
         if (busEvent.type === "area.unlocked") {
-          const runtime = busEvent.spaceId ? await runtimes.existing(busEvent.spaceId) : undefined;
-          if (runtime) {
-            const t = now();
-            const { areaKey, questId } = busEvent.data;
-            runtimes.emit(runtime, runtime.sim.unlockArea(areaKey, questId, t), t);
-          }
+          const {
+            spaceId,
+            data: { areaKey },
+          } = busEvent;
+          if (!spaceId) return;
+          const runtime = await runtimes.existing(spaceId);
+          if (!runtime?.sim.map.areas.some((area) => area.areaKey === areaKey && !area.unlocked)) return;
+          const area = await loadUnlockedArea({ db }, spaceId, areaKey);
+          if (!area || runtimes.ready.get(spaceId) !== runtime) return;
+          const t = now();
+          runtimes.emit(runtime, runtime.sim.unlockArea(areaKey, area.questId, t), t);
           return;
         }
         if (busEvent.type === "space.level_changed") {
