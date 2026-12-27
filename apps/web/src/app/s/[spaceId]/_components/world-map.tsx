@@ -43,9 +43,11 @@ export function WorldMap({
   const label = useRef(mapLabel(spaceName));
   label.current = mapLabel(spaceName);
   const source = useWorldViewSource(model, connectionLost);
-  const { enabled: collisionDebug } = useCollisionDebug();
+  const { enabled: collisionDebug, available: collisionDebugKey } = useCollisionDebug();
   const collisionDebugNow = useRef(collisionDebug);
   collisionDebugNow.current = collisionDebug;
+  const collisionDebugKeyNow = useRef(collisionDebugKey);
+  collisionDebugKeyNow.current = collisionDebugKey;
   const myLookNow = useRef(myLook);
   myLookNow.current = myLook;
   const onMapTapNow = useRef(onMapTap);
@@ -72,6 +74,7 @@ export function WorldMap({
           assetsUrl: ASSETS_URL,
           emoteImageUrl,
           collisionDebug: collisionDebugNow.current,
+          collisionDebugKey: collisionDebugKeyNow.current,
           onTap: (point) => onMapTapNow.current(point),
         });
         const canvas = v.canvas;
