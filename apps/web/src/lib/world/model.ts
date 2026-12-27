@@ -248,6 +248,7 @@ export class WorldModel {
   chat: RtChatMessage[] = [];
   pendingChat: PendingChatView[] = [];
   removedChatIds = new Set<string>();
+  lastChatBeforeEntry = new Map<string, string>();
   readonly bubbles = new Map<string, BubbleView>();
   readonly emotes = new Map<string, EmoteView>();
   knocks: KnockView[] = [];
@@ -859,6 +860,9 @@ export class WorldModel {
         return "state";
       }
       case "chat:history": {
+        const last = msg.chatMessages.at(-1);
+        if (last) this.lastChatBeforeEntry.set(msg.zoneId, last.chatMessageId);
+        else this.lastChatBeforeEntry.delete(msg.zoneId);
         for (const m of msg.chatMessages) this.pushChat(m);
         return "state";
       }

@@ -405,3 +405,37 @@ test("moving between zones keeps the space channel and its pagination intact", a
   expect(container.textContent).not.toContain("page unavailable");
   expect(container.textContent).toContain("retry succeeded");
 });
+
+const placeholder = () => container.querySelector("textarea")?.getAttribute("placeholder");
+
+test("the composer says a quiet room is chat only, and only on the room channel", async () => {
+  model.zones.set("a", { zoneId: "a", mode: "quiet" } as never);
+  await render();
+  await click('input[value="zone"]');
+  expect(placeholder()).toBe("Phòng yên lặng: chỉ chat");
+  await click('input[value="space"]');
+  expect(placeholder()).toBe("Nhắn cả xóm");
+});
+
+test("messages from before you entered the room sit above a divider", async () => {
+  const sent = (chatMessageId: string, t: number) => ({
+    channel: "zone" as const,
+    chatMessageId,
+    text: chatMessageId,
+    senderId: "sender",
+    spaceId: "space",
+    zoneId: "a",
+    toUserId: null,
+    t,
+    mentions: [],
+    mentionAll: false,
+    fileIds: [],
+    chatImageIds: [],
+  });
+  model.apply({ type: "chat:history", channel: "zone", zoneId: "a", chatMessages: [sent("earlier", 1)] }, 1);
+  model.apply({ type: "chat:message", chatMessage: sent("later", 2) }, 2);
+  await render();
+  await click('input[value="zone"]');
+  await act(async () => requests[1]?.resolve({ items: [], nextCursor: null }));
+  expect(container.textContent).toMatch(/earlier.*Tin trước khi bạn vào.*later/);
+});

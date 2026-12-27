@@ -224,6 +224,9 @@ export function ChatPanel({
     }
   }
 
+  const quietRoom = zoneId ? model.zones.get(zoneId)?.mode === "quiet" : false;
+  const roomPlaceholder = quietRoom ? "Phòng yên lặng: chỉ chat" : `Nhắn tới ${zoneName ?? "phòng"}`;
+  const placeholder = channel === "zone" ? roomPlaceholder : "Nhắn cả xóm";
   const rejected = model.lastRejected?.refType === "chat:send" ? model.lastRejected : null;
   const canDeleteOthers = myRole === "owner" || myRole === "admin";
 
@@ -297,7 +300,7 @@ export function ChatPanel({
             onSubmit={(mentions, mentionAll) => void send(mentions, mentionAll)}
             candidates={mentionCandidates}
             canMentionAll={canDeleteOthers}
-            placeholder={channel === "zone" ? `Nhắn tới ${zoneName ?? "phòng"}` : "Nhắn cả xóm"}
+            placeholder={placeholder}
           />
         </>
       )}
