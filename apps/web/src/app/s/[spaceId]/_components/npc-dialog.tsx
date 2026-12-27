@@ -47,13 +47,17 @@ function keepProposalCards(restored: NpcLineView[], previous: NpcLineView[]) {
   });
 }
 
+function acceptsTalk(state: Extract<ServerMessage, { type: "npc:state" }>): boolean {
+  return state.status === "idle" || state.status === "talking" || state.navigating === true;
+}
+
 function closestNpc(model: WorldModel, now: number): NpcProfile["key"] | null {
   const self = model.self;
   if (!self) return null;
   const from = model.positionOf(self, now);
   const available = [...model.npcs.entries()]
     .flatMap(([key, state]) => {
-      if (state.status !== "idle" && !state.navigating) return [];
+      if (!acceptsTalk(state)) return [];
       const npc = model.byUser(state.userId);
       if (!npc || model.elevationOf(self, now) !== model.elevationOf(npc, now)) return [];
       const to = model.positionOf(npc, now);
@@ -213,7 +217,7 @@ export function NpcDialog({
   const quizRequest = useRef<number | null>(null);
   const npc = model.byUser(state.userId);
   const [first, setFirst] = useState(true);
-  const talkable = state.status === "idle" || state.navigating === true;
+  const talkable = acceptsTalk(state);
   const available = near && closest && !travel && !open && talkable;
   useEffect(() => {
     return () => {

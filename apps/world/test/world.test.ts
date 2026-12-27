@@ -2626,3 +2626,34 @@ test("focus check-in crosses spaces and survives same-space reconnect", async ()
     b.ws.close();
   }
 });
+
+test("two members talk to Mây at once, and only the player can talk during a game", async () => {
+  const { owner, peer, space, target } = await startResidentWorld();
+  const clients: Client[] = [];
+  const ask = async (client: Client, request: Extract<ClientMessage, { type: "npc:request" }>["request"]) => {
+    const requestId = cid();
+    client.send({ type: "npc:request", requestId, request });
+    return client.waitFor("npc:replied", (message) => message.requestId === requestId);
+  };
+  try {
+    const a = await enterOn(target, space, owner);
+    clients.push(a);
+    const b = await enterOn(target, space, peer);
+    clients.push(b);
+    const [first, second] = await Promise.all([
+      ask(a, { action: "chat", text: "hello" }),
+      ask(b, { action: "chat", text: "hi" }),
+    ]);
+    expect([first.error, second.error]).toEqual([undefined, undefined]);
+    expect((await ask(a, { action: "invite" })).error).toBeUndefined();
+    expect((await ask(b, { action: "chat", text: "still there?" })).error).toBe(
+      "Mây đang chơi bóng bàn. Cậu đợi xong ván nhé.",
+    );
+  } finally {
+    for (const client of clients) {
+      liveClients.delete(client);
+      client.ws.close();
+    }
+    await target.shutdown();
+  }
+});

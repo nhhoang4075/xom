@@ -58,6 +58,7 @@ interface RadioNavigation {
 type Navigation = FollowNavigation | PlaceNavigation | RadioNavigation;
 
 const radioReach = coffeeRadioDrawnReach();
+const IDLE_CONVERSATION_MS = 90_000;
 
 export function createNpcActor(
   sim: SpaceSim,
@@ -87,6 +88,7 @@ export function createNpcActor(
     },
   });
   let owner: string | null = null;
+  const talkers = new Map<string, number>();
   let status: NpcReply["status"] = "idle";
   let match: TableTennisMatch | null = null;
   let deadline = 0;
@@ -122,13 +124,26 @@ export function createNpcActor(
     if (routeProfile) access.update(routeProfile);
   }
 
+  function restingStatus() {
+    return talkers.size ? "talking" : "idle";
+  }
+
+  function keepTalking(id: string) {
+    talkers.set(id, clock() + IDLE_CONVERSATION_MS);
+  }
+
+  function playingWithOther(id: string) {
+    return !!owner && owner !== id && (!!match || !navigation);
+  }
+
   function reset(busy = false) {
     if (navigation?.kind === "radio") navigation.resolve(false);
+    if (owner) talkers.delete(owner);
     match = null;
     owner = null;
     navigation = null;
     useMemberAccess();
-    status = busy ? "busy" : "idle";
+    status = busy ? "busy" : restingStatus();
     deadline = busy ? clock() + 4000 : 0;
     walk.cancel();
     move(0, 0);
@@ -201,10 +216,11 @@ export function createNpcActor(
       (owner && owner !== memberId) ||
       (navigation && (navigation.kind !== "follow" || navigation.memberId !== memberId)) ||
       (!navigation && status !== "idle" && status !== "talking") ||
-      !canInteract(memberId) ||
-      routeProfile?.self.role === "guest"
+      !canInteract(memberId)
     )
       return false;
+    useMemberAccess(memberId);
+    if (routeProfile?.self.role === "guest") return false;
     const self = sim.avatarOf(userId);
     const radio = sim.itemOf(spaceItemId);
     if (!self || !radio) return false;
@@ -272,8 +288,12 @@ export function createNpcActor(
       navigation = null;
       walk.cancel();
       useMemberAccess();
-      status = owner === memberId ? "talking" : "idle";
-      deadline = owner === memberId ? clock() + 90_000 : 0;
+      if (owner === memberId) {
+        owner = null;
+        keepTalking(memberId);
+      }
+      status = restingStatus();
+      deadline = 0;
       rest();
       return "stopped";
     }
@@ -329,6 +349,7 @@ export function createNpcActor(
         break;
       case "avatar:left":
         ids.delete(message.userId);
+        talkers.delete(message.userId);
         if (message.userId === owner || message.userId === navigation?.memberId) reset();
         break;
       case "message:rejected":
@@ -349,8 +370,7 @@ export function createNpcActor(
   function canInteract(id: string) {
     const self = sim.avatarOf(userId);
     const actor = sim.avatarOf(id);
-    if (navigation?.kind === "radio" || !self || !actor || id === userId) return false;
-    useMemberAccess(id);
+    if (!self || !actor || id === userId) return false;
     const selfZoneKey = map.zone(self.zoneId ?? "")?.mapKey;
     const actorZoneKey = map.zone(actor.zoneId ?? "")?.mapKey;
     return (
@@ -364,7 +384,11 @@ export function createNpcActor(
 
   function act(id: string, action: "talk" | "invite" | "cancel") {
     if (action === "cancel") {
-      if (owner !== id) return false;
+      const talked = talkers.delete(id);
+      if (owner !== id) {
+        if (talked && !owner && !navigation && status === "talking" && !talkers.size) reset();
+        return talked;
+      }
       if (match) send({ type: "table_tennis:leave", matchId: match.matchId });
       if (navigation) {
         owner = null;
@@ -374,35 +398,49 @@ export function createNpcActor(
       reset();
       return true;
     }
-    if (owner === id && action === "talk") return canInteract(id);
-    if (navigation && navigation.memberId !== id) return false;
-    if (action === "invite" && npcKey !== "may") return false;
+    if (!canInteract(id) || playingWithOther(id)) return false;
+    if (action === "talk") {
+      keepTalking(id);
+      if (!navigation && !owner) {
+        walk.cancel();
+        move(0, 0);
+        status = "talking";
+      }
+      return true;
+    }
     if (
-      !canInteract(id) ||
+      npcKey !== "may" ||
+      navigation?.kind === "radio" ||
+      (navigation && navigation.memberId !== id) ||
       (owner && owner !== id) ||
       (status !== "idle" && status !== "talking" && status !== "walking" && status !== "busy")
     )
       return false;
-    if (action === "invite") {
-      if (!target || occupied(id) || sim.hasTableTennisSeat(id) || !walkTo(target)) return false;
-      navigation = null;
-      status = "walking";
-    } else {
-      if (!navigation) {
-        walk.cancel();
-        status = "talking";
-      }
-    }
+    useMemberAccess(id);
+    if (!target || occupied(id) || sim.hasTableTennisSeat(id) || !walkTo(target)) return false;
+    navigation = null;
+    status = "walking";
     move(0, 0);
+    talkers.clear();
     owner = id;
-    if (!navigation) deadline = clock() + 90000;
+    deadline = clock() + IDLE_CONVERSATION_MS;
     return true;
   }
 
   function disconnect(id: string) {
-    if (owner !== id && navigation?.memberId !== id) return;
+    const talked = talkers.delete(id);
+    if (owner !== id && navigation?.memberId !== id) {
+      if (talked && !owner && !navigation && status === "talking" && !talkers.size) reset();
+      return;
+    }
     if (match) send({ type: "table_tennis:leave", matchId: match.matchId });
     reset();
+  }
+
+  function endIdleConversations(now: number) {
+    let ended = false;
+    for (const [id, until] of talkers) if (now >= until || !sim.avatarOf(id)) ended = talkers.delete(id);
+    if (ended && !talkers.size && !owner && !navigation && status === "talking") reset();
   }
 
   function step() {
@@ -412,6 +450,7 @@ export function createNpcActor(
       return;
     }
     const now = clock();
+    endIdleConversations(now);
     if (navigation?.kind === "radio") {
       if (!sim.avatarOf(navigation.memberId)) return reset();
       if (navigation.applying) return;
@@ -547,7 +586,8 @@ export function createNpcActor(
     disconnect,
     navigating: () => navigation !== null,
     canInteract,
+    playingWithOther,
     status: () => status,
-    owns: (id: string) => owner === id,
+    owns: (id: string) => owner === id || talkers.has(id),
   };
 }
