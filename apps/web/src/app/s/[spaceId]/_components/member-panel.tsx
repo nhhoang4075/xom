@@ -144,14 +144,23 @@ export function MemberPanel({
                   title={member.user.displayName}
                   description={statusLabel(presence)}
                   leading={
-                    <Avatar
-                      photoKey={member.user.photoKey}
-                      displayName={member.user.displayName}
-                      userId={member.user.userId}
-                      size={40}
-                      presence={presence.state}
-                      activity={presence.activity}
-                    />
+                    <a
+                      className={styles.profileLink}
+                      href={`/u/${encodeURIComponent(member.user.handle)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Xem hồ sơ của ${member.user.displayName}`}
+                      title="Xem hồ sơ"
+                    >
+                      <Avatar
+                        photoKey={member.user.photoKey}
+                        displayName={member.user.displayName}
+                        userId={member.user.userId}
+                        size={40}
+                        presence={presence.state}
+                        activity={presence.activity}
+                      />
+                    </a>
                   }
                   badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}
                   actions={

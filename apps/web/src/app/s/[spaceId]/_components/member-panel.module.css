@@ -67,3 +67,17 @@
   background: var(--xom-color-surface);
   border-radius: var(--xom-radius-full);
 }
+
+.profileLink {
+  display: inline-flex;
+  border-radius: var(--xom-radius-full);
+}
+
+.profileLink:hover {
+  opacity: 0.85;
+}
+
+.profileLink:focus-visible {
+  outline: 2px solid var(--xom-color-focus-ring);
+  outline-offset: 2px;
+}
