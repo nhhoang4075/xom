@@ -1,6 +1,8 @@
 import { schema } from "@xom/db";
-import { and, asc, eq, gte, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
 import { toIcalendar } from "#src/calendar/icalendar.ts";
+import { seriesEndsFrom } from "#src/calendar/meetup-occurrences.ts";
+import { occurrenceViews } from "#src/calendar/meetups.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { gone, notFound, unauthenticated } from "#src/shared/errors.ts";
 import { hmacSha256Base64Url, sha256Hex } from "#src/shared/hash.ts";
@@ -73,18 +75,18 @@ export async function renderCalendarFeed(
 
   const { userId } = feed;
   const now = deps.clock.now();
+  const from = new Date(now.getTime() - CALENDAR_FEED_PAST_DAYS * DAY_MS);
   const rows = await deps.db
-    .select({ meetup: meetups, spaceName: spaces.name, zoneName: zones.name })
+    .select({ meetup: meetups, spaceName: spaces.name })
     .from(meetups)
     .innerJoin(spaces, and(eq(spaces.id, meetups.spaceId), isNull(spaces.deletedAt)))
     .innerJoin(spaceMembers, and(eq(spaceMembers.spaceId, spaces.id), eq(spaceMembers.userId, userId)))
     .leftJoin(spaceBans, and(eq(spaceBans.spaceId, spaces.id), eq(spaceBans.userId, userId)))
     .leftJoin(meetupRsvps, and(eq(meetupRsvps.meetupId, meetups.id), eq(meetupRsvps.userId, userId)))
-    .leftJoin(zones, eq(zones.id, meetups.zoneId))
     .where(
       and(
         isNull(spaceBans.userId),
-        gte(meetups.endsAt, new Date(now.getTime() - CALENDAR_FEED_PAST_DAYS * DAY_MS)),
+        seriesEndsFrom(from),
         or(
           eq(meetups.visibility, "members"),
           eq(meetups.hostId, userId),
@@ -95,19 +97,39 @@ export async function renderCalendarFeed(
     )
     .orderBy(asc(meetups.startsAt), asc(meetups.id));
 
+  const entries = rows.flatMap(({ meetup, spaceName }) =>
+    occurrenceViews(meetup)
+      .filter((view) => view.endsAt >= from)
+      .map((view) => ({ view, spaceName })),
+  );
+  entries.sort((a, b) => a.view.startsAt.getTime() - b.view.startsAt.getTime());
+  const zoneIds = [...new Set(entries.flatMap(({ view }) => view.zoneId ?? []))];
+  const zoneRows = zoneIds.length
+    ? await deps.db.select({ id: zones.id, name: zones.name }).from(zones).where(inArray(zones.id, zoneIds))
+    : [];
+  const zoneNames = new Map(zoneRows.map((zone) => [zone.id, zone.name]));
+
   return toIcalendar(
     "Lịch Xóm",
-    rows.map(({ meetup, spaceName, zoneName }) => ({
-      uid: `${meetup.id}@xom.app`,
-      startsAt: meetup.startsAt,
-      endsAt: meetup.endsAt,
-      updatedAt: meetup.updatedAt,
-      title: meetup.title,
-      description: meetup.description ?? "",
-      location: zoneName ? `${zoneName}, ${spaceName}` : spaceName,
-      url: new URL(`/s/${meetup.spaceId}/meetups/${meetup.id}`, deps.config.webOrigin).toString(),
-      cancelled: meetup.cancelledAt !== null,
-    })),
+    entries.map(({ view, spaceName }) => {
+      const repeats = view.rrule !== null;
+      const zoneName = view.zoneId === null ? undefined : zoneNames.get(view.zoneId);
+      const path = `/s/${view.spaceId}/meetups/${view.id}`;
+      return {
+        uid: repeats ? `${view.id}-${view.occurrence}@xom.app` : `${view.id}@xom.app`,
+        startsAt: view.startsAt,
+        endsAt: view.endsAt,
+        updatedAt: view.updatedAt,
+        title: view.title,
+        description: view.description ?? "",
+        location: zoneName ? `${zoneName}, ${spaceName}` : spaceName,
+        url: new URL(
+          repeats ? `${path}?occurrence=${view.occurrence}` : path,
+          deps.config.webOrigin,
+        ).toString(),
+        cancelled: view.cancelledAt !== null,
+      };
+    }),
     now,
   );
 }

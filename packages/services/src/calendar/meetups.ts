@@ -216,7 +216,7 @@ export async function getVisibleMeetupRow(
   return { row, role, space };
 }
 
-function occurrenceViews(row: MeetupRow): OccurrenceView[] {
+export function occurrenceViews(row: MeetupRow): OccurrenceView[] {
   if (row.rrule === null) return [rootView(row)];
   return meetupOccurrences(row).map((occurrence) => occurrenceView(row, occurrence));
 }
