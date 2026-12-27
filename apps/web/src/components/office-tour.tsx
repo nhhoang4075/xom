@@ -56,7 +56,7 @@ export function OfficeTour({
           assetsUrl: ASSETS_URL,
           emoteImageUrl,
           source: {
-            display: () => ({ showChatBubbles: true, showNamesAtMidZoom: true }),
+            display: () => ({ showChatBubbles: true }),
             doorOpen: () => false,
             spaceItems: () => [],
             path: () => [],

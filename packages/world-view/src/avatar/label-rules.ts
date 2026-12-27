@@ -20,9 +20,9 @@ export interface NameRelation {
   hovered: boolean;
 }
 
-export function nameVisible(level: ZoomLevel, relation: NameRelation, display: MapDisplaySettings): boolean {
+export function nameVisible(level: ZoomLevel, relation: NameRelation): boolean {
   if (level === "near") return true;
-  if (level === "mid") return display.showNamesAtMidZoom && (relation.isSelf || relation.sameZone);
+  if (level === "mid") return relation.isSelf || relation.sameZone;
   return relation.hovered;
 }
 

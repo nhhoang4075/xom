@@ -1177,7 +1177,6 @@ describe("api over HTTP", () => {
       },
       display: {
         showChatBubbles: true,
-        showNamesAtMidZoom: true,
       },
       reducedMotion: "system",
     });

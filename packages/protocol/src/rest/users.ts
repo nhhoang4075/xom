@@ -256,7 +256,7 @@ export const UserSettings = named(
       checkViaPush: z.boolean(),
       autoJoinZoneRhythm: z.enum(["ask", "always", "never"]),
     }),
-    display: z.object({ showChatBubbles: z.boolean(), showNamesAtMidZoom: z.boolean() }),
+    display: z.object({ showChatBubbles: z.boolean() }),
     reducedMotion: z.enum(["system", "on", "off"]),
     updatedAt: IsoDateTime,
   }),

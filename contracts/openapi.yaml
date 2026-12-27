@@ -18365,8 +18365,6 @@ components:
           properties:
             showChatBubbles:
               type: boolean
-            showNamesAtMidZoom:
-              type: boolean
         reducedMotion:
           type: string
           enum:
@@ -18588,11 +18586,8 @@ components:
           properties:
             showChatBubbles:
               type: boolean
-            showNamesAtMidZoom:
-              type: boolean
           required:
             - showChatBubbles
-            - showNamesAtMidZoom
         reducedMotion:
           type: string
           enum:

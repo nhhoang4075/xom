@@ -11,7 +11,7 @@ import {
   recBadgeVisible,
 } from "#src/avatar/label-rules.ts";
 
-const SHOWN = { showChatBubbles: true, showNamesAtMidZoom: true };
+const SHOWN = { showChatBubbles: true };
 const bubble = { text: "Chào mọi người", at: 10_000 };
 
 describe("chat bubble lifetime (spec/12 §6, spec/04 §9: 4 seconds)", () => {
@@ -52,25 +52,17 @@ describe("level of detail (spec/12 §6)", () => {
   });
   test("names: everyone near; self and people in the same zone at mid; nobody far unless hovered", () => {
     const others = { isSelf: false, sameZone: false, hovered: false };
-    expect(nameVisible("near", others, SHOWN)).toBe(true);
-    expect(nameVisible("mid", others, SHOWN)).toBe(false);
-    expect(nameVisible("mid", { ...others, sameZone: true }, SHOWN)).toBe(true);
-    expect(nameVisible("mid", { ...others, isSelf: true }, SHOWN)).toBe(true);
-    expect(nameVisible("far", { isSelf: true, sameZone: true, hovered: false }, SHOWN)).toBe(false);
-    expect(nameVisible("far", { ...others, hovered: true }, SHOWN)).toBe(true);
+    expect(nameVisible("near", others)).toBe(true);
+    expect(nameVisible("mid", others)).toBe(false);
+    expect(nameVisible("mid", { ...others, sameZone: true })).toBe(true);
+    expect(nameVisible("mid", { ...others, isSelf: true })).toBe(true);
+    expect(nameVisible("far", { isSelf: true, sameZone: true, hovered: false })).toBe(false);
+    expect(nameVisible("far", { ...others, hovered: true })).toBe(true);
   });
   test("chat bubbles turned off in the account settings show at no level (F-CHT-04)", () => {
     const display = { ...SHOWN, showChatBubbles: false };
     for (const level of ["near", "mid", "far"] as const)
       expect(bubbleVisible(level, bubble, 11_000, display)).toBe(false);
-  });
-  test("names turned off at mid zoom leave the near names and the far hover alone (F-ACC-04)", () => {
-    const display = { ...SHOWN, showNamesAtMidZoom: false };
-    const self = { isSelf: true, sameZone: true, hovered: false };
-    expect(nameVisible("mid", self, display)).toBe(false);
-    expect(nameVisible("mid", { ...self, isSelf: false }, display)).toBe(false);
-    expect(nameVisible("near", self, display)).toBe(true);
-    expect(nameVisible("far", { ...self, hovered: true }, display)).toBe(true);
   });
   test("a name hidden for long is dropped, a recently hidden one is kept", () => {
     expect(labelExpired(null, 99_999)).toBe(false);
