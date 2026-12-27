@@ -78,6 +78,7 @@ import {
   recordingEndToast,
   runRecorderInteraction,
 } from "#src/lib/world/recorder-controls.ts";
+import { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
 import { TickRunner } from "#src/lib/world/tick-runner.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
 import { LeaveGuardProvider } from "#src/providers/leave-guard.tsx";
@@ -172,6 +173,7 @@ export default function SpacePage() {
   const idlePresenceRef = useRef<IdlePresence | null>(null);
   const heldKeys = useMemo(() => new HeldKeys(), []);
   const [tableTennis, setTableTennis] = useState<TableTennisMatch | null>(null);
+  const [tableTennisMotion] = useState(() => new TableTennisMotion());
   const tableTennisRef = useRef<TableTennisMatch | null>(null);
   const pendingTableTennisLeave = useRef<string | null>(null);
   const tableTennisJoinKey = useRef<string | null>(null);
@@ -337,13 +339,15 @@ export default function SpacePage() {
     (match: TableTennisMatch | null) => {
       tableTennisRef.current = match;
       setTableTennis(match);
+      if (!match) tableTennisMotion.clear();
       if (match) {
+        tableTennisMotion.record(match, performance.now());
         cancelPing();
         heldKeys.releaseAll();
         model.autoWalk.cancel();
       }
     },
-    [cancelPing, heldKeys, model],
+    [cancelPing, heldKeys, model, tableTennisMotion],
   );
   const leaveTableTennis = useCallback(() => {
     const match = tableTennisRef.current;
@@ -1278,6 +1282,7 @@ export default function SpacePage() {
             <TableTennisDialog
               key={tableTennis.matchId}
               match={tableTennis}
+              motion={tableTennisMotion}
               userId={me.userId}
               connected={status === "open"}
               onAim={aimTableTennis}
@@ -1290,6 +1295,7 @@ export default function SpacePage() {
           {spectator.view && !tableTennis ? (
             <TableTennisSpectatorDialog
               match={spectator.view}
+              motion={spectator.motion}
               connected={status === "open"}
               onClose={spectator.stop}
             />

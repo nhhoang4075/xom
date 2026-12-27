@@ -31,6 +31,8 @@ async function withBrowser(touch: boolean, run: (browser: Window) => Promise<voi
     MutationObserver: browser.MutationObserver,
     CustomEvent: browser.CustomEvent,
     getComputedStyle: browser.getComputedStyle.bind(browser),
+    requestAnimationFrame: (draw: FrameRequestCallback) => setTimeout(() => draw(performance.now()), 16),
+    cancelAnimationFrame: (id: number) => clearTimeout(id),
     IS_REACT_ACT_ENVIRONMENT: true,
   };
   const previous = Object.fromEntries(

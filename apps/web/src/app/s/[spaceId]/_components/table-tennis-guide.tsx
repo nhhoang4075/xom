@@ -26,10 +26,11 @@ import {
   Tornado,
   Zap,
 } from "lucide-react";
-import { Fragment, type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useCallback, useEffect, useState } from "react";
 import { useMediaQuery } from "#src/hooks/use-media-query.ts";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
 import { ShootingStar } from "#src/lib/icons/shooting-star.ts";
+import { type TableTennisFrame, TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
 import type { StatusTone } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
@@ -279,19 +280,43 @@ function GuideRow({ step }: { step: GuideStep }) {
   );
 }
 
+const PRACTICE_PHASES = { feed: "serve", playing: "playing", done: "result" } as const;
+
+function practiceFrame(view: TableTennisPracticeView): TableTennisFrame {
+  return {
+    matchId: "practice",
+    phase: PRACTICE_PHASES[view.phase],
+    ball: view.ball,
+    lastShot: view.lastShot,
+    lastBounce: view.lastBounce,
+    north: { x: view.feederX, swingSeq: 0 },
+    south: { x: view.paddleX, swingSeq: view.swingSeq },
+  };
+}
+
 function PracticeCourt() {
   const [practice] = useState(() => new TableTennisPractice(performance.now()));
+  const [motion] = useState(() => {
+    const created = new TableTennisMotion();
+    created.record(practiceFrame(practice.view()), performance.now());
+    return created;
+  });
   const [view, setView] = useState(() => practice.view());
   const active = view.phase !== "done";
+  const show = useCallback(() => {
+    const next = practice.view();
+    motion.record(practiceFrame(next), performance.now());
+    setView(next);
+  }, [motion, practice]);
 
   useEffect(() => {
     if (!active) return;
     const timer = setInterval(() => {
       practice.tick(performance.now());
-      setView(practice.view());
+      show();
     }, TICK_MS);
     return () => clearInterval(timer);
-  }, [active, practice]);
+  }, [active, practice, show]);
 
   const controls = useTableTennisControls({
     active,
@@ -299,7 +324,7 @@ function PracticeCourt() {
     canTapServe: false,
     onMove: (x) => practice.aim(x),
     onSwing: (spin) => {
-      if (practice.swing(spin, performance.now())) setView(practice.view());
+      if (practice.swing(spin, performance.now())) show();
     },
   });
 
@@ -310,12 +335,11 @@ function PracticeCourt() {
         active={active}
         thumbX={active ? controls.aim : view.paddleX}
         court={{
-          near: { x: view.paddleX, swingSeq: view.swingSeq },
-          far: { x: view.feederX, swingSeq: 0 },
+          near: { swingSeq: view.swingSeq },
+          far: { swingSeq: 0 },
           flip: false,
-          ball: active ? view.ball : null,
-          lastShot: view.lastShot,
-          lastBounce: view.lastBounce,
+          motion,
+          live: true,
           rally: 0,
           status: practiceStatus(view),
           target: active ? controls.aim : null,

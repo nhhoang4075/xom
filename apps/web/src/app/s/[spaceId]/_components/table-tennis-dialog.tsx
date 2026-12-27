@@ -6,6 +6,7 @@ import { Button, Dialog, Icon } from "@xom/ui";
 import { CircleHelp, Hourglass, LogOut, Pause, Play, RotateCcw, Trophy, WifiOff } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
+import type { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
 import type { CourtStatus } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
@@ -38,6 +39,7 @@ function matchStatus(match: TableTennisMatch, seat: TableTennisSeat, connected: 
 
 export function TableTennisDialog({
   match,
+  motion,
   userId,
   connected,
   onAim,
@@ -47,6 +49,7 @@ export function TableTennisDialog({
   onGuide,
 }: {
   match: TableTennisMatch;
+  motion: TableTennisMotion;
   userId: string;
   connected: boolean;
   onAim: (matchId: string, x: number) => boolean;
@@ -141,12 +144,11 @@ export function TableTennisDialog({
             active={active}
             thumbX={active ? controls.aim : serverX}
             court={{
-              near: { x: serverX, swingSeq: Math.max(serverSeq, predictedSeq) },
-              far: opponent ? { x: opponent.x, swingSeq: opponent.swingSeq } : null,
+              near: { swingSeq: Math.max(serverSeq, predictedSeq) },
+              far: opponent ? { swingSeq: opponent.swingSeq } : null,
               flip: seat === "north",
-              ball: active ? match.ball : null,
-              lastShot: match.lastShot,
-              lastBounce: match.lastBounce,
+              motion,
+              live: connected,
               rally: match.rally,
               status,
               target: active ? controls.aim : null,
