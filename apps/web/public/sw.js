@@ -77,7 +77,7 @@ async function confirmFocusCheck(data) {
   return response.ok;
 }
 
-async function focusOrOpen(url) {
+async function focusOrOpen(url, keepSamePage) {
   const clients = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
   const xomClient = clients.find((client) => {
     try {
@@ -86,6 +86,13 @@ async function focusOrOpen(url) {
       return false;
     }
   });
+  const open = keepSamePage
+    ? clients.find((client) => client.url.split("?")[0] === url.split("?")[0])
+    : undefined;
+  if (open) {
+    await open.focus();
+    return;
+  }
   if (xomClient) {
     try {
       await xomClient.navigate(url);
@@ -111,7 +118,7 @@ self.addEventListener("notificationclick", (event) => {
           if (await confirmFocusCheck(data)) return;
         } catch {}
       }
-      await focusOrOpen(notificationUrl(data.url));
+      await focusOrOpen(notificationUrl(data.url), data.kind === "focus_check");
     })(),
   );
 });

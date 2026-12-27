@@ -7,6 +7,7 @@ Purpose: manage browser push subscriptions, create notifications in the worker a
 | File | Exports | Responsibility |
 | --- | --- | --- |
 | `chat-mentions.ts` | `notifyChatMentions` | Resolves validated mentions and mentionAll audiences, checks account and member settings, inserts with `dedupe_key`, and publishes `notification.created` only for a new row. |
+| `focus-check.ts` | `notifyFocusCheck` | Turns `focus.check_requested` into the `focus_check` notification, or `notification.push_requested` with in-app off. Skips a passed deadline and a muted xóm (spec/02 §6.2). |
 | `space-event-notifications.ts` | `notifySpaceEventNotification` | Resolves recipients for member joins, rewards, completed quests, unlocked areas and opened votes, checks current membership and settings, and writes through the notification writer. |
 | `write-notification.ts` | `writeNotification` | The single notification insert and `notification.created` publisher used by notification services. |
 | `chat-mentions.ts` | `notifyChatMentions` | Resolves validated mentions and mentionAll audiences, checks account and member settings, inserts with `dedupe_key` when in-app is enabled, and publishes `notification.push_requested` when only push is enabled. |

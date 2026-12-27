@@ -55,6 +55,7 @@ export * from "#src/media/recording-ended.ts";
 export * from "#src/media/recordings.ts";
 export * from "#src/media/zone-recordings.ts";
 export * from "#src/notifications/chat-mentions.ts";
+export * from "#src/notifications/focus-check.ts";
 export * from "#src/notifications/notifications.ts";
 export * from "#src/notifications/push-subscriptions.ts";
 export * from "#src/notifications/social-notifications.ts";

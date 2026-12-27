@@ -90,12 +90,24 @@ function finalizeFocus(
   });
 }
 
+function requestCheck(tracker: FocusTracker, checkId: string, deadline: number, now: number, r: SimResult) {
+  r.facts.push({
+    kind: "focus_check_requested",
+    focusSessionId: tracker.focusSessionId,
+    userId: tracker.userId,
+    checkId,
+    deadline,
+    at: now,
+  });
+}
+
 function dispatchCheckIfNeeded(state: FocusSimState, tracker: FocusTracker, now: number, r: SimResult): void {
   if (tracker.state.status !== "checking") return;
   if (tracker.checkDispatchedAt === tracker.state.checkSentAt) return;
   const checkId = state.newId();
   tracker.pendingCheckId = checkId;
   tracker.checkDispatchedAt = tracker.state.checkSentAt;
+  requestCheck(tracker, checkId, tracker.state.checkSentAt + FOCUS_CHECK_TIMEOUT_MS, now, r);
   r.out.push({
     to: toUser(tracker.userId),
     message: {
@@ -115,7 +127,10 @@ export function dispatchPendingCheck(
   r: SimResult,
 ): void {
   if (tracker.state.status !== "checking") return;
-  tracker.pendingCheckId ??= state.newId();
+  if (!tracker.pendingCheckId) {
+    tracker.pendingCheckId = state.newId();
+    requestCheck(tracker, tracker.pendingCheckId, tracker.state.checkSentAt + FOCUS_CHECK_TIMEOUT_MS, now, r);
+  }
   tracker.checkDispatchedAt = tracker.state.checkSentAt;
   r.out.push({
     to: toUser(tracker.userId),

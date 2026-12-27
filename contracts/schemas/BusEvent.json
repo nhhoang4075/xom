@@ -12,6 +12,9 @@
       "$ref": "FocusStartedBusEvent.json"
     },
     {
+      "$ref": "FocusCheckRequestedBusEvent.json"
+    },
+    {
       "$ref": "FocusEndedBusEvent.json"
     },
     {
