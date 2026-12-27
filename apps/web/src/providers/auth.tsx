@@ -35,6 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         queryClient.removeQueries({ queryKey: ["me", "settings"] });
         void queryClient.cancelQueries({ queryKey: notificationQueryKeys.root });
         queryClient.removeQueries({ queryKey: notificationQueryKeys.root });
+        void queryClient.cancelQueries({ queryKey: ["joinRequests"] });
+        queryClient.removeQueries({ queryKey: ["joinRequests"] });
       }
       setMe(nextMe);
     },
