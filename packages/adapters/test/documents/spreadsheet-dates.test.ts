@@ -57,3 +57,13 @@ test("workbooks that count from 1904 are read from 1904", async () => {
     "01/01/2026",
   ]);
 });
+
+test("serials before Excel's fake leap day count from the last day of 1899", async () => {
+  expect(
+    await rowOf([
+      [1, "1"],
+      [1, "59"],
+      [1, "61"],
+    ]),
+  ).toEqual(["01/01/1900", "28/02/1900", "01/03/1900"]);
+});

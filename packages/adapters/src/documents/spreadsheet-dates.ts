@@ -1,6 +1,7 @@
 const DAY_MINUTES = 24 * 60;
 const DAY_MS = DAY_MINUTES * 60_000;
 const EPOCH_1900 = Date.UTC(1899, 11, 30);
+const FAKE_LEAP_DAY_SERIAL = 60;
 const EPOCH_1904 = Date.UTC(1904, 0, 1);
 const LAST_SERIAL = 2_958_465;
 
@@ -52,7 +53,10 @@ export function dateText(value: string, format: DateFormat, from1904: boolean): 
   const clock = `${two(Math.floor(minutes / 60) % 24)}:${two(minutes % 60)}`;
   if (format === "elapsed") return `${Math.floor(minutes / 60)}:${two(minutes % 60)}`;
   if (format === "time") return clock;
-  const date = new Date((from1904 ? EPOCH_1904 : EPOCH_1900) + Math.floor(minutes / DAY_MINUTES) * DAY_MS);
+  const days = Math.floor(minutes / DAY_MINUTES);
+  const beforeFakeLeapDay = !from1904 && days > 0 && days < FAKE_LEAP_DAY_SERIAL;
+  const epoch = from1904 ? EPOCH_1904 : EPOCH_1900 + (beforeFakeLeapDay ? DAY_MS : 0);
+  const date = new Date(epoch + days * DAY_MS);
   const day = `${two(date.getUTCDate())}/${two(date.getUTCMonth() + 1)}/${date.getUTCFullYear()}`;
   return format === "datetime" ? `${day} ${clock}` : day;
 }
