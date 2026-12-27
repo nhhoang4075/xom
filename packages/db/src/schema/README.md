@@ -28,7 +28,7 @@ Purpose: the Drizzle definitions of every table, Postgres enum and shared column
 
 ## Extensions
 
-- Search substring indexes require PostgreSQL's `pg_trgm` extension. Migration `0052_search_trigram_indexes.sql` enables it with `CREATE EXTENSION IF NOT EXISTS pg_trgm` before creating the GIN indexes with `gin_trgm_ops`.
+- Search substring indexes require PostgreSQL's `pg_trgm` extension. Migration `0053_search_trigram_indexes.sql` enables it with `CREATE EXTENSION IF NOT EXISTS pg_trgm` before creating the GIN indexes with `gin_trgm_ops`.
 
 ## Enums
 
