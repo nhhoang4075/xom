@@ -43,6 +43,15 @@ describe("search", () => {
     expect((await run("Đã Rời")).items).toEqual([]);
   });
 
+  test("accounts pending deletion are not found", async () => {
+    const pending = await user("Người Chờ Xoá");
+    await deps.db
+      .update(schema.users)
+      .set({ deletionRequestedAt: new Date() })
+      .where(eq(schema.users.id, pending.userId));
+    expect((await run("Chờ Xoá")).items).toEqual([]);
+  });
+
   test("only public xóm appear, with their member count", async () => {
     const open = await space("CLB Cờ vua công khai", "public");
     await space("CLB Cờ vua ẩn", "unlisted");

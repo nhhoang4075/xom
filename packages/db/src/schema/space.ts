@@ -59,6 +59,7 @@ export const spaces = pgTable(
     ),
     uniqueIndex("spaces_slug_key").on(t.slug),
     index("spaces_visibility_idx").on(t.visibility, t.createdAt).where(sql`${t.deletedAt} IS NULL`),
+    index("spaces_name_trgm_idx").using("gin", t.name.op("gin_trgm_ops")),
     check("spaces_slug_format", sql`${t.slug} IS NULL OR ${t.slug} ~ '^[a-z0-9-]{3,40}$'`),
     check("spaces_name_len", sql`char_length(${t.name}) BETWEEN 1 AND 60`),
     check("spaces_template_key_format", sql`${t.templateKey} ~ '^[a-z0-9_]+$'`),

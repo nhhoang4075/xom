@@ -38,6 +38,7 @@ export async function search(
           .from(users)
           .where(
             and(
+              isNull(users.deletionRequestedAt),
               isNull(users.deletedAt),
               or(ilike(users.displayName, contains(term)), ilike(users.handle, contains(handleTerm))),
               after ? lt(users.id, after.id) : undefined,

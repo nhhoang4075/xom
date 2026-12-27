@@ -26,6 +26,10 @@ Purpose: the Drizzle definitions of every table, Postgres enum and shared column
 - `jsonb<T>()`: serialises once with the bun-sql driver. Drizzle's built-in `jsonb()` is stringified twice on bun-sql (see `docs/stack/postgres-prisma.html`), so do not use it.
 - `tstz(name)`: a nullable timestamptz with no default.
 
+## Extensions
+
+- Search substring indexes require PostgreSQL's `pg_trgm` extension. Migration `0052_search_trigram_indexes.sql` enables it with `CREATE EXTENSION IF NOT EXISTS pg_trgm` before creating the GIN indexes with `gin_trgm_ops`.
+
 ## Enums
 
 - Enum values are not retyped here: they come from the arrays in `@xom/protocol/enums`. Add a value to the array (the glossary first), then `bun run generate` emits `ALTER TYPE ... ADD VALUE`.
