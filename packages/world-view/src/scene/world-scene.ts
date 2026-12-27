@@ -213,7 +213,7 @@ export class WorldScene extends Phaser.Scene {
     const { source } = this.opts;
     const avatars: AvatarSnapshot[] = [...source.avatars(performance.now())];
     this.pinchZoom();
-    this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam));
+    this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam), source.display());
     this.zones.update(source.zones(), cam.zoom);
     this.eventSigns.update(source.zones(), cam.zoom);
     this.path.update(source.path(), cam.zoom, performance.now());

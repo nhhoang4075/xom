@@ -1,5 +1,6 @@
 import { CHAT } from "@xom/core/rules/limits";
 import type { ZoomLevel } from "#src/camera/zoom.ts";
+import type { MapDisplaySettings } from "#src/scene-input.ts";
 
 export const BUBBLE_LIFETIME_MS = CHAT.bubbleMs;
 export const NEAR_BUBBLE_LINES = 3;
@@ -19,9 +20,9 @@ export interface NameRelation {
   hovered: boolean;
 }
 
-export function nameVisible(level: ZoomLevel, relation: NameRelation): boolean {
+export function nameVisible(level: ZoomLevel, relation: NameRelation, display: MapDisplaySettings): boolean {
   if (level === "near") return true;
-  if (level === "mid") return relation.isSelf || relation.sameZone;
+  if (level === "mid") return display.showNamesAtMidZoom && (relation.isSelf || relation.sameZone);
   return relation.hovered;
 }
 
@@ -39,8 +40,9 @@ export function bubbleVisible(
   level: ZoomLevel,
   bubble: BubbleSource | null,
   now: number,
+  display: MapDisplaySettings,
 ): bubble is BubbleSource {
-  return level !== "far" && bubbleAlive(bubble, now);
+  return display.showChatBubbles && level !== "far" && bubbleAlive(bubble, now);
 }
 
 export function bubbleLines(level: ZoomLevel): number {

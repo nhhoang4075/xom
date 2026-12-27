@@ -2,14 +2,14 @@
 
 import type { Look } from "@xom/protocol";
 import type { WorldView } from "@xom/world-view";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
+import { useWorldViewSource } from "#src/hooks/use-world-view-source.ts";
 import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
 import { emoteImageUrl } from "#src/lib/world/emote-art.ts";
 import type { MapPoint } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
-import { worldViewSource } from "#src/lib/world/world-view-source.ts";
 import { MapTextAlternative } from "./map-text-alternative.tsx";
 import "./world-map.css";
 
@@ -37,7 +37,7 @@ export function WorldMap({
   const host = useRef<HTMLDivElement>(null);
   const label = useRef(mapLabel(spaceName));
   label.current = mapLabel(spaceName);
-  const source = useMemo(() => worldViewSource(model), [model]);
+  const source = useWorldViewSource(model);
   const { enabled: collisionDebug } = useCollisionDebug();
   const collisionDebugNow = useRef(collisionDebug);
   collisionDebugNow.current = collisionDebug;

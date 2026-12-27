@@ -1,11 +1,17 @@
-import type { AvatarBubble, WorldViewSource } from "@xom/world-view";
+import type { AvatarBubble, MapDisplaySettings, WorldViewSource } from "@xom/world-view";
 import type { BubbleView, WorldModel } from "#src/lib/world/model.ts";
 
 const bubbleOf = (bubble: BubbleView | undefined): AvatarBubble | null =>
   bubble ? { text: bubble.text, at: bubble.at } : null;
 
-export function worldViewSource(model: WorldModel): WorldViewSource {
+const DEFAULT_DISPLAY: MapDisplaySettings = { showChatBubbles: true, showNamesAtMidZoom: true };
+
+export function worldViewSource(
+  model: WorldModel,
+  display: () => MapDisplaySettings | undefined = () => undefined,
+): WorldViewSource {
   return {
+    display: () => display() ?? DEFAULT_DISPLAY,
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
     spaceItems: () => {
       const items = Array.from(model.placedPurchases.values());
