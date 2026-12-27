@@ -2,6 +2,7 @@ import type { Logger } from "@xom/core/ports/logger";
 import type { Notifier, NotifierPayload, NotifierSubscription } from "@xom/core/ports/notifier";
 import type { PresenceRecord } from "@xom/core/ports/presence-store";
 import { minutesUntilStart } from "@xom/core/rules";
+import { listMemberSpaceIds } from "@xom/db";
 import type { MemberSettings, NOTIFICATION_KINDS, UserSettings } from "@xom/protocol";
 import type { BusEvent } from "@xom/protocol/bus";
 import {
@@ -62,13 +63,13 @@ export const notificationPushNotifier = defineConsumer({
     }
 
     let presence: PresenceRecord | null = null;
-    if (spaceId) {
-      try {
-        presence = await deps.presenceStore.get(spaceId, userId);
-      } catch (error) {
-        deps.logger.warn("presence lookup failed; push suppressed", { spaceId, userId, err: error });
-        return;
-      }
+    try {
+      const spaceIds = spaceId ? [spaceId] : await listMemberSpaceIds(deps.db, userId);
+      const records = await Promise.all(spaceIds.map((id) => deps.presenceStore.get(id, userId)));
+      presence = records.find((record) => record?.state === "busy") ?? records[0] ?? null;
+    } catch (error) {
+      deps.logger.warn("presence lookup failed; push suppressed", { spaceId, userId, err: error });
+      return;
     }
     let isFriend = false;
     if (presence?.state === "busy" && kind === "chat_dm") {

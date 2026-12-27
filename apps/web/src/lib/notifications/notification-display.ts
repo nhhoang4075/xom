@@ -123,6 +123,11 @@ export function notificationTarget(notification: NotificationView): string | nul
     return notification.actor ? `/u/${encodeURIComponent(notification.actor.handle)}` : null;
   if (notification.kind === "post_commented" || notification.kind === "post_reacted") return "/home";
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId ?? null;
+  if (notification.kind === "chat_dm") {
+    const senderId = dataId(notification, "senderId");
+    if (spaceId && senderId) return `/s/${encodeURIComponent(spaceId)}?dm=${encodeURIComponent(senderId)}`;
+    return notification.actor ? `/u/${encodeURIComponent(notification.actor.handle)}` : null;
+  }
   if (!spaceId) return null;
   const goTo = notificationGoTo(notification);
   if (goTo) return goTo;

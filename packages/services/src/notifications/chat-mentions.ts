@@ -18,7 +18,8 @@ export async function notifyChatMentions(
 ): Promise<void> {
   const { channel, chatMessageId, mentionAll, mentions, senderId, zoneId } = event.data;
   const spaceId = event.spaceId;
-  if (channel === "dm" || (!mentionAll && mentions.length === 0)) return;
+  if (channel === "dm") return notifyDirectMessage(deps, event);
+  if (!mentionAll && mentions.length === 0) return;
   if (!spaceId) throw new Error("chat.sent requires spaceId for mention notifications");
   if (channel === "zone" && !zoneId)
     throw new Error("chat.sent requires zoneId for zone mention notifications");
@@ -102,4 +103,38 @@ export async function notifyChatMentions(
       dedupeKey: `mention:${chatMessageId}:${recipient.userId}`,
     });
   }
+}
+
+async function notifyDirectMessage(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  event: ChatSentBusEvent,
+): Promise<void> {
+  const { chatMessageId, senderId, toUserId } = event.data;
+  const spaceId = event.spaceId;
+  if (!toUserId || toUserId === senderId) return;
+
+  let settings: Awaited<ReturnType<typeof getUserSettings>>;
+  try {
+    settings = await getUserSettings({ db: deps.db }, toUserId);
+  } catch (error) {
+    if (error instanceof AppError && error.code === "not_found") return;
+    throw error;
+  }
+  const { in_app: inApp, push } = settings.notifications.chat_dm;
+  if (!inApp && !push) return;
+
+  const data = { actorId: senderId, senderId, chatMessageId };
+  const dedupeKey = `chat_dm:${chatMessageId}:${toUserId}`;
+  if (!inApp) {
+    await deps.eventBus.publish({
+      busEventId: deps.ids.uuid(),
+      type: "notification.push_requested",
+      v: BUS_EVENT_VERSION,
+      t: deps.clock.now().getTime(),
+      spaceId,
+      data: { pushDeliveryId: dedupeKey, userId: toUserId, kind: "chat_dm", data },
+    });
+    return;
+  }
+  await writeNotification(deps, { userId: toUserId, kind: "chat_dm", spaceId, data, dedupeKey });
 }
