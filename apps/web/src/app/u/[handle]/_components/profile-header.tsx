@@ -1,7 +1,7 @@
 "use client";
 
 import type { Profile } from "@xom/protocol";
-import { Badge, Icon } from "@xom/ui";
+import { Badge, Button, Icon } from "@xom/ui";
 import { Flame, Users } from "lucide-react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
@@ -77,30 +77,37 @@ export function ProfileHeader({
           </div>
         </div>
         <div className={styles.stats}>
-          <span className={`${styles.stat} ${profile.streak.alive ? "" : styles.streakInactive}`}>
-            <Icon icon={Flame} size={16} /> <strong>{profile.streak.current}</strong> ngày
-          </span>
+          <div className={`${styles.stat} ${profile.streak.alive ? "" : styles.streakInactive}`}>
+            <strong className={styles.statValue}>
+              <Icon icon={Flame} size={16} /> {profile.streak.current}
+            </strong>
+            <span className={styles.statLabel}>ngày liên tiếp</span>
+          </div>
           <button type="button" className={styles.stat} onClick={() => onOpenFollowList("followers")}>
-            <strong>{followerCount}</strong> người theo dõi
+            <strong className={styles.statValue}>{followerCount}</strong>
+            <span className={styles.statLabel}>người theo dõi</span>
           </button>
           <button type="button" className={styles.stat} onClick={() => onOpenFollowList("following")}>
-            <strong>{profile.followingCount}</strong> đang theo dõi
-          </button>
-          <button type="button" className={styles.stat} onClick={() => onOpenFollowList("friends")}>
-            <Icon icon={Users} size={16} /> Bạn bè
+            <strong className={styles.statValue}>{profile.followingCount}</strong>
+            <span className={styles.statLabel}>đang theo dõi</span>
           </button>
         </div>
-        {isMe ? null : (
-          <div className={styles.actions}>
-            <FollowButton
-              targetUserId={profile.userId}
-              initialFollowedByMe={Boolean(profile.followedByMe)}
-              isMe={isMe}
-              onFollowChange={onFollowChange}
-            />
-            <ProfileMessageAction profile={profile} canMessage={canMessage} />
-          </div>
-        )}
+        <div className={styles.actions}>
+          {isMe ? null : (
+            <>
+              <FollowButton
+                targetUserId={profile.userId}
+                initialFollowedByMe={Boolean(profile.followedByMe)}
+                isMe={isMe}
+                onFollowChange={onFollowChange}
+              />
+              <ProfileMessageAction profile={profile} canMessage={canMessage} />
+            </>
+          )}
+          <Button onClick={() => onOpenFollowList("friends")}>
+            <Icon icon={Users} size={16} /> Bạn bè
+          </Button>
+        </div>
       </div>
       <div className={styles.character} role="img" aria-label="Nhân vật">
         <LookFigure look={profile.look} crop={WHOLE_FIGURE} className={styles.figure} />

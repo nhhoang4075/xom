@@ -18,7 +18,7 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--xom-space-3);
 }
 
@@ -36,6 +36,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.spaceCard.spaceCard {
+  padding: var(--xom-space-4);
 }
 
 .spaceCard:hover {
