@@ -1,11 +1,11 @@
-import { templateMap } from "@xom/core/sim";
 import { Badge, Button, Card, Icon } from "@xom/ui";
-import { Map as MapIcon } from "lucide-react";
-import { MapPreview } from "#src/components/map-preview.tsx";
+import { ArrowRight, Building2, Users } from "lucide-react";
 import page from "#src/components/page.module.css";
 import { SOON_LABEL } from "#src/components/soon.tsx";
 import styles from "./template-step.module.css";
 import { SPACE_TEMPLATES } from "./templates.ts";
+
+const icons = { team_office: Building2, club_house: Users };
 
 export function TemplateStep({
   selected,
@@ -37,36 +37,21 @@ export function TemplateStep({
                 checked={selected === template.templateKey}
                 onChange={() => onSelect(template.templateKey)}
               />
-              {template.available ? (
-                <MapPreview map={templateMap(template.templateKey)} height={150} />
-              ) : (
-                <span className={styles.pending} aria-hidden="true">
-                  <Icon icon={MapIcon} size={24} />
+              <span className={styles.icon}>
+                <Icon icon={icons[template.templateKey]} size={20} />
+              </span>
+              <span className={styles.body}>
+                <span className={styles.name}>{template.name}</span>
+                <span className={page.subtle}>Hợp với {template.suits.toLocaleLowerCase("vi")}</span>
+              </span>
+              {template.available ? null : <Badge>{SOON_LABEL}</Badge>}
+              {template.available && (
+                <span className={styles.rooms}>
+                  {template.rooms.map((room) => (
+                    <Badge key={room}>{room}</Badge>
+                  ))}
                 </span>
               )}
-              <span className={styles.body}>
-                <span className={styles.name}>
-                  {template.name}
-                  {template.available ? null : <Badge>{SOON_LABEL}</Badge>}
-                </span>
-                <span className={page.stack}>
-                  <span className={page.eyebrow}>Hợp với</span>
-                  <span className={page.small}>{template.suits}</span>
-                </span>
-                {template.available ? (
-                  <>
-                    <span className={page.stack}>
-                      <span className={page.eyebrow}>{template.rooms.length} phòng</span>
-                      <span className={styles.rooms}>
-                        {template.rooms.map((room) => (
-                          <Badge key={room}>{room}</Badge>
-                        ))}
-                      </span>
-                    </span>
-                    <span className={`${page.subtle} ${styles.size}`}>{template.size}</span>
-                  </>
-                ) : null}
-              </span>
             </label>
           </Card>
         ))}
@@ -76,7 +61,7 @@ export function TemplateStep({
           Huỷ
         </Button>
         <Button variant="primary" onClick={onNext}>
-          Tiếp tục
+          Tiếp tục <Icon icon={ArrowRight} size={16} />
         </Button>
       </div>
     </>

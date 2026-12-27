@@ -13,13 +13,13 @@ import styles from "./details-step.module.css";
 type Visibility = (typeof SPACE_VISIBILITIES)[number];
 
 const VISIBILITY = {
-  public: { label: "Công khai", hint: "Mọi người thấy xóm trong Khám phá và vào xem được", icon: Globe },
+  public: { label: "Công khai", hint: "Ai cũng có thể tìm và vào xóm từ Khám phá.", icon: Globe },
   unlisted: {
     label: "Giới hạn",
-    hint: "Không hiện trong Khám phá. Ai có link của xóm đều vào được.",
+    hint: "Ai có đường dẫn đều vào được. Xóm ẩn khỏi Khám phá.",
     icon: Link2,
   },
-  private: { label: "Riêng tư", hint: "Chỉ người được mời mới vào được", icon: Lock },
+  private: { label: "Riêng tư", hint: "Chỉ người được mời mới có thể vào xóm.", icon: Lock },
 };
 
 export function DetailsStep({
@@ -59,6 +59,7 @@ export function DetailsStep({
       <Card className={styles.card}>
         <Field
           label="Tên xóm"
+          placeholder="Ví dụ: Xưởng thiết kế"
           required
           minLength={2}
           maxLength={60}
@@ -67,13 +68,14 @@ export function DetailsStep({
         />
         <TextareaField
           label="Mô tả"
+          placeholder="Giới thiệu ngắn về xóm của bạn"
           maxLength={500}
           hint={`${description.length} / 500`}
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
         <fieldset className={styles.options}>
-          <legend className={styles.legend}>Hiển thị</legend>
+          <legend className={styles.legend}>Ai có thể vào xóm?</legend>
           {SPACE_VISIBILITIES.map((value) => (
             <label key={value} className={styles.option} data-on={visibility === value}>
               <input

@@ -20,6 +20,7 @@ Shared UI components of the web app that are not tied to one route.
 | `pixel-sprite.tsx` | `PixelSprite`: draws a 12×12 pixel art grid as SVG, used by `XuCoin` and `XpIcon`. |
 | `theme-menu.tsx` | `ThemeMenu`: light, dark or follow-system switch in the top bar; saves the account `theme` setting optimistically. |
 | `soon.tsx` | `Soon`: "Sắp có" tooltip around a disabled control. |
+| `office-tour.tsx` | Lazy preview of the team office using the World renderer and resident profiles. |
 | `map-preview.tsx` | `MapPreview`: draws a template's real map as a plain rectangle (the walkable bounds, zones and unlocked areas only; no outlines, no furniture) from `templateMap`; nothing is invented. |
 | `device-pickers.tsx` | `DevicePickers`: camera, micro and speaker selects, speaker test, background blur and background image (not on a phone), shared by the device check and the device settings dialog. |
 | `camera-background-control.tsx`, `camera-background-control.module.css` | `BackgroundBlurControl` (switch, then "Nhẹ" or "Mạnh") and `BackgroundImageControl`. Choosing one clears the other. Both are disabled, with the reason, after the machine was too slow or the browser cannot do it (F-MED-04). |

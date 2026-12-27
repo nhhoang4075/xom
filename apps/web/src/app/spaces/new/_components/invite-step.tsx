@@ -1,7 +1,7 @@
 "use client";
 
 import { Button, Card, Field, Icon } from "@xom/ui";
-import { Link2 } from "lucide-react";
+import { Copy, Link2 } from "lucide-react";
 import { useState } from "react";
 import { FormError } from "#src/components/form-message.tsx";
 import page from "#src/components/page.module.css";
@@ -45,7 +45,8 @@ export function InviteStep({ spaceId, onDone }: { spaceId: string; onDone: () =>
           <Field
             className={styles.field}
             label="Link mời"
-            hint="Link dùng được trong 7 ngày"
+            hint="Link có hiệu lực trong 7 ngày"
+            placeholder="Chưa tạo link mời"
             readOnly
             value={url ?? ""}
             onFocus={(event) => event.target.select()}
@@ -56,7 +57,7 @@ export function InviteStep({ spaceId, onDone }: { spaceId: string; onDone: () =>
             className={styles.action}
             onClick={() => void (url ? copy(url) : createLink())}
           >
-            <Icon icon={Link2} size={16} />
+            <Icon icon={url ? Copy : Link2} size={16} />
             {url ? "Sao chép" : "Tạo link mời"}
           </Button>
         </div>
