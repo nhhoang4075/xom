@@ -175,6 +175,12 @@
     transform: none;
   }
 
+  .frame[data-note] .strip {
+    top: auto;
+    bottom: calc(var(--edge) + 48px + var(--xom-size-hud-gap) + var(--xom-space-3));
+    max-height: 40%;
+  }
+
   .trailing {
     display: none;
   }

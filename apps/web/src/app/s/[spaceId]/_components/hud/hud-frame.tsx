@@ -15,6 +15,7 @@ export function HudFrame({
   band,
   boardOpen = false,
   boardSidebar = false,
+  noteOpen = false,
   hidden,
 }: {
   start: ReactNode;
@@ -30,6 +31,7 @@ export function HudFrame({
   band: boolean;
   boardOpen?: boolean;
   boardSidebar?: boolean;
+  noteOpen?: boolean;
   hidden: boolean;
 }) {
   return (
@@ -38,8 +40,9 @@ export function HudFrame({
       data-panel={panelOpen || undefined}
       data-band={band || undefined}
       data-overlay={overlay ? true : undefined}
-      data-board={boardOpen || undefined}
+      data-board={boardOpen || noteOpen || undefined}
       data-board-sidebar={boardSidebar || undefined}
+      data-note={noteOpen || undefined}
       data-hidden={hidden || undefined}
     >
       <header className={styles.start}>

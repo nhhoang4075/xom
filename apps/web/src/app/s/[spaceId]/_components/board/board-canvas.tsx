@@ -11,12 +11,13 @@ import type { ExcalidrawImperativeAPI, LibraryItems } from "@excalidraw/excalidr
 import { photoColor } from "@xom/ui";
 import { type ComponentProps, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { api as xomApi } from "#src/lib/api/endpoints.ts";
+import { BoardDocument } from "#src/lib/collab/board-document.ts";
 import { withStarterItems } from "#src/lib/collab/board-library.ts";
-import type { BoardSession } from "#src/lib/collab/board-session.ts";
+import type { CollabSession } from "#src/lib/collab/collab-session.ts";
 import { watchLibraryInstall } from "#src/lib/collab/library-install.ts";
 import { isAllowedLibraryUrl, sharedLibraryStorage } from "#src/lib/collab/library-storage.ts";
 import { type BoardPeer, peersOf } from "#src/lib/collab/peers.ts";
-import { mergeScene } from "#src/lib/collab/scene-sync.ts";
+import { mergeScene, type SyncElement } from "#src/lib/collab/scene-sync.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import { LibraryInstallDialog } from "./library-install-dialog.tsx";
 
@@ -63,7 +64,7 @@ export default function BoardCanvas({
 }: {
   spaceId: string;
   boardId: string;
-  session: BoardSession;
+  session: CollabSession;
   user: { userId: string; name: string };
   viewOnly: boolean;
   onSidebarChange: (open: boolean) => void;
@@ -71,6 +72,7 @@ export default function BoardCanvas({
   handle: RefObject<BoardCanvasHandle | null>;
 }) {
   const [api, setApi] = useState<ExcalidrawImperativeAPI | null>(null);
+  const board = useMemo(() => new BoardDocument<SyncElement, { id: string }>(session.doc), [session]);
   const [loaded, setLoaded] = useState(false);
   const { toast } = useToast();
   const toastRef = useRef(toast);
@@ -145,14 +147,14 @@ export default function BoardCanvas({
     const apply = () => {
       const elements = mergeScene(
         api.getSceneElementsIncludingDeleted() as readonly SceneElement[],
-        session.board.elements() as unknown as SceneElement[],
+        board.elements() as unknown as SceneElement[],
       );
       api.updateScene({ elements, captureUpdate: CaptureUpdateAction.NEVER });
-      api.addFiles(session.board.files() as unknown as SceneFile[]);
+      api.addFiles(board.files() as unknown as SceneFile[]);
     };
     apply();
-    return session.board.onRemoteChange(apply);
-  }, [api, loaded, session]);
+    return board.onRemoteChange(apply);
+  }, [api, loaded, board]);
 
   useEffect(() => {
     const awareness = session.provider.awareness;
@@ -181,7 +183,7 @@ export default function BoardCanvas({
           if (!appState.isLoading) setLoaded(true);
           onSidebarChange(Boolean(appState.openSidebar));
           if (viewOnly) return;
-          session.board.write(elements, Object.values(files));
+          board.write(elements, Object.values(files));
           const selected = appState.selectedElementIds;
           const awareness = session.provider.awareness;
           const before = awareness?.getLocalState()?.selected;

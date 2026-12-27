@@ -1,21 +1,20 @@
 "use client";
 
-import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { type BoardSession, openBoard } from "#src/lib/collab/board-session.ts";
-import { INITIAL_BOARD_STATUS } from "#src/lib/collab/board-status.ts";
+import { type CollabSession, openCollabSession } from "#src/lib/collab/collab-session.ts";
+import { INITIAL_COLLAB_STATUS } from "#src/lib/collab/collab-status.ts";
 import { peersOf, peopleOf } from "#src/lib/collab/peers.ts";
 
 const subscribeNothing = () => () => {};
-const initial = () => INITIAL_BOARD_STATUS;
+const initial = () => INITIAL_COLLAB_STATUS;
 
-export function useBoardSession(spaceId: string, boardPageId: string | null) {
-  const [session, setSession] = useState<BoardSession | null>(null);
+export function useCollabSession(docName: string | null) {
+  const [session, setSession] = useState<CollabSession | null>(null);
   const [people, setPeople] = useState<{ userId: string; name: string }[]>([]);
 
   useEffect(() => {
-    if (!boardPageId) return;
-    const opened = openBoard(boardDocName(spaceId, boardPageId));
+    if (!docName) return;
+    const opened = openCollabSession(docName);
     setSession(opened);
     const awareness = opened.provider.awareness;
     const read = () => {
@@ -27,7 +26,7 @@ export function useBoardSession(spaceId: string, boardPageId: string | null) {
       setSession(null);
       opened.release();
     };
-  }, [spaceId, boardPageId]);
+  }, [docName]);
 
   const status = useSyncExternalStore(
     session?.subscribe ?? subscribeNothing,

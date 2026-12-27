@@ -1,18 +1,19 @@
 "use client";
 
+import { boardDocName } from "@xom/core/rules/collab-doc-name";
 import type { Me } from "@xom/protocol";
-import { ProfilePhoto } from "@xom/ui";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef } from "react";
+import { CollabPresence } from "#src/app/s/[spaceId]/_components/hud/collab-presence.tsx";
 import { OverlayCard } from "#src/app/s/[spaceId]/_components/hud/overlay-card.tsx";
+import { useCollabSession } from "#src/hooks/use-collab-session.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
-import { REFUSAL_LABELS, SAVE_LABELS, saveState } from "#src/lib/collab/board-status.ts";
+import { REFUSAL_LABELS } from "#src/lib/collab/collab-status.ts";
 import type { BoardCanvasHandle } from "./board-canvas.tsx";
 import styles from "./board-overlay.module.css";
 import { BoardPages } from "./board-pages.tsx";
 import { useAppTheme } from "./use-app-theme.ts";
 import { useBoardPages } from "./use-board-pages.ts";
-import { useBoardSession } from "./use-board-session.ts";
 import { useBoardZone } from "./use-board-zone.ts";
 
 const BoardCanvas = dynamic(() => import("./board-canvas.tsx"), { ssr: false });
@@ -40,14 +41,14 @@ export function BoardOverlay({
   onClose: () => void;
 }) {
   const pageList = useBoardPages(spaceId, boardId);
-  const { session, status, people } = useBoardSession(spaceId, pageList.current?.id ?? null);
+  const pageId = pageList.current?.id;
+  const { session, status, people } = useCollabSession(pageId ? boardDocName(spaceId, pageId) : null);
   const theme = useAppTheme();
   const zoneId = useBoardZone(spaceId, boardId);
   const roomName = zoneId ? zoneName(zoneId) : undefined;
   const phone = usePhone();
   const canvas = useRef<BoardCanvasHandle | null>(null);
   const viewOnly = status.readOnly || phone;
-  const save = saveState(status);
   const user = useMemo(() => ({ userId: me.userId, name: me.displayName }), [me.userId, me.displayName]);
   const title = roomName ? `Bảng trắng · ${roomName}` : "Bảng trắng";
 
@@ -68,17 +69,7 @@ export function BoardOverlay({
       onClose={onClose}
       actions={
         <>
-          <span className={styles.people}>
-            {[user, ...people.filter((person) => person.userId !== me.userId)].map((person) => (
-              <ProfilePhoto key={person.userId} userId={person.userId} name={person.name} size={24} />
-            ))}
-          </span>
-          {viewOnly ? <span className={styles.badge}>Chỉ xem</span> : null}
-          {status.refusal ? null : (
-            <span className={styles.status} role="status">
-              {save === "offline" ? "Ngoại tuyến" : SAVE_LABELS[save]}
-            </span>
-          )}
+          <CollabPresence user={user} people={people} status={status} viewOnly={viewOnly} />
           {pageList.loading ? null : (
             <BoardPages
               itemId={boardId}
@@ -94,7 +85,7 @@ export function BoardOverlay({
       <div className={styles.body} data-view-only={viewOnly || undefined}>
         {status.refusal ? (
           <p className={styles.refusal} role="alert">
-            {REFUSAL_LABELS[status.refusal]}
+            {REFUSAL_LABELS.board[status.refusal]}
           </p>
         ) : !pageList.loading && !pageList.current ? (
           <p className={styles.refusal} role="status">

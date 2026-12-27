@@ -3,7 +3,7 @@
 import type { NearbyInteractable } from "@xom/core/sim";
 import { Icon } from "@xom/ui";
 import type { WorldView } from "@xom/world-view";
-import { Archive, BookOpen, Camera, Coffee, Eye, Gamepad2, Presentation } from "lucide-react";
+import { Archive, BookOpen, Camera, Coffee, Eye, Gamepad2, NotebookPen, Presentation } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { interactableLabel, WATCH_MATCH_LABEL } from "#src/lib/world/interactable-labels.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
@@ -13,6 +13,7 @@ import styles from "./interact-prompt.module.css";
 
 const ICONS = {
   whiteboard: Presentation,
+  note_board: NotebookPen,
   recorder: Camera,
   cabinet: Archive,
   shelf: BookOpen,

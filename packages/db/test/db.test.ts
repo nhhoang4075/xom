@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { FURNITURE_ITEMS } from "@xom/core/catalog/items";
 import { templateBuiltinItems, templateMap } from "@xom/core/sim";
 import { SQL } from "bun";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { createDb, type Db } from "#src/client.ts";
 import { runMigrations } from "#src/migrate.ts";
 import * as s from "#src/schema/index.ts";
@@ -1105,5 +1105,58 @@ describe("migration 0035: supply the meeting room B recorder", () => {
     expect(await itemsOf(existing.spaceId)).toEqual(before);
     expect(await itemsOf(stale.spaceId)).toEqual(preserved);
     for (const row of [deleted, other, missing]) expect(await itemsOf(row.spaceId)).toEqual([]);
+  });
+});
+
+describe("migration 0052: supply the meeting room B note board", () => {
+  const file = Bun.file(`${import.meta.dir}/../drizzle/0052_builtin_note_board.sql`);
+  const runBackfill = async () => raw.unsafe(await file.text());
+  const noteBoardsOf = (spaceId: string) =>
+    db
+      .select()
+      .from(s.spaceItems)
+      .where(
+        and(eq(s.spaceItems.spaceId, spaceId), eq(s.spaceItems.templateObjectKey, "meeting-b-note-board")),
+      );
+
+  test("gives one free board to eligible spaces, beside items already on that wall", async () => {
+    const owner = await makeUser("noteboard");
+    const roomB = async () => {
+      const { spaceId } = await makeSpace(owner);
+      const [room] = await db
+        .insert(s.zones)
+        .values({ spaceId, zoneKey: "meeting-b", name: "Studio" })
+        .returning();
+      if (!room) throw new Error("missing test room");
+      return { spaceId, zoneId: room.id };
+    };
+    const eligible = await roomB();
+    const occupied = await roomB();
+    const missing = await makeSpace(owner);
+    const deleted = await roomB();
+    await db.update(s.spaces).set({ deletedAt: new Date() }).where(eq(s.spaces.id, deleted.spaceId));
+    const other = await roomB();
+    await db.update(s.spaces).set({ templateKey: "club_house" }).where(eq(s.spaces.id, other.spaceId));
+    await db.insert(s.spaceItems).values({ ...occupied, itemKey: "whiteboard", tx: 23, ty: 4 });
+
+    await runBackfill();
+    const rows = await noteBoardsOf(eligible.spaceId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      ...eligible,
+      itemKey: "note_board",
+      tx: 22,
+      ty: 4,
+      dir: "down",
+      builtin: true,
+      ledgerEntryId: null,
+      storedAt: null,
+      placedBy: null,
+      level: 1,
+    });
+    expect((await noteBoardsOf(occupied.spaceId)).map(({ tx, ty }) => [tx, ty])).toEqual([[17, 4]]);
+    await runBackfill();
+    expect(await noteBoardsOf(eligible.spaceId)).toEqual(rows);
+    for (const { spaceId } of [deleted, other, missing]) expect(await noteBoardsOf(spaceId)).toEqual([]);
   });
 });

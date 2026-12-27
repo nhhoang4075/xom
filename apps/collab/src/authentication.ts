@@ -1,11 +1,11 @@
 import type { Configuration } from "@hocuspocus/server";
-import type { authenticateBoardConnection } from "@xom/services";
+import type { authenticateCollabConnection } from "@xom/services";
 import { awarenessIdentity } from "./awareness-identity.ts";
 
 type Authenticate = (input: {
   token: string;
   documentName: string;
-}) => ReturnType<typeof authenticateBoardConnection>;
+}) => ReturnType<typeof authenticateCollabConnection>;
 
 const REFUSAL_REASONS: Record<string, string> = {
   token_expired: "token_expired",
@@ -14,7 +14,7 @@ const REFUSAL_REASONS: Record<string, string> = {
   not_found: "doc_not_found",
 };
 
-export function boardAuthentication(authenticate: Authenticate): Partial<Configuration> {
+export function collabAuthentication(authenticate: Authenticate): Partial<Configuration> {
   return {
     beforeHandleAwareness: awarenessIdentity(),
     async onAuthenticate({ documentName, token, connectionConfig }) {

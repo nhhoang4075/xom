@@ -18,6 +18,7 @@
     "@xom/adapters": "workspace:*",
     "@xom/core": "workspace:*",
     "@xom/db": "workspace:*",
+    "@xom/protocol": "workspace:*",
     "@xom/services": "workspace:*",
     "crossws": "^0.4.17",
     "yjs": "^13.6.33"

@@ -1,12 +1,14 @@
-import { boardDocName } from "@xom/core/rules/collab-doc-name";
+import { boardDocName, noteDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import type { CollabDoc } from "@xom/protocol";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
 
 const { collabDocs, items, spaceItems } = schema;
+
+const ITEM_FUNCTION_OF = { board: "whiteboard", note: "note_board" } as const;
 
 export async function listCollabDocs(
   deps: { db: Deps["db"]; config: Pick<Deps["config"], "cursorSecret"> },
@@ -15,7 +17,6 @@ export async function listCollabDocs(
   opts: { kind?: CollabDoc["kind"] | undefined; cursor?: string | undefined; limit: number },
 ): Promise<{ items: CollabDoc[]; nextCursor: string | null }> {
   await requireMember(deps, spaceId, actorId);
-  if (opts.kind === "note") return { items: [], nextCursor: null };
   let after: { at: string; id: string } | null = null;
   if (opts.cursor) {
     const c = await decodeCursor(deps.config.cursorSecret, "collab_docs", opts.cursor);
@@ -24,6 +25,7 @@ export async function listCollabDocs(
   const rows = await deps.db
     .select({
       id: spaceItems.id,
+      fn: items.function,
       zoneId: spaceItems.zoneId,
       templateObjectKey: spaceItems.templateObjectKey,
       title: items.name,
@@ -37,12 +39,14 @@ export async function listCollabDocs(
     .innerJoin(items, eq(items.itemKey, spaceItems.itemKey))
     .leftJoin(
       collabDocs,
-      sql`${collabDocs.name} = 'space/' || ${spaceItems.spaceId}::text || '/board/' || ${spaceItems.boardPageId}::text`,
+      sql`${collabDocs.name} = 'space/' || ${spaceItems.spaceId}::text || CASE WHEN ${items.function} = 'note_board' THEN '/note/' || ${spaceItems.id}::text ELSE '/board/' || ${spaceItems.boardPageId}::text END`,
     )
     .where(
       and(
         eq(spaceItems.spaceId, spaceId),
-        eq(items.function, "whiteboard"),
+        opts.kind
+          ? eq(items.function, ITEM_FUNCTION_OF[opts.kind])
+          : inArray(items.function, Object.values(ITEM_FUNCTION_OF)),
         after
           ? sql`(${spaceItems.createdAt}, ${spaceItems.id}) > (${after.at}::timestamptz, ${after.id}::uuid)`
           : undefined,
@@ -62,8 +66,13 @@ export async function listCollabDocs(
   return {
     items: pageRows.map((r) => ({
       collabDocId: r.id,
-      kind: "board",
-      name: r.boardPageId ? boardDocName(spaceId, r.boardPageId) : "",
+      kind: r.fn === "note_board" ? "note" : "board",
+      name:
+        r.fn === "note_board"
+          ? noteDocName(spaceId, r.id)
+          : r.boardPageId
+            ? boardDocName(spaceId, r.boardPageId)
+            : "",
       title: r.title,
       spaceItemId: r.id,
       boardPageId: r.boardPageId,

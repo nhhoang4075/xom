@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { MemoryEventBus } from "@xom/adapters";
 import * as Y from "yjs";
-import { boardAuthentication } from "#src/authentication.ts";
+import { collabAuthentication } from "#src/authentication.ts";
 import { evictMembersOnChange } from "#src/member-eviction.ts";
 import { startCollab } from "#src/server.ts";
 
@@ -27,7 +27,7 @@ const authenticate = async ({ token }: { token: string; documentName: string }) 
 };
 
 function start() {
-  const collab = startCollab({ port: 0, hooks: boardAuthentication(authenticate as never) });
+  const collab = startCollab({ port: 0, hooks: collabAuthentication(authenticate as never) });
   cleanups.push(() => collab.shutdown());
   return collab;
 }

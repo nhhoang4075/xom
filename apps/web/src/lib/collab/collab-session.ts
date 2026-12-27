@@ -1,21 +1,17 @@
 import { HocuspocusProvider } from "@hocuspocus/provider";
+import * as Y from "yjs";
 import { accessTokens } from "#src/lib/api/client.ts";
-import { BoardDocument } from "./board-document.ts";
-import { type BoardStatus, INITIAL_BOARD_STATUS } from "./board-status.ts";
+import { type CollabStatus, INITIAL_COLLAB_STATUS } from "./collab-status.ts";
 import { revivePresence } from "./presence.ts";
-import type { SyncElement } from "./scene-sync.ts";
 import { COLLAB_URL } from "./url.ts";
 
 const MEMBER_CHANGED_CLOSE = 4403;
 const MAX_AUTH_RETRIES = 3;
 
-export type BoardElement = SyncElement;
-export type BoardFile = { id: string };
-
-export class BoardSession {
-  readonly board = new BoardDocument<BoardElement, BoardFile>();
+export class CollabSession {
+  readonly doc = new Y.Doc();
   readonly provider: HocuspocusProvider;
-  private status: BoardStatus = INITIAL_BOARD_STATUS;
+  private status: CollabStatus = INITIAL_COLLAB_STATUS;
   private listeners = new Set<() => void>();
   private authRetries = 0;
   private users = 0;
@@ -28,7 +24,7 @@ export class BoardSession {
     this.provider = new HocuspocusProvider({
       url: COLLAB_URL,
       name,
-      document: this.board.doc,
+      document: this.doc,
       token: async () => (await accessTokens.ready()) ?? "",
       onStatus: ({ status }) => this.update({ connected: status === "connected" }),
       onDisconnect: () => this.update({ connected: false, synced: false }),
@@ -55,7 +51,7 @@ export class BoardSession {
     });
   }
 
-  snapshot = (): BoardStatus => this.status;
+  snapshot = (): CollabStatus => this.status;
 
   subscribe = (listener: () => void): (() => void) => {
     this.listeners.add(listener);
@@ -97,18 +93,18 @@ export class BoardSession {
     this.disposeIfIdle();
   }
 
-  private update(patch: Partial<BoardStatus>): void {
+  private update(patch: Partial<CollabStatus>): void {
     this.status = { ...this.status, ...patch };
     for (const listener of this.listeners) listener();
   }
 }
 
-const sessions = new Map<string, BoardSession>();
+const sessions = new Map<string, CollabSession>();
 
-export function openBoard(name: string): BoardSession {
+export function openCollabSession(name: string): CollabSession {
   let session = sessions.get(name);
   if (!session) {
-    session = new BoardSession(name, () => sessions.delete(name));
+    session = new CollabSession(name, () => sessions.delete(name));
     sessions.set(name, session);
   }
   session.retain();

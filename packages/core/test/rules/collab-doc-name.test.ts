@@ -1,22 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { boardDocName, parseBoardDocName } from "#src/rules/collab-doc-name.ts";
+import { boardDocName, noteDocName, parseCollabDocName } from "#src/rules/collab-doc-name.ts";
 
-const space = "01920000-0000-7000-8000-000000000001";
-const page = "01920000-0000-7000-8000-000000000002";
+const spaceId = "01920000-0000-7000-8000-000000000001";
+const collabDocId = "01920000-0000-7000-8000-000000000002";
 
-describe("board document name", () => {
-  test("has the shape of spec/06 and parses back", () => {
-    const name = boardDocName(space, page);
-    expect(name).toBe(`space/${space}/board/${page}`);
-    expect(parseBoardDocName(name)).toEqual({ spaceId: space, boardPageId: page });
+describe("collab document name", () => {
+  test("boards and notes have the shape of spec/06 and parse back", () => {
+    const board = boardDocName(spaceId, collabDocId);
+    const note = noteDocName(spaceId, collabDocId);
+    expect(board).toBe(`space/${spaceId}/board/${collabDocId}`);
+    expect(note).toBe(`space/${spaceId}/note/${collabDocId}`);
+    expect(parseCollabDocName(board)).toEqual({ spaceId, kind: "board", collabDocId });
+    expect(parseCollabDocName(note)).toEqual({ spaceId, kind: "note", collabDocId });
   });
 
   test("rejects other kinds and malformed names", () => {
     for (const name of [
-      `space/${space}/note/${page}`,
-      `space/${space}/board/x`,
-      `${boardDocName(space, page)}/y`,
+      `space/${spaceId}/file/${collabDocId}`,
+      `space/${spaceId}/note/x`,
+      `${boardDocName(spaceId, collabDocId)}/y`,
+      `x/${noteDocName(spaceId, collabDocId)}`,
     ])
-      expect(parseBoardDocName(name)).toBeNull();
+      expect(parseCollabDocName(name)).toBeNull();
   });
 });

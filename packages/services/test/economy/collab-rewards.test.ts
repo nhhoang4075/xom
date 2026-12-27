@@ -8,7 +8,7 @@ import {
   publishPendingCollabContributions,
   rewardCollabContribution,
   rewardGatheringContributions,
-  saveBoardState,
+  saveCollabDocState,
 } from "#src/index.ts";
 import { attachBoardPage, makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -78,13 +78,13 @@ test("the twentieth saved edit qualifies across batches only in the gathering's 
 
   const first = batch(userId, 10, within);
   const second = batch(userId, 9, within);
-  await saveBoardState(deps, { name, state: Uint8Array.of(1), contributions: [first] });
-  await saveBoardState(deps, {
+  await saveCollabDocState(deps, { name, state: Uint8Array.of(1), contributions: [first] });
+  await saveCollabDocState(deps, {
     name,
     state: Uint8Array.of(2),
     contributions: [second, batch(userId, 1, outside), batch(guestId, 20, within)],
   });
-  await saveBoardState(deps, {
+  await saveCollabDocState(deps, {
     name: otherName,
     state: Uint8Array.of(1),
     contributions: [batch(userId, 1, within)],
@@ -99,8 +99,8 @@ test("the twentieth saved edit qualifies across batches only in the gathering's 
   expect(await deps.db.select().from(schema.ledgerEntries)).toEqual([]);
 
   const late = batch(userId, 1, within);
-  await saveBoardState(deps, { name, state: Uint8Array.of(3), contributions: [late] });
-  await saveBoardState(deps, { name, state: Uint8Array.of(3), contributions: [late] });
+  await saveCollabDocState(deps, { name, state: Uint8Array.of(3), contributions: [late] });
+  await saveCollabDocState(deps, { name, state: Uint8Array.of(3), contributions: [late] });
   await publishPendingCollabContributions(deps);
   const hint = { spaceId, zoneId, userId, sourceBusEventId: late.busEventId };
   await rewardCollabContribution(engineDeps, hint);

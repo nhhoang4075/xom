@@ -256,6 +256,8 @@ Built-in items required in every template: `cabinet` (document cabinet) and `cal
 
 Only `team_office` includes a `recorder`. Its one `meeting-b-recorder` belongs to `meeting-b` at tile (16, 5), facing down, on the drawn camera (`item_17`). That is its starting place: the recorder is a placed item, not part of the static map, and Owner and Admin can move it within meeting rooms. It is built in at level 1 and free. New spaces receive it on creation. A migration supplies it to existing team offices with meeting room B. More recorders can be bought from the shop and placed in a meeting room that has none.
 
+`team_office` also includes one `meeting-b-note-board` in `meeting-b` at tile (22, 4), facing down. The map does not draw it: the server sends it as a SpaceItem and the client draws it. It is free and does not move. New spaces receive it on creation, and a migration supplies it to existing team offices with meeting room B, beside any item already on that wall.
+
 `spawns`: points named `spawn` (several points, only in the lobby area). The server picks the nearest free point, scattering randomly within a radius of 2 tiles so people entering at the same time do not overlap.
 
 ### 4.6 Areas (progressively unlocked)
@@ -384,7 +386,7 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | Zone | `zone:pantry` | Góc cà phê (coffee corner) | open · talk · 8 |
 | Area 1 | `area:garden` | Vườn thư giãn (relaxation garden) (has `zone:garden` talk · 12) | Construction project 1,000 Xu |
 | Area 2 | `area:event-hall` | Phòng sự kiện (event hall) (`zone:event-hall` stage · 50) | Construction project 2,000 Xu, needs space level 3 |
-| Built-in items | | Lobby: `cabinet`, `calendar`. Meeting room A: `whiteboard`. Meeting room B: `note_board`. Coffee corner: `radio` at tile (4,26), the round table tile, standing on the table, ground elevation. Layer `decor`: desks × 6 (quiet corner), round tables, chairs (coffee corner), meeting tables (2 meeting rooms) | |
+| Built-in items | | Lobby: `cabinet`, `calendar`. Meeting room A: `whiteboard`. Meeting room B: `whiteboard`, `note_board`, `recorder`. Coffee corner: `radio` at tile (4,26), the round table tile, standing on the table, ground elevation. Layer `decor`: desks × 6 (quiet corner), round tables, chairs (coffee corner), meeting tables (2 meeting rooms) | |
 
 ### 8.2 `club_house` · Nhà CLB (Club house)
 
@@ -484,3 +486,4 @@ Every template has: a lobby (root layers) with the document cabinet, calendar, s
 | 27/12/2026 | §4.5 and placement rules: room kinds, and recorders sold for meeting rooms (project owner decided; see `_decisions.md`). |
 | 27/12/2026 | §7.1: the wall clock and the painting take the full two-tile wall height and hang centred (project owner decided; see `_decisions.md`). |
 | 27/12/2026 | §4.5: the built-in recorder can be moved (project owner decided; see `_decisions.md`). |
+| 27/12/2026 | §4.5: `team_office` has a built-in note board in meeting room B again (F-COL-02; see `_decisions.md`). |

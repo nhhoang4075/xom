@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as Y from "yjs";
 import { BoardDocument } from "#src/lib/collab/board-document.ts";
-import { INITIAL_BOARD_STATUS, saveState } from "#src/lib/collab/board-status.ts";
+import { INITIAL_COLLAB_STATUS, saveState } from "#src/lib/collab/collab-status.ts";
 import { isNewer, mergeScene } from "#src/lib/collab/scene-sync.ts";
 
 const element = (id: string, version: number, versionNonce = 5, index = "a0") => ({
@@ -70,8 +70,8 @@ describe("scene sync", () => {
 
 describe("save state", () => {
   test("syncing, saved and offline", () => {
-    const online = { ...INITIAL_BOARD_STATUS, connected: true, synced: true, everSynced: true };
-    expect(saveState(INITIAL_BOARD_STATUS)).toBe("syncing");
+    const online = { ...INITIAL_COLLAB_STATUS, connected: true, synced: true, everSynced: true };
+    expect(saveState(INITIAL_COLLAB_STATUS)).toBe("syncing");
     expect(saveState(online)).toBe("saved");
     expect(saveState({ ...online, unsyncedChanges: 1 })).toBe("syncing");
     expect(saveState({ ...online, connected: false })).toBe("offline");

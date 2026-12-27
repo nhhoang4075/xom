@@ -19,7 +19,11 @@ export async function loadPlacedSpaceItems(deps: Pick<Deps, "db">, spaceId: stri
       and(
         eq(spaceItems.spaceId, spaceId),
         isNull(spaceItems.storedAt),
-        or(isNotNull(spaceItems.ledgerEntryId), inArray(spaceItems.itemKey, [...MOVABLE_BUILTIN_ITEM_KEYS])),
+        or(
+          isNotNull(spaceItems.ledgerEntryId),
+          inArray(spaceItems.itemKey, [...MOVABLE_BUILTIN_ITEM_KEYS]),
+          eq(items.function, "note_board"),
+        ),
       ),
     )
     .orderBy(asc(spaceItems.createdAt), asc(spaceItems.id));

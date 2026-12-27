@@ -39,7 +39,7 @@ Time arguments are epoch ms. A "day" is a calendar day in the time zone of the r
 | `unstuck.ts` | `UNSTUCK_COOLDOWN_MS`, `unstuckRetryAfterMs` | Spec/04 §3, §6. One user may request an unstuck position at most once per 10 seconds in a space. |
 | `zone.ts` | Zone entry, knock, lock | Spec/02 §4.3. `isLockableZone(mapKey)` is false for the shared zones `pantry`, `focus` and `quiet-corner` (`SHARED_ZONE_KEYS`); `zone.lock` is refused there and the web hides the switch. The world keeps lock and knock state in memory; these functions only decide. Private-zone access is checked before a room lock. Owner/Admin have no role-based bypass for a locked zone; event invitees and accepted knock passes keep their entry exception. A person inside may move within a locked zone but must unlock it before leaving. A knock lasts 60 s, a refusal blocks new knocks for 30 s, at most 3 knocks per 5 minutes, an accepted knock gives a 60 s pass. A lock stays only while someone is in the zone. |
 | `collab-access.ts` | `collabAccess`: what a role may do in a collab document (spec/02 §1): a guest only views, every other role edits. |
-| `collab-doc-name.ts` | `boardDocName`, `parseBoardDocName`: the only place that builds and reads the board document name `space/{spaceId}/board/{spaceItemId}` (spec/06). |
+| `collab-doc-name.ts` | `boardDocName`, `noteDocName`, `parseCollabDocName`: the only place that builds and reads the document names `space/{spaceId}/board/{boardPageId}` and `space/{spaceId}/note/{spaceItemId}` (spec/06). `NOTE_FIELD` is the Yjs field that holds the text of a note. |
 
 Other files: `index.ts` re-exports the folder. Its `rules/limits.ts` is listed above.
 

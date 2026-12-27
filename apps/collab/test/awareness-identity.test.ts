@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import * as Y from "yjs";
-import { boardAuthentication } from "#src/authentication.ts";
+import { collabAuthentication } from "#src/authentication.ts";
 import { startCollab } from "#src/server.ts";
 
 const cleanups: (() => unknown)[] = [];
@@ -18,7 +18,7 @@ const people = {
 const identityOf = ({ userId, name }: { userId: string; name: string }) => ({ userId, name });
 
 function start() {
-  const hooks = boardAuthentication(async ({ token }) => ({
+  const hooks = collabAuthentication(async ({ token }) => ({
     ...people[token as keyof typeof people],
     spaceId: SPACE,
   }));

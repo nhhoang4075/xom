@@ -187,6 +187,8 @@ export const DmThreadV2 = named(
 );
 export type DmThreadV2 = z.output<typeof DmThreadV2>;
 
+export const COLLAB_TEXT_PREVIEW_MAX_LENGTH = 500;
+
 export const CollabDoc = named(
   "CollabDoc",
   z.object({
@@ -198,7 +200,7 @@ export const CollabDoc = named(
     boardPageId: Id.nullable(),
     templateObjectKey: z.string().nullable(),
     zoneId: Id.nullable(),
-    textPreview: z.string().max(500),
+    textPreview: z.string().max(COLLAB_TEXT_PREVIEW_MAX_LENGTH),
     updatedAt: IsoDateTime,
   }),
 );

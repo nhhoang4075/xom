@@ -2485,6 +2485,14 @@ export const TEAM_OFFICE_DATA: TeamOfficeData = {
       dir: "down",
       zoneKey: "meeting-b",
     },
+    {
+      templateObjectKey: "meeting-b-note-board",
+      itemKey: "note_board",
+      tx: 22,
+      ty: 4,
+      dir: "down",
+      zoneKey: "meeting-b",
+    },
   ],
   doors: [
     {

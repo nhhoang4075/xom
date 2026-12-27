@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { boardDocName } from "@xom/core/rules/collab-doc-name";
+import { boardDocName, noteDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
-import { listCollabDocs, saveBoardState } from "#src/index.ts";
+import { listCollabDocs, saveCollabDocState } from "#src/index.ts";
 import { attachBoardPage, makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -49,15 +49,25 @@ const list = (
 ) => listCollabDocs(deps, actor, spaceId, { limit: 20, ...opts });
 
 describe("listCollabDocs", () => {
-  test("lists only the whiteboards of the space, before they are ever saved", async () => {
+  test("lists the whiteboards and notes of the space, before they are ever saved", async () => {
     const { ownerId, spaceId, place } = await seed();
     const other = await makeSpace(deps.db, await makeUser(deps.db, "other"));
     const board = await place("whiteboard");
-    await place("note_board");
+    const note = await place("note_board");
     await place("whiteboard", other);
+    await place("note_board", other);
     const { items, nextCursor } = await list(ownerId, spaceId);
     expect(nextCursor).toBeNull();
-    expect(items).toHaveLength(1);
+    expect(items).toHaveLength(2);
+    expect(items[1]).toMatchObject({
+      collabDocId: note,
+      spaceItemId: note,
+      kind: "note",
+      name: noteDocName(spaceId, note),
+      title: "Bảng ghi chú",
+      boardPageId: null,
+      textPreview: "",
+    });
     expect(items[0]).toMatchObject({
       collabDocId: board,
       spaceItemId: board,
@@ -104,7 +114,7 @@ describe("listCollabDocs", () => {
     const board = await place("whiteboard");
     const before = (await list(ownerId, spaceId)).items[0]?.updatedAt;
     clock.advance(60_000);
-    await saveBoardState(deps, {
+    await saveCollabDocState(deps, {
       name: boardDocName(spaceId, board),
       state: new Uint8Array([1]),
       contributions: [],
@@ -114,6 +124,18 @@ describe("listCollabDocs", () => {
     expect(after).not.toBe(before);
     const rows = await deps.db.select().from(schema.collabDocs);
     expect(rows.filter((r) => r.spaceId === spaceId)).toHaveLength(1);
+  });
+
+  test("a saved note reports its text preview, and a later empty save clears it", async () => {
+    const { ownerId, spaceId, place } = await seed();
+    const name = noteDocName(spaceId, await place("note_board"));
+    const save = (textPreview: string) =>
+      saveCollabDocState(deps, { name, state: new Uint8Array([1]), textPreview, contributions: [] });
+    const preview = async () => (await list(ownerId, spaceId, { kind: "note" })).items[0]?.textPreview;
+    await save("Họp nhóm tuần");
+    expect(await preview()).toBe("Họp nhóm tuần");
+    await save("");
+    expect(await preview()).toBe("");
   });
 
   test("pages with a signed cursor and filters by kind", async () => {

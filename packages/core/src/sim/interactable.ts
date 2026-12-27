@@ -5,7 +5,7 @@ import { type PlacedShape, pointInShape, shapeBounds } from "#src/sim/shapes.ts"
 type ItemFunctionName = (typeof ITEM_FUNCTIONS)[number];
 
 export type InteractableFunction =
-  | Extract<ItemFunctionName, "whiteboard" | "recorder" | "cabinet" | "shelf" | "radio">
+  | Extract<ItemFunctionName, "whiteboard" | "note_board" | "recorder" | "cabinet" | "shelf" | "radio">
   | "table_tennis";
 
 export const TABLE_TENNIS_SEATS = ["north", "south"] as const;

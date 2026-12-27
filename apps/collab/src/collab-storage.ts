@@ -1,43 +1,49 @@
 import type { Configuration } from "@hocuspocus/server";
 import { randomIds, wallClock } from "@xom/adapters";
-import { AppError, loadBoardState, type SaveBoardStateInput, saveBoardState } from "@xom/services";
+import {
+  AppError,
+  loadCollabDocState,
+  type SaveCollabDocStateInput,
+  saveCollabDocState,
+} from "@xom/services";
 import * as Y from "yjs";
+import { notePreviewOf } from "#src/note-preview.ts";
 
-export const BOARD_DEBOUNCE_MS = 2000;
-export const BOARD_MAX_DEBOUNCE_MS = 10_000;
+export const COLLAB_DEBOUNCE_MS = 2000;
+export const COLLAB_MAX_DEBOUNCE_MS = 10_000;
 
-export interface BoardStore {
+export interface CollabStore {
   load(name: string): Promise<Uint8Array | null>;
-  save(input: SaveBoardStateInput): Promise<void>;
+  save(input: SaveCollabDocStateInput): Promise<void>;
 }
 
-export interface BoardTiming {
+export interface CollabTiming {
   debounce: number;
   maxDebounce: number;
 }
 
-export interface BoardStorageOptions {
+export interface CollabStorageOptions {
   onContributionsSaved?: () => void;
 }
 
-type Contribution = SaveBoardStateInput["contributions"][number];
+type Contribution = SaveCollabDocStateInput["contributions"][number];
 
 interface PendingContributions {
   collecting: Map<string, Contribution>;
   retry: readonly Contribution[];
 }
 
-export function boardStoreOf(deps: Parameters<typeof saveBoardState>[0]): BoardStore {
+export function collabStoreOf(deps: Parameters<typeof saveCollabDocState>[0]): CollabStore {
   return {
-    load: (name) => loadBoardState(deps, name),
-    save: (input) => saveBoardState(deps, input),
+    load: (name) => loadCollabDocState(deps, name),
+    save: (input) => saveCollabDocState(deps, input),
   };
 }
 
-export function boardStorage(
-  store: BoardStore,
-  timing: BoardTiming = { debounce: BOARD_DEBOUNCE_MS, maxDebounce: BOARD_MAX_DEBOUNCE_MS },
-  options: BoardStorageOptions = {},
+export function collabStorage(
+  store: CollabStore,
+  timing: CollabTiming = { debounce: COLLAB_DEBOUNCE_MS, maxDebounce: COLLAB_MAX_DEBOUNCE_MS },
+  options: CollabStorageOptions = {},
 ): Partial<Configuration> {
   const pending = new Map<string, PendingContributions>();
   return {
@@ -50,25 +56,27 @@ export function boardStorage(
     async onChange({ documentName, connection, context }) {
       if (!connection || connection.readOnly || typeof context?.userId !== "string") return;
       const { userId } = context;
-      const board = pending.get(documentName) ?? { collecting: new Map(), retry: [] };
-      const contribution = board.collecting.get(userId) ?? {
+      const batch = pending.get(documentName) ?? { collecting: new Map(), retry: [] };
+      const contribution = batch.collecting.get(userId) ?? {
         busEventId: randomIds.uuid(),
         userId,
         updates: [],
       };
       contribution.updates.push({ id: randomIds.uuid(), updatedAt: wallClock.now() });
-      board.collecting.set(userId, contribution);
-      pending.set(documentName, board);
+      batch.collecting.set(userId, contribution);
+      pending.set(documentName, batch);
     },
     async onStoreDocument(payload) {
       const { documentName, document, instance } = payload;
-      const board = pending.get(documentName);
-      const contributions = board ? [...board.retry, ...board.collecting.values()] : [];
+      const batch = pending.get(documentName);
+      const contributions = batch ? [...batch.retry, ...batch.collecting.values()] : [];
       pending.delete(documentName);
+      const textPreview = notePreviewOf(documentName, document);
       try {
         await store.save({
           name: documentName,
           state: Y.encodeStateAsUpdate(document),
+          ...(textPreview === null ? {} : { textPreview }),
           contributions,
         });
         if (contributions.length > 0) options.onContributionsSaved?.();
