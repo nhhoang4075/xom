@@ -34,8 +34,9 @@ const notices = {
   unavailable: { title: "Không thể kết nối với xóm", icon: WifiOff },
   load_failed: { title: "Không tải được xóm này", icon: RefreshCw },
   unsupported_browser: {
-    title: "Trình duyệt này không vẽ được bản đồ",
-    detail: "Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới",
+    title: "Không thể hiển thị xóm",
+    detail:
+      "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới",
     icon: MonitorX,
   },
 } satisfies Record<SpaceErrorKind, { title: string; detail?: string; icon?: typeof Ban }>;
