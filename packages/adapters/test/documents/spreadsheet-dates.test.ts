@@ -63,7 +63,8 @@ test("serials before Excel's fake leap day count from the last day of 1899", asy
     await rowOf([
       [1, "1"],
       [1, "59"],
+      [1, "60"],
       [1, "61"],
     ]),
-  ).toEqual(["01/01/1900", "28/02/1900", "01/03/1900"]);
+  ).toEqual(["01/01/1900", "28/02/1900", "29/02/1900", "01/03/1900"]);
 });

@@ -57,6 +57,9 @@ export function dateText(value: string, format: DateFormat, from1904: boolean): 
   const beforeFakeLeapDay = !from1904 && days > 0 && days < FAKE_LEAP_DAY_SERIAL;
   const epoch = from1904 ? EPOCH_1904 : EPOCH_1900 + (beforeFakeLeapDay ? DAY_MS : 0);
   const date = new Date(epoch + days * DAY_MS);
-  const day = `${two(date.getUTCDate())}/${two(date.getUTCMonth() + 1)}/${date.getUTCFullYear()}`;
+  const day =
+    !from1904 && days === FAKE_LEAP_DAY_SERIAL
+      ? "29/02/1900"
+      : `${two(date.getUTCDate())}/${two(date.getUTCMonth() + 1)}/${date.getUTCFullYear()}`;
   return format === "datetime" ? `${day} ${clock}` : day;
 }
