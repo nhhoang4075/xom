@@ -8,7 +8,7 @@ import { useReducedMotion } from "#src/hooks/use-reduced-motion.ts";
 import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
 import { emoteImageUrl } from "#src/lib/world/emote-art.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
-import styles from "./landing.module.css";
+import styles from "./office-tour.module.css";
 
 const stops = {
   may: {
@@ -22,7 +22,7 @@ const stops = {
 };
 
 export type TourStop = keyof typeof stops;
-export function LandingTour({
+export function OfficeTour({
   compact = false,
   place,
   setPlace,

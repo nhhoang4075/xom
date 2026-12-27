@@ -35,4 +35,4 @@ export const SPACE_TEMPLATES = [
     size: "50 × 36 ô",
     available: false,
   },
-];
+] as const;

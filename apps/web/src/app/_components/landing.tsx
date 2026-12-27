@@ -4,8 +4,8 @@ import { Card, CardTray, Dialog, Icon, Logo } from "@xom/ui";
 import { ArrowRight, ChevronDown, Coins, Maximize2, MessagesSquare, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { OfficeTour, type TourStop } from "#src/components/office-tour.tsx";
 import styles from "./landing.module.css";
-import { LandingTour, type TourStop } from "./landing-tour.tsx";
 
 const FEATURES = [
   {
@@ -77,12 +77,12 @@ export function Landing() {
                   </button>
                 }
               >
-                <LandingTour place={place} setPlace={setPlace} />
+                <OfficeTour place={place} setPlace={setPlace} />
               </Dialog>
             </div>
           </div>
           <div className={styles.studio}>
-            {!expanded && <LandingTour place={place} setPlace={setPlace} compact />}
+            {!expanded && <OfficeTour place={place} setPlace={setPlace} compact />}
           </div>
         </div>
       </div>

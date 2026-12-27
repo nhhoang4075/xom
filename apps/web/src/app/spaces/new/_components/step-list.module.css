@@ -41,7 +41,24 @@
   color: var(--xom-color-text);
 }
 
+.step[data-done="true"] .number {
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent);
+}
 .step[aria-current="step"] .number {
-  background: var(--xom-color-primary);
-  color: var(--xom-color-on-primary);
+  background: var(--xom-color-accent);
+  color: var(--xom-color-on-accent);
+}
+@media (max-width: 480px) {
+  .steps {
+    gap: 6px;
+  }
+  .step {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .step + .step::before {
+    width: 12px;
+    margin: 0;
+  }
 }

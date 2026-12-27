@@ -27,3 +27,15 @@
   border: 0;
   background: var(--xom-color-border);
 }
+.field {
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .link {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .link .action {
+    margin-top: 0;
+  }
+}

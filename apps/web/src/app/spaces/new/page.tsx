@@ -3,6 +3,7 @@
 import type { Space } from "@xom/protocol";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { OfficeTour, type TourStop } from "#src/components/office-tour.tsx";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { useRequireMe } from "#src/providers/auth.tsx";
@@ -17,6 +18,7 @@ export default function NewSpacePage() {
   const me = useRequireMe();
   const router = useRouter();
   const { toast } = useToast();
+  const [place, setPlace] = useState<TourStop>("may");
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [templateKey, setTemplateKey] = useState<string>("team_office");
   const [space, setSpace] = useState<Space | null>(null);
@@ -30,30 +32,42 @@ export default function NewSpacePage() {
 
   return (
     <OutsideFrame>
-      <main className={step === 1 ? page.page : `${page.page} ${styles.narrow}`}>
-        <h1 className={`${page.eyebrow} ${styles.heading}`}>Tạo xóm</h1>
-        <StepList current={step} />
-        {step === 1 ? (
-          <TemplateStep
-            selected={templateKey}
-            onSelect={setTemplateKey}
-            onCancel={() => router.push("/home")}
-            onNext={() => setStep(2)}
-          />
-        ) : null}
-        <div hidden={step !== 2}>
-          <DetailsStep
-            templateKey={templateKey}
-            onBack={() => setStep(1)}
-            onCreated={(created) => {
-              setSpace(created);
-              setStep(3);
-            }}
-          />
+      <main className={`${page.page} ${styles.wizard}`}>
+        <header className={styles.header}>
+          <h1 className={page.title3xl}>Tạo xóm</h1>
+          <StepList current={step} />
+        </header>
+        <div className={styles.layout}>
+          <div className={styles.preview} data-step={step}>
+            <OfficeTour compact place={place} setPlace={setPlace} />
+          </div>
+          <section className={styles.panel}>
+            <h2 className={page.title2xl} aria-live="polite">
+              {step === 1 ? "Chọn mẫu xóm" : step === 2 ? "Thông tin xóm" : "Mời mọi người vào xóm"}
+            </h2>
+            {step === 1 ? (
+              <TemplateStep
+                selected={templateKey}
+                onSelect={setTemplateKey}
+                onCancel={() => router.push("/home")}
+                onNext={() => setStep(2)}
+              />
+            ) : null}
+            <div hidden={step !== 2}>
+              <DetailsStep
+                templateKey={templateKey}
+                onBack={() => setStep(1)}
+                onCreated={(created) => {
+                  setSpace(created);
+                  setStep(3);
+                }}
+              />
+            </div>
+            {step === 3 && space ? (
+              <InviteStep spaceId={space.spaceId} onDone={() => enter(space.spaceId)} />
+            ) : null}
+          </section>
         </div>
-        {step === 3 && space ? (
-          <InviteStep spaceId={space.spaceId} onDone={() => enter(space.spaceId)} />
-        ) : null}
       </main>
     </OutsideFrame>
   );
