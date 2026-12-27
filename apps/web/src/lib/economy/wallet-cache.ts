@@ -8,6 +8,7 @@ export const walletQueryKeys = {
   fund: (spaceId: string) => ["spaces", spaceId, "fund"] as const,
   fundLedger: (spaceId: string) => ["spaces", spaceId, "fund-ledger"] as const,
   myLedger: ["me", "ledger"] as const,
+  myXpLedger: ["me", "ledger", "xp"] as const,
 };
 
 export function cacheWalletChanged(

@@ -2,9 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@xom/ui";
+import { XpIcon } from "#src/components/xp-icon.tsx";
 import { XuCoin } from "#src/components/xu-coin.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
-import { userLevelProgress, WALLET_LEDGER_LINES } from "#src/lib/economy/fund-display.ts";
+import { userLevelProgress, WALLET_LEDGER_LINES, xpByLedgerLine } from "#src/lib/economy/fund-display.ts";
 import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
 import { formatCoins } from "#src/lib/look/coins.ts";
 import styles from "./economy-panel.module.css";
@@ -16,6 +17,11 @@ export function WalletPanel({ visible }: { visible: boolean }) {
   const ledger = useQuery({
     queryKey: walletQueryKeys.myLedger,
     queryFn: () => api.myLedger(WALLET_LEDGER_LINES),
+    enabled: visible,
+  });
+  const xpLedger = useQuery({
+    queryKey: walletQueryKeys.myXpLedger,
+    queryFn: () => api.myLedger(WALLET_LEDGER_LINES, "xp"),
     enabled: visible,
   });
   const progress = wallets.data ? userLevelProgress(wallets.data) : null;
@@ -38,7 +44,15 @@ export function WalletPanel({ visible }: { visible: boolean }) {
           <div className={styles.level}>
             <span className={styles.levelHead}>
               Cấp {wallets.data.userLevel}
-              <span className={styles.levelNote}>{formatCoins(wallets.data.xp)} điểm kinh nghiệm</span>
+              <span
+                className={styles.xp}
+                role="img"
+                aria-label={`${formatCoins(wallets.data.xp)} điểm kinh nghiệm`}
+                title="Điểm kinh nghiệm"
+              >
+                {formatCoins(wallets.data.xp)}
+                <XpIcon size={16} />
+              </span>
             </span>
             <LevelMeter label="Tiến độ lên cấp" fill={progress.fill} valueText={nextLevelText} />
             <span className={styles.levelNote}>{nextLevelText}</span>
@@ -60,7 +74,12 @@ export function WalletPanel({ visible }: { visible: boolean }) {
         ) : ledger.isPending ? (
           <Skeleton variant="card" />
         ) : (
-          <LedgerList entries={ledger.data.items} showActor={false} emptyMessage="Ví chưa có dòng sổ nào" />
+          <LedgerList
+            entries={ledger.data.items}
+            showActor={false}
+            emptyMessage="Ví chưa có dòng sổ nào"
+            xp={xpByLedgerLine(ledger.data.items, xpLedger.data?.items ?? [])}
+          />
         )}
       </section>
     </div>

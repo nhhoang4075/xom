@@ -25,8 +25,30 @@ export function ledgerReasonLabel(reason: LedgerEntry["reason"]): string {
   return REASON_LABELS[reason];
 }
 
+function rewardKey(entry: LedgerEntry): string | null {
+  return entry.ref ? `${entry.reason}:${entry.ref.id}:${entry.createdAt}` : null;
+}
+
+export function xpByLedgerLine(
+  lines: readonly LedgerEntry[],
+  xpEntries: readonly LedgerEntry[],
+): Map<string, number> {
+  const earned = new Map(xpEntries.map((entry) => [rewardKey(entry), entry.delta]));
+  const byLine = new Map<string, number>();
+  for (const line of lines) {
+    const key = rewardKey(line);
+    const xp = key === null ? undefined : earned.get(key);
+    if (xp !== undefined) byLine.set(line.ledgerEntryId, xp);
+  }
+  return byLine;
+}
+
+export function signedAmount(delta: number): string {
+  return `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${formatCoins(Math.abs(delta))}`;
+}
+
 export function ledgerDeltaText(delta: number): string {
-  return `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${formatCoins(Math.abs(delta))} Xu`;
+  return `${signedAmount(delta)} Xu`;
 }
 
 export type Progress = { fill: number; remaining: number | null };
