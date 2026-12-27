@@ -65,7 +65,7 @@ export async function listCollabDocs(
       : null;
   return {
     items: pageRows.map((r) => ({
-      collabDocId: r.id,
+      collabDocId: r.boardPageId ?? r.id,
       kind: r.fn === "note_board" ? "note" : "board",
       name:
         r.fn === "note_board"

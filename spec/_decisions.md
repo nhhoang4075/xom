@@ -1829,5 +1829,8 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 
 - **Original:** `12-world.md` §8.1 put a `note_board` in meeting room B, but the drawing of 11/12/2026 made that object a whiteboard, and since 27/12/2026 the shop no longer sells the note board. No xóm had one, so F-COL-02 had no place to open.
 - **Decided:** the shared note is built. `team_office` gets one free built-in note board, existing xóms included, and each note board has one Note.
-- **Who:** baocode2 on 27/12/2026, who reports having asked the project owner. The owner has not yet confirmed the position in writing.
-- **Filled in while building, for the owner to check:** the board hangs in meeting room B at tile (22, 4), right of the whiteboard; the doc name uses the `spaceItemId` of the board; the route state is `?note=:id`; a formatting bar sits above the text; on phones the video column moves to the bottom right corner so that it does not cover the note.
+- **Who:** proposed by baocode2; project owner nhhoang4075 on 27/12/2026, "đồng ý cả hai" ([comment](https://github.com/nhhoang4075/xom/pull/612#issuecomment-8122004971)), to these two points:
+  1. The board hangs in meeting room B at tile (22, 4), right of the whiteboard.
+  2. Any member of the xóm can open the notes of private zones. Notes have no `zone_access` check, because private zones are postponed (decision of 23/10/2026).
+- **Existing xóms:** when an item is in the way at tile 22 the migration uses tile 17, then 15. When all three are taken it adds no board, because items must not overlap (review of PR #612).
+- **Filled in while building:** the doc name uses the `spaceItemId` of the board; the route state is `?note=:id`; a formatting bar sits above the text; on phones the video column moves to the bottom right corner so that it does not cover the note.

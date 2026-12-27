@@ -256,7 +256,7 @@ Built-in items required in every template: `cabinet` (document cabinet) and `cal
 
 Only `team_office` includes a `recorder`. Its one `meeting-b-recorder` belongs to `meeting-b` at tile (16, 5), facing down, on the drawn camera (`item_17`). That is its starting place: the recorder is a placed item, not part of the static map, and Owner and Admin can move it within meeting rooms. It is built in at level 1 and free. New spaces receive it on creation. A migration supplies it to existing team offices with meeting room B. More recorders can be bought from the shop and placed in a meeting room that has none.
 
-`team_office` also includes one `meeting-b-note-board` in `meeting-b` at tile (22, 4), facing down. The map does not draw it: the server sends it as a SpaceItem and the client draws it. It is free and does not move. New spaces receive it on creation, and a migration supplies it to existing team offices with meeting room B, beside any item already on that wall.
+`team_office` also includes one `meeting-b-note-board` in `meeting-b` at tile (22, 4), facing down. The map does not draw it: the server sends it as a SpaceItem and the client draws it. It is free and does not move. New spaces receive it on creation, and a migration supplies it to existing team offices with meeting room B, beside any item already on that wall. A team office whose wall has no free place for it gets none.
 
 `spawns`: points named `spawn` (several points, only in the lobby area). The server picks the nearest free point, scattering randomly within a radius of 2 tiles so people entering at the same time do not overlap.
 

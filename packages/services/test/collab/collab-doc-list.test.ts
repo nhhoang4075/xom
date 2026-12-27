@@ -109,6 +109,26 @@ describe("listCollabDocs", () => {
     });
   });
 
+  test("the collabDocId of a board is the page it shows, not its SpaceItem", async () => {
+    const { ownerId, spaceId, place } = await seed();
+    const pageId = await place("whiteboard");
+    const board = await place("whiteboard", spaceId, false);
+    await deps.db
+      .update(schema.spaceItems)
+      .set({ boardPageId: null })
+      .where(eq(schema.spaceItems.id, pageId));
+    await deps.db
+      .update(schema.spaceItems)
+      .set({ boardPageId: pageId })
+      .where(eq(schema.spaceItems.id, board));
+    const { items } = await list(ownerId, spaceId);
+    expect(items.find((d) => d.spaceItemId === board)).toMatchObject({
+      collabDocId: pageId,
+      boardPageId: pageId,
+      name: boardDocName(spaceId, pageId),
+    });
+  });
+
   test("a saved board reports its last save and preview; the list never writes", async () => {
     const { ownerId, spaceId, place } = await seed();
     const board = await place("whiteboard");

@@ -1132,12 +1132,16 @@ describe("migration 0052: supply the meeting room B note board", () => {
     };
     const eligible = await roomB();
     const occupied = await roomB();
+    const full = await roomB();
     const missing = await makeSpace(owner);
     const deleted = await roomB();
     await db.update(s.spaces).set({ deletedAt: new Date() }).where(eq(s.spaces.id, deleted.spaceId));
     const other = await roomB();
     await db.update(s.spaces).set({ templateKey: "club_house" }).where(eq(s.spaces.id, other.spaceId));
     await db.insert(s.spaceItems).values({ ...occupied, itemKey: "whiteboard", tx: 23, ty: 4 });
+    await db
+      .insert(s.spaceItems)
+      .values([22, 17, 15].map((tx) => ({ ...full, itemKey: "whiteboard", tx, ty: 4 })));
 
     await runBackfill();
     const rows = await noteBoardsOf(eligible.spaceId);
@@ -1157,6 +1161,7 @@ describe("migration 0052: supply the meeting room B note board", () => {
     expect((await noteBoardsOf(occupied.spaceId)).map(({ tx, ty }) => [tx, ty])).toEqual([[17, 4]]);
     await runBackfill();
     expect(await noteBoardsOf(eligible.spaceId)).toEqual(rows);
-    for (const { spaceId } of [deleted, other, missing]) expect(await noteBoardsOf(spaceId)).toEqual([]);
+    for (const { spaceId } of [full, deleted, other, missing])
+      expect(await noteBoardsOf(spaceId)).toEqual([]);
   });
 });
