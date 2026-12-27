@@ -82,6 +82,7 @@ function mediaValue(patch: Partial<MediaContextValue> = {}): MediaContextValue {
     localSpeaking: false,
     localCamera: false,
     localScreenShare: false,
+    localCameraStream: null,
     localScreenSurface: null,
     participants: [],
     network: "unknown",

@@ -1,4 +1,4 @@
-import type { SCREEN_SHARE_MODES, VIDEO_SEND_QUALITIES } from "@xom/protocol/enums";
+import type { BACKGROUND_BLUR_LEVELS, SCREEN_SHARE_MODES, VIDEO_SEND_QUALITIES } from "@xom/protocol/enums";
 
 export type MediaClientErrorCode =
   | "permission_denied"
@@ -50,6 +50,17 @@ export type MediaReceiveVideoQuality = "auto" | "low";
 
 export type MediaNetworkQuality = "good" | "poor" | "unknown";
 
+export type CameraBackground =
+  | { kind: "blur"; level: Exclude<(typeof BACKGROUND_BLUR_LEVELS)[number], "off"> }
+  | { kind: "image"; url: string };
+
+export type CameraBackgroundStop = "too_slow" | "unsupported" | "load_failed";
+
+export interface MediaCameraStream {
+  readonly id: string;
+  readonly active: boolean;
+}
+
 export type MediaDisconnectCause = "removed" | "dropped";
 
 export interface MediaClientEvents {
@@ -58,6 +69,7 @@ export interface MediaClientEvents {
   onNetworkChanged(quality: MediaNetworkQuality): void;
   onDeviceError(kind: MediaDeviceKind, error: MediaClientErrorCode): void;
   onScreenShareEnded?(): void;
+  onCameraBackgroundStopped?(reason: CameraBackgroundStop): void;
 }
 
 export interface MediaClient {
@@ -67,6 +79,8 @@ export interface MediaClient {
   setCameraEnabled(enabled: boolean): Promise<MediaClientResult>;
   setScreenShareEnabled(enabled: boolean, mode?: MediaScreenShareMode): Promise<MediaScreenShareResult>;
   setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult>;
+  setCameraBackground(background: CameraBackground | null): Promise<MediaClientResult>;
+  localCameraStream(): MediaCameraStream | null;
   setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void;
   setDevice(kind: MediaDeviceKind, deviceId: string | null): Promise<MediaClientResult>;
   participants(): readonly MediaRemoteParticipant[];

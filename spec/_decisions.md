@@ -1702,3 +1702,10 @@ Project owner nhhoang4075, 27/12/2026: "merge 5 PR, đồng ý các đề xuất
 - **Replaces:** `joinPolicy: approval` is accepted by `updateSpace`; the 400 `validation_failed` of "`joinPolicy: approval`" above is removed.
 - **Who:** project owner on 27/12/2026 ([comment](https://github.com/nhhoang4075/xom/pull/134#issuecomment-8110784826)); the contract details come from the review of #134 on 30/11/2026.
 - **Reason:** the deadline is near and the v1 deferral no longer applies.
+
+## 27/12/2026 — Camera background blur and image (F-MED-04)
+
+- **Original:** F-MED-04 was left for a later version (`01-product.md` §4.15); the image background was listed under "Not yet in the contract" in `02-domain.md` §6.3.
+- **Decided:** F-MED-04 is P0 and built now, with both blur and image. The library is `@livekit/track-processors` (MediaPipe based), kept in `packages/adapters` behind the port and loaded only when the effect is turned on. The image is `image:<key>` alongside `backgroundBlur`, added to the contract as `DeviceSettings.backgroundImage`.
+- **Who:** project owner nhhoang4075, 27/12/2026 ([comment on #240](https://github.com/nhhoang4075/xom/issues/240)). The later proposal in that issue to write the processing in-house is withdrawn.
+- **Implementer's choice:** three built-in images; 24 FPS is measured over 5 seconds after a 2 second start; the switch stays off with "Máy này chưa đủ mạnh cho làm mờ nền" until the page is reloaded.

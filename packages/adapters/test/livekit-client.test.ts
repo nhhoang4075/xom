@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ConnectionQuality, DisconnectReason, RoomEvent, Track, VideoQuality } from "livekit-client";
 import {
+  cameraCaptureOf,
   cameraPlanOf,
   deviceOfErrorKind,
   isScreenPickerCancel,
@@ -320,5 +321,29 @@ describe("LiveKitMediaClient screen sharing (F-MED-05)", () => {
     client.setSubscription("u1", { audio: true, video: false, screenShare: true });
     client.setSubscription("u1", { audio: true, video: false, screenShare: false });
     expect(screenSubs).toEqual([true, false]);
+  });
+});
+
+describe("LiveKitMediaClient camera background (F-MED-04)", () => {
+  const events = {
+    onParticipantsChanged: () => {},
+    onDisconnected: () => {},
+    onNetworkChanged: () => {},
+    onDeviceError: () => {},
+  };
+
+  test("every quality captures at 30 FPS with a background, so 24 FPS can be reached", () => {
+    for (const quality of ["auto", "saver", "standard", "high"] as const) {
+      const plain = cameraPlanOf(quality).capture.resolution;
+      const { resolution } = cameraCaptureOf(quality, { kind: "blur", level: "light" });
+      expect(resolution).toMatchObject({ width: plain?.width, height: plain?.height, frameRate: 30 });
+      expect(cameraCaptureOf(quality, null)).toEqual(cameraPlanOf(quality).capture);
+    }
+  });
+
+  test("choosing a background with the camera off opens nothing", async () => {
+    const client = new LiveKitMediaClient(events);
+    expect(await client.setCameraBackground({ kind: "blur", level: "strong" })).toEqual({ ok: true });
+    expect(client.localCameraStream()).toBeNull();
   });
 });

@@ -1084,3 +1084,78 @@ describe("connect only when someone has a microphone, camera or screen share on"
     expect(t.session.getSnapshot()).toMatchObject({ standby: false, localScreenShare: true });
   });
 });
+
+describe("MediaSession camera background (F-MED-04)", () => {
+  function start(initial: Partial<DeviceSettings> = {}) {
+    let settings: DeviceSettings = { ...DEFAULT_DEVICE_SETTINGS, ...initial };
+    const listeners = new Set<() => void>();
+    const stops: string[] = [];
+    const { factory, clients } = createFakeMediaClientFactory();
+    const session = new MediaSession({
+      world: {
+        selfZoneId: () => null,
+        selfPosition: () => ({ x: 0, y: 0 }),
+        positionOf: () => null,
+        displayOf: () => null,
+        otherAvatars: () => [{ x: TILE_PX, y: 0, zoneId: null, publishing: true }],
+        zoneRecording: () => false,
+      },
+      settings: {
+        get: () => settings,
+        subscribe: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      },
+      loadFactory: async () => factory,
+      onCameraBackgroundStopped: (reason) => stops.push(reason),
+      sendRenew: () => true,
+      sendPublishing: () => true,
+      isPageVisible: () => true,
+      now: () => 1_000_000,
+    });
+    session.start();
+    session.handleMessage(grant(SPACE, null, 1_000_000 + 10 * MIN));
+    const change = async (patch: Partial<DeviceSettings>) => {
+      settings = { ...settings, ...patch };
+      for (const listener of listeners) listener();
+      await flush();
+    };
+    return { session, clients, stops, change };
+  }
+
+  test("the stored background reaches the client before the camera can be published", async () => {
+    const t = start({ backgroundBlur: "strong" });
+    await flush();
+    expect(t.clients[0]?.cameraBackgrounds).toEqual([{ kind: "blur", level: "strong" }]);
+    t.session.stop();
+  });
+
+  test("changes are applied once, an image wins and off sends null", async () => {
+    const t = start();
+    await flush();
+    await t.change({ backgroundBlur: "light" });
+    await t.change({ masterVolume: 50 });
+    await t.change({ backgroundImage: "image:sunset", backgroundBlur: "off" });
+    await t.change({ backgroundImage: null });
+    expect(t.clients[0]?.cameraBackgrounds).toEqual([
+      null,
+      { kind: "blur", level: "light" },
+      { kind: "image", url: "/camera-backgrounds/sunset.webp" },
+      null,
+    ]);
+    t.session.stop();
+  });
+
+  test("a stop is reported and the processed camera is offered for the own preview", async () => {
+    const t = start({ backgroundBlur: "light" });
+    await flush();
+    t.clients[0]?.stopCameraBackground("too_slow");
+    expect(t.stops).toEqual(["too_slow"]);
+    t.clients[0]?.setLocalCameraStream({ id: "processed", active: true });
+    expect(t.session.getSnapshot().localCameraStream).toBeNull();
+    await t.session.toggleCamera();
+    expect(t.session.getSnapshot().localCameraStream?.id).toBe("processed");
+    t.session.stop();
+  });
+});

@@ -88,7 +88,8 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `LookPart` | lựa chọn của lớp | The part of the appearance in one layer: `{ itemKey, variant }` (`body` only has `itemKey`). `variant` is the number of the colour variant of the style, `"01"`, `"02"` …; each variant is a pre-coloured image file | part, slot |
 | `UserSettings` | cài đặt tài khoản | Settings stored on the server, following the account to every device (table `user_settings`) | preferences, config |
 | `MemberSettings` | cài đặt trong xóm | The settings of a user in a space (notifications, pin), stored with `space_members` | |
-| `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, video quality, volume | local settings |
+| `DeviceSettings` | cài đặt thiết bị | Settings stored only in the browser: camera, mic, speaker, background blur, background image, video quality, volume | local settings |
+| `CameraBackground` | nền camera | What is behind the person in their own camera: blur (`backgroundBlur`) or an image (`backgroundImage`), processed on their machine. UI labels: "Làm mờ nền", "Ảnh nền" | virtual background |
 | `Presence` | trạng thái | `online` · `away` (no activity > 10 minutes) · `busy` (set by yourself, do not disturb) · `offline`. With an `activity` if there is one, for example `focusing`. UI labels: "Trực tuyến", "Vắng mặt", "Bận", "Ngoại tuyến" | status (bare), availability |
 | `PresenceStore` | — | The port world uses to write and read the temporary per-space `Presence` in Redis | |
 | `Emote` | biểu cảm | A Microsoft Fluent Emoji 3D image shown above the avatar's head for 3 seconds. Keys (`EMOTE_KEYS`, keys 1–6): `wave` 👋, `heart` ❤️, `laugh` 😂, `thumbs_up` 👍, `thumbs_down` 👎, `party` 🎉 | reaction (reserved for posts) |

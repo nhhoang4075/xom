@@ -10,6 +10,8 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 | `livekit-webhook.ts` | Verifies the signature and exact request body using the SDK and extracts single-file egress metadata in nanoseconds and bytes through `recorder/egress-report.ts`; an egress still running is `unsupported` here. | API webhook authentication |
 | `fake.ts` | `FakeMediaProvider`, `FAKE_MEDIA_URL`: returns a deterministic token string, makes no network call, keeps every request in `signed` and every removal in `removed`. | `MediaProvider` |
 | `livekit-client.ts` | `LiveKitMediaClient`, `createLiveKitMediaClient`, using `livekit-client` (browser only). | `MediaClient` (`@xom/core/ports/media-client`) |
+| `camera-background.ts` | `CameraBackgroundEffect`, `startCameraBackgroundPreview`, using `@livekit/track-processors` (MediaPipe). Loaded with `import()` only when a background is chosen. | used by `livekit-client.ts` and the web preview |
+| `frame-rate-watch.ts` | `FrameRateWatch`: counts processed frames and applies `isCameraBackgroundTooSlow`; skips the first 2 seconds, a hidden page and a camera that is off. | — |
 | `fake-client.ts` | `FakeMediaClient`, `createFakeMediaClientFactory`, `colourOf`: a coloured box with a name. Your own preview is not part of the client: the web opens it itself, so it survives room switches. Remote people are simulated with `joinRemote`, `updateRemote`, `leaveRemote`; failures with the `connectError`, `connectDetail` and `deviceErrors` options; a lost connection with `simulateDisconnect(cause, detail)`; every call is recorded (`connectCalls`, `subscriptions`, `volumes`, `deviceChoices`). | `MediaClient` |
 
 ## Notes
@@ -26,6 +28,14 @@ Purpose: sign the LiveKit token that lets one user join one media room (spec/04 
 - Send quality (`setSendQuality`, from `DeviceSettings.videoSend`) caps the camera by its capture size, because the top simulcast layer is the captured resolution: `saver` captures 180p without simulcast, `standard` captures 360p with the 180p layer, `auto` and `high` capture 720p with the 180p and 360p layers (180/360/720, VP8). `auto` and `high` publish the same layers: the difference is only in the UI, which offers `high` on a good network. A camera that is already on is turned off and on again, because layers are fixed at publish time. The mapping is `cameraPlanOf`.
 - Receive quality (`setReceiveVideoQuality`): `low` calls `setVideoQuality(LOW)` on every subscribed camera (the lowest simulcast layer); `auto` goes back to `HIGH`, and `adaptiveStream` still picks the layer by element size. `audio_only` is handled by the session, which never subscribes to video.
 - Network: `onNetworkChanged` follows `ConnectionQualityChanged` of the local participant: `poor` and `lost` give `poor`, `excellent` and `good` give `good`; `unknown` is ignored. The fake client has `setNetwork`, `sendQualities` and `receiveVideoQuality`.
+
+## Camera background (F-MED-04)
+
+- Everything runs in the browser; no frame leaves the machine unprocessed for this. The wasm files and the segmentation model come from the library's default hosts (jsDelivr and Google Storage), requested only when a background is turned on.
+- A camera turned on with a background is published only after its first processed frame, so others never see the real room. If the background cannot start, the camera is published without it and `onCameraBackgroundStopped` says why.
+- `saver` and `standard` normally capture at 20 FPS, which could never reach 24, so `cameraCaptureOf` captures at 30 FPS while a background is on. The published frame rate does not change.
+- Changing the background while the camera is off unpublishes the stopped track, so that the next start goes through the same path.
+- `BLUR_RADIUS` (light 10, strong 25) is the implementer's choice.
 
 ## Screen sharing (F-MED-05)
 

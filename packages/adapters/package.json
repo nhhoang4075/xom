@@ -9,6 +9,7 @@
   "description": "Implementations of the ports in @xom/core/ports: real third-party SDKs/APIs and fakes.",
   "exports": {
     ".": "./src/index.ts",
+    "./media/camera-background": "./src/media/camera-background.ts",
     "./media/fake": "./src/media/fake.ts",
     "./media/fake-client": "./src/media/fake-client.ts",
     "./media/livekit-client": "./src/media/livekit-client.ts",
@@ -23,6 +24,7 @@
     "@aws-sdk/client-s3": "^3.1188.0",
     "@aws-sdk/s3-request-presigner": "^3.1188.0",
     "@livekit/egress-sdk": "0.2.1",
+    "@livekit/track-processors": "0.9.1",
     "@xom/core": "workspace:*",
     "@xom/protocol": "workspace:*",
     "bullmq": "6.4.0",

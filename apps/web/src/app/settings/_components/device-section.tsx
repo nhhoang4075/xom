@@ -1,17 +1,22 @@
 "use client";
 
-import { SegmentedControl, Select, Switch } from "@xom/ui";
+import { SegmentedControl, Select } from "@xom/ui";
+import { BackgroundBlurControl, BackgroundImageControl } from "#src/components/camera-background-control.tsx";
 import { SendQualityControl } from "#src/components/send-quality-control.tsx";
-import { Soon } from "#src/components/soon.tsx";
 import { VolumeControls } from "#src/components/volume-controls.tsx";
+import { useCameraBackgroundStop } from "#src/hooks/use-camera-background-stop.ts";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { useMediaDevices } from "#src/hooks/use-media-devices.ts";
+import { usePhone } from "#src/hooks/use-media-query.ts";
 import { deviceIdOf, deviceOptions, selectedDevice } from "#src/lib/device/device-select.ts";
+import { CAMERA_BACKGROUND_STOP_TEXT } from "#src/lib/media/camera-background.ts";
 import { SettingRow } from "./setting-row.tsx";
 
 export function DeviceSection() {
   const [settings, patch] = useDeviceSettings();
   const [devices] = useMediaDevices();
+  const phone = usePhone();
+  const backgroundStop = useCameraBackgroundStop();
 
   return (
     <>
@@ -45,11 +50,24 @@ export function DeviceSection() {
           onValueChange={(value) => patch({ speakerDeviceId: deviceIdOf(value) })}
         />
       </SettingRow>
-      <SettingRow title="Làm mờ nền" hint="Làm mờ phía sau bạn khi bật camera." control="switch">
-        <Soon>
-          <Switch label="Làm mờ nền" hideLabel checked={false} disabled />
-        </Soon>
-      </SettingRow>
+      {phone ? null : (
+        <>
+          <SettingRow
+            title="Làm mờ nền"
+            hint={
+              backgroundStop
+                ? CAMERA_BACKGROUND_STOP_TEXT[backgroundStop]
+                : "Làm mờ phía sau bạn khi bật camera."
+            }
+            control={settings.backgroundBlur === "off" ? "switch" : "segmented"}
+          >
+            <BackgroundBlurControl settings={settings} onChange={patch} hideLabel />
+          </SettingRow>
+          <SettingRow title="Ảnh nền" hint="Thay phía sau bạn bằng một ảnh." control="select">
+            <BackgroundImageControl settings={settings} onChange={patch} />
+          </SettingRow>
+        </>
+      )}
       <SettingRow
         title="Chất lượng gửi đi"
         hint="Mục Cao chỉ hiện trong cuộc gọi khi mạng đủ tốt, và tốn pin và dữ liệu hơn."

@@ -19,7 +19,8 @@ Shared UI components of the web app that are not tied to one route.
 | `theme-menu.tsx` | `ThemeMenu`: light, dark or follow-system switch in the top bar; saves the account `theme` setting optimistically. |
 | `soon.tsx` | `Soon`: "Sắp có" tooltip around a disabled control. |
 | `map-preview.tsx` | `MapPreview`: draws a template's real map as a plain rectangle (the walkable bounds, zones and unlocked areas only; no outlines, no furniture) from `templateMap`; nothing is invented. |
-| `device-pickers.tsx` | `DevicePickers`: camera, micro and speaker selects, speaker test and the blur switch ("Sắp có"), shared by the device check and the device settings dialog. |
+| `device-pickers.tsx` | `DevicePickers`: camera, micro and speaker selects, speaker test, background blur and background image (not on a phone), shared by the device check and the device settings dialog. |
+| `camera-background-control.tsx`, `camera-background-control.module.css` | `BackgroundBlurControl` (switch, then "Nhẹ" or "Mạnh") and `BackgroundImageControl`. Choosing one clears the other. Both are disabled, with the reason, after the machine was too slow or the browser cannot do it (F-MED-04). |
 | `send-quality-control.tsx` | `SendQualityControl`: the outgoing quality choice (Tự động, Tiết kiệm, Chuẩn, Cao) shared by the device dialog and `/settings`; "Cao" follows the `network` prop. |
 | `notification-bell.tsx`, `notification-row.tsx` | `NotificationBell` and `NotificationRow`: unread count, recent notifications, and read/navigation actions. |
 | `soon-menu-item.ts` | `soonMenuItem`: a disabled menu item that shows "Sắp có". |

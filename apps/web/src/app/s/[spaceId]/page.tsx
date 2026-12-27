@@ -21,6 +21,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { useAccountSettings } from "#src/hooks/use-account-settings.ts";
+import { useCameraBackgroundNotice } from "#src/hooks/use-camera-background-stop.ts";
 import { useDmUnread } from "#src/hooks/use-dm-threads.ts";
 import { useStoredState } from "#src/hooks/use-stored-state.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -34,6 +35,7 @@ import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { currentMeetupZone, goToHref, readGoToRoute } from "#src/lib/go-to-route.ts";
+import { stopCameraBackground } from "#src/lib/media/camera-background.ts";
 import { loadMediaClientFactory } from "#src/lib/media/client-loader.ts";
 import { deviceSettingsStore } from "#src/lib/media/device-settings.ts";
 import { MediaSession } from "#src/lib/media/session.ts";
@@ -206,11 +208,13 @@ export default function SpacePage() {
   }, []);
   const closeFocusSummary = useCallback(() => showFocusSummary(null), [showFocusSummary]);
   const { settings: accountSettings } = useAccountSettings();
+  useCameraBackgroundNotice();
   const mediaSession = useMemo(
     () =>
       new MediaSession({
         world: mediaWorldSource(model),
         settings: deviceSettingsStore,
+        onCameraBackgroundStopped: stopCameraBackground,
         loadFactory: loadMediaClientFactory,
         sendRenew: (mediaRoom) => clientRef.current?.send({ type: "media:renew", mediaRoom }) ?? false,
         sendPublishing: (publishing) =>

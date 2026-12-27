@@ -13,3 +13,5 @@ Tests of the web app that need no browser. `onboarding.test.ts` and `onboarding-
 `npc-dialog-proposal.test.tsx` closes and reopens the NPC dialog: a calendar proposal card stays, and a confirmed one stays confirmed.
 
 `join-request.test.tsx` covers asking to join, cancelling, and the admin tab that waits for the server (F-ADM-03).
+
+`camera-background.test.ts` covers the stored camera background, its image files and switching itself off (F-MED-04).

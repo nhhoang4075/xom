@@ -52,7 +52,7 @@ Biome `noRestrictedImports` blocks: SDKs, `drizzle-orm`, `@nestjs/*`, `hono`, `b
 | Port | Real adapter | Fake (local, test) |
 |---|---|---|
 | `MediaProvider` | LiveKit Cloud | fake token |
-| `MediaClient` (browser) | livekit-client | coloured box with a name |
+| `MediaClient` (browser) | livekit-client, @livekit/track-processors (camera background) | coloured box with a name |
 | `Recorder` | LiveKit Egress → R2 | empty file |
 | `ObjectStore` | R2 (S3 API) | disk directory, memory |
 | `HumanCheck` | Turnstile | always passes |

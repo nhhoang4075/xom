@@ -9515,6 +9515,12 @@ components:
             - "off"
             - light
             - strong
+        backgroundImage:
+          default: null
+          anyOf:
+            - type: string
+              pattern: ^image:(bright_room|sunset|green_hills)$
+            - type: "null"
         videoSend:
           type: string
           enum:

@@ -1,4 +1,7 @@
 import type {
+  CameraBackground,
+  CameraBackgroundStop,
+  MediaCameraStream,
   MediaClient,
   MediaClientErrorCode,
   MediaClientEvents,
@@ -51,6 +54,8 @@ export class FakeMediaClient implements MediaClient {
   readonly attachedScreens = new Map<string, MediaVideoTarget>();
   readonly sendQualities: MediaSendQuality[] = [];
   readonly screenShareCalls: { enabled: boolean; mode: MediaScreenShareMode }[] = [];
+  readonly cameraBackgrounds: (CameraBackground | null)[] = [];
+  private cameraStream: MediaCameraStream | null = null;
   receiveVideoQuality: MediaReceiveVideoQuality = "auto";
   disconnectCount = 0;
   micOn = false;
@@ -121,6 +126,23 @@ export class FakeMediaClient implements MediaClient {
   async setSendQuality(quality: MediaSendQuality): Promise<MediaClientResult> {
     this.sendQualities.push(quality);
     return { ok: true };
+  }
+
+  async setCameraBackground(background: CameraBackground | null): Promise<MediaClientResult> {
+    this.cameraBackgrounds.push(background);
+    return { ok: true };
+  }
+
+  stopCameraBackground(reason: CameraBackgroundStop): void {
+    this.events.onCameraBackgroundStopped?.(reason);
+  }
+
+  setLocalCameraStream(stream: MediaCameraStream | null): void {
+    this.cameraStream = stream;
+  }
+
+  localCameraStream(): MediaCameraStream | null {
+    return this.cameraStream;
   }
 
   setReceiveVideoQuality(quality: MediaReceiveVideoQuality): void {
