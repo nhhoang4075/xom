@@ -18,6 +18,7 @@ export class AccessTokenStore<R extends IssuedAccessToken = IssuedAccessToken> {
   private token: string | null = null;
   private inflight: Promise<R | null> | null = null;
   private timer: unknown = null;
+  private settled = false;
 
   constructor(private deps: AccessTokenDeps<R>) {}
 
@@ -26,11 +27,13 @@ export class AccessTokenStore<R extends IssuedAccessToken = IssuedAccessToken> {
   }
 
   set(result: IssuedAccessToken): void {
+    this.settled = true;
     this.token = result.accessToken;
     this.schedule(Date.parse(result.accessTokenExpiresAt));
   }
 
   clear(): void {
+    this.settled = true;
     this.token = null;
     if (this.timer !== null) this.deps.clearTimer(this.timer);
     this.timer = null;
@@ -38,6 +41,7 @@ export class AccessTokenStore<R extends IssuedAccessToken = IssuedAccessToken> {
 
   async ready(): Promise<string | null> {
     if (this.inflight) await this.inflight;
+    else if (!this.settled) await this.refresh();
     return this.token;
   }
 

@@ -52,6 +52,22 @@ function fakeLocks() {
 }
 
 describe("AccessTokenStore", () => {
+  test("the first request restores the session instead of going out anonymous", async () => {
+    let calls = 0;
+    const store = new AccessTokenStore({
+      refresh: async () => {
+        calls++;
+        return issued(1);
+      },
+      now: () => 0,
+      ...fakeTimers(),
+    });
+    expect(await store.ready()).toBe("at-1");
+    store.clear();
+    expect(await store.ready()).toBeNull();
+    expect(calls).toBe(1);
+  });
+
   test("concurrent refreshes in one tab share a single call", async () => {
     let calls = 0;
     const gate = defer<ReturnType<typeof issued> | null>();
