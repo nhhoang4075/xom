@@ -151,3 +151,57 @@ test("a failed load can be retried", async () => {
     },
   );
 });
+
+async function withCapturedRetries(run: (retry: () => Promise<boolean>) => Promise<void>) {
+  const original = globalThis.setTimeout;
+  const waiting: (() => void)[] = [];
+  globalThis.setTimeout = ((callback: () => void, delay?: number) => {
+    if (delay !== 30_000) return original(callback, delay);
+    waiting.push(callback);
+    return original(() => {}, 0);
+  }) as typeof setTimeout;
+  try {
+    await run(async () => {
+      const next = waiting.pop();
+      if (!next) return false;
+      await act(async () => next());
+      return true;
+    });
+  } finally {
+    globalThis.setTimeout = original;
+  }
+}
+
+test("an empty list is fetched again while the event ended recently", async () => {
+  let calls = 0;
+  const justEnded = meetup({ endsAt: new Date(Date.now() - 10_000).toISOString() });
+  await withCapturedRetries((retry) =>
+    withAttendance(
+      justEnded,
+      async () => {
+        calls += 1;
+        if (calls === 2) throw new Error("offline");
+        return { items: calls < 3 ? [] : [person("a", "An", 30, true)] };
+      },
+      async (page) => {
+        expect(await retry()).toBe(true);
+        expect(page.text()).toContain("Chưa ghi nhận ai tham dự.");
+        expect(await retry()).toBe(true);
+        expect(page.rows()).toHaveLength(1);
+        expect(await retry()).toBe(false);
+      },
+    ),
+  );
+});
+
+test("an empty list of an old event is not fetched again", async () => {
+  await withCapturedRetries((retry) =>
+    withAttendance(
+      meetup(),
+      async () => ({ items: [] }),
+      async () => {
+        expect(await retry()).toBe(false);
+      },
+    ),
+  );
+});

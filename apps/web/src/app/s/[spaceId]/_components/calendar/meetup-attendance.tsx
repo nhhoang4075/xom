@@ -8,6 +8,9 @@ import { api } from "#src/lib/api/endpoints.ts";
 import { meetupStatus } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 
+const REFETCH_MS = 30_000;
+const RECORDING_WINDOW_MS = 5 * 60_000;
+
 export function MeetupAttendance({ meetup }: { meetup: Meetup }) {
   const [items, setItems] = useState<Attendee[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -32,6 +35,16 @@ export function MeetupAttendance({ meetup }: { meetup: Meetup }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (items?.length !== 0 || Date.now() - Date.parse(meetup.endsAt) > RECORDING_WINDOW_MS) return;
+    const id = latestRequest.current;
+    const timer = setTimeout(async () => {
+      const result = await api.listAttendance(meetup.meetupId, occurrence).catch(() => ({ items: [] }));
+      if (id === latestRequest.current) setItems(result.items);
+    }, REFETCH_MS);
+    return () => clearTimeout(timer);
+  }, [items, meetup.meetupId, meetup.endsAt, occurrence]);
 
   if (!ended) return null;
 
