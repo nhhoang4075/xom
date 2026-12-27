@@ -9,6 +9,7 @@ const DEFAULT_DISPLAY: MapDisplaySettings = { showChatBubbles: true, showNamesAt
 export function worldViewSource(
   model: WorldModel,
   display: () => MapDisplaySettings | undefined = () => undefined,
+  connectionLost: () => boolean = () => false,
 ): WorldViewSource {
   return {
     display: () => display() ?? DEFAULT_DISPLAY,
@@ -73,6 +74,7 @@ export function worldViewSource(
           recording: a.zoneId !== null && !npcUserIds.has(a.userId) && recordingZoneIds.has(a.zoneId),
           bubble: bubbleOf(model.bubbles.get(a.userId)),
           emote: model.emotes.get(a.userId) ?? null,
+          dimmed: connectionLost() && a.shortId !== model.selfShortId,
         };
       });
     },

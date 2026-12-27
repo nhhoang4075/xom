@@ -1231,6 +1231,7 @@ export default function SpacePage() {
               onMapTap={onMapTap}
               onFail={setMapFailure}
               pingArmed={pingArmed}
+              connectionLost={status === "reconnecting" || status === "closed"}
             />
             <MapPingLayer model={model} viewRef={viewRef} armed={pingArmed} />
             <PlacementBar

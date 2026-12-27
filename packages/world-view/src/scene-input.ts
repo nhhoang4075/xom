@@ -28,6 +28,7 @@ export interface AvatarSnapshot {
   recording: boolean;
   bubble: AvatarBubble | null;
   emote: AvatarEmote | null;
+  dimmed?: boolean;
 }
 
 export interface ZoneSnapshot {

@@ -26,6 +26,7 @@ export function WorldMap({
   onMapTap,
   onFail,
   pingArmed,
+  connectionLost = false,
 }: {
   model: WorldModel;
   spaceName?: string | undefined;
@@ -36,11 +37,12 @@ export function WorldMap({
   onMapTap: (point: MapPoint) => void;
   onFail: (kind: "unsupported_browser" | "load_failed") => void;
   pingArmed: boolean;
+  connectionLost?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const label = useRef(mapLabel(spaceName));
   label.current = mapLabel(spaceName);
-  const source = useWorldViewSource(model);
+  const source = useWorldViewSource(model, connectionLost);
   const { enabled: collisionDebug } = useCollisionDebug();
   const collisionDebugNow = useRef(collisionDebug);
   collisionDebugNow.current = collisionDebug;
