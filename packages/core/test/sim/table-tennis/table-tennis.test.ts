@@ -9,6 +9,7 @@ import {
   stepBall,
   stepPaddle,
 } from "#src/sim/table-tennis/rally.ts";
+import { SERVE_LOCK_MS } from "#src/sim/table-tennis/table-tennis.ts";
 
 const tableKey = "pantry-table-tennis";
 const uid = (n: number) => `0198b000-0000-7000-8000-${String(n).padStart(12, "0")}`;
@@ -261,6 +262,9 @@ test("the server serves with a swing, waits up to five seconds, and swings respe
     sim.handle(userId, { type: "table_tennis:swing", matchId, spin }, now());
   expect(states(swing(visitor))).toEqual([]);
   expect(states(swing(north, 0, uid(999)))).toEqual([]);
+  tick(SERVE_LOCK_MS - 67);
+  expect(states(swing(north))).toEqual([]);
+  tick(67);
   expect(view(swing(south))).toMatchObject({ phase: "serve", south: { swingSeq: 1 } });
   sim.handle(north, { type: "table_tennis:aim", matchId: start.matchId, x: 880 }, now());
   tick();

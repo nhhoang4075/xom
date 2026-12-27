@@ -31,13 +31,13 @@ function asRecorderSpaceItem(row: typeof spaceItems.$inferSelect): SpaceItem {
     zoneId: row.zoneId,
     stored: false,
     level: row.level,
-    builtin: true,
+    builtin: row.builtin,
     placedBy: row.placedBy,
     state: parsed.success && parsed.data.function === "recorder" ? parsed.data : null,
   };
 }
 
-export async function loadBuiltInRecorders({ db }: Pick<Deps, "db">, spaceId: string): Promise<SpaceItem[]> {
+export async function loadPlacedRecorders({ db }: Pick<Deps, "db">, spaceId: string): Promise<SpaceItem[]> {
   const rows = await db
     .select({ spaceItem: spaceItems })
     .from(spaceItems)
@@ -45,7 +45,6 @@ export async function loadBuiltInRecorders({ db }: Pick<Deps, "db">, spaceId: st
     .where(
       and(
         recorderItemWhere(spaceId),
-        eq(spaceItems.builtin, true),
         isNotNull(spaceItems.zoneId),
         isNotNull(spaceItems.tx),
         isNotNull(spaceItems.ty),

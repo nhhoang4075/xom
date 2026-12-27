@@ -160,6 +160,8 @@ export const votes = pgTable(
       .references(() => users.id),
     status: text("status").notNull().default("open"),
     requiredYes: integer("required_yes").notNull(),
+    reason: text("reason").notNull().default(""),
+    eligibleIds: uuid("eligible_ids").array().notNull().default(sql`'{}'::uuid[]`),
     closesAt: tstz("closes_at").notNull(),
     decidedAt: tstz("decided_at"),
     spaceItemId: uuid("space_item_id").references((): AnyPgColumn => spaceItems.id, { onDelete: "set null" }),

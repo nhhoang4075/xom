@@ -8,6 +8,7 @@ export type {
   AvatarSnapshot,
   MapDisplaySettings,
   PresenceColors,
+  SpaceItemSnapshot,
   ViewRect,
   WorldColors,
   WorldViewSource,

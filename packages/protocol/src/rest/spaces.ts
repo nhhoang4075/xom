@@ -322,10 +322,16 @@ export const MoveSpaceItemRequest = named("MoveSpaceItemRequest", Placement);
 /** Kiểu của {@link MoveSpaceItemRequest}. */
 export type MoveSpaceItemRequest = z.input<typeof MoveSpaceItemRequest>;
 
+export const VOTE_REASON_MAX = 200;
+
 /** Body mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space. */
 export const SpacePurchaseRequest = named(
   "SpacePurchaseRequest",
-  z.object({ itemKey: StaticKey, placement: Placement.optional() }),
+  z.object({
+    itemKey: StaticKey,
+    placement: Placement.optional(),
+    reason: z.string().trim().min(1).max(VOTE_REASON_MAX).optional(),
+  }),
   "Mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space.",
 );
 /** Kiểu của {@link SpacePurchaseRequest}. */
@@ -360,6 +366,9 @@ export const Vote = named(
     price: z.int().nonnegative(),
     placement: Placement.nullable(),
     createdBy: UserSummary,
+    reason: z.string(),
+    canVote: z.boolean(),
+    bought: z.boolean(),
     state: z.enum(VOTE_STATES),
     yes: z.int().nonnegative(),
     no: z.int().nonnegative(),
@@ -374,7 +383,10 @@ export const Vote = named(
 export type Vote = z.output<typeof Vote>;
 export const PurchaseResult = named(
   "PurchaseResult",
-  z.object({ outcome: z.literal("completed"), purchase: Purchase, spaceItem: SpaceItem.nullable() }),
+  z.discriminatedUnion("outcome", [
+    z.object({ outcome: z.literal("completed"), purchase: Purchase, spaceItem: SpaceItem.nullable() }),
+    z.object({ outcome: z.literal("vote_required"), vote: Vote }),
+  ]),
 );
 /** Kiểu của {@link PurchaseResult}. */
 export type PurchaseResult = z.output<typeof PurchaseResult>;
@@ -1051,14 +1063,14 @@ export const spacesEndpoints = [
     tag: tagI,
     summary: "Mua món cho space bằng quỹ xóm",
     auth: "user",
-    permission: "Owner/Admin",
+    permission: "Owner/Admin; above 500 Xu any member with an account of 3 days may open a vote",
     params: SpaceParams,
     body: SpacePurchaseRequest,
     response: PurchaseResult,
     status: 201,
     idempotent: true,
     notes:
-      "409 vote_required for prices above 500 Xu until voting ships. 400 validation_failed when a zoneOnly item has no placement or the position is not allowed. 409 insufficient_funds, slot_limit_reached or level_required.",
+      "202 vote_required with a Vote for prices above 500 Xu (reason required). 400 validation_failed when a zoneOnly item has no placement or the position is not allowed. 409 insufficient_funds, slot_limit_reached or level_required.",
   }),
   defineEndpoint({
     operationId: "listSpacePurchases",

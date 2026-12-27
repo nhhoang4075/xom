@@ -2,12 +2,14 @@ import type { ClientMessage } from "@xom/protocol/realtime";
 import type { MentionMember } from "#src/rules/chat-mentions.ts";
 import { isEmoteKey } from "#src/rules/emote.ts";
 import { focusCheckPending, type Rhythm } from "#src/rules/focus.ts";
+import { isEditableItem, placedItemColliders } from "#src/rules/item-placement.ts";
 import { can } from "#src/rules/permissions.ts";
 import type { Role, ZonePrivacy } from "#src/rules/zone.ts";
 import { bufferMove, clearInputs, consumeInputStats } from "#src/sim/avatar/avatar-inputs.ts";
 import { disconnect, join, leave } from "#src/sim/avatar/avatar-lifecycle.ts";
 import { setLook } from "#src/sim/avatar/avatar-look.ts";
 import { setActivity, setPresence, setPublishing } from "#src/sim/avatar/avatar-presence.ts";
+import { stepOffShapes } from "#src/sim/avatar/avatar-step-off.ts";
 import { unstuck as unstuckAvatar } from "#src/sim/avatar/avatar-unstuck.ts";
 import { builtInDoorGates } from "#src/sim/door/door-gates.ts";
 import {
@@ -93,6 +95,8 @@ export class SpaceSim {
     this.spaceId = opts.spaceId;
     this.map = createMap(opts.map);
     this.tableTennis = new TableTennis(this.map, opts.newId);
+    for (const item of opts.spaceItems ?? [])
+      this.map.addColliders(item.spaceItemId, placedItemColliders(item));
     const zones = new Map<string, ZoneRuntime>();
     const occupants = new Map<string, Set<string>>();
     for (const z of this.map.zones) {
@@ -163,10 +167,51 @@ export class SpaceSim {
   placeItem(spaceItem: Msg<"item:placed">["spaceItem"], now: number): SimResult {
     if (spaceItem.stored || this.itemOf(spaceItem.spaceItemId)) return emptyResult();
     this.state.spaceItems.push(spaceItem);
+    const colliders = placedItemColliders(spaceItem);
+    this.map.addColliders(spaceItem.spaceItemId, colliders);
+    stepOffShapes(this.state, colliders);
     return {
       out: [{ to: { kind: "space" }, message: { type: "item:placed", spaceItem, t: now } }],
       facts: [],
     };
+  }
+
+  moveItem(spaceItem: Msg<"item:placed">["spaceItem"], now: number): SimResult {
+    const index = this.state.spaceItems.findIndex((item) => item.spaceItemId === spaceItem.spaceItemId);
+    const { tx, ty, dir, zoneId, spaceItemId } = spaceItem;
+    if (index < 0 || tx === null || ty === null) return this.placeItem(spaceItem, now);
+    this.state.spaceItems[index] = spaceItem;
+    const colliders = placedItemColliders(spaceItem);
+    this.map.addColliders(spaceItemId, colliders);
+    stepOffShapes(this.state, colliders);
+    return {
+      out: [
+        { to: { kind: "space" }, message: { type: "item:moved", spaceItemId, tx, ty, dir, zoneId, t: now } },
+      ],
+      facts: [],
+    };
+  }
+
+  removeItem(spaceItemId: string, now: number): SimResult {
+    const index = this.state.spaceItems.findIndex((item) => item.spaceItemId === spaceItemId);
+    if (index >= 0) this.state.spaceItems.splice(index, 1);
+    this.map.addColliders(spaceItemId, []);
+    return {
+      out: [{ to: { kind: "space" }, message: { type: "item:removed", spaceItemId, t: now } }],
+      facts: [],
+    };
+  }
+
+  syncItems(saved: readonly Msg<"item:placed">["spaceItem"][], now: number): SimResult {
+    const kept = new Set(saved.map((item) => item.spaceItemId));
+    const gone = this.state.spaceItems.filter((item) => isEditableItem(item) && !kept.has(item.spaceItemId));
+    const results = gone.map((item) => this.removeItem(item.spaceItemId, now));
+    for (const item of saved) {
+      const known = this.itemOf(item.spaceItemId);
+      if (!known) results.push(this.placeItem(item, now));
+      else if (known.tx !== item.tx || known.ty !== item.ty) results.push(this.moveItem(item, now));
+    }
+    return { out: results.flatMap((result) => result.out), facts: results.flatMap((result) => result.facts) };
   }
 
   hasAvatar(userId: string): boolean {

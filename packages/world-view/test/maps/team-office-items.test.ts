@@ -5,7 +5,7 @@ import {
   type ExportedItem,
   type TeamOfficeItemsExport,
 } from "#src/maps/build-team-office-items.ts";
-import type { TeamOfficeLayout } from "#src/maps/build-team-office-render.ts";
+import { drawn, type TeamOfficeLayout } from "#src/maps/build-team-office-render.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { ITEM_GROUPS, type ItemKind } from "#src/maps/render-map.ts";
 import teamOffice from "#src/maps/team-office.render.json" with { type: "json" };
@@ -18,7 +18,7 @@ const layout = (await Bun.file(
 const exported = (await Bun.file(
   `${designDir}/collision-export.team_office.json`,
 ).json()) as TeamOfficeItemsExport;
-const drawnItems = exported.items.filter((item) => !item.virtual);
+const drawnItems = drawn(layout, exported).items as ExportedItem[];
 const map = teamOffice as unknown as RenderMap;
 const kindOf = (key: string) => map.itemKinds.find((k) => k.key === key) as ItemKind;
 

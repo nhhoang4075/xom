@@ -48,7 +48,7 @@ Action codes match `PERMISSION_ACTIONS` in `rules/permissions.ts`; the server ca
 | Buy directly from the fund | `fund.purchase` | ◐ | ◐ | ❌ | ❌ | Price ≤ 500 Xu |
 | Propose a purchase (vote), start a construction project | `vote.create` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days |
 | Cast a vote | `vote.cast` | ◐ | ◐ | ◐ | ❌ | Account ≥ 3 days, on the list fixed when the vote opened |
-| Place, move, store, upgrade items | `item.place` `item.move` `item.store` `item.upgrade` | ✅ | ✅ | ❌ | ❌ | Document cabinet, calendar board: can be moved, not stored/deleted |
+| Place, move, store, upgrade items | `item.place` `item.move` `item.store` `item.upgrade` | ✅ | ✅ | ❌ | ❌ | Only bought items and the built-in recorder can be edited; the built-in recorder moves but cannot be stored; other built-in items (cabinet, calendar board, whiteboards, radio) stay where they are |
 | Turn on the recorder | `recorder.start` | ◐ | ◐ | ◐ | ❌ | Anyone in the zone who refuses is moved out of it; a member must be the event host |
 | View a file | `file.view` | ✅ | ✅ | ✅ | ✅ | |
 | Upload a file | `file.upload` | ✅ | ✅ | ✅ | ❌ | |
@@ -222,10 +222,10 @@ A new xóm (whiteboard, note board, calendar, cabinet): utility 10, scenery 0 �
 | Items > 500 Xu | Must go through a vote (§3.9), even for the Owner |
 | The fund may only be spent on | The xóm's items (`space_items`), recorder fees, construction projects, premium radio discs. No withdrawal to a personal wallet |
 | A personal wallet may only be spent on | Wearables (`user_items`), contributing to the fund |
-| Checks before buying (`checkPurchase`) | the item exists and is on sale → xóm level ≥ `minSpaceLevel` → a `zoneOnly` item must be placed in a zone → an item slot is free → `perSpace`/`perZone` limits → number of whiteboards for the level → enough in the fund (equal to the price can still buy) |
+| Checks before buying (`checkPurchase`) | the item exists and is on sale → xóm level ≥ `minSpaceLevel` → a `zoneOnly` item must be placed in a zone, and an item with `rooms` only in a zone of one of those kinds (`ZoneKind`) → an item slot is free → `perSpace`/`perZone` limits → number of whiteboards for the level → enough in the fund (equal to the price can still buy) |
 | One transaction | Lock the fund wallet `FOR UPDATE` → write the `purchase` ledger entry → subtract the balance → create `space_items` → commit → emit `item.purchased` |
 | Idempotency | Header `Idempotency-Key` (a UUID the client generates for each press) → the HTTP receipt and permanent `createSpacePurchase:{userId}:{key}` ledger key (05 §5); resending the same intent returns the stored result while the receipt is retained and never charges again |
-| Recorder | The built-in recorder in meeting room B of `team_office` is free from level 1. Deferred economy proposal for purchases and use — 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
+| Recorder | The built-in recorder in meeting room B of `team_office` is free from level 1; more can be bought for 750 Xu, meeting rooms only, one per room, with no hourly fee for now. Deferred economy proposal for purchases and use — 600 Xu + 50 Xu per hour started (`recorderCharge`, rounded up by hour, proposed). The fund must have ≥ 50 Xu to start; stops by itself when there is not enough for the next hour |
 
 **Premium radio discs (F-ECO-10).** The built-in pantry station and ordinary uploads remain free. Only the project-curated catalog contains premium discs, and the project must confirm the music rights before sale. Current members can preview a separately clipped recording of at most 20 seconds without affecting the shared station. Only current Owner/Admin may spend the xóm fund on the disc, at an authoritative price of 1–500 Xu. Ownership belongs to the xóm, not the buyer. The same disc cannot charge the same xóm twice; membership, balance, current price and availability are server decisions. Owner/Admin may add each owned disc once to the active playlist outside the 20 private upload slots. Adding or removing an owned disc does not charge again, and adding it leaves the playing track uninterrupted.
 
@@ -295,7 +295,7 @@ Daily caps; diminishing returns after 3 hours; count limits per reason; idempote
 | Who starts | A member (not a guest) who is in the zone; at most 1 rhythm per zone |
 | Rhythm | `25_5` or `50_10` |
 | The server keeps | `rhythm:{zoneId}` = `{ rhythm, startedAt, startedBy }`; the client computes the phase itself with `rhythmPhaseAt` |
-| A person entering the zone | Sees "Nhịp 50/10 · còn 23 phút" (Rhythm 50/10, with the time left in the phase; "Nghỉ · còn 5 phút" during a break), chooses **Nhập nhịp** (Join the rhythm) themselves |
+| A person entering the zone | Sees "Nhịp 50/10" (Rhythm 50/10; "Nghỉ" during a break), chooses **Nhập nhịp** (Join the rhythm) themselves |
 | Joining midway | Enters the running cycle; without a focus session yet, starts a session with the zone's rhythm, counting work minutes from joining |
 | Leaving the zone | Leaves the rhythm; the focus session keeps running, switching to `free` (proposed) |
 | Who stops | The starter; Owner/Admin; anyone in the zone once the starter has left the zone |
@@ -593,23 +593,32 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices of decoration an
 
 | itemKey | Name | function | Price (Xu) | Tiles | Placement | Xóm level ≥ | Utility | Scenery | Built in | Limit | Priority |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| `whiteboard` | Bảng trắng | `whiteboard` | 100 | 2×1 | wall | 1 | 3 | 0 | ✅ | by xóm level (1/2/4/6) | P0 |
-| `note_board` | Bảng ghi chú | `note_board` | 60 | 1×1 | wall | 1 | 2 | 0 | ✅ | 2/zone | P0 |
+| `whiteboard` | Bảng trắng | `whiteboard` | 100 | 2×1 | wall | 1 | 3 | 0 | ✅ | by xóm level (1/2/4/6), retired (not sold) | P0 |
+| `note_board` | Bảng ghi chú | `note_board` | 60 | 2×1 | wall | 1 | 2 | 0 | ✅ | 2/zone, retired (not sold) | P0 |
 | `cabinet` | Tủ tài liệu | `cabinet` | not sold | 2×1 | floor | 1 | 3 | 0 | ✅ (cannot be deleted) | 1/space | P0 |
 | `calendar` | Tấm lịch | `calendar` | not sold | 1×1 | wall | 1 | 2 | 0 | ✅ (cannot be deleted) | 1/space | P1 |
-| `radio` | Radio | `radio` | 120 | 1×1 | floor | 1 | 4 | 1 | ✅ (`team_office` coffee corner) | 1/zone | P1 |
-| `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space | P1 |
-| `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone | P1 |
-| `mascot_cat` | Mèo xóm | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
-| `recorder` | Máy quay | `recorder` | not sold | 1×1 | floor, meeting room B | 1 | 6 | 0 | ✅ (`team_office`) | 1/space | P2 |
-| `potted_plant` | Chậu cây | — | 30 | 1×1 | floor | 1 | 0 | 2 | | | P0 |
-| `wall_clock` | Đồng hồ treo tường | — | 40 | 1×1 | wall | 1 | 0 | 2 | | | P0 |
-| `rug` | Thảm | — | 40 | 2×2 | floor (can be walked through) | 1 | 0 | 2 | | | P0 |
+| `radio` | Radio | `radio` | not sold | 1×1 | floor | 1 | 4 | 1 | ✅ (`team_office` coffee corner) | 1/zone | P1 |
+| `fame_board` | Bảng danh vọng | `fame_board` | 250 | 2×1 | wall | 1 | 3 | 2 | | 1/space, retired (not sold) | P1 |
+| `projector` | Máy chiếu | `projector` | 300 | 3×1 | wall, in a zone | 1 | 6 | 0 | | 1/zone, retired (not sold) | P1 |
+| `mascot_cat` | Mèo | `mascot` | 400 | 1×1 | floor (can be walked through) | 1 | 0 | 6 | | 1/space | P2 |
+| `recorder` | Máy quay | `recorder` | 750 | 1×1 | floor, meeting rooms only | 1 | 6 | 0 | ✅ (one in meeting room B of `team_office`) | 1/zone | P2 |
+| `potted_plant` | Cây nhỏ | — | 30 | 1×1 | floor | 1 | 0 | 2 | | | P0 |
+| `wall_clock` | Đồng hồ treo tường | — | 50 | 1×1 | wall | 1 | 0 | 2 | | | P0 |
+| `rug` | Thảm | — | 40 | 2×2 | floor (can be walked through) | 1 | 0 | 2 | | retired (not sold) | P0 |
 | `painting` | Tranh | — | 50 | 1×1 | wall | 1 | 0 | 3 | | | P0 |
-| `bench` | Ghế dài | — | 50 | 2×1 | floor | 1 | 0 | 2 | | | P0 |
+| `bench` | Ghế dài | — | 50 | 2×1 | floor | 1 | 0 | 2 | | retired (not sold) | P0 |
 | `floor_lamp` | Đèn cây | — | 60 | 1×1 | floor | 1 | 0 | 3 | | | P0 |
-| `big_plant` | Cây lớn | — | 70 | 1×1 | floor | 1 | 0 | 4 | | | P0 |
-| `sofa` | Sofa | — | 80 | 2×1 | floor | 1 | 0 | 4 | | | P0 |
+| `big_plant` | Cây lớn | — | 60 | 2×1 | floor | 1 | 0 | 4 | | | P0 |
+| `sofa` | Sofa | — | 80 | 2×1 | floor | 1 | 0 | 4 | | retired (not sold) | P0 |
+| `balloon_yellow` | Bóng bay vàng | — | 20 | 1×1 | floor (can be walked through) | 1 | 0 | 1 | | | P0 |
+| `balloon_blue` | Bóng bay lam | — | 20 | 1×1 | floor (can be walked through) | 1 | 0 | 1 | | | P0 |
+| `balloon_red` | Bóng bay đỏ | — | 20 | 1×1 | floor (can be walked through) | 1 | 0 | 1 | | | P0 |
+| `balloon_green` | Bóng bay lục | — | 20 | 1×1 | floor (can be walked through) | 1 | 0 | 1 | | | P0 |
+| `easel` | Giá tranh | — | 100 | 1×1 | floor | 1 | 0 | 3 | | | P0 |
+| `christmas_tree` | Thông Giáng sinh | — | 150 | 2×1 | floor | 1 | 0 | 5 | | | P0 |
+| `snack_fridge` | Đồ ăn vặt | — | 200 | 2×1 | floor | 1 | 0 | 3 | | | P0 |
+| `piano` | Piano | — | 400 | 2×1 | floor | 1 | 0 | 6 | | | P0 |
+| `gold_statue` | Tượng vàng | — | 500 | 1×1 | floor | 1 | 0 | 8 | | | P0 |
 
 - A new area (1,000–2,000 Xu) is **not** an item in the catalog: its price and goals are in the xóm template (construction project, §4.7).
 - Changing wall/floor colours (level 2) is a xóm level perk, not an item.
@@ -684,3 +693,9 @@ Mây retains the original table tennis behavior. The World setting `NPC_SPACE_ID
 | 1.16 | 27/12/2026 | §6.1: `focus.autoJoinZoneRhythm` moves from "Not yet in the contract" to the main table (#369; project owner approved 27/12/2026, see `_decisions.md`) |
 | 1.17 | 27/12/2026 | §4.2 removes automatic microphone behavior at shared rhythm breaks; §6.1 removes `focus.unmuteOnBreak` (project owner decision, see `_decisions.md`) |
 | 1.18 | 27/12/2026 | §6.3: `backgroundImage` (`image:<key>`) moves from "Not yet in the contract" to the main table (F-MED-04, project owner decided, see `_decisions.md`) |
+| 1.19 | 27/12/2026 | §7: the shop no longer sells the rug (`rug`, retired) or the radio (`radio`, not sold; the built-in one stays) (project owner decided, see `_decisions.md`) |
+| 1.20 | 27/12/2026 | §3 and §7: items can be limited to room kinds; the recorder is sold at 750 Xu, one per meeting room; new floor decorations and prices; bench and sofa retired (project owner decided, see `_decisions.md`) |
+| 1.21 | 27/12/2026 | §7: the whiteboard, note board, hall of fame board and projector are no longer sold; the built-in ones stay (project owner decided, see `_decisions.md`) |
+| 1.22 | 27/12/2026 | §2: editing items covers bought items and the built-in recorder only; the other built-in items do not move (project owner decided, see `_decisions.md`) |
+| 1.23 | 27/12/2026 | §3.6: the wall clock costs 50 Xu (project owner decided, see `_decisions.md`) |
+| 1.24 | 27/12/2026 | §4.2: the room chip reads "Nhịp 50/10" without the time left (project owner decided, see `_decisions.md`) |

@@ -55,6 +55,7 @@ Bare words that are easy to misread are banned. Always be explicit:
 | `ZoneLock` | **khoá phòng** | A temporary state of an `open` zone that has people in it: people without an accepted request or event pass, including Owner/Admin, must ask to enter. A person inside must unlock before leaving. Owner/Admin can unlock from outside by targeting the zone with `zone:unlock`; without a target, the sender unlocks the zone they occupy. Unlocks by itself with `emptied` when the last person leaves, or with `no_unlocker` when people remain but none can unlock | lock (bare), private (that is a long-term setting) |
 | `Knock` | **xin vào** | A request to enter a locked zone; someone inside the zone accepts or declines | join request, "gõ cửa" (knock on the door) (in code) |
 | `ZoneMode` | trò chuyện / yên lặng / sân khấu | `talk`: the whole zone hears each other. `quiet`: chat only, no mic. `stage`: only people on the stage speak | |
+| `ZoneKind` | loại phòng | What a zone is for: `meeting`, `focus`, `pantry`, `garden`, `event`. Items can be limited to some kinds (`rooms`) | |
 | `Proximity` | lại gần | Outside every zone, audio and video connect automatically when two avatars are near each other | nearby chat |
 | `Lobby` | sảnh | The first area of every template, where avatars appear | spawn |
 | `Prejoin` | kiểm tra thiết bị | The screen for choosing camera and mic before entering a space | "phòng chờ" (waiting room), lobby, waiting room |

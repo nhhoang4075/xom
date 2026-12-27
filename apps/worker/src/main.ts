@@ -21,6 +21,7 @@ import { startMeetupAttendance } from "#src/jobs/meetup-attendance.ts";
 import { startMeetupReminders } from "#src/jobs/meetup-reminder.ts";
 import { startRecordingCleanup } from "#src/jobs/recording-cleanup.ts";
 import { startRewardCleanup } from "#src/jobs/reward-cleanup.ts";
+import { startVoteClose } from "#src/jobs/vote-close.ts";
 import { consoleLogger } from "#src/logger.ts";
 
 const config = loadConfig(process.env);
@@ -53,6 +54,7 @@ const handle = await startConsumers(bus, registerConsumers(consumers), rewardDep
 const publication = startFundPublication(rewardDeps, "space.level_changed");
 const gatheringCloseHandle = await startGatheringCloseJob(jobQueue, rewardDeps, consoleLogger);
 const meetupAttendanceHandle = startMeetupAttendance(rewardDeps, consoleLogger);
+const voteCloseHandle = startVoteClose(rewardDeps, consoleLogger);
 const meetupReminderHandle = await startMeetupReminders(jobQueue, rewardDeps, consoleLogger);
 const rewardCleanupHandle = await startRewardCleanup(jobQueue, rewardDeps, consoleLogger);
 const idempotencyCleanupHandle = await startIdempotencyCleanup(
@@ -98,6 +100,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
       recordingCleanupHandle.stop(),
       rewardCleanupHandle.stop(),
       meetupAttendanceHandle.stop(),
+      voteCloseHandle.stop(),
     ]);
     await bus.close?.(); // closes the Redis connection (the in-memory bus has none)
     await jobQueue.close?.();

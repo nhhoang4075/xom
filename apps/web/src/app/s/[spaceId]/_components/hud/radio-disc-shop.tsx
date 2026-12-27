@@ -4,7 +4,15 @@ import type { RadioPlaylist } from "@xom/protocol";
 import { PurchaseRadioDiscResponse, RadioDiscAudio, RadioDiscCatalog } from "@xom/protocol";
 import { Button, Dialog, EmptyState, Icon, Skeleton, Tabs } from "@xom/ui";
 import { RefreshCw, Volume2 } from "lucide-react";
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { VolumeSlider } from "#src/components/volume-slider.tsx";
 import { LookEditor } from "#src/components/wearable-shop/look-editor.tsx";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
@@ -28,10 +36,11 @@ type ShopProps = {
   spaceId: string;
   embedded?: boolean;
   visible?: boolean;
+  spaceItems?: ReactNode;
   onPlaylistChange?: (playlist: RadioPlaylist) => void;
 };
 
-export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
+export function RadioDiscShop({ visible = true, spaceItems, ...props }: ShopProps) {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const { me } = useAuth();
   if (!visible) return null;
@@ -43,8 +52,8 @@ export function RadioDiscShop({ visible = true, ...props }: ShopProps) {
       className={styles.categories}
       variant="pill"
       items={[
+        { value: "items", label: "Đồ vật", disabled: !spaceItems, content: spaceItems },
         { value: "discs", label: "Đĩa nhạc", content: discs },
-        { value: "items", label: "Đồ trong xóm", disabled: true, content: null },
         {
           value: "wearables",
           label: "Đồ mặc",

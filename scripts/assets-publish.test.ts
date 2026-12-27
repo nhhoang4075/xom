@@ -35,6 +35,8 @@ describe("assets-publish", () => {
     writeFileSync(join(dir, ".DS_Store"), "ignored");
     writeFileSync(join(dir, "team_office-floor.png"), new Uint8Array([137, 80, 78, 71]));
     writeFileSync(join(dir, "team_office/items/desk.png"), new Uint8Array([1, 2, 3]));
+    mkdirSync(join(dir, "art"), { recursive: true });
+    writeFileSync(join(dir, "art/sofa.png"), new Uint8Array([8, 9]));
     writeFileSync(join(dir, "avatars/body/skin-01.png"), new Uint8Array([4, 5]));
     writeFileSync(join(dir, "avatars/outfit/short.png"), new Uint8Array([6, 7]));
 
@@ -47,12 +49,14 @@ describe("assets-publish", () => {
 
     const { uploaded } = await publishWorldAssets({ dir, store });
     expect(uploaded).toEqual([
+      "world/art/sofa.png",
       "world/avatars/body/skin-01.png",
       "world/avatars/outfit/short.png",
       "world/team_office-floor.png",
       "world/team_office/items/desk.png",
     ]);
     expect(puts.map((p) => [p.key, p.options])).toEqual([
+      ["world/art/sofa.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
       ["world/avatars/body/skin-01.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
       ["world/avatars/outfit/short.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],
       ["world/team_office-floor.png", { contentType: "image/png", cacheControl: ASSETS_CACHE_CONTROL }],

@@ -6968,7 +6968,7 @@ paths:
       tags:
         - items
       summary: Mua món cho space bằng quỹ xóm
-      description: "Minimum permission: Owner/Admin.\n\n409 vote_required for prices above 500 Xu until voting ships. 400 validation_failed when a zoneOnly item has no placement or the position is not allowed. 409 insufficient_funds, slot_limit_reached or level_required."
+      description: "Minimum permission: Owner/Admin; above 500 Xu any member with an account of 3 days may open a vote.\n\n202 vote_required with a Vote for prices above 500 Xu (reason required). 400 validation_failed when a zoneOnly item has no placement or the position is not allowed. 409 insufficient_funds, slot_limit_reached or level_required."
       x-xom-auth: user
       security:
         - bearer: []
@@ -15152,21 +15152,32 @@ components:
         - discId
         - alreadyOwned
     PurchaseResult:
-      type: object
-      properties:
-        outcome:
-          type: string
-          const: completed
-        purchase:
-          $ref: "#/components/schemas/Purchase"
-        spaceItem:
-          anyOf:
-            - $ref: "#/components/schemas/SpaceItem"
-            - type: "null"
-      required:
-        - outcome
-        - purchase
-        - spaceItem
+      oneOf:
+        - type: object
+          properties:
+            outcome:
+              type: string
+              const: completed
+            purchase:
+              $ref: "#/components/schemas/Purchase"
+            spaceItem:
+              anyOf:
+                - $ref: "#/components/schemas/SpaceItem"
+                - type: "null"
+          required:
+            - outcome
+            - purchase
+            - spaceItem
+        - type: object
+          properties:
+            outcome:
+              type: string
+              const: vote_required
+            vote:
+              $ref: "#/components/schemas/Vote"
+          required:
+            - outcome
+            - vote
     PushSubscriptionRequest:
       type: object
       properties:
@@ -17044,6 +17055,10 @@ components:
           pattern: "^[a-z][a-z0-9_]*$"
         placement:
           $ref: "#/components/schemas/MoveSpaceItemRequest"
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
       required:
         - itemKey
       description: Mua món furniture bằng quỹ xóm. Không có placement thì cất vào kho của space.
@@ -18528,6 +18543,12 @@ components:
             - type: "null"
         createdBy:
           $ref: "#/components/schemas/UserSummary"
+        reason:
+          type: string
+        canVote:
+          type: boolean
+        bought:
+          type: boolean
         state:
           type: string
           enum:
@@ -18574,6 +18595,9 @@ components:
         - price
         - placement
         - createdBy
+        - reason
+        - canVote
+        - bought
         - state
         - "yes"
         - "no"

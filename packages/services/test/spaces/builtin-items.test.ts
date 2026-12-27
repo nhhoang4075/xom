@@ -120,6 +120,7 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
       delta: 100,
       idempotencyKey: `seed:${spaceId}`,
     });
+    await deps.db.update(schema.items).set({ retiredAt: null }).where(eq(schema.items.itemKey, "whiteboard"));
     const bought = await purchaseSpaceItem(deps, {
       spaceId,
       itemKey: "whiteboard",

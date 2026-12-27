@@ -1,3 +1,5 @@
+import { MOVABLE_BUILTIN_ITEM_KEYS } from "@xom/core/rules/item-placement";
+import { TILE_PX } from "@xom/protocol/enums";
 import { buildTeamOfficeItems, type TeamOfficeItemsExport } from "#src/maps/build-team-office-items.ts";
 import {
   type DrawOp,
@@ -46,6 +48,7 @@ export interface TeamOfficeLayout {
   spawns: readonly { x: number; y: number }[];
   void: readonly Rect[];
   tallWalls: readonly { x: number; y: number; w: number; extra: number }[];
+  items?: readonly { item: string; tx: number; ty: number }[];
 }
 
 const PAD = 2;
@@ -183,8 +186,14 @@ export interface TeamOfficeCollision {
   hitbox: { w: number; h: number };
 }
 
-function drawn(exported: TeamOfficeExport): TeamOfficeExport {
-  return { ...exported, items: exported.items.filter((item) => !item.virtual) };
+export function drawn<T extends TeamOfficeItemsExport>(layout: TeamOfficeLayout, exported: T): T {
+  const movable = (layout.items ?? []).filter((i) => MOVABLE_BUILTIN_ITEM_KEYS.has(i.item));
+  const isMovable = (item: T["items"][number]) =>
+    item.interact.length > 0 &&
+    movable.some(
+      (m) => m.tx === Math.floor(item.at.x / TILE_PX) && m.ty === Math.ceil(item.at.y / TILE_PX) - 1,
+    );
+  return { ...exported, items: exported.items.filter((item) => !item.virtual && !isMovable(item)) };
 }
 
 export function buildTeamOfficeRender(
@@ -365,7 +374,7 @@ export function buildTeamOfficeRender(
         cell("borders", col, row, x, r.y - k);
       }
 
-  const lines = wallSortLines(drawn(exported));
+  const lines = wallSortLines(drawn(layout, exported));
   const walls = bakeWalls(ops, lines, W, H, PAD);
   const strip = (k: string) => k.slice(k.indexOf(":") + 1);
   const rect = (r: Rect) => ({ tx: r.x, ty: r.y, tw: r.w, th: r.h });
@@ -379,7 +388,7 @@ export function buildTeamOfficeRender(
     floor: floorGrid.build(),
     floorShadows: shadowGrid.build(),
     walls,
-    ...buildTeamOfficeItems(layout, drawn(exported), lines),
+    ...buildTeamOfficeItems(layout, drawn(layout, exported), lines),
     zones: layout.zones.map((z) => ({
       mapKey: strip(z.key),
       name: z.title,

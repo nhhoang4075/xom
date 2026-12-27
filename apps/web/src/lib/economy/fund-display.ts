@@ -14,7 +14,7 @@ const REASON_LABELS: Record<LedgerEntry["reason"], string> = {
   meetup_on_time: "Đến sự kiện đúng giờ",
   streak: "Chuỗi ngày",
   quest: "Nhiệm vụ",
-  fund_share: "Phần chia vào quỹ xóm",
+  fund_share: "Hoạt động của thành viên",
   fund_contribution: "Đóng góp tự nguyện",
   purchase: "Mua đồ",
   refund: "Hoàn tiền",

@@ -29,13 +29,13 @@ describe("nearbyInteractables", () => {
 describe("team_office interactables", () => {
   const map = createMap(buildTeamOfficeMap());
 
-  test("two whiteboards, one camera, one document cabinet and one table tennis table", () => {
+  test("two whiteboards, one document cabinet and one table tennis table, the camera being a placed item", () => {
     const count = (fn: string) => map.interactables.filter((i) => i.function === fn).length;
     expect(count("whiteboard")).toBe(2);
-    expect(count("recorder")).toBe(1);
+    expect(count("recorder")).toBe(0);
     expect(count("cabinet")).toBe(1);
     expect(count("table_tennis")).toBe(1);
-    expect(map.interactables).toHaveLength(5);
+    expect(map.interactables).toHaveLength(4);
   });
 
   test("standing in front of the meeting A whiteboard offers it", () => {

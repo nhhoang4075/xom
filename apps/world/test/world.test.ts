@@ -594,6 +594,7 @@ test("two WebSocket clients can reach the pantry table, reconnect and release it
     const matchId = restored.match?.matchId;
     if (!matchId) throw new Error("The match did not resume");
     expect(matchId).toBe(waiting.match.matchId);
+    clock.advance(700);
     resumed.send({ type: "table_tennis:swing", matchId, spin: 0 });
     const served = await b.waitFor("table_tennis:state", (msg) => msg.match?.phase === "playing");
     expect(served.match).toMatchObject({ north: { swingSeq: 1 }, rally: 0, lastShot: "normal" });
@@ -609,7 +610,7 @@ test("two WebSocket clients can reach the pantry table, reconnect and release it
     b.ws.close();
     resumed?.ws.close();
   }
-}, 15_000);
+});
 
 test("table tennis spectators share live ticks without seat, control or cross-space access", async () => {
   const { space, a, b, approach } = await tennisTable();
@@ -654,6 +655,7 @@ test("table tennis spectators share live ticks without seat, control or cross-sp
     unjoined.send(watch);
     await unjoined.waitFor("message:rejected", (m) => m.code === "not_joined");
     unjoined.ws.close();
+    clock.advance(700);
     a.send({ type: "table_tennis:swing", matchId, spin: 0 });
     await b.waitFor("table_tennis:state", (m) => m.match?.phase === "playing");
     const measure = async (count: number) => {
@@ -699,6 +701,7 @@ test("table tennis spectators share live ticks without seat, control or cross-sp
     await ninth.waitFor("message:rejected", (m) => m.code === "conflict");
     first.send(join);
     first.send({ type: "table_tennis:aim", matchId, x: 0 });
+    clock.advance(700);
     first.send({ type: "table_tennis:swing", matchId, spin: 1 });
     first.send({ type: "table_tennis:leave", matchId });
     first.send({ type: "table_tennis:rematch", matchId });
@@ -752,7 +755,7 @@ test("table tennis spectators share live ticks without seat, control or cross-sp
       c.ws.close();
     }
   }
-}, 20000);
+});
 
 test("spectators see the winning point and must opt in again after a rematch", async () => {
   const { space, a, b, approach } = await tennisTable();
@@ -1278,12 +1281,12 @@ describe("reward BusEvents", () => {
     const owner = await enter(env, env.owner);
     const member = await enter(env, env.a);
     const otherMember = await enter(other, other.a);
-    const itemKey = "fame_board";
-    const price = 250;
+    const itemKey = "painting";
+    const price = 100;
     const itemCount = 3;
     await deps.db
       .insert(schema.items)
-      .values({ itemKey, kind: "furniture", function: "fame_board", price, name: "Bảng danh vọng" })
+      .values({ itemKey, kind: "furniture", price, name: "Tranh" })
       .onConflictDoNothing();
     await adjustWallet(deps, {
       owner: { spaceId: env.spaceId },
@@ -1329,7 +1332,7 @@ describe("reward BusEvents", () => {
       for (const client of [owner, member]) {
         expect((await client.waitFor("item:placed")).spaceItem).toMatchObject({
           spaceItemId: placed.spaceItemId,
-          function: "fame_board",
+          function: null,
           tx: 4,
           ty: 5,
           stored: false,

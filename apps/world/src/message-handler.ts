@@ -89,7 +89,7 @@ export function createMessageHandler({
         return closeConn(conn, "unauthenticated", false);
       }
       const t = now();
-      for (const spaceItem of spaceItems) runtimes.emit(rt, rt.sim.placeItem(spaceItem, t), t);
+      runtimes.emit(rt, rt.sim.syncItems(spaceItems, t), t);
       conn.spaceLevel = level;
       const prev = rt.conns.get(conn.userId);
       if (prev && prev !== conn) {

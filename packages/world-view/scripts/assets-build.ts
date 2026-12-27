@@ -18,8 +18,15 @@ import {
   tilesetGrids,
 } from "#src/maps/render-map.ts";
 import teamOfficeJson from "#src/maps/team-office.render.json" with { type: "json" };
+import {
+  LOCK_SIGN_SOURCES,
+  SPACE_ITEM_LOOPS,
+  SPACE_ITEM_SOURCES,
+  UNTRIMMED_SPACE_ITEMS,
+} from "#src/scene/space-item-sources.ts";
 import { bakeAvatarSheets } from "./bake-avatar-sheets.ts";
 import { bakeItemSheet } from "./bake-item-sheet.ts";
+import { bakeSpaceItem } from "./bake-space-item.ts";
 import { compositeOver } from "./composite-pixel.ts";
 import { findAssetsDir } from "./find-assets-dir.ts";
 import { scalePng } from "./scale-png.ts";
@@ -146,6 +153,23 @@ for (const file of readdirSync(artSource).filter((f) => f.endsWith(".png"))) {
   writeFileSync(join(artOut, file), PNG.sync.write(scalePng(art, ART_SCALE)));
 }
 console.log(`own art sheets in ${artOut}`);
+
+for (const [itemKey, pieces] of Object.entries(SPACE_ITEM_SOURCES))
+  writeFileSync(
+    join(artOut, `${itemKey}.png`),
+    PNG.sync.write(
+      bakeSpaceItem(pieces, loadSheet, {
+        untrimmed: itemKey in SPACE_ITEM_LOOPS || UNTRIMMED_SPACE_ITEMS.has(itemKey),
+      }),
+    ),
+  );
+console.log(`${Object.keys(SPACE_ITEM_SOURCES).length} space item sprites in ${artOut}`);
+
+for (const [key, piece] of Object.entries(LOCK_SIGN_SOURCES))
+  writeFileSync(
+    join(artOut, `${key}.png`),
+    PNG.sync.write(bakeSpaceItem([piece], loadSheet, { untrimmed: false })),
+  );
 
 const avatarSource = join(assetsDir, "avatars");
 const avatarOut = join(outDir, "avatars");

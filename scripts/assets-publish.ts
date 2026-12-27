@@ -18,6 +18,7 @@ const MIME_BY_EXT: Record<string, string> = {
 const ALLOWED_ASSET_PATHS = [
   /^team_office-[^/]+\.png$/,
   /^team_office\/items\/[^/]+\.png$/,
+  /^art\/[^/]+\.png$/,
   /^avatars\/(?:body|outfit|hair)\/[^/]+\.png$/,
 ];
 

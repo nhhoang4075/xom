@@ -24,6 +24,7 @@ import {
   closeStaleZoneVisits,
   listPendingFocusEndEvents,
   listProcessingRecordings,
+  loadPlacedItem,
   loadPlacedPurchasedItem,
   loadZoneReservations,
   markFocusEndEventPublished,
@@ -579,6 +580,8 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "privacy.changed",
           "wallet.changed",
           "item.purchased",
+          "item.moved",
+          "item.removed",
           "space.level_changed",
           "chat.removed",
           "meetup.created",
@@ -605,6 +608,20 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
             const t = now();
             runtimes.emit(runtime, runtime.sim.placeItem(item, t), t);
           }
+          return;
+        }
+        if (busEvent.type === "item.moved" || busEvent.type === "item.removed") {
+          const { spaceId, data } = busEvent;
+          if (!spaceId || !(await runtimes.existing(spaceId))) return;
+          const item = await loadPlacedItem({ db }, spaceId, data.spaceItemId);
+          const runtime = await runtimes.existing(spaceId);
+          if (!runtime) return;
+          const t = now();
+          runtimes.emit(
+            runtime,
+            item ? runtime.sim.moveItem(item, t) : runtime.sim.removeItem(data.spaceItemId, t),
+            t,
+          );
           return;
         }
         if (busEvent.type === "focus.confirmed") {

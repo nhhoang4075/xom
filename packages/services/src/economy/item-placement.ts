@@ -2,6 +2,7 @@ import { type FurnitureItem, getFurniture } from "@xom/core/catalog/items";
 import {
   checkItemPlacement,
   type ItemPlacementPosition,
+  isEditableItem,
   itemFootprint,
   placementColliders,
   templateItemPlacement,
@@ -9,14 +10,19 @@ import {
 import { createMap, TILE_PX, templateMap } from "@xom/core/sim";
 import { placeShapes } from "@xom/core/sim/shapes";
 import { type DbOrTx, schema } from "@xom/db";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { AppError } from "#src/shared/errors.ts";
 
 const { spaces, spaceAreas, spaceItems, zones } = schema;
 
 export async function validateItemPlacement(
   { db }: { db: DbOrTx },
-  { spaceId, item, placement }: { spaceId: string; item: FurnitureItem; placement: ItemPlacementPosition },
+  {
+    spaceId,
+    item,
+    placement,
+    excludeSpaceItemId,
+  }: { spaceId: string; item: FurnitureItem; placement: ItemPlacementPosition; excludeSpaceItemId?: string },
 ): Promise<string | null> {
   const [space] = await db
     .select({ templateKey: spaces.templateKey })
@@ -46,7 +52,13 @@ export async function validateItemPlacement(
       builtin: spaceItems.builtin,
     })
     .from(spaceItems)
-    .where(and(eq(spaceItems.spaceId, spaceId), isNull(spaceItems.storedAt)));
+    .where(
+      and(
+        eq(spaceItems.spaceId, spaceId),
+        isNull(spaceItems.storedAt),
+        ...(excludeSpaceItemId ? [ne(spaceItems.id, excludeSpaceItemId)] : []),
+      ),
+    );
 
   const base = templateMap(space.templateKey);
   const zoneIds = new Map(zoneRows.map(({ id, zoneKey }) => [zoneKey, id]));
@@ -68,7 +80,7 @@ export async function validateItemPlacement(
       throw new AppError("unavailable", "Existing placement geometry is unavailable.");
     const at = { tx: placed.tx, ty: placed.ty };
     existingItems.push(itemFootprint(definition, at));
-    if (!placed.builtin) {
+    if (isEditableItem(placed)) {
       const colliders = placementColliders(definition);
       if (!colliders)
         throw new AppError("unavailable", "Existing placement collision shapes are unavailable.");

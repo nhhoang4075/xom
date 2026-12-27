@@ -1,4 +1,4 @@
-import { type DIRS, TILE_PX, type ZONE_MODES } from "@xom/protocol/enums";
+import { type DIRS, TILE_PX, type ZONE_KINDS, type ZONE_MODES } from "@xom/protocol/enums";
 import type { InteractTrigger } from "@xom/protocol/world";
 import type { ZonePrivacy } from "#src/rules/zone.ts";
 import {
@@ -16,6 +16,7 @@ export type { MapStairs, MapSurface };
 export { TILE_PX };
 
 export type ZoneMode = (typeof ZONE_MODES)[number];
+export type ZoneKind = (typeof ZONE_KINDS)[number];
 
 export interface TemplateBuiltinItem {
   templateObjectKey: string;
@@ -39,6 +40,7 @@ export interface MapZoneData {
   name: string;
   privacy: ZonePrivacy;
   mode: ZoneMode;
+  kind?: ZoneKind;
   rect: TileRect;
 }
 
@@ -103,6 +105,8 @@ export interface SimMap {
   readonly interactables: readonly MapInteractable[];
   overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean, elevation?: number): boolean;
   setDoorOpen(doorKey: string, open: boolean): boolean;
+  addColliders(id: string, shapes: readonly PlacedShape[]): void;
+  clearColliders(): void;
   isDoorOpen(doorKey: string): boolean;
   isDoorClosedOn(doorKey: string, box: Box): boolean;
   distanceToZonePx(zoneId: string, x: number, y: number): number;
@@ -187,6 +191,12 @@ export function createMap(data: MapData): SimMap {
       }
   });
   const isDoorOpen = (doorKey: string) => doorOpen.get(doorKey) ?? false;
+  const placed = new Map<string, readonly PlacedShape[]>();
+  const overlapsPlaced = (box: Box) => {
+    for (const shapes of placed.values())
+      if (shapes.some((shape) => boxOverlapsShape(box, shape))) return true;
+    return false;
+  };
 
   return {
     mapKey: data.mapKey,
@@ -227,6 +237,7 @@ export function createMap(data: MapData): SimMap {
     doors: data.doors ?? [],
     interactables: data.interactables ?? [],
     overlapsObstacle(box, doorOpen = isDoorOpen, elevation = GROUND_ELEVATION) {
+      if (elevation === GROUND_ELEVATION && overlapsPlaced(box)) return true;
       if (obstacles.length === 0) return false;
       const tx0 = clampTx(Math.floor(box.left / TILE_PX));
       const tx1 = clampTx(Math.floor(box.right / TILE_PX));
@@ -250,6 +261,10 @@ export function createMap(data: MapData): SimMap {
       doorOpen.set(doorKey, open);
       return true;
     },
+    addColliders(id, shapes) {
+      placed.set(id, shapes);
+    },
+    clearColliders: () => placed.clear(),
     isDoorOpen,
     isDoorClosedOn: (doorKey, box) =>
       (closedShapes.get(doorKey) ?? []).some((shape) => boxOverlapsShape(box, shape)),

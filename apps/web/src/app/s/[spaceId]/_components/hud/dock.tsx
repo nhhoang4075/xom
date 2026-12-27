@@ -30,10 +30,10 @@ import {
   Users,
   Video,
   VideoOff,
+  Vote,
   Wallet,
 } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
-import { soonMenuItem } from "#src/components/soon-menu-item.ts";
 import { useDeviceSettings } from "#src/hooks/use-device-settings.ts";
 import { usePhone } from "#src/hooks/use-media-query.ts";
 import { focusClock } from "#src/lib/world/focus-session-display.ts";
@@ -225,6 +225,7 @@ export function Dock({
   defaultRhythm = "free",
   onStartFocus,
   onStopFocus,
+  onEditItems,
 }: {
   panel: PanelId | null;
   unread: number;
@@ -248,6 +249,7 @@ export function Dock({
   defaultRhythm?: Rhythm;
   onStartFocus?: ((rhythm: Rhythm) => void) | undefined;
   onStopFocus?: (() => void) | undefined;
+  onEditItems?: (() => void) | undefined;
 }) {
   const media = useMedia();
   const phone = usePhone();
@@ -357,7 +359,17 @@ export function Dock({
         if (moreButtonRef.current) onToggle("fund", moreButtonRef.current);
       },
     },
-    ...(phone ? [] : [soonMenuItem("edit", "Chỉnh đồ vật", Hammer)]),
+    {
+      key: "votes",
+      label: PANEL_TITLES.votes,
+      icon: Vote,
+      onSelect: () => {
+        if (moreButtonRef.current) onToggle("votes", moreButtonRef.current);
+      },
+    },
+    ...(phone || !onEditItems
+      ? []
+      : [{ key: "edit", label: "Chỉnh đồ vật", icon: Hammer, onSelect: onEditItems }]),
     {
       key: "hud",
       label: hudHidden ? "Hiện giao diện (H)" : "Ẩn giao diện (H)",

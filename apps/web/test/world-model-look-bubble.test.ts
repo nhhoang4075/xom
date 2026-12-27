@@ -214,7 +214,7 @@ test("placed purchases reach the WorldView from realtime and reconnect state", (
   model.apply({ type: "item:placed", spaceItem: radio, t: 2 }, 2);
   model.apply({ type: "item:placed", spaceItem: radio, t: 2 }, 2);
   expect(view.spaceItems()).toEqual([
-    { id: radio.spaceItemId, itemKey: "radio", tx: 4, ty: 6, active: false },
+    { id: radio.spaceItemId, itemKey: "radio", tx: 4, ty: 6, active: false, editable: false },
   ]);
   model.apply({ ...initial, spaceItems: [radio] }, 3);
   expect(view.spaceItems()).toHaveLength(1);

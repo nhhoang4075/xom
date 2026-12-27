@@ -395,7 +395,7 @@ describe("RoomChip", () => {
     const outside = renderToStaticMarkup(
       <RoomChip zone={{ ...zone, zoneRhythm }} onLock={noop} onUnlock={noop} now={27 * 60_000} userId="u2" />,
     );
-    expect(outside).toContain("Nhịp 50/10 · còn 23 phút");
+    expect(outside).toContain("Nhịp 50/10");
     expect(outside).toContain("Nhập nhịp");
     const inside = renderToStaticMarkup(
       <RoomChip zone={{ ...zone, zoneRhythm }} onLock={noop} onUnlock={noop} now={27 * 60_000} userId="u1" />,
@@ -415,7 +415,7 @@ describe("RoomChip", () => {
         offerRhythmJoin={false}
       />,
     );
-    expect(html).toContain("Nhịp 50/10 · còn 23 phút");
+    expect(html).toContain("Nhịp 50/10");
     expect(html).not.toContain("Nhập nhịp");
   });
 

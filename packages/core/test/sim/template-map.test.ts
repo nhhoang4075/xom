@@ -46,14 +46,15 @@ test("each team_office whiteboard is one drawn interactable carrying the same ke
   ]);
 });
 
-test("the team office recorder belongs to the drawn camera in meeting room B (spec/12 §4.5)", () => {
+test("the team office recorder is a placed built-in item in meeting room B (spec/12 §4.5)", () => {
   expect(FURNITURE_ITEMS.find((item) => item.itemKey === "recorder")).toMatchObject({
     builtin: true,
-    price: null,
+    price: 750,
     minSpaceLevel: 1,
     removable: false,
     zoneOnly: true,
-    limit: { perSpace: 1 },
+    rooms: ["meeting"],
+    limit: { perZone: 1 },
   });
   const recorders = templateBuiltinItems("team_office").filter((item) => item.itemKey === "recorder");
   expect(recorders).toEqual([
@@ -66,9 +67,7 @@ test("the team office recorder belongs to the drawn camera in meeting room B (sp
       zoneKey: "meeting-b",
     },
   ]);
-  const cameras = TEAM_OFFICE_MAP_DATA.interactables?.filter((item) => item.function === "recorder");
-  expect(cameras).toHaveLength(1);
-  expect(cameras?.[0]?.templateObjectKey).toBe("meeting-b-recorder");
+  expect(TEAM_OFFICE_MAP_DATA.interactables?.filter((item) => item.function === "recorder")).toEqual([]);
 });
 
 test("templates without a drawn map have no built-in items yet", () => {

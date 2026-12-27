@@ -6,6 +6,7 @@ export function HudFrame({
   strip,
   trailing,
   notices,
+  alert,
   minimap,
   dock,
   panel,
@@ -20,6 +21,7 @@ export function HudFrame({
   strip: ReactNode;
   trailing: ReactNode;
   notices: ReactNode;
+  alert?: ReactNode;
   minimap: ReactNode;
   dock: ReactNode;
   panel: ReactNode;
@@ -40,7 +42,10 @@ export function HudFrame({
       data-board-sidebar={boardSidebar || undefined}
       data-hidden={hidden || undefined}
     >
-      <header className={styles.start}>{start}</header>
+      <header className={styles.start}>
+        {start}
+        <div className={styles.alert}>{alert}</div>
+      </header>
       <div className={styles.strip}>{strip}</div>
       <div className={styles.trailing}>{trailing}</div>
       <div className={styles.notices}>{notices}</div>

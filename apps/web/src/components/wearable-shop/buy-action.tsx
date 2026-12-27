@@ -3,6 +3,7 @@
 import type { WearableItem } from "@xom/core/catalog/wearables";
 import { Button, ConfirmDialog } from "@xom/ui";
 import { useState } from "react";
+import { XuShortage } from "#src/components/xu-shortage.tsx";
 import { useBuyWearable } from "#src/hooks/use-wearable-shop.ts";
 import { ApiError } from "#src/lib/api/client.ts";
 import { coinsShort, formatCoins } from "#src/lib/look/coins.ts";
@@ -31,7 +32,7 @@ export function BuyAction({ item, coins }: { item: WearableItem; coins: number |
   return (
     <>
       <Button variant="accent" disabled={short > 0} onClick={() => setIdempotencyKey(crypto.randomUUID())}>
-        {short > 0 ? `Thiếu ${formatCoins(short)} Xu` : `Mua ${formatCoins(price)} Xu`}
+        {short > 0 ? <XuShortage short={short} /> : `Mua ${formatCoins(price)} Xu`}
       </Button>
       <ConfirmDialog
         open={idempotencyKey !== null}

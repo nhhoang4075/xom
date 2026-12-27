@@ -14,25 +14,34 @@ type RowExtras = { actions?: ReactNode; trailing?: ReactNode; description?: stri
 function ChatImageRow({ file, actions, trailing, description }: { file: FileDto } & RowExtras) {
   const { url, failed } = useChatImageUrl({ fileId: file.fileId });
   const [open, setOpen] = useState(false);
+  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const shown = url && url !== brokenUrl ? url : null;
   return (
     <>
       <ListRow
         title={file.name}
         description={description ?? fileDescription(file)}
         leading={
-          url ? (
-            <img className={styles.thumb} src={url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          shown ? (
+            <img
+              className={styles.thumb}
+              src={shown}
+              alt=""
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              onError={() => setBrokenUrl(shown)}
+            />
           ) : (
-            <span className={styles.thumb} data-loading={!failed || undefined} aria-hidden="true">
-              {failed ? <Icon icon={fileTypeIcon(file.contentType)} size={20} /> : null}
+            <span className={styles.thumb} data-loading={(!url && !failed) || undefined} aria-hidden="true">
+              {url || failed ? <Icon icon={fileTypeIcon(file.contentType)} size={20} /> : null}
             </span>
           )
         }
-        onSelect={url ? () => setOpen(true) : undefined}
+        onSelect={shown ? () => setOpen(true) : undefined}
         actions={actions}
         trailing={trailing}
       />
-      {url ? <Lightbox src={url} alt={file.name} open={open} onOpenChange={setOpen} /> : null}
+      {shown ? <Lightbox src={shown} alt={file.name} open={open} onOpenChange={setOpen} /> : null}
     </>
   );
 }

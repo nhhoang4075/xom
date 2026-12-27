@@ -11,11 +11,12 @@ import { DoorStates } from "#src/items/door-states.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
 import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
-import { floorDepth } from "#src/scene/depth.ts";
+import { DEPTH, floorDepth } from "#src/scene/depth.ts";
 import { drawBandOf } from "#src/scene/draw-band.ts";
 import { loadEmoteArt } from "#src/scene/emote-textures.ts";
 import { EventSigns } from "#src/scene/event-signs.ts";
 import { ItemSprites, loadItemSheets } from "#src/scene/item-sprites.ts";
+import { LockSigns, loadLockSignArt } from "#src/scene/lock-signs.ts";
 import { NameTags } from "#src/scene/name-tags.ts";
 import { OcclusionGhosts } from "#src/scene/occlusion-ghosts.ts";
 import { PathOverlay } from "#src/scene/path-overlay.ts";
@@ -36,13 +37,17 @@ export interface WorldSceneOptions {
   onTap?: ((point: { x: number; y: number }) => void) | undefined;
 }
 
+const EDIT_GRID_COLOR = 0x3a3a50;
+
 export class WorldScene extends Phaser.Scene {
   private zones!: ZoneOverlay;
   private eventSigns!: EventSigns;
   private avatars!: AvatarSprites;
   private items!: ItemSprites;
   private spaceItems!: SpaceItemSprites;
+  private editGrid: Phaser.GameObjects.Grid | undefined;
   private doors!: DoorStates;
+  private lockSigns!: LockSigns;
   private ghosts!: OcclusionGhosts;
   private collisionOverlay!: CollisionOverlay;
   private collisionDebug: boolean;
@@ -64,6 +69,7 @@ export class WorldScene extends Phaser.Scene {
     loadTilesets(this, this.opts.map, this.opts.assetsUrl);
     loadItemSheets(this, this.opts.map, this.opts.assetsUrl);
     loadSpaceItemArt(this, this.opts.assetsUrl);
+    loadLockSignArt(this, this.opts.assetsUrl);
     loadEmoteArt(this, this.opts.emoteImageUrl);
   }
 
@@ -88,6 +94,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.zones = new ZoneOverlay(this, map, colors);
     this.eventSigns = new EventSigns(this, map, collision.doors ?? [], colors);
+    this.lockSigns = new LockSigns(this, map, collision.doors ?? []);
     this.path = new PathOverlay(this, colors.self, (x, y) => {
       const elevation = walkable.topElevationAt(x, y);
       return floorDepth(y, elevation, band(x, y, elevation));
@@ -102,6 +109,12 @@ export class WorldScene extends Phaser.Scene {
     this.ghosts = new OcclusionGhosts(this, map);
     this.mapPx = { width: map.width * TILE_PX, height: map.height * TILE_PX };
     this.zoomState = new ZoomState();
+
+    this.editGrid = this.add
+      .grid(0, 0, this.mapPx.width, this.mapPx.height, TILE_PX, TILE_PX, undefined, 0, EDIT_GRID_COLOR, 0.12)
+      .setOrigin(0, 0)
+      .setDepth(DEPTH.floorDecor)
+      .setVisible(false);
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(map.outside);
@@ -216,8 +229,10 @@ export class WorldScene extends Phaser.Scene {
     this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam), source.display());
     this.zones.update(source.zones(), cam.zoom);
     this.eventSigns.update(source.zones(), cam.zoom);
+    this.lockSigns.update(source.zones());
     this.path.update(source.path(), cam.zoom, performance.now());
     this.items.update(this.doors);
+    this.editGrid?.setVisible(this.opts.source.editing?.() ?? false);
     this.spaceItems.update(source.spaceItems(), performance.now());
     this.collisionOverlay.update(avatars);
     const self = this.avatars.selfSprite();

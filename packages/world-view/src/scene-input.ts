@@ -45,6 +45,8 @@ export interface SpaceItemSnapshot {
   tx: number;
   ty: number;
   active: boolean;
+  preview?: "ok" | "blocked";
+  editable?: boolean;
 }
 
 export interface MapDisplaySettings {
@@ -58,6 +60,7 @@ export interface WorldViewSource {
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;
   spaceItems(): readonly SpaceItemSnapshot[];
+  editing?(): boolean;
   path(): readonly { x: number; y: number }[];
 }
 

@@ -249,41 +249,41 @@ describe("api over HTTP", () => {
     const anotherId = another.body.spaceId as string;
     const path = `/spaces/${spaceId}/purchases`;
     const key = "purchase-http-key";
-    const request = { method: "POST", headers: { "Idempotency-Key": key }, json: { itemKey: "fame_board" } };
+    const request = { method: "POST", headers: { "Idempotency-Key": key }, json: { itemKey: "easel" } };
     await adjustWallet(deps, {
       owner: { spaceId },
       currency: "coin",
       delta: 500,
       idempotencyKey: "purchase-http-fund",
     });
-
-    await deps.db
-      .insert(schema.items)
-      .values({
-        itemKey: "fame_board",
-        kind: "furniture",
-        function: "fame_board",
-        price: 250,
-        name: "Bảng danh vọng",
-      })
-      .onConflictDoNothing();
     const missing = await owner.http(path, { method: "POST", json: request.json });
     expect([missing.status, missing.body.error.code]).toEqual([400, "idempotency_key_missing"]);
     expect((await other.http(path, request)).status).toBe(403);
     try {
-      await deps.db.$client`UPDATE items SET price = 501 WHERE item_key = 'fame_board'`;
-      const voting = await owner.http(path, request);
-      expect([voting.status, voting.body.error.code]).toEqual([409, "vote_required"]);
+      await deps.db.$client`UPDATE items SET price = 501 WHERE item_key = 'easel'`;
+      await deps.db.$client`UPDATE users SET created_at = '2000-01-01'`;
+      const voting = await owner.http(path, {
+        ...request,
+        headers: { "Idempotency-Key": "purchase-vote-key" },
+        json: { itemKey: "easel", reason: "Vẽ khi họp" },
+      });
+      expect([voting.status, voting.body.outcome, voting.body.vote.bought]).toEqual([
+        202,
+        "vote_required",
+        false,
+      ]);
+      expect((await owner.http(`/votes/${voting.body.vote.voteId}`)).body.state).toBe("passed");
+      expect((await owner.http(`/spaces/${spaceId}/votes`)).body.items).toHaveLength(1);
       expect((await owner.http(`/spaces/${spaceId}/fund`)).body.balance).toBe(500);
 
-      await deps.db.$client`UPDATE items SET price = 500, min_space_level = 2 WHERE item_key = 'fame_board'`;
+      await deps.db.$client`UPDATE items SET price = 500, min_space_level = 2 WHERE item_key = 'easel'`;
       const locked = await owner.http(path, request);
       expect([locked.status, locked.body.error.code]).toEqual([409, "level_required"]);
 
-      await deps.db.$client`UPDATE items SET min_space_level = 1 WHERE item_key = 'fame_board'`;
+      await deps.db.$client`UPDATE items SET min_space_level = 1 WHERE item_key = 'easel'`;
       const withPlacement = {
         ...request,
-        json: { ...request.json, placement: { tx: 9, ty: 6, dir: "down" } },
+        json: { ...request.json, placement: { tx: 0, ty: 0, dir: "down" } },
       };
       const blocked = await owner.http(path, withPlacement);
       expect([blocked.status, blocked.body.error.code]).toEqual([400, "validation_failed"]);
@@ -295,8 +295,8 @@ describe("api over HTTP", () => {
       const [bought, replay] = await Promise.all([owner.http(path, request), owner.http(path, request)]);
       expect([bought.status, replay.status]).toEqual([201, 201]);
       expect(replay.body).toEqual(bought.body);
-      const item = await owner.http("/items/fame_board");
-      expect([item.status, item.body.itemKey]).toEqual([200, "fame_board"]);
+      const item = await owner.http("/items/easel");
+      expect([item.status, item.body.itemKey]).toEqual([200, "easel"]);
       const stored = await owner.http(`/spaces/${spaceId}/items?stored=true`);
       expect(stored.status).toBe(200);
       expect(stored.body.items).toEqual([bought.body.spaceItem]);

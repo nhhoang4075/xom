@@ -21,6 +21,7 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | `look-textures.ts` | Phaser side of the look cache: `publishLookTexture` (sprite sheet plus 13 animations), `retireLookTexture`, canvas factory, sheet fetch |
 | `dot-texture.ts` | The shared white dot texture of the far zoom level (tinted by presence) |
 | `path-overlay.ts` | `PathOverlay`: faint dots (own-avatar colour, alpha 0.5, shadow depth) along `WorldViewSource.path()`, and a marker at its end (where the walk will stop): four corners that close in when the destination changes, then pulse slowly; still under reduced motion |
+| `lock-signs.ts`, `lock-sign-points.ts` | OPEN/CLSD sign on the wall beside each meeting room door, following ZoneLocked |
 | `zone-overlay.ts` | Locked area tint only (floor level). Zones are not drawn: no tint, outline or name on the map |
 | `event-signs.ts` | `EventSigns`: the sign of each zone whose `eventTitle` is set (F-CAL-05), one canvas texture per zone at depth 200000, scaled `1 / zoom`. Drawn at 1:1 with an even width so the text stays on whole pixels. Rules in `src/zone/` |
 | `depth.ts` | `DEPTH` values of each layer group, `worldDepth(x, y, layer, elevation)` and `itemDepth(item)`. A draw band adds `ELEVATION_DEPTH_STEP` (10000) per level; bands up to 8 stay below `over`. `floorDepth(y, elevation, band)` places marks lying on a floor (shadows, path dots, destination marker): on the ground at the shadow depth, on a raised floor just above the tile row they lie on |

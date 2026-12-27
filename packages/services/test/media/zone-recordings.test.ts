@@ -8,7 +8,7 @@ import {
   finishRecordingEgress,
   insertPendingRecording,
   listLiveRecordings,
-  loadBuiltInRecorders,
+  loadPlacedRecorders,
   loadRecorderItem,
   markRecordingStarted,
   markRecordingStopped,
@@ -89,7 +89,7 @@ const rowOf = async (id: string) => {
 };
 
 describe("loadRecorderItem", () => {
-  test("loads placed built-in recorders as snapshot SpaceItems", async () => {
+  test("loads placed recorders as snapshot SpaceItems", async () => {
     const s = await setup("snapshot", "meeting-b");
     const builtinId = deps.ids.uuid();
     await deps.db.insert(schema.spaceItems).values({
@@ -104,22 +104,22 @@ describe("loadRecorderItem", () => {
       templateObjectKey: "meeting-b-recorder",
     });
 
-    expect(await loadBuiltInRecorders(deps, s.spaceId)).toEqual([
-      {
-        spaceItemId: builtinId,
-        itemKey: "recorder",
-        function: "recorder",
-        tx: 16,
-        ty: 5,
-        dir: "down",
-        zoneId: s.zoneId,
-        stored: false,
-        level: 1,
-        builtin: true,
-        placedBy: null,
-        state: null,
-      },
-    ]);
+    const loaded = await loadPlacedRecorders(deps, s.spaceId);
+    expect(loaded.map((item) => item.spaceItemId)).toEqual([s.spaceItemId, builtinId]);
+    expect(loaded).toContainEqual({
+      spaceItemId: builtinId,
+      itemKey: "recorder",
+      function: "recorder",
+      tx: 16,
+      ty: 5,
+      dir: "down",
+      zoneId: s.zoneId,
+      stored: false,
+      level: 1,
+      builtin: true,
+      placedBy: null,
+      state: null,
+    });
   });
 
   test("returns the zone of a placed recorder, and nothing for other items, spaces or stored items", async () => {
