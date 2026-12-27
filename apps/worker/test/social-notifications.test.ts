@@ -16,7 +16,7 @@ import { socialNotificationsConsumer } from "#src/consumers/social-notifications
 
 const DB = "xom_test_notif_social";
 const ADMIN = process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://localhost:5432/postgres";
-const { notifications, spaceMembers, spaces, userSettings, users, zones } = schema;
+const { meetupRsvps, meetups, notifications, spaceMembers, spaces, userSettings, users, zones } = schema;
 const bus = new MemoryEventBus();
 const clock = new FakeClock(new Date("2026-12-12T00:00:00.000Z"));
 const received: BusEvent[] = [];
@@ -287,5 +287,75 @@ describe("social notifications", () => {
       (row) => row.kind === "thanks_received" && row.spaceId === space.spaceId,
     );
     expect(skippedRows.map((row) => row.userId)).toEqual([recipientId]);
+  });
+});
+
+async function makeMeetup(hostId: string, spaceId: string, invitees: readonly string[] = []) {
+  const meetupId = Bun.randomUUIDv7();
+  const startsAt = new Date(clock.now().getTime() + 3_600_000);
+  const endsAt = new Date(startsAt.getTime() + 3_600_000);
+  await deps.db.insert(meetups).values({ id: meetupId, spaceId, hostId, title: "Sync", startsAt, endsAt });
+  if (invitees.length > 0)
+    await deps.db.insert(meetupRsvps).values(invitees.map((userId) => ({ meetupId, userId, invited: true })));
+  return { meetupId, startsAt: startsAt.getTime(), endsAt: endsAt.getTime() };
+}
+
+const rowsOf = async (userId: string) =>
+  (await deps.db.select().from(notifications)).filter((row) => row.userId === userId);
+
+describe("meetup notifications", () => {
+  test("tells each invitee once, skipping the host and muted xóm", async () => {
+    const hostId = await makeUser("host");
+    const guestId = await makeUser("guest");
+    const mutedId = await makeUser("muted");
+    const space = await makeSpace([hostId, guestId, mutedId], { [mutedId]: { muteSpace: true } });
+    const { meetupId, startsAt, endsAt } = await makeMeetup(hostId, space.spaceId, [
+      hostId,
+      guestId,
+      mutedId,
+    ]);
+    const event = {
+      busEventId: Bun.randomUUIDv7(),
+      type: "meetup.created",
+      v: 1,
+      t: clock.now().getTime(),
+      spaceId: space.spaceId,
+      data: { meetupId, hostId, zoneId: null, startsAt, endsAt },
+    } as const;
+
+    await socialNotificationsConsumer.handle(event, deps);
+    await socialNotificationsConsumer.handle(
+      { ...event, type: "meetup.updated", data: { meetupId, zoneId: null, startsAt, endsAt } },
+      deps,
+    );
+
+    const rows = await rowsOf(guestId);
+    expect(rows.map((row) => row.kind)).toEqual(["meetup_invited"]);
+    expect(rows[0]?.payload).toEqual({ actorId: hostId, meetupId });
+    expect(await rowsOf(hostId)).toHaveLength(0);
+    expect(await rowsOf(mutedId)).toHaveLength(0);
+  });
+
+  test("tells the host about a comment on their meetup, not their own", async () => {
+    const hostId = await makeUser("host");
+    const guestId = await makeUser("guest");
+    const space = await makeSpace([hostId, guestId]);
+    const { meetupId } = await makeMeetup(hostId, space.spaceId);
+    const comment = (authorId: string) =>
+      ({
+        busEventId: Bun.randomUUIDv7(),
+        type: "comment.created",
+        v: 1,
+        t: clock.now().getTime(),
+        spaceId: space.spaceId,
+        data: { commentId: Bun.randomUUIDv7(), authorId, targetKind: "meetup", targetId: meetupId },
+      }) as const;
+
+    await socialNotificationsConsumer.handle(comment(guestId), deps);
+    await socialNotificationsConsumer.handle(comment(hostId), deps);
+
+    const rows = await rowsOf(hostId);
+    expect(rows.map((row) => row.kind)).toEqual(["meetup_commented"]);
+    expect(rows[0]?.payload).toEqual({ actorId: guestId, meetupId });
   });
 });

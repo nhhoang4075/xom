@@ -1,16 +1,20 @@
 import { schema } from "@xom/db";
 import { BUS_EVENT_VERSION, type BusEvent } from "@xom/protocol/bus";
+import { and, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError } from "#src/shared/errors.ts";
 import { getMemberSettings } from "#src/spaces/spaces.ts";
 import { getUserSettings } from "#src/users/settings.ts";
 import { currentMembers } from "#src/world/members.ts";
 
-const { notifications } = schema;
+const { meetupRsvps, meetups, notifications } = schema;
 
 type FollowCreatedBusEvent = Extract<BusEvent, { type: "follow.created" }>;
 type ThanksSentBusEvent = Extract<BusEvent, { type: "thanks.sent" }>;
-type SocialNotificationKind = "followed" | "thanks_received";
+type MeetupInviteBusEvent = Extract<BusEvent, { type: "meetup.created" | "meetup.updated" }>;
+type CommentCreatedBusEvent = Extract<BusEvent, { type: "comment.created" }>;
+type MeetupNotificationKind = "meetup_invited" | "meetup_commented";
+type SocialNotificationKind = "followed" | "thanks_received" | MeetupNotificationKind;
 
 async function createNotification(
   deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
@@ -117,5 +121,82 @@ export async function notifyThanksReceived(
     spaceId: event.spaceId,
     data: { thanksId, actorId: fromUserId },
     dedupeKey: `thanks_received:${thanksId}:${toUserId}`,
+  });
+}
+
+async function getOpenMeetup(deps: Pick<Deps, "db">, meetupId: string) {
+  const [meetup] = await deps.db
+    .select({ hostId: meetups.hostId, spaceId: meetups.spaceId })
+    .from(meetups)
+    .where(and(eq(meetups.id, meetupId), isNull(meetups.cancelledAt)));
+  return meetup;
+}
+
+async function notifyMeetupRecipient(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  input: {
+    userId: string;
+    kind: MeetupNotificationKind;
+    spaceId: string;
+    meetupId: string;
+    actorId: string;
+    dedupeKey: string;
+  },
+): Promise<void> {
+  const { actorId, meetupId, spaceId, userId, kind, dedupeKey } = input;
+  if (userId === actorId) return;
+  const members = await currentMembers({ db: deps.db }, spaceId, [userId]);
+  if (!members.has(userId)) return;
+  try {
+    const memberSettings = await getMemberSettings({ db: deps.db }, spaceId, userId);
+    if (memberSettings.muteSpace) return;
+  } catch (error) {
+    if (error instanceof AppError && error.code === "not_found") return;
+    throw error;
+  }
+  const userSettings = await getUserSettingsOrNull(deps, userId);
+  if (!userSettings?.notifications[kind].in_app) return;
+
+  await createNotification(deps, { userId, kind, spaceId, data: { actorId, meetupId }, dedupeKey });
+}
+
+export async function notifyMeetupInvited(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  event: MeetupInviteBusEvent,
+): Promise<void> {
+  const { meetupId } = event.data;
+  const meetup = await getOpenMeetup(deps, meetupId);
+  if (!meetup) return;
+  const invitees = await deps.db
+    .select({ userId: meetupRsvps.userId })
+    .from(meetupRsvps)
+    .where(and(eq(meetupRsvps.meetupId, meetupId), eq(meetupRsvps.invited, true)));
+  for (const { userId } of invitees) {
+    await notifyMeetupRecipient(deps, {
+      userId,
+      kind: "meetup_invited",
+      spaceId: meetup.spaceId,
+      meetupId,
+      actorId: meetup.hostId,
+      dedupeKey: `meetup_invited:${meetupId}:${userId}`,
+    });
+  }
+}
+
+export async function notifyMeetupCommented(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  event: CommentCreatedBusEvent,
+): Promise<void> {
+  const { authorId, commentId, targetId, targetKind } = event.data;
+  if (targetKind !== "meetup") return;
+  const meetup = await getOpenMeetup(deps, targetId);
+  if (!meetup) return;
+  await notifyMeetupRecipient(deps, {
+    userId: meetup.hostId,
+    kind: "meetup_commented",
+    spaceId: meetup.spaceId,
+    meetupId: targetId,
+    actorId: authorId,
+    dedupeKey: `meetup_commented:${commentId}:${meetup.hostId}`,
   });
 }

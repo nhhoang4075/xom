@@ -127,6 +127,9 @@ export function notificationTarget(notification: NotificationView): string | nul
   if (goTo) return goTo;
   const spacePath = `/s/${encodeURIComponent(spaceId)}`;
   if (notification.kind === "join.requested") return `${spacePath}/admin?tab=join-requests`;
+  const meetupId = dataId(notification, "meetupId");
+  if (meetupId && (notification.kind === "meetup_invited" || notification.kind === "meetup_commented"))
+    return `${spacePath}/meetups/${encodeURIComponent(meetupId)}`;
   if (notification.kind !== "mention") return spacePath;
   const chatMessageId = dataId(notification, "chatMessageId");
   return chatMessageId ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}` : spacePath;
