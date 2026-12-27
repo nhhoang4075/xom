@@ -198,7 +198,7 @@ Priority describes product importance: P0 is core, P1 is next, and P2 is later. 
 | F-ACC-01 | Built | P0 | Sign up/sign in with Google or email (magic link); Turnstile on sign-up | Access token 15 minutes, refresh token in an httpOnly cookie; on first entry create the character and a short profile | — |
 | F-ACC-02 | Planned | P0 | Temporary guest account for a public xóm | A guest account has no wallet and earns no Xu; it expires 24 hours after creation. | F-ACC-01 |
 | F-ACC-03 | Built | P0 | **Account settings** (`UserSettings`, server): theme, language, time zone | Change on machine A, machine B sees it ≤ 5 s (or on next load); only the parts changed from the default are stored | F-ACC-01 |
-| F-ACC-04 | Built | P1 | Display settings: chat bubbles, names at mid zoom, and reduced motion | Display settings apply to the map and account interface. | F-ACC-03 |
+| F-ACC-04 | Built | P1 | Display settings: chat bubbles and reduced motion | Display settings apply to the map and account interface. | F-ACC-03 |
 | F-ACC-05 | Built | P0 | Status: online/away/busy set by yourself; "busy" turns off push notifications except event reminders | `away` automatically after 10 minutes, does not affect rewards | F-WLD-04 |
 | F-ACC-06 | Planned | P1 | Privacy: who can DM you, who sees you online or where you are, showing “focusing”, and appearing in recaps | Current DM, presence, and focus privacy controls are enforced by the server. The recap visibility control is unavailable until recaps are built. | F-ACC-03 |
 | F-ACC-07 | Built | P1 | Notification preferences by kind and channel (in app, push, email) | The account settings matrix stores a preference for each notification kind and channel. | F-NTF-01 |

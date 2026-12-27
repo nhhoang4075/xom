@@ -250,9 +250,8 @@ This file lists the design decisions that stand today. A design change is record
 - Blur and image backgrounds use local media-track processing; camera frames are not sent to the server for effects.
 - Spec: `spec/01-product.md` F-MED-04; `spec/02-domain.md` §6.3; `spec/03-architecture.md` §4.
 
-### `showNamesAtMidZoom` remains a boolean setting (project owner, 07/12/2026)
-- The setting has `true` and `false` values and defaults to `true`.
-- Spec: `spec/02-domain.md` §6.3; `spec/01-product.md` F-ACC-04.
+### No names-at-mid-zoom setting (project owner, 27/12/2026)
+- The map has two zoom presets only, so the setting `display.showNamesAtMidZoom` does not exist. Names follow the label rules of `spec/12-world.md`.
 
 ### The room chip omits shared-rhythm time remaining (project owner, 27/12/2026)
 - It shows “Nhịp 50/10” or “Nghỉ”; the dock clock still counts down.

@@ -510,7 +510,6 @@ Keys and values exactly follow the contract `UserSettings` in `packages/protocol
 | | `timeZone` | IANA time zone name (checked by the server) | `Asia/Ho_Chi_Minh`. The "day" and "week" of personal rules are computed in this time zone (§6.5) |
 | | `reducedMotion` | `system` · `on` · `off` | `system` (follows the browser's `prefers-reduced-motion`) |
 | Display on the map | `display.showChatBubbles` | bool | `true` |
-| | `display.showNamesAtMidZoom` | bool | `true` |
 | Privacy | `privacy.dmFrom` | `everyone` · `shared_spaces` · `following` · `nobody` | `shared_spaces` |
 | | `privacy.presenceVisibleTo` | `everyone` · `friends` · `shared_spaces` · `nobody` | `friends` |
 | | `privacy.showFocusing` | bool | `true` |
