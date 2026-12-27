@@ -1,0 +1,24 @@
+.people {
+  display: inline-flex;
+  gap: var(--xom-space-1);
+}
+
+.status,
+.badge {
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-xs);
+  line-height: var(--xom-text-xs-lh);
+  white-space: nowrap;
+}
+
+.badge {
+  padding: 2px 8px;
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-full);
+}
+
+@media (max-width: 767px) {
+  .people {
+    display: none;
+  }
+}

@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { HocuspocusProvider } from "@hocuspocus/provider";
-import type { SaveBoardStateInput } from "@xom/services";
+import type { SaveCollabDocStateInput } from "@xom/services";
 import * as Y from "yjs";
 import {
-  BOARD_DEBOUNCE_MS,
-  BOARD_MAX_DEBOUNCE_MS,
-  type BoardStore,
-  type BoardTiming,
-  boardStorage,
-} from "#src/board-storage.ts";
+  COLLAB_DEBOUNCE_MS,
+  COLLAB_MAX_DEBOUNCE_MS,
+  type CollabStore,
+  type CollabTiming,
+  collabStorage,
+} from "#src/collab-storage.ts";
 import { startCollab } from "#src/server.ts";
 
 const cleanups: (() => unknown)[] = [];
@@ -21,9 +21,9 @@ const USER = Bun.randomUUIDv7();
 const NAME = `space/${Bun.randomUUIDv7()}/board/${Bun.randomUUIDv7()}`;
 
 function memoryStore(initial: Uint8Array | null = null) {
-  const saves: (SaveBoardStateInput & { at: number })[] = [];
+  const saves: (SaveCollabDocStateInput & { at: number })[] = [];
   let stored = initial;
-  const store: BoardStore = {
+  const store: CollabStore = {
     async load() {
       return stored;
     },
@@ -35,9 +35,9 @@ function memoryStore(initial: Uint8Array | null = null) {
   return { store, saves };
 }
 
-function serve(store: BoardStore, timing: BoardTiming, onContributionsSaved?: () => void) {
+function serve(store: CollabStore, timing: CollabTiming, onContributionsSaved?: () => void) {
   const hooks = {
-    ...boardStorage(store, timing, onContributionsSaved ? { onContributionsSaved } : {}),
+    ...collabStorage(store, timing, onContributionsSaved ? { onContributionsSaved } : {}),
     async onAuthenticate() {
       return { userId: USER };
     },
@@ -62,8 +62,8 @@ function connect(port: number, document = new Y.Doc()) {
 
 describe("board storage defaults", () => {
   test("store 2000 ms after a change and at most 10000 ms later", () => {
-    expect([BOARD_DEBOUNCE_MS, BOARD_MAX_DEBOUNCE_MS]).toEqual([2000, 10_000]);
-    const hooks = boardStorage({} as never);
+    expect([COLLAB_DEBOUNCE_MS, COLLAB_MAX_DEBOUNCE_MS]).toEqual([2000, 10_000]);
+    const hooks = collabStorage({} as never);
     expect([hooks.debounce, hooks.maxDebounce]).toEqual([2000, 10_000]);
   });
 });
@@ -143,7 +143,7 @@ describe("board storage timing", () => {
   test("a transient failed save retries the final update on its own with the same evidence", async () => {
     const { store } = memoryStore();
     const saved = Promise.withResolvers<void>();
-    const attempts: SaveBoardStateInput[] = [];
+    const attempts: SaveCollabDocStateInput[] = [];
     const { port } = serve(
       {
         load: (name) => store.load(name),

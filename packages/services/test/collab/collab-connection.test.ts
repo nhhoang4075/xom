@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { boardDocName } from "@xom/core/rules/collab-doc-name";
+import { boardDocName, noteDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { eq } from "drizzle-orm";
-import { authenticateBoardConnection, issueAccessToken, loadBoardState, saveBoardState } from "#src/index.ts";
+import {
+  authenticateCollabConnection,
+  issueAccessToken,
+  loadCollabDocState,
+  saveCollabDocState,
+} from "#src/index.ts";
 import { attachBoardPage, makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -36,19 +41,19 @@ async function setup() {
   return { ownerId, spaceId, documentName: boardDocName(spaceId, boardId), join, tokenOf };
 }
 
-describe("authenticateBoardConnection", () => {
+describe("authenticateCollabConnection", () => {
   test("owner, admin and member edit; a guest only views", async () => {
     const { ownerId, spaceId, documentName, join, tokenOf } = await setup();
     const admin = await join("admin");
     const member = await join("member");
     const guest = await join("guest");
     const accessOf = async (userId: string) =>
-      (await authenticateBoardConnection(deps, { token: await tokenOf(userId), documentName })).access;
+      (await authenticateCollabConnection(deps, { token: await tokenOf(userId), documentName })).access;
     expect(await accessOf(ownerId)).toBe("edit");
     expect(await accessOf(admin)).toBe("edit");
     expect(await accessOf(member)).toBe("edit");
     expect(await accessOf(guest)).toBe("view");
-    expect(await authenticateBoardConnection(deps, { token: await tokenOf(member), documentName })).toEqual({
+    expect(await authenticateCollabConnection(deps, { token: await tokenOf(member), documentName })).toEqual({
       userId: member,
       name: "member",
       spaceId,
@@ -63,18 +68,18 @@ describe("authenticateBoardConnection", () => {
     await deps.db.insert(schema.spaceBans).values({ spaceId, userId: banned });
     for (const userId of [stranger, banned])
       expect(
-        await codeOf(authenticateBoardConnection(deps, { token: await tokenOf(userId), documentName })),
+        await codeOf(authenticateCollabConnection(deps, { token: await tokenOf(userId), documentName })),
       ).toBe("forbidden");
   });
 
   test("a bad token is unauthenticated and a missing board is not_found", async () => {
     const { ownerId, spaceId, documentName, tokenOf } = await setup();
-    expect(await codeOf(authenticateBoardConnection(deps, { token: "nope", documentName }))).toBe(
+    expect(await codeOf(authenticateCollabConnection(deps, { token: "nope", documentName }))).toBe(
       "unauthenticated",
     );
     const token = await tokenOf(ownerId);
     for (const name of [boardDocName(spaceId, deps.ids.uuid()), "space/x/board/y"])
-      expect(await codeOf(authenticateBoardConnection(deps, { token, documentName: name }))).toBe(
+      expect(await codeOf(authenticateCollabConnection(deps, { token, documentName: name }))).toBe(
         "not_found",
       );
   });
@@ -90,7 +95,7 @@ describe("authenticateBoardConnection", () => {
     const token = await tokenOf(ownerId);
     expect(
       await codeOf(
-        authenticateBoardConnection(deps, { token, documentName: boardDocName(spaceId, page!.id) }),
+        authenticateCollabConnection(deps, { token, documentName: boardDocName(spaceId, page!.id) }),
       ),
     ).toBe("not_found");
   });
@@ -102,13 +107,48 @@ describe("authenticateBoardConnection", () => {
       .set({ deletedAt: deps.clock.now() })
       .where(eq(schema.spaces.id, spaceId));
     expect(
-      await codeOf(authenticateBoardConnection(deps, { token: await tokenOf(ownerId), documentName })),
+      await codeOf(authenticateCollabConnection(deps, { token: await tokenOf(ownerId), documentName })),
     ).toBe("not_found");
     expect(
       await codeOf(
-        saveBoardState(deps, { name: documentName, state: new Uint8Array([1]), contributions: [] }),
+        saveCollabDocState(deps, { name: documentName, state: new Uint8Array([1]), contributions: [] }),
       ),
     ).toBe("not_found");
-    expect(await loadBoardState(deps, documentName)).toBeNull();
+    expect(await loadCollabDocState(deps, documentName)).toBeNull();
+  });
+
+  test("a note opens on a note board of its own xóm only, and a guest only views it", async () => {
+    const { ownerId, spaceId, join, tokenOf } = await setup();
+    await deps.db
+      .insert(schema.items)
+      .values({
+        itemKey: "note_board",
+        kind: "furniture",
+        function: "note_board",
+        name: "Bảng ghi chú",
+        footprintW: 2,
+        footprintH: 1,
+      })
+      .onConflictDoNothing();
+    const place = async (itemKey: string) => {
+      const id = deps.ids.uuid();
+      await deps.db.insert(schema.spaceItems).values({ id, spaceId, itemKey, tx: 5, ty: 1 });
+      return id;
+    };
+    const noteBoard = await place("note_board");
+    const documentName = noteDocName(spaceId, noteBoard);
+    const open = async (userId: string, name = documentName) =>
+      authenticateCollabConnection(deps, { token: await tokenOf(userId), documentName: name });
+    expect((await open(await join("member"))).access).toBe("edit");
+    expect((await open(await join("guest"))).access).toBe("view");
+    const otherSpace = await makeSpace(deps.db, ownerId);
+    for (const name of [
+      noteDocName(spaceId, await place("whiteboard")),
+      noteDocName(otherSpace, noteBoard),
+      boardDocName(spaceId, noteBoard),
+    ])
+      expect(await codeOf(open(ownerId, name))).toBe("not_found");
+    await saveCollabDocState(deps, { name: documentName, state: new Uint8Array([7]), contributions: [] });
+    expect([...((await loadCollabDocState(deps, documentName)) ?? [])]).toEqual([7]);
   });
 });

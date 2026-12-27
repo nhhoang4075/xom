@@ -1,16 +1,17 @@
-import { boardDocName, parseBoardDocName } from "@xom/core/rules/collab-doc-name";
+import { boardDocName, parseCollabDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { notFound } from "#src/shared/errors.ts";
 
-const { boardPages, collabDocs, collabRewardUpdates, spaceItems, spaces } = schema;
+const { boardPages, collabDocs, collabRewardUpdates, items, spaceItems, spaces } = schema;
 const SAVE_UPDATE_LIMIT = 1000;
 const PUBLISH_BATCH_LIMIT = 100;
 
-export interface SaveBoardStateInput {
+export interface SaveCollabDocStateInput {
   name: string;
   state: Uint8Array;
+  textPreview?: string;
   contributions: readonly {
     busEventId: string;
     userId: string;
@@ -18,9 +19,25 @@ export interface SaveBoardStateInput {
   }[];
 }
 
-export async function findBoard(deps: Pick<Deps, "db">, name: string) {
-  const parsed = parseBoardDocName(name);
+export async function findCollabDoc(deps: Pick<Deps, "db">, name: string) {
+  const parsed = parseCollabDocName(name);
   if (!parsed) return null;
+  if (parsed.kind === "note") {
+    const [noteBoard] = await deps.db
+      .select({ zoneId: spaceItems.zoneId })
+      .from(spaceItems)
+      .innerJoin(items, eq(items.itemKey, spaceItems.itemKey))
+      .innerJoin(spaces, eq(spaces.id, spaceItems.spaceId))
+      .where(
+        and(
+          eq(spaceItems.id, parsed.collabDocId),
+          eq(spaceItems.spaceId, parsed.spaceId),
+          eq(items.function, "note_board"),
+          isNull(spaces.deletedAt),
+        ),
+      );
+    return noteBoard ? { ...parsed, zoneId: noteBoard.zoneId } : null;
+  }
   const [page] = await deps.db
     .select({ zoneId: spaceItems.zoneId })
     .from(boardPages)
@@ -28,7 +45,7 @@ export async function findBoard(deps: Pick<Deps, "db">, name: string) {
     .leftJoin(spaceItems, eq(spaceItems.boardPageId, boardPages.id))
     .where(
       and(
-        eq(boardPages.id, parsed.boardPageId),
+        eq(boardPages.id, parsed.collabDocId),
         eq(boardPages.spaceId, parsed.spaceId),
         isNull(spaces.deletedAt),
       ),
@@ -36,7 +53,7 @@ export async function findBoard(deps: Pick<Deps, "db">, name: string) {
   return page ? { ...parsed, zoneId: page.zoneId } : null;
 }
 
-export async function loadBoardState(deps: Pick<Deps, "db">, name: string): Promise<Uint8Array | null> {
+export async function loadCollabDocState(deps: Pick<Deps, "db">, name: string): Promise<Uint8Array | null> {
   const [row] = await deps.db
     .select({ state: collabDocs.yjsState })
     .from(collabDocs)
@@ -44,20 +61,21 @@ export async function loadBoardState(deps: Pick<Deps, "db">, name: string): Prom
   return row?.state ?? null;
 }
 
-export async function saveBoardState(
+export async function saveCollabDocState(
   deps: Pick<Deps, "db" | "clock">,
-  input: SaveBoardStateInput,
+  input: SaveCollabDocStateInput,
 ): Promise<void> {
-  const board = await findBoard(deps, input.name);
-  if (!board) throw notFound("Không tìm thấy bảng trắng.");
+  const doc = await findCollabDoc(deps, input.name);
+  if (!doc) throw notFound("Không tìm thấy bảng trắng hoặc ghi chú.");
   const now = deps.clock.now();
   const state = Buffer.from(input.state);
+  const textPreview = input.textPreview ?? null;
   const updates = input.contributions.flatMap(({ busEventId, userId, updates }) =>
     updates.map(({ id, updatedAt }) => ({
       id,
       collabDocName: input.name,
-      spaceId: board.spaceId,
-      zoneId: board.zoneId,
+      spaceId: doc.spaceId,
+      zoneId: doc.zoneId,
       userId,
       updatedAt,
       busEventId,
@@ -69,13 +87,17 @@ export async function saveBoardState(
       .insert(collabDocs)
       .values({
         name: input.name,
-        spaceId: board.spaceId,
-        kind: "board",
+        spaceId: doc.spaceId,
+        kind: doc.kind,
         yjsState: state,
+        textPreview,
         createdAt: now,
         updatedAt: now,
       })
-      .onConflictDoUpdate({ target: collabDocs.name, set: { yjsState: state, updatedAt: now } });
+      .onConflictDoUpdate({
+        target: collabDocs.name,
+        set: { yjsState: state, textPreview, updatedAt: now },
+      });
     for (let i = 0; i < updates.length; i += SAVE_UPDATE_LIMIT) {
       await tx
         .insert(collabRewardUpdates)
@@ -103,8 +125,8 @@ export async function publishPendingCollabContributions(
     .limit(PUBLISH_BATCH_LIMIT);
 
   for (const batch of batches) {
-    const board = parseBoardDocName(batch.collabDocName);
-    if (!board) throw new Error("Invalid board name in CollabRewardUpdate");
+    const doc = parseCollabDocName(batch.collabDocName);
+    if (!doc) throw new Error("Invalid doc name in CollabRewardUpdate");
     await deps.eventBus.publish(
       {
         busEventId: batch.busEventId,
@@ -112,7 +134,7 @@ export async function publishPendingCollabContributions(
         v: 1,
         t: batch.updatedAt.getTime(),
         spaceId: batch.spaceId,
-        data: { collabDocId: board.boardPageId, kind: "board", userId: batch.userId, zoneId: batch.zoneId },
+        data: { collabDocId: doc.collabDocId, kind: doc.kind, userId: batch.userId, zoneId: batch.zoneId },
       },
       { deduplicate: true },
     );
@@ -130,7 +152,7 @@ export async function copyBoardState(
   input: { spaceId: string; fromBoardPageId: string; toBoardPageId: string; liveState?: Uint8Array | null },
 ): Promise<void> {
   const from = boardDocName(input.spaceId, input.fromBoardPageId);
-  const state = input.liveState ?? (await loadBoardState(deps, from));
+  const state = input.liveState ?? (await loadCollabDocState(deps, from));
   if (!state) return;
   const now = deps.clock.now();
   const copy = Buffer.from(state);

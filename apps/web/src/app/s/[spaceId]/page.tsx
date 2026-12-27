@@ -88,7 +88,6 @@ import { LeaveGuardProvider } from "#src/providers/leave-guard.tsx";
 import { MediaProvider } from "#src/providers/media-provider.tsx";
 import { useToast } from "#src/providers/toast.tsx";
 import { BoardOverlay } from "./_components/board/board-overlay.tsx";
-import { useBoardRoute } from "./_components/board/use-board-route.ts";
 import { CabinetView } from "./_components/cabinet/cabinet-view.tsx";
 import { CalendarView } from "./_components/calendar/calendar-view.tsx";
 import { ChatPanel } from "./_components/chat-panel.tsx";
@@ -123,6 +122,7 @@ import { LoadingCover } from "./_components/loading-cover.tsx";
 import { LockedDoorPrompt } from "./_components/locked-door-prompt.tsx";
 import { MapPingLayer } from "./_components/map-ping-layer.tsx";
 import { MemberPanel } from "./_components/member-panel.tsx";
+import { NoteOverlay } from "./_components/note/note-overlay.tsx";
 import { NpcDialog } from "./_components/npc-dialog.tsx";
 import { RecorderNotices } from "./_components/recorder-notices.tsx";
 import { RecordingsPanel } from "./_components/recordings-panel.tsx";
@@ -134,6 +134,7 @@ import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { TableTennisGuide } from "./_components/table-tennis-guide.tsx";
 import { TableTennisSpectatorDialog } from "./_components/table-tennis-spectator-dialog.tsx";
+import { useCollabRoute } from "./_components/use-collab-route.ts";
 import { useDirectMessageQuery } from "./_components/use-direct-message-query.ts";
 import { useTableTennisSpectator } from "./_components/use-table-tennis-spectator.ts";
 import { WorldMap } from "./_components/world-map.tsx";
@@ -293,7 +294,8 @@ export default function SpacePage() {
   const [now, setNow] = useState(() => Date.now());
   const changePositionClientMsgId = useRef<string | null>(null);
   const changePositionCooldownUntilMsRef = useRef(0);
-  const { boardId, openBoard, closeBoard } = useBoardRoute();
+  const { boardId, noteId, openCollabItem, closeCollabItem } = useCollabRoute();
+  const overlayItemId = boardId ?? noteId;
   const dmRoute = useDirectMessageQuery(spaceId);
   const queryClient = useQueryClient();
 
@@ -427,11 +429,11 @@ export default function SpacePage() {
   const membersRef = useRef(members);
   membersRef.current = members;
   const handledDmRoute = useRef<typeof dmRoute>(null);
-  const boardWasOpen = useRef(false);
+  const overlayWasOpen = useRef(false);
   useEffect(() => {
-    if (boardId === null && boardWasOpen.current) focusMap();
-    boardWasOpen.current = boardId !== null;
-  }, [boardId, focusMap]);
+    if (overlayItemId === null && overlayWasOpen.current) focusMap();
+    overlayWasOpen.current = overlayItemId !== null;
+  }, [overlayItemId, focusMap]);
   const { toast } = useToast();
   const voter = space?.myRole === "owner" || space?.myRole === "admin" || space?.myRole === "member";
   useBoughtVoteToast(spaceId, voter);
@@ -1043,12 +1045,12 @@ export default function SpacePage() {
         const found = boardForItem((await api.boards(spaceId)).items, templateObjectKey);
         if (!found) return toast.info("Không tìm thấy bảng trắng này");
         setGridOpen(false);
-        openBoard(found);
+        openCollabItem("board", found);
       } catch {
         toast.error("Không mở được bảng trắng");
       }
     },
-    [spaceId, toast, openBoard],
+    [spaceId, toast, openCollabItem],
   );
   const interact = useCallback(
     (item: MapInteractable) => {
@@ -1069,6 +1071,11 @@ export default function SpacePage() {
         return;
       }
       if (item.function === "whiteboard") return void openWhiteboard(item.templateObjectKey);
+      if (item.function === "note_board") {
+        if (!item.spaceItemId) return toast.info("Không tìm thấy ghi chú này");
+        setGridOpen(false);
+        return openCollabItem("note", item.spaceItemId);
+      }
       if (item.function === "cabinet") return void openPanel("cabinet");
       if (item.function === "table_tennis") {
         if (spectatorRef.current.watching.current) return;
@@ -1090,6 +1097,7 @@ export default function SpacePage() {
       model,
       toast,
       openWhiteboard,
+      openCollabItem,
       openPanel,
       tableTennisGuideSeen,
       joinTableTennis,
@@ -1399,9 +1407,10 @@ export default function SpacePage() {
               </>
             }
             boardOpen={boardId !== null}
+            noteOpen={noteId !== null}
             boardSidebar={boardId !== null && boardSidebar}
             strip={
-              boardId ? (
+              overlayItemId ? (
                 <VideoStrip me={me} />
               ) : gridOpen ? null : (
                 <VideoStrip
@@ -1422,7 +1431,16 @@ export default function SpacePage() {
                   boardId={boardId}
                   zoneName={(id) => model.zones.get(id)?.name}
                   onSidebarChange={setBoardSidebar}
-                  onClose={closeBoard}
+                  onClose={closeCollabItem}
+                />
+              ) : noteId ? (
+                <NoteOverlay
+                  key={noteId}
+                  me={me}
+                  spaceId={spaceId}
+                  spaceItemId={noteId}
+                  roomName={model.zones.get(model.spaceItemOf(noteId)?.zoneId ?? "")?.name}
+                  onClose={closeCollabItem}
                 />
               ) : gridOpen ? (
                 <VideoGridOverlay

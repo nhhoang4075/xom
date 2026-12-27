@@ -11,7 +11,7 @@ import {
   publishPendingCollabContributions,
   rewardCollabContribution,
   rewardGatheringContributions,
-  saveBoardState,
+  saveCollabDocState,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -66,7 +66,7 @@ async function seedDeletedContribution(label: string) {
   });
   const collabDocName = boardDocName(spaceId, boardPageId);
   const sourceBusEventId = deps.ids.uuid();
-  await saveBoardState(deps, {
+  await saveCollabDocState(deps, {
     name: collabDocName,
     state: Uint8Array.of(1),
     contributions: [

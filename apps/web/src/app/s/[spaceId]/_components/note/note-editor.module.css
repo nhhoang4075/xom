@@ -1,0 +1,165 @@
+.toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xom-space-1);
+  padding: var(--xom-space-2) var(--xom-space-4);
+  border-bottom: 1px solid var(--xom-color-border);
+}
+
+.toolbar button[aria-pressed="true"] {
+  background: var(--xom-color-accent-soft);
+  color: var(--xom-color-accent-soft-text);
+}
+
+.divider {
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--xom-space-1);
+  background: var(--xom-color-border);
+}
+
+.scroll {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  container-type: inline-size;
+}
+
+.page {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: calc(680px + 2 * var(--xom-space-6));
+  margin: 0 auto;
+  padding: var(--xom-space-6);
+}
+
+@container (max-width: 1100px) {
+  .page {
+    max-width: min(calc(680px + 2 * var(--xom-space-6)), calc(100% - 220px));
+    margin-right: 220px;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    max-width: none;
+    margin-right: 0;
+    padding: var(--xom-space-4) var(--xom-space-4) 45vh;
+  }
+}
+
+.page :global(.tiptap) {
+  flex: 1;
+  outline: none;
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.page :global(.tiptap > * + *) {
+  margin-top: var(--xom-space-3);
+}
+
+.page :global(.tiptap :is(p, h1, h2, h3, ul, ol, blockquote, pre)) {
+  margin-bottom: 0;
+}
+
+.page :global(.tiptap > :first-child) {
+  margin-top: 0;
+}
+
+.page :global(.tiptap :is(h1, h2, h3)) {
+  font-weight: var(--xom-font-weight-semibold);
+  text-transform: none;
+}
+
+.page :global(.tiptap h1) {
+  font-size: var(--xom-text-2xl);
+  line-height: var(--xom-text-2xl-lh);
+}
+
+.page :global(.tiptap :is(h2, h3)) {
+  font-size: var(--xom-text-xl);
+  line-height: var(--xom-text-xl-lh);
+}
+
+.page :global(.tiptap :is(ul, ol)) {
+  padding-left: var(--xom-space-6);
+}
+
+.page :global(.tiptap ul) {
+  list-style: disc;
+}
+
+.page :global(.tiptap ol) {
+  list-style: decimal;
+}
+
+.page :global(.tiptap li p) {
+  margin: 0;
+}
+
+.page :global(.tiptap blockquote) {
+  margin-left: 0;
+  padding-left: var(--xom-space-4);
+  border-left: 3px solid var(--xom-color-border);
+  color: var(--xom-color-text-muted);
+}
+
+.page :global(.tiptap a) {
+  color: var(--xom-color-accent);
+  text-decoration: underline;
+}
+
+.page :global(.tiptap :is(code, pre)) {
+  border-radius: var(--xom-radius-xs);
+  background: var(--xom-color-surface-sunken);
+}
+
+.page :global(.tiptap pre) {
+  padding: var(--xom-space-3);
+  overflow-x: auto;
+}
+
+.page :global(.tiptap p.is-editor-empty:first-child::before) {
+  float: left;
+  height: 0;
+  color: var(--xom-color-text-muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+
+.caret {
+  position: relative;
+  margin: 0 -1px;
+  border-left: 2px solid var(--caret);
+  pointer-events: none;
+}
+
+.caretName {
+  position: absolute;
+  bottom: 100%;
+  left: -2px;
+  padding: 0 6px;
+  border-radius: var(--xom-radius-xs);
+  background: var(--caret-fill);
+  color: var(--caret);
+  font-size: var(--xom-text-xs);
+  font-weight: var(--xom-font-weight-medium);
+  line-height: var(--xom-text-xs-lh);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.peerSelection {
+  background: color-mix(in srgb, var(--caret-fill) 50%, transparent);
+}

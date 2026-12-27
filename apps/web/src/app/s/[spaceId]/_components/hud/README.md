@@ -24,7 +24,8 @@ Purpose: the floating HUD of the in-space screen (S10, `spec/11-screens.md`; rul
 | `use-chat-unread.ts` | Counts `chat:message` from other people while Chat is closed. |
 | `connection-notice.tsx`, `door-notice.tsx`, `media-error-notice.tsx` | Connection band; locked-door and own-knock cards; one short line for a microphone, camera, speaker or screen sharing error (screen icon for screen sharing, mic icon otherwise). The knock card for people inside is `../knock-card.tsx`. |
 | `network-hint.tsx` | `NetworkHint`: renders nothing; when `useMedia().network` turns `poor` it shows the toast "Mạng đang yếu. Chuyển sang Tiết kiệm?" whose button sets `videoSend` to `saver`. It never switches by itself and stays quiet when `saver` is already chosen. |
-| `overlay-card.tsx`, `overlay-card.module.css` | The card shared by the whiteboard and video meeting overlays: surface, 56 high top bar with the title, the overlay's own actions and the close button; focuses itself when it opens. |
+| `overlay-card.tsx`, `overlay-card.module.css` | The card shared by the whiteboard, note and video meeting overlays: surface, 56 high top bar with the title, the overlay's own actions and the close button; focuses itself when it opens. |
+| `collab-presence.tsx`, `collab-presence.module.css` | `CollabPresence`: the people editing, the "Chỉ xem" badge and the save state in the top bar of the whiteboard and note overlays. |
 | `character-reminder.tsx` | `CharacterReminder`: a small card, 10 minutes after entering, for a user who has not created a character (L1). Closing it lasts for this visit. |
 | `use-hud-hidden.ts` | Whether the HUD is hidden (stored per device); `HudFrame` hides every cluster except the dock, panel and notices. |
 

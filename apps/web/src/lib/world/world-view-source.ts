@@ -18,7 +18,7 @@ export function worldViewSource(
       const items = Array.from(model.placedPurchases.values()).filter(
         (item) => item.spaceItemId !== model.liftedItemId,
       );
-      if (model.coffeeRadio) items.push(model.coffeeRadio);
+      items.push(...model.builtinItems);
       const ghost = model.placementPreview;
       const shown: SpaceItemSnapshot[] = items.flatMap((item) => {
         if (item.tx === null || item.ty === null) return [];

@@ -15,6 +15,7 @@ import {
   type DoorZoneSubject,
   LeadController,
   MAX_NEARBY_INTERACTABLES,
+  type MapInteractable,
   type NearbyInteractable,
   nearbyInteractables,
   type PathContext,
@@ -42,7 +43,7 @@ import { DEFAULT_TIME_ZONE } from "#src/lib/calendar/zoned-time.ts";
 import type { PlacementPreview } from "#src/lib/world/item-placement-preview.ts";
 import { type LockedDoorNear, lockedDoorNear } from "#src/lib/world/locked-door-near.ts";
 import { MapPingBuffer } from "#src/lib/world/map-ping.ts";
-import { recorderInteractables } from "#src/lib/world/recorder-interactables.ts";
+import { spaceItemInteractables } from "#src/lib/world/space-item-interactables.ts";
 
 export const PRIVATE_EVENT_TITLE = "Sự kiện riêng";
 
@@ -264,6 +265,7 @@ export class WorldModel {
   liftedItemId: string | null = null;
   editingItems = false;
   readonly placedPurchases = new Map<string, SpaceItem>();
+  private builtinNoteBoards: SpaceItem[] = [];
   private radioAction: NearbyInteractable | null = null;
   readonly lead = new LeadController();
 
@@ -338,6 +340,17 @@ export class WorldModel {
   liftItem(spaceItemId: string | null): void {
     this.liftedItemId = spaceItemId;
     this.syncColliders();
+  }
+
+  get builtinItems(): SpaceItem[] {
+    return this.coffeeRadio ? [...this.builtinNoteBoards, this.coffeeRadio] : this.builtinNoteBoards;
+  }
+
+  spaceItemOf(spaceItemId: string): SpaceItem | undefined {
+    return (
+      this.placedPurchases.get(spaceItemId) ??
+      this.builtinItems.find((item) => item.spaceItemId === spaceItemId)
+    );
   }
 
   private syncColliders(): void {
@@ -515,8 +528,8 @@ export class WorldModel {
     const { x, y } = this.positionOf(me, now);
     const elevation = this.elevationOf(me);
     const items = nearbyInteractables(this.map.interactables, x, y, MAX_NEARBY_INTERACTABLES, elevation);
-    for (const bought of this.placedPurchases.values())
-      items.push(...nearbyInteractables(recorderInteractables(bought), x, y, 1, elevation));
+    for (const item of [...this.placedPurchases.values(), ...this.builtinNoteBoards])
+      items.push(...nearbyInteractables(spaceItemInteractables(item), x, y, 1, elevation));
     const radio = this.coffeeRadio;
     if (this.role !== "guest" && radio && this.radioAction) {
       const feet = { x, y, zoneId: me.zoneId, elevation };
@@ -590,6 +603,9 @@ export class WorldModel {
         for (const item of msg.spaceItems) {
           if (isEditableItem(item) && !item.stored) this.placedPurchases.set(item.spaceItemId, item);
         }
+        this.builtinNoteBoards = msg.spaceItems.filter(
+          (item) => item.builtin && item.function === "note_board" && !item.stored,
+        );
         this.syncColliders();
         this.coffeeRadio =
           msg.spaceItems.find((item) => item.builtin && item.function === "radio" && !item.stored) ?? null;

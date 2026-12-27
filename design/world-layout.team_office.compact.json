@@ -253,6 +253,14 @@
    "ty": 5,
    "dir": "down",
    "zone": "meeting-b"
+  },
+  {
+   "name": "meeting-b-note-board",
+   "item": "note_board",
+   "tx": 22,
+   "ty": 4,
+   "dir": "down",
+   "zone": "meeting-b"
   }
  ],
  "decor": [

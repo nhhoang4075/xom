@@ -1,8 +1,8 @@
 import { createEventBus, JwksTokenVerifier, wallClock } from "@xom/adapters";
 import { createDb } from "@xom/db";
-import { authenticateBoardConnection, copyBoardState, deleteBoardState } from "@xom/services";
-import { boardAuthentication } from "#src/authentication.ts";
-import { boardStorage, boardStoreOf } from "#src/board-storage.ts";
+import { authenticateCollabConnection, copyBoardState, deleteBoardState } from "@xom/services";
+import { collabAuthentication } from "#src/authentication.ts";
+import { collabStorage, collabStoreOf } from "#src/collab-storage.ts";
 import { loadConfig } from "#src/config/config.ts";
 import { startCollabContributionPublisher } from "#src/contribution-publisher.ts";
 import { internalRoutes } from "#src/internal-routes.ts";
@@ -19,10 +19,10 @@ if (config.appEnv !== "production" && (process.env.EVENT_BUS ?? "memory") === "m
 const signer = new JwksTokenVerifier(config.jwksUrl, wallClock);
 const contributions = startCollabContributionPublisher({ db, clock: wallClock, eventBus: bus });
 const hooks = {
-  ...boardStorage(boardStoreOf({ db, clock: wallClock }), undefined, {
+  ...collabStorage(collabStoreOf({ db, clock: wallClock }), undefined, {
     onContributionsSaved: contributions.notify,
   }),
-  ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
+  ...collabAuthentication((input) => authenticateCollabConnection({ db, signer }, input)),
 };
 let collabServer: ReturnType<typeof startCollab> | undefined;
 const internal = internalRoutes(config.internalSecret, {

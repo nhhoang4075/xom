@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
+import { noteDocName } from "@xom/core/rules/collab-doc-name";
 import { eq } from "drizzle-orm";
-import { adjustWallet, createSpace, listCollabDocs, purchaseSpaceItem } from "#src/index.ts";
+import {
+  adjustWallet,
+  createSpace,
+  listCollabDocs,
+  loadPlacedSpaceItems,
+  purchaseSpaceItem,
+} from "#src/index.ts";
 import { schema } from "#test/db.ts";
 import { useServices } from "#test/setup.ts";
 
@@ -54,6 +61,14 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
       },
       {
         ...common,
+        templateObjectKey: "meeting-b-note-board",
+        itemKey: "note_board",
+        tx: 22,
+        ty: 4,
+        zoneKey: "meeting-b",
+      },
+      {
+        ...common,
         templateObjectKey: "meeting-b-recorder",
         itemKey: "recorder",
         tx: 16,
@@ -74,7 +89,7 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
 
   test("listCollabDocs lists both template whiteboards with their keys", async () => {
     const { ownerId, spaceId, rows } = await newSpace("team_office");
-    const { items } = await listCollabDocs(deps, ownerId, spaceId, { limit: 20 });
+    const { items } = await listCollabDocs(deps, ownerId, spaceId, { kind: "board", limit: 20 });
     const byKey = new Map(rows.map((r) => [r.templateObjectKey, r]));
     expect(items.map((d) => d.templateObjectKey).sort()).toEqual([
       "meeting-a-whiteboard",
@@ -89,6 +104,27 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
         boardPageId: null,
       });
     }
+  });
+
+  test("world sends the built-in note board, and listCollabDocs lists its note", async () => {
+    const { ownerId, spaceId, rows } = await newSpace("team_office");
+    const row = rows.find((r) => r.templateObjectKey === "meeting-b-note-board");
+    if (!row) throw new Error("missing note board");
+    const placed = await loadPlacedSpaceItems(deps, spaceId);
+    expect(placed.map((item) => item.function).sort()).toEqual(["note_board", "recorder"]);
+    expect(placed.find((item) => item.function === "note_board")).toMatchObject({
+      spaceItemId: row.id,
+      builtin: true,
+      zoneId: row.zoneId,
+    });
+    const { items } = await listCollabDocs(deps, ownerId, spaceId, { kind: "note", limit: 20 });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({
+      spaceItemId: row.id,
+      zoneId: row.zoneId,
+      name: noteDocName(spaceId, row.id),
+      templateObjectKey: "meeting-b-note-board",
+    });
   });
 
   test("templates without a drawn map get no built-in rows yet", async () => {
@@ -133,7 +169,7 @@ describe("built-in SpaceItems of a new xóm (spec/12 §4.5)", () => {
       .from(schema.spaceItems)
       .where(eq(schema.spaceItems.id, bought.spaceItemId));
     expect(row).toMatchObject({ builtin: false, templateObjectKey: null });
-    const { items } = await listCollabDocs(deps, ownerId, spaceId, { limit: 20 });
+    const { items } = await listCollabDocs(deps, ownerId, spaceId, { kind: "board", limit: 20 });
     expect(items).toHaveLength(3);
     expect(items.find((d) => d.spaceItemId === bought.spaceItemId)?.templateObjectKey).toBeNull();
   });

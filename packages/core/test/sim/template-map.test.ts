@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
-import { FURNITURE_ITEMS } from "#src/catalog/items.ts";
-import { TEAM_OFFICE_MAP_DATA, TEST_MAP_DATA, templateBuiltinItems, templateMap } from "#src/sim/index.ts";
+import { FURNITURE_ITEMS, getFurniture } from "#src/catalog/items.ts";
+import { checkItemPlacement, itemFootprint, templateItemPlacement } from "#src/rules/item-placement.ts";
+import {
+  createMap,
+  TEAM_OFFICE_MAP_DATA,
+  TEST_MAP_DATA,
+  templateBuiltinItems,
+  templateMap,
+} from "#src/sim/index.ts";
 
 test("templates keep every zone open while private zones are deferred (spec/02 §2.2)", () => {
   for (const key of ["team_office", "club_house", "class_hall", "cozy_house"]) {
@@ -68,6 +75,41 @@ test("the team office recorder is a placed built-in item in meeting room B (spec
     },
   ]);
   expect(TEAM_OFFICE_MAP_DATA.interactables?.filter((item) => item.function === "recorder")).toEqual([]);
+});
+
+test("the team office note board hangs in meeting room B on a tile the placement rules allow (F-COL-02)", () => {
+  const items = templateBuiltinItems("team_office");
+  const [board, ...others] = items.filter((item) => item.itemKey === "note_board");
+  expect(others).toEqual([]);
+  expect(board).toEqual({
+    templateObjectKey: "meeting-b-note-board",
+    itemKey: "note_board",
+    tx: 22,
+    ty: 4,
+    dir: "down",
+    zoneKey: "meeting-b",
+  });
+  const map = createMap(templateMap("team_office"));
+  const item = getFurniture("note_board");
+  const geometry = templateItemPlacement("team_office");
+  if (!board || !item || !geometry) throw new Error("missing note board");
+  const existingItems = items
+    .filter((other) => other !== board)
+    .flatMap((other) => {
+      const definition = getFurniture(other.itemKey);
+      return definition ? [itemFootprint(definition, other)] : [];
+    });
+  expect(
+    checkItemPlacement({
+      map,
+      geometry,
+      item,
+      position: { tx: board.tx, ty: board.ty, dir: "down" },
+      existingItems,
+      existingColliders: [],
+      colliders: [],
+    }),
+  ).toEqual({ ok: true, zoneId: map.zones.find((zone) => zone.mapKey === "meeting-b")?.zoneId ?? null });
 });
 
 test("templates without a drawn map have no built-in items yet", () => {

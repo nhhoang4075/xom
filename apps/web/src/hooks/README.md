@@ -27,6 +27,7 @@ React hooks shared by several routes.
 | `use-wearable-shop.ts` | `useMyCoins` (personal Xu from `GET /me/wallets`), `useOwnedWearables` (owned item keys from `GET /me/items`), `useBuyWearable` (`POST /me/purchases` with the caller's `Idempotency-Key`; adds the bought item to the cache, then refreshes wallets and items). |
 | `use-fund.ts` | `useFundBalance`: the xóm fund balance from `GET /spaces/:spaceId/fund`. |
 | `use-collision-debug.ts` | `useCollisionDebug`: toggle for the collision debug overlay. |
+| `use-collab-session.ts` | `useCollabSession`: opens and releases the shared connection of one whiteboard page or note, with its status and the other people in it. |
 
 ## Notes
 

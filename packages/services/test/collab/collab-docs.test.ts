@@ -6,10 +6,10 @@ import { eq } from "drizzle-orm";
 import {
   copyBoardState,
   deleteBoardState,
-  findBoard,
-  loadBoardState,
+  findCollabDoc,
+  loadCollabDocState,
   publishPendingCollabContributions,
-  saveBoardState,
+  saveCollabDocState,
 } from "#src/index.ts";
 import { makeSpace, makeUser } from "#test/fixtures.ts";
 import { useServices } from "#test/setup.ts";
@@ -42,9 +42,9 @@ describe("board documents", () => {
       .set({ boardPageId: pageId })
       .where(eq(schema.spaceItems.id, board.id));
     const name = boardDocName(spaceId, pageId);
-    expect((await findBoard(deps, name))?.zoneId).toBe(board.zoneId);
-    expect(await findBoard(deps, boardDocName(deps.ids.uuid(), pageId))).toBeNull();
-    expect(await loadBoardState(deps, name)).toBeNull();
+    expect((await findCollabDoc(deps, name))?.zoneId).toBe(board.zoneId);
+    expect(await findCollabDoc(deps, boardDocName(deps.ids.uuid(), pageId))).toBeNull();
+    expect(await loadCollabDocState(deps, name)).toBeNull();
 
     const bus = deps.eventBus as MemoryEventBus;
     const seen: { busEventId: string; t: number; data: unknown }[] = [];
@@ -63,8 +63,8 @@ describe("board documents", () => {
         contributions: [{ busEventId, userId, updates: [{ id: deps.ids.uuid(), updatedAt }] }],
       };
       clock.advance(1000);
-      await saveBoardState(deps, pending);
-      expect([...(await loadBoardState(deps, name))!]).toEqual([1, 2]);
+      await saveCollabDocState(deps, pending);
+      expect([...(await loadCollabDocState(deps, name))!]).toEqual([1, 2]);
 
       await expect(
         publishPendingCollabContributions({
@@ -80,10 +80,10 @@ describe("board documents", () => {
       ).rejects.toThrow("Publish acknowledgment was lost");
 
       clock.advance(1000);
-      await saveBoardState(deps, { ...pending, state: new Uint8Array([3]) });
+      await saveCollabDocState(deps, { ...pending, state: new Uint8Array([3]) });
       await publishPendingCollabContributions(deps);
       await publishPendingCollabContributions(deps);
-      expect([...(await loadBoardState(deps, name))!]).toEqual([3]);
+      expect([...(await loadCollabDocState(deps, name))!]).toEqual([3]);
       const [row] = await deps.db.select().from(schema.collabDocs).where(eq(schema.collabDocs.name, name));
       expect(row!.updatedAt.getTime() - row!.createdAt.getTime()).toBe(1000);
       const updates = await deps.db.select().from(schema.collabRewardUpdates);
@@ -109,18 +109,18 @@ describe("board documents", () => {
     const from = deps.ids.uuid();
     const to = deps.ids.uuid();
     await deps.db.insert(schema.boardPages).values({ id: from, spaceId, name: "A" });
-    await saveBoardState(deps, {
+    await saveCollabDocState(deps, {
       name: boardDocName(spaceId, from),
       state: new Uint8Array([7, 8]),
       contributions: [],
     });
     await copyBoardState(deps, { spaceId, fromBoardPageId: from, toBoardPageId: to });
-    expect([...(await loadBoardState(deps, boardDocName(spaceId, to)))!]).toEqual([7, 8]);
+    expect([...(await loadCollabDocState(deps, boardDocName(spaceId, to)))!]).toEqual([7, 8]);
     const never = deps.ids.uuid();
     await copyBoardState(deps, { spaceId, fromBoardPageId: never, toBoardPageId: deps.ids.uuid() });
-    expect(await loadBoardState(deps, boardDocName(spaceId, never))).toBeNull();
+    expect(await loadCollabDocState(deps, boardDocName(spaceId, never))).toBeNull();
     await deleteBoardState(deps, { spaceId, boardPageId: to });
-    expect(await loadBoardState(deps, boardDocName(spaceId, to))).toBeNull();
-    expect(await loadBoardState(deps, boardDocName(spaceId, from))).not.toBeNull();
+    expect(await loadCollabDocState(deps, boardDocName(spaceId, to))).toBeNull();
+    expect(await loadCollabDocState(deps, boardDocName(spaceId, from))).not.toBeNull();
   });
 });

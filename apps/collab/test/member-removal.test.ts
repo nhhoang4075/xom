@@ -5,7 +5,7 @@ import { createDb, runMigrations, schema } from "@xom/db";
 import { removeMember } from "@xom/services";
 import { SQL } from "bun";
 import * as Y from "yjs";
-import { boardAuthentication } from "#src/authentication.ts";
+import { collabAuthentication } from "#src/authentication.ts";
 import { evictMembersOnChange } from "#src/member-eviction.ts";
 import { startCollab } from "#src/server.ts";
 
@@ -64,7 +64,7 @@ async function rig() {
   });
   const collab = startCollab({
     port: 0,
-    hooks: boardAuthentication(async ({ token }) => ({
+    hooks: collabAuthentication(async ({ token }) => ({
       userId: token,
       name: token,
       spaceId,

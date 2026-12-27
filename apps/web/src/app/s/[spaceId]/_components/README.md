@@ -19,6 +19,7 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `member-panel.tsx` | `MemberPanel`: members grouped by room, lobby and not in the xóm, with a name search. |
 | `knock-card.tsx` | `KnockCard` and `KnockItem`: pending requests to enter a locked room, with accept and decline; the timeout comes from `KNOCK_TTL_MS` in `@xom/core/rules`. |
 | `interact-prompt.tsx` | `InteractPrompt`: floating prompt next to nearby map interactables (keyboard `E` shortcut on desktop, 44 px icon button on touch devices for table tennis). |
+| `use-collab-route.ts` | `useCollabRoute`: the open whiteboard or note as route state (`?board=` or `?note=` with the SpaceItem id); only one is open at a time. |
 | `coffee-radio.tsx`, `coffee-radio.module.css` | `CoffeeRadio`: the built-in coffee corner radio. Draws the placeholder (a 1×1 tile marker and, when you are within two tiles, a ring showing its reach) and plays the station's playlist from `lib/world/radio-stations.ts` in one audio element, seeking to the shared position from `radio-playback.ts`. Fades with distance, shows "Bật âm thanh" when the browser blocks autoplay and "Radio chưa có bài nào" when no track file is in place. |
 | `table-tennis-dialog.tsx` | `TableTennisDialog`: the seated player's table tennis dialog. Throttles aim sends to 50 ms and predicts its own swing locally (one paddle nudge per accepted swing, at most once per `SWING_COOLDOWN_MS`) so feedback does not wait for the 15 Hz tick; a dashed target shows where the paddle is heading. In the waiting and result phases a link reopens the guide. |
 | `table-tennis-court.tsx` | `TableTennisCourt`: the top-down table shared by play, practice and watching: paddles (nudge keyed on `swingSeq`, optional name label), aim target, net posts, ball lifted by `ball.z` over its shadow, bounce ring at `lastBounce`, smash and spin marks, rally chip from 3 and the status pill. Ball and paddle positions are CSS variables on the court element, set each display frame from `TableTennisMotion` (`lib/world/table-tennis-track.ts`), not from React; with reduced motion the newest World frame is drawn as is. Marks and the ring change when the drawn ball gets there. |
@@ -28,6 +29,7 @@ Components of the space screen. They receive the `WorldModel` and data from `pag
 | `table-tennis-spectator-dialog.tsx` | `TableTennisSpectatorDialog`: read-only view of `table_tennis:spectator_state` with north at the top, names beside the paddles and no controls; the ball is hidden while disconnected. |
 | `use-table-tennis-spectator.ts` | `useTableTennisSpectator`: sends `table_tennis:watch` and `unwatch`, keeps the frames of the watched table only, re-sends watch after a reconnect, and turns `watch_ended` and watch rejections into toasts. Watching starts from the "Xem trận" action on the full-table toast. |
 | `hud/` | Heads-up display pieces (dock, side panel, room chip, notices). See its README. |
+| `board/`, `note/` | The whiteboard and note overlays (S11). See their READMEs. |
 
 ## Notes
 

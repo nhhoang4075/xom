@@ -46,7 +46,7 @@ export function placementPreviewAt(
   const placed = [...model.placedPurchases.values()].filter(
     (other) => other.spaceItemId !== model.liftedItemId,
   );
-  if (model.coffeeRadio) placed.push(model.coffeeRadio);
+  placed.push(...model.builtinItems);
   const existingItems = placed.flatMap((other) => {
     const definition = getFurniture(other.itemKey);
     if (!definition || other.tx === null || other.ty === null) return [];
