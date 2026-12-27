@@ -7,14 +7,16 @@ import { getMemberSettings } from "#src/spaces/spaces.ts";
 import { getUserSettings } from "#src/users/settings.ts";
 import { currentMembers } from "#src/world/members.ts";
 
-const { meetupRsvps, meetups, notifications } = schema;
+const { meetupRsvps, meetups, notifications, posts } = schema;
 
 type FollowCreatedBusEvent = Extract<BusEvent, { type: "follow.created" }>;
 type ThanksSentBusEvent = Extract<BusEvent, { type: "thanks.sent" }>;
 type MeetupInviteBusEvent = Extract<BusEvent, { type: "meetup.created" | "meetup.updated" }>;
 type CommentCreatedBusEvent = Extract<BusEvent, { type: "comment.created" }>;
+type ReactionAddedBusEvent = Extract<BusEvent, { type: "reaction.added" }>;
 type MeetupNotificationKind = "meetup_invited" | "meetup_commented";
-type SocialNotificationKind = "followed" | "thanks_received" | MeetupNotificationKind;
+type PostNotificationKind = "post_commented" | "post_reacted";
+type SocialNotificationKind = "followed" | "thanks_received" | MeetupNotificationKind | PostNotificationKind;
 
 async function createNotification(
   deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
@@ -211,5 +213,74 @@ export async function notifyMeetupCommented(
     meetupId: targetId,
     actorId: authorId,
     dedupeKey: `meetup_commented:${commentId}:${meetup.hostId}`,
+  });
+}
+
+async function notifyPostAuthor(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  input: {
+    kind: PostNotificationKind;
+    actorId: string;
+    postId: string;
+    dedupeKey: (userId: string) => string;
+  },
+): Promise<void> {
+  const [post] = await deps.db
+    .select({ authorId: posts.authorId, spaceId: posts.spaceId })
+    .from(posts)
+    .where(and(eq(posts.id, input.postId), isNull(posts.deletedAt)));
+  if (!post || post.authorId === input.actorId) return;
+  const { authorId, spaceId } = post;
+
+  if (spaceId) {
+    const members = await currentMembers({ db: deps.db }, spaceId, [authorId]);
+    if (!members.has(authorId)) return;
+    try {
+      const memberSettings = await getMemberSettings({ db: deps.db }, spaceId, authorId);
+      if (memberSettings.muteSpace) return;
+    } catch (error) {
+      if (error instanceof AppError && error.code === "not_found") return;
+      throw error;
+    }
+  }
+
+  const userSettings = await getUserSettingsOrNull(deps, authorId);
+  if (!userSettings) return;
+
+  await createNotification(deps, {
+    userId: authorId,
+    kind: input.kind,
+    spaceId,
+    data: { actorId: input.actorId, postId: input.postId },
+    dedupeKey: input.dedupeKey(authorId),
+    channels: userSettings.notifications[input.kind],
+  });
+}
+
+export async function notifyPostCommented(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  event: CommentCreatedBusEvent,
+): Promise<void> {
+  const { authorId, commentId, targetId, targetKind } = event.data;
+  if (targetKind !== "post") return;
+  await notifyPostAuthor(deps, {
+    kind: "post_commented",
+    actorId: authorId,
+    postId: targetId,
+    dedupeKey: (userId) => `post_commented:${commentId}:${userId}`,
+  });
+}
+
+export async function notifyPostReacted(
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  event: ReactionAddedBusEvent,
+): Promise<void> {
+  const { userId: actorId, targetId, targetKind } = event.data;
+  if (targetKind !== "post") return;
+  await notifyPostAuthor(deps, {
+    kind: "post_reacted",
+    actorId,
+    postId: targetId,
+    dedupeKey: (userId) => `post_reacted:${targetId}:${actorId}:${userId}`,
   });
 }
