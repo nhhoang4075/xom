@@ -1,17 +1,17 @@
-import { canSeePresence, DEFAULT_PRESENCE_AUDIENCE, type Role } from "@xom/core/rules";
+import type { Role } from "@xom/core/rules";
 import { templateBuiltinItems, templateMap } from "@xom/core/sim";
-import { type DbOrTx, listFriendMemberships, schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { CreateSpaceRequest, MemberSettings, Space, UpdateMemberSettingsRequest } from "@xom/protocol";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
-import { readSpaceLevel, readSpaceLevels } from "#src/economy/space-level.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, conflict, forbidden, notFound } from "#src/shared/errors.ts";
 import { creatorTimezone, effectiveSpaceTimezone } from "#src/spaces/space-timezone.ts";
+import { readSpaceStats, type SpaceStats } from "./space-stats.ts";
 
 import { TEMPLATE_KEYS } from "./templates.ts";
 
-const { spaces, spaceItems, spaceMembers, zones, userSettings } = schema;
+const { spaces, spaceItems, spaceMembers, zones } = schema;
 /** Một dòng bảng `spaces` đọc từ DB. */
 export type SpaceRow = typeof spaces.$inferSelect;
 
@@ -36,17 +36,15 @@ export async function memberCount(deps: Pick<Deps, "db">, spaceId: string): Prom
   return r?.n ?? 0;
 }
 
-/**
- * Đổi dòng `spaces` thành DTO `Space` cho người xem có vai trò `myRole` (null nếu không phải thành viên).
- * Stars are provisional; online presence is managed by World.
- */
 export async function toSpace(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: Pick<Deps, "db" | "clock"> & Partial<Pick<Deps, "presenceStore">>,
   s: SpaceRow,
   myRole: Role | null,
-  knownMemberCount?: number,
-  knownSpaceLevel?: Space["spaceLevel"],
+  viewerId: string | null,
+  knownStats?: SpaceStats,
 ): Promise<Space> {
+  const stats = knownStats ?? (await readSpaceStats(deps, [s.id], viewerId)).get(s.id);
+  if (!stats) throw new Error("Missing space statistics");
   const timezone = effectiveSpaceTimezone(s, deps.clock.now().getTime());
   return {
     spaceId: s.id,
@@ -58,11 +56,7 @@ export async function toSpace(
     joinPolicy: s.joinPolicy,
     ...(timezone === null ? {} : { timezone }),
     photoKey: s.photoKey,
-    spaceLevel: knownSpaceLevel ?? (await readSpaceLevel(deps, s.id)),
-    stars: { utility: 0, scenery: 0, total: 1 },
-    memberCount: knownMemberCount ?? (await memberCount(deps, s.id)),
-    // presence lives in apps/world (Redis); api does not know it
-    onlineCount: 0,
+    ...stats,
     myRole,
     createdAt: s.createdAt.toISOString(),
   };
@@ -177,7 +171,7 @@ export async function createSpace(
     if (!s) throw new Error("space insert failed");
     return s;
   });
-  return toSpace(deps, row, "owner");
+  return toSpace(deps, row, "owner", userId);
 }
 
 /**
@@ -201,7 +195,7 @@ export function toMemberSettings(
 /**
  * Danh sách xóm mà user là thành viên kèm cài đặt trong xóm (MemberSettings). Xóm ghim lên đầu, còn lại mới tham gia trước.
  */
-export async function listMySpaces(deps: Pick<Deps, "db" | "clock">, userId: string) {
+export async function listMySpaces(deps: Pick<Deps, "db" | "clock" | "presenceStore">, userId: string) {
   const rows = await deps.db
     .select({
       space: spaces,
@@ -216,10 +210,10 @@ export async function listMySpaces(deps: Pick<Deps, "db" | "clock">, userId: str
     .where(and(eq(spaceMembers.userId, userId), isNull(spaces.deletedAt)))
     .orderBy(desc(spaceMembers.createdAt));
   const spaceIds = rows.map((r) => r.space.id);
-  const [counts, levels] = await Promise.all([memberCounts(deps, spaceIds), readSpaceLevels(deps, spaceIds)]);
+  const stats = await readSpaceStats(deps, spaceIds, userId);
   const items = await Promise.all(
     rows.map(async (r) => ({
-      space: await toSpace(deps, r.space, r.role, counts.get(r.space.id) ?? 0, levels.get(r.space.id) ?? 1),
+      space: await toSpace(deps, r.space, r.role, userId, stats.get(r.space.id)),
       memberSettings: toMemberSettings(r.settings, r.settingsVersion, r.updatedAt),
     })),
   );
@@ -352,36 +346,6 @@ export async function updateMemberSettings(
 /**
  * Xem một xóm. Xóm `public`/`unlisted`: ai cũng xem được; `private`: chỉ thành viên, người khác nhận `not_found` để không lộ xóm có tồn tại.
  */
-async function onlineMemberCount(
-  deps: Pick<Deps, "db" | "presenceStore">,
-  spaceId: string,
-  viewerId: string,
-): Promise<number> {
-  const members = await deps.db
-    .select({
-      userId: spaceMembers.userId,
-      audience: sql<string | null>`${userSettings.settings} #>> '{privacy,presenceVisibleTo}'`,
-    })
-    .from(spaceMembers)
-    .leftJoin(userSettings, eq(userSettings.userId, spaceMembers.userId))
-    .where(eq(spaceMembers.spaceId, spaceId));
-  const friends = new Set((await listFriendMemberships(deps.db, viewerId)).map(({ user }) => user.id));
-  const visible = members.filter(
-    ({ userId, audience }) =>
-      userId === viewerId ||
-      canSeePresence({
-        visibleTo: audience ?? DEFAULT_PRESENCE_AUDIENCE,
-        isFriend: friends.has(userId),
-        sharesSpace: true,
-      }),
-  );
-  const records = await deps.presenceStore.getMany(
-    spaceId,
-    visible.map((member) => member.userId),
-  );
-  return [...records.values()].filter((record) => record.state !== "offline").length;
-}
-
 export async function getSpace(
   deps: Pick<Deps, "db" | "clock"> & Partial<Pick<Deps, "presenceStore">>,
   spaceId: string,
@@ -391,8 +355,5 @@ export async function getSpace(
   if (!space) throw notFound("Không tìm thấy xóm.");
   const role = viewerId ? await getRole(deps, spaceId, viewerId) : null;
   if (space.visibility === "private" && !role) throw notFound("Không tìm thấy xóm.");
-  const view = await toSpace(deps, space, role);
-  const { db, presenceStore } = deps;
-  if (!viewerId || !role || !presenceStore) return view;
-  return { ...view, onlineCount: await onlineMemberCount({ db, presenceStore }, spaceId, viewerId) };
+  return toSpace(deps, space, role, viewerId);
 }

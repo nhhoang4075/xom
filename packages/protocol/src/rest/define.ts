@@ -53,19 +53,23 @@ export function endpointPath(e: Pick<Endpoint, "path" | "version" | "absolute">)
   return e.absolute ? e.path : apiPath(e.path, e.version);
 }
 
-export const endpoints: Endpoint[] = [];
-
 export function defineEndpoint<const E extends Endpoint>(e: E): E {
-  if (endpoints.some((x) => x.operationId === e.operationId))
-    throw new Error(`duplicate operationId: ${e.operationId}`);
   if (e.version !== undefined && (!Number.isInteger(e.version) || e.version < 1))
     throw new Error(`${e.operationId}: version must be an integer ≥ 1`);
   if (e.absolute && e.version !== undefined)
     throw new Error(`${e.operationId}: an absolute endpoint cannot have a version`);
   if (e.deprecated && !e.replacedBy) throw new Error(`${e.operationId}: deprecated requires replacedBy`);
-  const url = `${e.method} ${endpointPath(e)}`;
-  if (endpoints.some((x) => `${x.method} ${endpointPath(x)}` === url))
-    throw new Error(`duplicate URL: ${url}`);
-  endpoints.push(e);
   return e;
+}
+
+export function validateEndpoints(entries: readonly Endpoint[]): void {
+  const ids = new Set<string>();
+  const urls = new Set<string>();
+  for (const e of entries) {
+    if (ids.has(e.operationId)) throw new Error(`duplicate operationId: ${e.operationId}`);
+    ids.add(e.operationId);
+    const url = `${e.method} ${endpointPath(e)}`;
+    if (urls.has(url)) throw new Error(`duplicate URL: ${url}`);
+    urls.add(url);
+  }
 }

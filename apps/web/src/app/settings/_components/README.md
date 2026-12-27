@@ -13,7 +13,7 @@ Parts of the settings screens (S18). Account sections save through the optimisti
 | `setting-row.tsx` | `SettingRow`: one row with title, hint and a control (`switch`, `select`, `segmented` or `action`); select and segmented rows stack on a phone. |
 | `account-section.tsx` | `AccountSection`: profile, email, data download and account deletion (the last two "Sắp có"). |
 | `avatar-editor.tsx` | `AvatarEditor`: choose, crop, preview, upload and remove the profile photo. |
-| `profile-form.tsx` | `ProfileForm`: display name, handle, bio, affiliation and newline-separated skills, saved with a button; shows the handle change window and next eligible date. |
+| `profile-form.tsx` | `ProfileForm`: display name, handle, and bio, saved with a button; shows the handle change window and next eligible date. |
 | `appearance-section.tsx` | `AppearanceSection`: theme, language, time zone and reduced motion. |
 | `notifications-section.tsx` | `NotificationsSection`: the kind x channel table of switches, including browser Web Push setup. |
 | `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, "đang tập trung" and recaps ("Sắp có"). |

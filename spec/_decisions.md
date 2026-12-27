@@ -2,6 +2,14 @@
 
 This file lists the design decisions that stand today. A design change is recorded here and reflected in the relevant spec in the same change. The spec describes current behavior; this file records the decisions behind it.
 
+## Explore card avatars (2026-12-28)
+
+The owner replaced the S6 map thumbnail with the space photo or the first letter of the space name so xóms using the same template are easier to distinguish.
+
+## Device check shortcut (2026-12-28)
+
+The owner requested a skip control on S9 so returning members can opt out directly during entry. Previously only device settings exposed `skipPrejoin`. S9 now saves the opt-in on entry, keeping the existing device scope and default of off.
+
 ## Documentation and product scope
 
 ### Documentation describes the current system only; old material is archived outside the repo (project owner, 27/12/2026)
@@ -27,6 +35,10 @@ This file lists the design decisions that stand today. A design change is record
 ### Presence privacy uses mutual friends and shared xóms (project owner, 23/12/2026)
 - Presence audiences are `everyone`, `friends`, `shared_spaces`, and `nobody`; friends are mutual follows and the default is `friends`.
 - Spec: `spec/02-domain.md` §§5, 6.1; `spec/05-api.md` §8; `spec/11-screens.md` S18.
+
+### Remove school or workplace and skills from profiles (project owner, 28/12/2026)
+- The owner considers these fields unnecessary. Remove both from account settings, public profiles, API payloads and storage. Keep XP progress, streaks and the 30-day handle change limit from the previous decision.
+- Spec: F-SOC-01, S5, S18, user profile and identity schema.
 
 ### Profiles show affiliation, skills, XP progress, and streak (project owner, 27/12/2026)
 - The profile includes these public fields and limits handle changes to once per 30 days, with a persisted timestamp and `429 rate_limited` response before eligibility.

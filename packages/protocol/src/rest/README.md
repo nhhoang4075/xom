@@ -6,9 +6,9 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 
 | File | Responsibility |
 |---|---|
-| `index.ts` | constants (`API_BASE`, `IDEMPOTENCY_HEADER`, `REFRESH_COOKIE`, `ACCESS_TOKEN_TTL_SECONDS`) and the import order that sets the endpoint order in OpenAPI |
-| `define.ts` | `defineEndpoint`, the `Endpoint` type, rate limit types, `apiPath`, `endpointPath`, `endpoints` |
-| `endpoint-map.ts` | `EndpointMap`, `OperationId`, `endpointById` (types from `operationId` to the declaration) |
+| `index.ts` | constants (`API_BASE`, `IDEMPOTENCY_HEADER`, `REFRESH_COOKIE`, `ACCESS_TOKEN_TTL_SECONDS`) and public exports |
+| `define.ts` | `defineEndpoint`, the `Endpoint` type, rate limit types, `apiPath`, `endpointPath`, `validateEndpoints` |
+| `endpoint-map.ts` | Ordered `endpoints` for OpenAPI, `EndpointMap`, `OperationId`, `endpointById` (types from `operationId` to the declaration) |
 | `users.ts` | auth, me, profile, look, settings, follows, photo reads, JWKS, connection tokens |
 | `spaces.ts` | spaces, zones, members, invites, bans, items, purchases, votes, wallets, fund, quests, stats (still has its comments: an open teammate PR touches it) |
 | `activity.ts` | files, chat, collab docs, meetups, focus, streak, tree, guestbook, media tokens, recordings, thanks |
@@ -26,7 +26,7 @@ Purpose: the REST contract for `apps/api`. Each endpoint is declared once with `
 - `auth`: `public`, `optional` (personalised when a token is present), `user` (Bearer AccessToken), `refresh` (refresh cookie) or `signature` (LiveKit webhook signature).
 - `version` is raised only for a breaking change. The new declaration uses the same `path`, `version: 2` and a new `operationId`; the old one is marked `deprecated` with `replacedBy`.
 - `absolute: true` keeps the path without a version prefix (for example `/.well-known/jwks.json`). It cannot be combined with `version`.
-- `defineEndpoint` throws on a duplicate `operationId`, a duplicate method plus URL, an invalid version, `absolute` with `version`, or `deprecated` without `replacedBy`. Whether `replacedBy` exists is checked by the tests, because the replacement may be declared later.
+- `defineEndpoint` has no registration side effects. The assembled list is checked by `validateEndpoints` for duplicate operation IDs and method/URL pairs. `defineEndpoint` throws on an invalid version, `absolute` with `version`, or `deprecated` without `replacedBy`. Whether `replacedBy` exists is checked by the tests, because the replacement may be declared later.
 - `response: null` means 204 No Content. `status` defaults to 200 (201 for creates when declared).
 - `rateLimit` can list several structured rules; a request that exceeds a rule gets 429 unless it sets `onLimit: "continue"`. Scopes: user, IP, target email, token in a link, or a user inside a space. An IP rule can set `distinctBy: "email"` to count normalized email digests once per window. OpenAPI exposes these rules as `x-xom-rate-limit`.
 - `contentType` overrides JSON (for example `text/calendar`).

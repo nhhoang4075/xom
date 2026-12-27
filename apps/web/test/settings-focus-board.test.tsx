@@ -55,12 +55,13 @@ test("FocusBoard shows the totals, switches to weeks and asks only for the calle
 
   const [{ createRoot }, { FocusBoard }] = await Promise.all([
     import("react-dom/client"),
-    import("../src/app/settings/_components/focus-board.tsx"),
+    import("#src/app/settings/_components/focus-board.tsx"),
   ]);
   const container = browser.document.createElement("div");
   browser.document.body.append(container);
   const root = createRoot(container as unknown as Element);
-  const rows = () => Array.from(container.querySelectorAll("li")).map((row) => row.textContent);
+  const rows = () =>
+    Array.from(container.querySelectorAll("li button")).map((row) => row.getAttribute("aria-label"));
 
   try {
     await act(async () => {
@@ -77,12 +78,17 @@ test("FocusBoard shows the totals, switches to weeks and asks only for the calle
       "1 giờ 15 phút",
       "2 giờ",
     ]);
-    expect(rows()).toEqual(["Hôm nay1 giờ 15 phút", "T2 21/1245 phút", "CN 20/1230 phút"]);
+    expect(rows()).toEqual(["CN 20/12, 30 phút", "T2 21/12, 45 phút", "Hôm nay, 1 giờ 15 phút"]);
+    const first = container.querySelector("li button") as unknown as HTMLElement | null;
+    if (!first) throw new Error("missing day");
+    expect(first.querySelector("span span")?.getAttribute("style")).toContain("40%");
+    await act(async () => first.click());
+    expect(first.getAttribute("aria-pressed")).toBe("true");
 
     const week = container.querySelector('input[value="week"]') as unknown as HTMLElement | null;
     if (!week) throw new Error("the week option is missing");
     await act(async () => week.click());
-    expect(rows()).toEqual(["Tuần này2 giờ", "14/12 – 20/1230 phút"]);
+    expect(rows()).toEqual(["14/12 – 20/12, 30 phút", "Tuần này, 2 giờ"]);
     expect(requested).toEqual(["/v1/me/focus-stats?days=56"]);
   } finally {
     await act(async () => root.unmount());

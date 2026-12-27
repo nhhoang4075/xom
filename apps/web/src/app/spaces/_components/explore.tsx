@@ -2,7 +2,7 @@
 
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, Card, CardTray, EmptyState, Field, Icon, Skeleton } from "@xom/ui";
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FormError } from "#src/components/form-message.tsx";
@@ -43,12 +43,9 @@ export function Explore() {
   const items = spaces.data?.pages.flatMap((result) => result.items) ?? [];
 
   return (
-    <main className={page.page}>
-      <div className={page.stack}>
-        <p className={page.eyebrow}>Khám phá</p>
-        <h1 className={page.title4xl}>Tìm một xóm để ghé thăm</h1>
-      </div>
-      <div className={styles.filters}>
+    <main className={`${page.page} ${styles.explore}`}>
+      <header className={styles.filters}>
+        <h1 className={page.title4xl}>Khám phá</h1>
         <div className={styles.search}>
           <Field
             className={styles.field}
@@ -61,7 +58,11 @@ export function Explore() {
             onChange={(event) => setText(event.target.value)}
           />
         </div>
-      </div>
+        <Button variant="secondary" onClick={() => router.push("/spaces/new")}>
+          <Icon icon={Plus} size={16} />
+          Tạo xóm
+        </Button>
+      </header>
       {spaces.isPending ? (
         <div className={styles.grid} aria-busy>
           <Skeleton />
@@ -85,7 +86,6 @@ export function Explore() {
               message={
                 q ? "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" : "Chưa có xóm công khai nào"
               }
-              action={{ label: "Tạo xóm", onClick: () => router.push("/spaces/new") }}
             />
           </Card>
         </CardTray>

@@ -2,19 +2,19 @@ import { schema } from "@xom/db";
 import type { EndpointMap, Member, Space } from "@xom/protocol";
 import { and, count, desc, eq, ilike, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { z } from "zod";
-import { readSpaceLevels } from "#src/economy/space-level.ts";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
 import { cancelPendingJoinRequests, publishJoinResolved } from "./join-request-ending.ts";
 import { toMember } from "./members.ts";
-import { memberCounts, toSpace } from "./spaces.ts";
+import { readSpaceStats } from "./space-stats.ts";
+import { toSpace } from "./spaces.ts";
 import { maxMembersOf } from "./templates.ts";
 
 const { spaces, spaceMembers, spaceBans } = schema;
 
 export async function listSpaces(
-  deps: Pick<Deps, "db" | "config" | "clock">,
+  deps: Pick<Deps, "db" | "config" | "clock" | "presenceStore">,
   viewerId: string | null,
   query: z.output<EndpointMap["listSpaces"]["query"]>,
 ): Promise<{ items: Space[]; nextCursor: string | null }> {
@@ -56,17 +56,11 @@ export async function listSpaces(
       : [];
   const roles = new Map(memberships.map((member) => [member.spaceId, member.role]));
   const spaceIds = pageRows.map(({ space }) => space.id);
-  const [counts, levels] = await Promise.all([memberCounts(deps, spaceIds), readSpaceLevels(deps, spaceIds)]);
+  const stats = await readSpaceStats(deps, spaceIds, viewerId);
   return {
     items: await Promise.all(
       pageRows.map(async ({ space }) =>
-        toSpace(
-          deps,
-          space,
-          roles.get(space.id) ?? null,
-          counts.get(space.id) ?? 0,
-          levels.get(space.id) ?? 1,
-        ),
+        toSpace(deps, space, roles.get(space.id) ?? null, viewerId, stats.get(space.id)),
       ),
     ),
     nextCursor:

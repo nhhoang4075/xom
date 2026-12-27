@@ -32,7 +32,7 @@ Priority describes product importance: P0 is core, P1 is next, and P2 is later. 
 
 | Code | Status | Priority | Feature (from the user's side) | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
-| F-SOC-01 | Built | P0 | Profile: profile photo, display name, `@handle`, bio, affiliation, skills, level, and streak | `handle` is unique and matches `[a-z0-9_]{3,30}`. A user can change it once every 30 days. The profile shows affiliation, skills, level, XP progress, and the current streak summary. | F-ACC-01 |
+| F-SOC-01 | Built | P0 | Profile: profile photo, display name, `@handle`, bio, level, and streak | `handle` is unique and matches `[a-z0-9_]{3,30}`. A user can change it once every 30 days. The profile shows level, XP progress, and the current streak summary. | F-ACC-01 |
 | F-SOC-02 | Built | P0 | Follow people, view mutual follows as friends, and see which xóm friends are in | Online friends update within 5 seconds after entering a xóm. The list respects each user’s presence visibility setting. | F-SOC-01 |
 | F-SOC-03 | Built | P0 | Text and photo posts, reactions, and comments | Posts support up to 4 photos. Xóm posts are visible to members. Posts and images follow the access rules in `02-domain.md` §5.1. | F-SOC-01 |
 | F-SOC-04 | Built | P0 | Feed of xóm posts and posts by people you follow | Newest first, 20 posts per page with a cursor; readers only see posts allowed by their audience. Reactions and comments update in the feed. | F-SOC-03 |

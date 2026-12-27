@@ -152,7 +152,10 @@ export class MeController {
   /** `GET /me/spaces`: các xóm mà tôi là thành viên. */
   @Get("me/spaces")
   async mySpaces(@AuthUserId() userId: string) {
-    const out = await listMySpaces({ db: this.db, clock: this.clock }, userId);
+    const out = await listMySpaces(
+      { db: this.db, clock: this.clock, presenceStore: this.presenceStore },
+      userId,
+    );
     return contract("listMySpaces").response(out);
   }
 

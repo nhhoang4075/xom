@@ -82,11 +82,11 @@ End: if coming from an invite → go straight to the **device check** of that x�
 
 ### S5 · Profile
 
-Photo 96, name, `@handle`, bio, affiliation, skills, level + XP bar, streak (flame + number of days), "Theo dõi" (Follow), "Bạn bè" (Friends, opens the friends list), and a status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) when allowed by privacy settings. Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Collection). The whole character (head to toe, no frame) stands at the right side of the header card. Does **not** show a ranking of total focus hours. Direct messages remain inside a xóm.
+Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), "Theo dõi" (Follow), "Bạn bè" (Friends, opens the friends list), and a status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) when allowed by privacy settings. Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Collection). The whole character (head to toe, no frame) stands at the right side of the header card. Does **not** show a ranking of total focus hours. Direct messages remain inside a xóm.
 
 ### S6 · Explore xóms
 
-A search box by xóm name; grid of xóm cards: map thumbnail, name, description, member count, online count, space stars, space level, button "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the button is "Xin tham gia" (Ask to join); while the request is pending the card shows "Đang chờ duyệt" (Waiting for approval), "đã gửi N ngày trước" (sent N days ago) and "Huỷ yêu cầu" (Cancel the request); a member sees "Vào xóm"). A non-member who opens the link of a public or unlisted xóm gets the same choice, with "Tham gia xóm" for an `open` one. Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
+A search box by xóm name; grid of xóm cards: space photo (the first letter of the xóm name when absent), name, description, member count, online count, space stars, space level, button "Tham gia" (Join, shown to a non-member of an `open` xóm; for an `approval` xóm the button is "Xin tham gia" (Ask to join); while the request is pending the card shows "Đang chờ duyệt" (Waiting for approval), "đã gửi N ngày trước" (sent N days ago) and "Huỷ yêu cầu" (Cancel the request); a member sees "Vào xóm"). A non-member who opens the link of a public or unlisted xóm gets the same choice, with "Tham gia xóm" for an `open` one. Empty search: "Không có xóm nào khớp. Thử từ khác hoặc tạo xóm mới" (No xóm matches. Try another word or create a new xóm).
 
 ### S7 · Create a xóm
 
@@ -116,6 +116,7 @@ Card: xóm name, map picture, inviter, number of members, "Vào xóm" (Enter xó
 │   [🎤]  [📷]  [Làm mờ nền ◐]    Làm mờ nền       ( ●)        │
 │                                  Chỉ trên thiết bị này       │
 │                                                              │
+│                                  ☐ Bỏ qua kiểm tra từ lần sau│
 │                                  [      Vào xóm       ]      │
 │                                                              │
 └──────────────────────────────────────────────────────────────┘
@@ -123,7 +124,7 @@ Card: xóm name, map picture, inviter, number of members, "Vào xóm" (Enter xó
 
 - **Components**: camera preview (mirrored self-view), mic level bar, camera/mic/speaker selection, speaker test button, background blur / background image (C4), who is in the xóm, button "Vào xóm" (Enter xóm).
 - **States**: permission not yet granted ("Xóm cần quyền dùng camera và micro" (Xóm needs permission to use the camera and microphone) + per-browser instructions); permission blocked; no device (can only chat/listen); weak machine (background blur off, text "Máy này chưa đủ mạnh cho làm mờ nền" (This machine is not powerful enough for background blur)); camera in use by another application.
-- Every choice here is a **device setting**, label "Chỉ trên thiết bị này" (Only on this device). Next time on the same machine: remember the choices, this screen can be skipped when the device setting `skipPrejoin` is on (changed in device settings, not on this screen).
+- Every choice here is a **device setting**, label "Chỉ trên thiết bị này" (Only on this device). Checking "Bỏ qua kiểm tra từ lần sau" and pressing "Vào xóm" enables `skipPrejoin` for future visits to any xóm in this browser. The checkbox defaults to unchecked. Device settings can turn the check back on.
 - **Goal**: from clicking the link to standing in the xóm < 30 seconds (flow L1).
 
 ### S10 · Inside a xóm
@@ -249,7 +250,7 @@ Settings are split into **three tiers**. Each page states its scope with a label
 
 | Tier | Where in the UI | Scope label | Items |
 |---|---|---|---|
-| **Account settings** (F-ACC-03…07, 10, 11, F-SOC-01) | `/settings`, `/settings/appearance`, `/settings/notifications`, `/settings/privacy`, `/settings/focus`, `/settings/display` | "Áp dụng trên mọi thiết bị" (Applies on every device) | Profile form: display name, handle, bio, affiliation, skills; show the next eligible date when the handle was changed within the last 30 days. Email, sign-in, delete account, download my data; appearance Sáng/Tối/Hệ thống (Light/Dark/System), language, time zone, reduced motion (Bật / Tắt / Hệ thống); notifications by kind × channel (in-app, push, email) as a table of switches following the matrix in `02-domain.md` §6.4; privacy (who can send direct messages, who sees me online, show "đang tập trung" (focusing), appear in recaps); focus (default rhythm, answer check-ins via push notification, joining a shared rhythm: Hỏi mỗi lần / Luôn nhập / Không nhập (Ask every time / Always join / Never join)); display (chat bubbles, names on the map: Hiển thị / Không hiện (Show / Hide)) |
+| **Account settings** (F-ACC-03…07, 10, 11, F-SOC-01) | `/settings`, `/settings/appearance`, `/settings/notifications`, `/settings/privacy`, `/settings/focus`, `/settings/display` | "Áp dụng trên mọi thiết bị" (Applies on every device) | Profile form: display name, handle, bio; show the next eligible date when the handle was changed within the last 30 days. Email, sign-in, delete account, download my data; appearance Sáng/Tối/Hệ thống (Light/Dark/System), language, time zone, reduced motion (Bật / Tắt / Hệ thống); notifications by kind × channel (in-app, push, email) as a table of switches following the matrix in `02-domain.md` §6.4; privacy (who can send direct messages, who sees me online, show "đang tập trung" (focusing), appear in recaps); focus (default rhythm, answer check-ins via push notification, joining a shared rhythm: Hỏi mỗi lần / Luôn nhập / Không nhập (Ask every time / Always join / Never join)); display (chat bubbles, names on the map: Hiển thị / Không hiện (Show / Hide)) |
 | **Settings in a xóm** (F-ACC-08) | `/settings/spaces` | "Chỉ trong xóm này" (Only in this xóm) | Mute this xóm's notifications (still receives requests to enter while in a room and reminders of events you attend), mute whole-xóm chat notifications, pin the xóm to the top (at most 5) |
 | **Device settings** (F-ACC-09, F-MED-06) | `/settings/devices`, the device settings dialog inside a xóm, device check | "Chỉ trên thiết bị này" (Only on this device) + computer icon | Camera, microphone, speaker, mirrored self-view, background blur / background image, noise filter, mic/camera on when entering, skip device check, outgoing/incoming quality, screen share mode, volume (master, meeting, radio and effects), last zoom level and panel layout |
 

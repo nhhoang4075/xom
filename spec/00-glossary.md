@@ -81,8 +81,6 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `handleChangedAt` | — | UTC time of the user's last handle change; null until the first change after sign-up | |
 | `displayName` | tên hiển thị | The name shown on the avatar and the profile | nickname |
 | `photoKey` | ảnh đại diện | The round photo on the profile, comments, lists | avatar, avatarUrl |
-| `Affiliation` (`affiliation`) | trường học / nơi làm việc | One optional public user field naming a school or workplace, at most 80 characters | |
-| `Skill` (`skills`) | kỹ năng | A public profile skill, at most 24 characters; a user has at most 8 skills with no case-insensitive duplicates | |
 | `xpInLevel` | — | XP earned since the threshold for the current `userLevel` | |
 | `xpToNextLevel` | — | XP needed to reach the next `userLevel`; null at the cap of level 99 | |
 | `ProfileStreak` (`streak`) | chuỗi | Public streak summary `{ current, alive }`; `current` is zero when the streak is no longer alive | |

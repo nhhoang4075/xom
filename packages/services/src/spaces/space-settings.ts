@@ -32,7 +32,9 @@ function spacePhotoContentType(spaceId: string, key: string): "image/webp" | "im
 }
 
 export async function updateSpace(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore"> & { logger: Pick<Logger, "warn"> },
+  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore" | "presenceStore"> & {
+    logger: Pick<Logger, "warn">;
+  },
   actorId: string,
   spaceId: string,
   input: z.output<typeof UpdateSpaceRequest>,
@@ -145,5 +147,5 @@ export async function updateSpace(
       deps.logger.warn(`Failed to delete old space photo ${result.oldPhotoKey}`, err);
     }
   }
-  return toSpace(deps, result.row, result.role);
+  return toSpace(deps, result.row, result.role, actorId);
 }

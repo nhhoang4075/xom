@@ -6,7 +6,7 @@ Follow controls on the public profile.
 
 | File | Responsibility |
 | --- | --- |
-| `profile-header.tsx`, `profile-header.module.css` | `ProfileHeader`: photo, the whole character standing at the right of the card (top right on a narrow screen, level with the photo), name, handle, bio, affiliation, skills, level + XP bar, streak, follower counts and the follow and friends actions. |
+| `profile-header.tsx`, `profile-header.module.css` | `ProfileHeader`: photo, the whole character standing at the right of the card (top right on a narrow screen, level with the photo), name, handle, bio, level + XP bar, streak, follower counts and the follow and friends actions. |
 | `profile-tabs.tsx`, `profile-tabs.module.css` | `ProfileTabs`: Bài đăng, Xóm, Bộ sưu tập tabs, each "Sắp có" until the API exists. |
 | `follow-button.tsx` | `FollowButton`: follow or following toggle, built on `useOptimisticPatch`. |
 

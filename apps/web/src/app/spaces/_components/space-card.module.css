@@ -1,38 +1,75 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--xom-space-3);
+  min-width: 0;
+  overflow: hidden;
 }
 
-.head {
+.body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: var(--xom-space-4);
+  padding: var(--xom-space-5);
+  min-width: 0;
+}
+
+.head,
+.actions,
+.meta,
+.meta span,
+.stats,
+.stats span {
   display: flex;
   align-items: center;
   gap: var(--xom-space-3);
 }
 
 .titles {
-  display: flex;
-  flex-direction: column;
   min-width: 0;
 }
 
-.name {
+.titles .name {
+  margin: 0 0 3px;
   overflow: hidden;
-  margin: 0;
-  font-size: var(--xom-text-md);
+  color: var(--xom-color-text);
+  font-size: var(--xom-text-lg);
   font-weight: var(--xom-font-weight-semibold);
+  letter-spacing: normal;
+  text-transform: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.meta {
+.meta,
+.stats {
+  flex-wrap: wrap;
   color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
+  font-size: var(--xom-text-xs);
+  row-gap: 2px;
+}
+
+.meta span,
+.stats span {
+  gap: 6px;
+}
+
+.online::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--xom-color-text-subtle);
+}
+
+.online[data-active="true"]::before {
+  background: var(--xom-color-success);
 }
 
 .description {
   display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
   margin: 0;
   color: var(--xom-color-text-muted);
   -webkit-box-orient: vertical;
@@ -40,9 +77,22 @@
 }
 
 .actions {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--xom-space-2);
   margin-top: auto;
+  border-top: 1px solid var(--xom-color-border);
+  padding-top: var(--xom-space-4);
+}
+
+.stats {
+  margin-right: auto;
+  font-size: var(--xom-text-sm);
+}
+
+.stats span {
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+}
+
+.stats svg {
+  color: var(--xom-color-warning);
 }

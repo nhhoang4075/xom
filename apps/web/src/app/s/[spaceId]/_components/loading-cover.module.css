@@ -65,10 +65,3 @@
     animation: none;
   }
 }
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--xom-space-2);
-}

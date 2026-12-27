@@ -16,8 +16,6 @@ export function ProfileForm() {
   const [displayName, setDisplayName] = useState("");
   const [handle, setHandle] = useState("");
   const [bio, setBio] = useState("");
-  const [affiliation, setAffiliation] = useState("");
-  const [skillsText, setSkillsText] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,8 +24,6 @@ export function ProfileForm() {
     setDisplayName(me.displayName);
     setHandle(me.handle);
     setBio(me.bio);
-    setAffiliation(me.affiliation ?? "");
-    setSkillsText(me.skills.join("\n"));
   }, [me]);
 
   const handleChangeDate = me?.handleChangedAt
@@ -51,11 +47,6 @@ export function ProfileForm() {
           displayName: displayName.trim(),
           handle: handle.trim(),
           bio: bio.trim(),
-          affiliation: affiliation.trim() || null,
-          skills: skillsText
-            .split("\n")
-            .map((skill) => skill.trim())
-            .filter(Boolean),
         }),
       );
       toast.success("Đã lưu hồ sơ");
@@ -103,19 +94,6 @@ export function ProfileForm() {
         onChange={(e) => setBio(e.target.value)}
         rows={3}
         maxLength={280}
-      />
-      <Field
-        label="Trường học / nơi làm việc"
-        value={affiliation}
-        onChange={(e) => setAffiliation(e.target.value)}
-        maxLength={80}
-      />
-      <TextareaField
-        label="Kỹ năng"
-        hint="Tối đa 8 kỹ năng, mỗi kỹ năng từ 1 đến 24 ký tự. Nhập mỗi kỹ năng trên một dòng."
-        value={skillsText}
-        onChange={(e) => setSkillsText(e.target.value)}
-        rows={4}
       />
       <p className={styles.handleLimit}>{handleLimitMessage}</p>
       <div className={styles.actions}>

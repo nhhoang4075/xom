@@ -12940,19 +12940,6 @@ components:
         bio:
           type: string
           maxLength: 280
-        affiliation:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 80
-            - type: "null"
-        skills:
-          maxItems: 8
-          type: array
-          items:
-            type: string
-            minLength: 1
-            maxLength: 24
         handleChangedAt:
           anyOf:
             - type: string
@@ -12981,8 +12968,6 @@ components:
         - displayName
         - photoKey
         - bio
-        - affiliation
-        - skills
         - handleChangedAt
         - look
         - email
@@ -15084,19 +15069,6 @@ components:
         bio:
           type: string
           maxLength: 280
-        affiliation:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 80
-            - type: "null"
-        skills:
-          maxItems: 8
-          type: array
-          items:
-            type: string
-            minLength: 1
-            maxLength: 24
         look:
           $ref: "#/components/schemas/Look"
         userLevel:
@@ -15170,8 +15142,6 @@ components:
         - displayName
         - photoKey
         - bio
-        - affiliation
-        - skills
         - look
         - userLevel
         - xpInLevel
@@ -16900,13 +16870,13 @@ components:
           type: object
           properties:
             utility:
-              type: number
+              type: integer
               minimum: 0
-              maximum: 5
+              maximum: 9007199254740991
             scenery:
-              type: number
+              type: integer
               minimum: 0
-              maximum: 5
+              maximum: 9007199254740991
             total:
               type: number
               minimum: 1
@@ -18115,19 +18085,6 @@ components:
               minLength: 1
               maxLength: 256
             - type: "null"
-        affiliation:
-          anyOf:
-            - type: string
-              minLength: 1
-              maxLength: 80
-            - type: "null"
-        skills:
-          maxItems: 8
-          type: array
-          items:
-            type: string
-            minLength: 1
-            maxLength: 24
     UpdateMeetupRequest:
       type: object
       properties:

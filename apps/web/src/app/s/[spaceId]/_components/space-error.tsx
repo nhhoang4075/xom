@@ -1,13 +1,14 @@
 "use client";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Button } from "@xom/ui";
+import { Button, Card, Icon, Logo } from "@xom/ui";
+import { Ban, DoorOpen, LockKeyhole, MapPinOff, MonitorX, RefreshCw, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormError } from "#src/components/form-message.tsx";
 import { JoinRequestAction } from "#src/components/join-request-action.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import styles from "./loading-cover.module.css";
+import styles from "./space-error.module.css";
 
 export type SpaceErrorKind =
   | "forbidden"
@@ -20,18 +21,24 @@ export type SpaceErrorKind =
   | "load_failed"
   | "unsupported_browser";
 
-const TEXT: Record<SpaceErrorKind, string> = {
-  forbidden: "Bạn chưa phải thành viên của xóm này.",
-  kicked: "Bạn đã bị mời ra khỏi xóm.",
-  banned: "Bạn đã bị cấm khỏi xóm.",
-  not_found: "Không tìm thấy xóm này.",
-  protocol_mismatch: "Có bản mới, tải lại trang.",
-  replaced: "Bạn đã mở xóm này ở tab khác.",
-  unavailable: "Không vào được xóm.",
-  load_failed: "Không mở được xóm này.",
-  unsupported_browser:
-    "Trình duyệt này không vẽ được bản đồ. Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới",
-};
+const notices = {
+  forbidden: { title: "Bạn chưa phải thành viên của xóm này", icon: LockKeyhole },
+  kicked: { title: "Bạn đã được mời ra khỏi xóm", icon: DoorOpen },
+  banned: { title: "Bạn đã bị cấm vào xóm này", icon: Ban },
+  not_found: { title: "Không tìm thấy xóm này", icon: MapPinOff },
+  protocol_mismatch: { title: "Có bản mới, tải lại trang", icon: RefreshCw },
+  replaced: {
+    title: "Xóm đang mở ở tab khác",
+    detail: "Nếu bạn chuyển sang đây, tab kia sẽ ngắt kết nối với xóm này.",
+  },
+  unavailable: { title: "Không thể kết nối với xóm", icon: WifiOff },
+  load_failed: { title: "Không tải được xóm này", icon: RefreshCw },
+  unsupported_browser: {
+    title: "Trình duyệt này không vẽ được bản đồ",
+    detail: "Bật tăng tốc phần cứng hoặc dùng Chrome, Edge, Firefox, Safari mới",
+    icon: MonitorX,
+  },
+} satisfies Record<SpaceErrorKind, { title: string; detail?: string; icon?: typeof Ban }>;
 
 export function spaceErrorKind(detail: string | undefined): SpaceErrorKind {
   if (detail === "removed") return "kicked";
@@ -70,15 +77,26 @@ function JoinFromLink({ spaceId }: { spaceId: string }) {
 
 export function SpaceError({ kind, spaceId }: { kind: SpaceErrorKind; spaceId: string }) {
   const router = useRouter();
+  const notice = notices[kind];
   const reloadable = kind === "protocol_mismatch" || kind === "replaced";
   return (
     <div className={styles.cover} role="alert">
-      <div className={styles.column}>
-        <p className={styles.name}>{TEXT[kind]}</p>
+      <Card className={styles.panel}>
+        <div aria-hidden="true" className={styles.art}>
+          {"icon" in notice ? (
+            <Icon icon={notice.icon} size={24} />
+          ) : (
+            <span className={styles.window}>
+              <Logo wordmark={false} />
+            </span>
+          )}
+        </div>
+        <h1 className={styles.title}>{notice.title}</h1>
+        {"detail" in notice ? <p className={styles.detail}>{notice.detail}</p> : null}
         <div className={styles.actions}>
           {reloadable ? (
             <Button variant="primary" onClick={() => window.location.reload()}>
-              {kind === "protocol_mismatch" ? "Tải lại trang" : "Mở lại ở tab này"}
+              {kind === "protocol_mismatch" ? "Tải lại trang" : "Chuyển sang đây"}
             </Button>
           ) : null}
           <Button variant={reloadable ? "secondary" : "primary"} onClick={() => router.push("/")}>
@@ -86,7 +104,7 @@ export function SpaceError({ kind, spaceId }: { kind: SpaceErrorKind; spaceId: s
           </Button>
           {kind === "forbidden" ? <JoinFromLink spaceId={spaceId} /> : null}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

@@ -87,7 +87,11 @@ const occurrenceQuery = (occurrence?: string) =>
   occurrence === undefined ? "" : `?occurrence=${encodeURIComponent(occurrence)}`;
 
 export const api = {
-  search: (q: string) => request<{ items: SearchResult[] }>("GET", `/search?q=${encodeURIComponent(q)}`),
+  search: (q: string, kind?: "user" | "space") =>
+    request<{ items: SearchResult[] }>(
+      "GET",
+      `/search?q=${encodeURIComponent(q)}${kind ? `&kind=${kind}` : ""}`,
+    ),
   createChatImage: (body: CreateChatImageRequest) =>
     request<{ chatImageId: string; uploadUrl: string; uploadHeaders: Record<string, string> }>(
       "POST",

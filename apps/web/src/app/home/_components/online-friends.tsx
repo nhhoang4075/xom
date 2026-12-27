@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { EmptyState, Icon, Skeleton } from "@xom/ui";
 import { Users } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Avatar } from "#src/components/avatar.tsx";
 import page from "#src/components/page.module.css";
 import { RetryNotice } from "#src/components/retry-notice.tsx";
@@ -14,7 +13,6 @@ import styles from "./online-friends.module.css";
 export const ONLINE_FRIENDS_POLL_MS = 4000;
 
 export function OnlineFriends({ userId }: { userId: string }) {
-  const router = useRouter();
   const query = useQuery({
     queryKey: ["online-friends", userId],
     queryFn: () => api.onlineFriends(),
@@ -31,13 +29,7 @@ export function OnlineFriends({ userId }: { userId: string }) {
       />
     );
   if (query.data.items.length === 0)
-    return (
-      <EmptyState
-        illustration={<Icon icon={Users} size={24} />}
-        message="Chưa có bạn bè nào online"
-        action={{ label: "Khám phá xóm", onClick: () => router.push("/spaces") }}
-      />
-    );
+    return <EmptyState illustration={<Icon icon={Users} size={24} />} message="Chưa có bạn bè nào online" />;
   return (
     <ul className={styles.list}>
       {query.data.items.map(({ user, spaceId, spaceName }) => (

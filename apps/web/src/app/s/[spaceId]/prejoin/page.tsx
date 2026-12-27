@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Button, Icon, Skeleton } from "@xom/ui";
+import { Button, Checkbox, Icon, Skeleton } from "@xom/ui";
 import { ArrowLeft, Mic, MicOff, Monitor, Video, VideoOff } from "lucide-react";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -27,6 +27,7 @@ export default function PrejoinPage() {
   const [devices, refreshDevices] = useMediaDevices();
   const [micOn, setMicOn] = useState(false);
   const [cameraOn, setCameraOn] = useState(false);
+  const [skipNextTime, setSkipNextTime] = useState(false);
   const space = useQuery({ queryKey: ["space", spaceId], queryFn: () => api.space(spaceId), enabled: !!me });
   const camera = useDeviceStream("camera", cameraOn, settings.cameraDeviceId);
   const cameraStream = useCameraBackground(camera.stream, settings);
@@ -116,12 +117,18 @@ export default function PrejoinPage() {
             Chỉ trên thiết bị này
           </p>
           <DevicePickers devices={devices} settings={settings} onChange={patch} />
+          <Checkbox
+            label="Bỏ qua kiểm tra từ lần sau"
+            checked={skipNextTime}
+            onChange={(event) => setSkipNextTime(event.currentTarget.checked)}
+          />
           <Button
             variant="primary"
             className={styles.enter}
             onClick={() => {
               const spacePath = `/s/${encodeURIComponent(spaceId)}`;
               const target = prejoinReturnPath(window.location.search, spacePath) ?? spacePath;
+              if (skipNextTime) patch({ skipPrejoin: true });
               markPrejoinPassed(spaceId, target);
               router.push(target);
             }}

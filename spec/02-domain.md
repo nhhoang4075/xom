@@ -470,8 +470,6 @@ The public `Profile.streak` is `{ current, alive }`. `current` is the displayed 
 
 ### User profile
 
-`affiliation` is one optional public text value of 1–80 characters. `skills` is a public list of at most 8 values, each 1–24 characters, with no duplicates ignoring case. Both are editable through `PATCH /me`.
-
 A user can change `handle` at most once per 30 days. The first handle selected at sign-up does not count. Store `handle_changed_at` as null until the first subsequent change; a refused change returns 429 `rate_limited` with `details.retryAt` set to the next eligible UTC timestamp and `retryAfterMs` set to the remaining wait. The server enforces this limit.
 
 ### 5.1 What happens in the xóm stays in the xóm
