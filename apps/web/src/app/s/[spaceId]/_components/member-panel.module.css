@@ -71,6 +71,7 @@
 .profileLink {
   display: inline-flex;
   border-radius: var(--xom-radius-full);
+  text-decoration: none;
 }
 
 .profileLink:hover {

@@ -8,11 +8,33 @@
 
 .loading {
   display: flex;
+  flex: 1;
+  min-height: 0;
+  padding: var(--xom-space-6) var(--xom-space-4) 0;
+  border-top: 1px solid var(--xom-color-border);
+  background: var(--xom-color-surface-sunken);
+}
+
+.sheet {
+  display: flex;
   flex-direction: column;
-  gap: var(--xom-space-3);
+  gap: var(--xom-space-4);
   box-sizing: border-box;
   width: 100%;
-  max-width: 728px;
+  max-width: 860px;
   margin: 0 auto;
-  padding: var(--xom-space-6);
+  padding: var(--xom-space-8);
+  border: 1px solid var(--xom-color-border);
+  border-bottom: 0;
+  border-radius: var(--xom-radius-lg) var(--xom-radius-lg) 0 0;
+  background: var(--xom-color-surface);
+}
+
+.sheet > .heading {
+  width: 40%;
+  height: 28px;
+}
+
+.sheet > .short {
+  width: 65%;
 }

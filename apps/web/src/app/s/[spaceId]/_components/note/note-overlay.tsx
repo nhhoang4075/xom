@@ -58,9 +58,12 @@ export function NoteOverlay({
         <NoteEditor key={session.name} session={session} user={user} viewOnly={viewOnly} />
       ) : (
         <div className={styles.loading} aria-hidden="true">
-          <Skeleton />
-          <Skeleton />
-          <Skeleton />
+          <div className={styles.sheet}>
+            <Skeleton className={styles.heading} />
+            <Skeleton />
+            <Skeleton />
+            <Skeleton className={styles.short} />
+          </div>
         </div>
       )}
     </OverlayCard>

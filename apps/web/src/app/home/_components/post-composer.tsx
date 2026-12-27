@@ -209,9 +209,11 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
               size="sm"
               className={styles.send}
               aria-label="Đăng"
-              disabled={!text.trim() || processing || create.isPending}
+              disabled={!text.trim() || processing}
+              loading={create.isPending}
+              loadingLabel="Đang đăng…"
             >
-              {create.isPending ? "Đang lưu…" : <Icon icon={ArrowUp} size={16} />}
+              <Icon icon={ArrowUp} size={16} />
             </Button>
           </div>
         </form>
