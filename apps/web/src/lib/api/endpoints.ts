@@ -145,6 +145,7 @@ export const api = {
   onlineFriends: () => request<ListOnlineFriendsResponse>("GET", "/me/friends/online"),
   buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
     request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
+  postPhotoUrl: (photoKey: string) => request<{ url: string }>("GET", `/post-photo-urls/${photoKey}`),
   createPostPhotoUpload: (req: PhotoUploadRequest) =>
     request<PhotoUploadResponse>("POST", "/me/post-photo-uploads", req),
   createPhotoUpload: (req: PhotoUploadRequest) =>

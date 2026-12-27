@@ -80,18 +80,16 @@ test("uploads post photo through its own ticket, not the avatar endpoint", async
   }
 });
 
-test("post photo fetch uses bearer authentication and avoids reuse across sessions", async () => {
+test("post photo fetch asks for the signed URL with bearer authentication", async () => {
   const original = globalThis.fetch;
   accessTokens.set({ accessToken: "test-token", accessTokenExpiresAt: "" });
   try {
     globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
-      expect(String(url)).toContain("/photos/users/a/posts/b.jpg");
+      expect(String(url)).toContain("/post-photo-urls/users/a/posts/b.jpg");
       expect(new Headers(init?.headers).get("Authorization")).toBe("Bearer test-token");
-      expect(init?.cache).toBe("no-store");
-      expect(init?.credentials).toBe("omit");
-      return new Response(new Blob(["photo"], { type: "image/jpeg" }));
+      return Response.json({ url: "https://store.example.test/signed" });
     }) as typeof fetch;
-    expect((await fetchPostPhoto("users/a/posts/b.jpg")).size).toBe(5);
+    expect(await fetchPostPhoto("users/a/posts/b.jpg")).toBe("https://store.example.test/signed");
   } finally {
     accessTokens.clear();
     globalThis.fetch = original;

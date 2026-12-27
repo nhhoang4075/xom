@@ -16,20 +16,17 @@ export function PostPhoto({ photoKey, alt }: { photoKey: string; alt: string }) 
   const ready = me !== undefined;
   useEffect(() => {
     if (!ready) return;
-    const controller = new AbortController();
-    let url: string | null = null;
-    fetchPostPhoto(photoKey, controller.signal)
-      .then((blob) => {
-        if (controller.signal.aborted) return;
-        url = URL.createObjectURL(blob);
+    let live = true;
+    fetchPostPhoto(photoKey)
+      .then((url) => {
+        if (!live) return;
         setResult({ key: photoKey, viewer, url });
       })
       .catch(() => {
-        if (!controller.signal.aborted) setResult({ key: photoKey, viewer, url: null });
+        if (live) setResult({ key: photoKey, viewer, url: null });
       });
     return () => {
-      controller.abort();
-      if (url) URL.revokeObjectURL(url);
+      live = false;
     };
   }, [photoKey, viewer, ready]);
   const current = ready && result?.key === photoKey && result.viewer === viewer ? result : null;

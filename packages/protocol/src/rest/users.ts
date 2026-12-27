@@ -558,6 +558,19 @@ export const usersEndpoints = [
       "Accepts exact user profile, space and post photo keys and returns a 1-hour signed URL. Profile and space photos use Cache-Control: public, max-age=1800 with no database read. Post photos use Cache-Control: private, max-age=1800 and answer 404 when the viewer may not read them.",
   }),
   defineEndpoint({
+    operationId: "getPostPhotoUrl",
+    method: "GET",
+    path: "/post-photo-urls/*key",
+    tag: tagUsers,
+    summary: "Signed read URL of a post photo",
+    auth: "optional",
+    permission: "follows the audience of the post that holds it, and only its uploader before that",
+    params: z.object({ key: z.string() }),
+    response: z.object({ url: z.string() }),
+    notes:
+      "Same key and audience rules as GET /photos/*key, answering 404 the same way. Returns the 1-hour signed URL as JSON, so a page that sends a bearer token never follows a cross-origin redirect.",
+  }),
+  defineEndpoint({
     operationId: "getMySettings",
     method: "GET",
     path: "/me/settings",
