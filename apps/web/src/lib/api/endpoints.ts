@@ -1,5 +1,6 @@
 import type {
   BoardPage,
+  CalendarFeed,
   ChatMessageV2Dto,
   CollabDoc,
   Comment,
@@ -354,6 +355,8 @@ export const api = {
   setRsvp: (meetupId: string, answer: MeetupRsvp["answer"]) =>
     request<Meetup>("PUT", `/meetups/${seg(meetupId)}/rsvp`, { answer }),
   listRsvps: (meetupId: string) => request<{ items: MeetupRsvp[] }>("GET", `/meetups/${seg(meetupId)}/rsvps`),
+  getCalendarFeed: () => request<CalendarFeed>("GET", "/me/calendar-feed"),
+  rotateCalendarFeed: () => request<CalendarFeed>("POST", "/me/calendar-feed/rotate"),
   listComments: (targetKind: "post" | "meetup" | "file", targetId: string, cursor?: string) => {
     const params = new URLSearchParams({ targetKind, targetId });
     if (cursor) params.set("cursor", cursor);

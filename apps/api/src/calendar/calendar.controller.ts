@@ -1,22 +1,28 @@
-import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Put, Req } from "@nestjs/common";
+import { Controller, Delete, Get, HttpCode, Inject, Patch, Post, Put, Req, Res } from "@nestjs/common";
 import type { Clock } from "@xom/core/ports/clock";
 import type { EventBus } from "@xom/core/ports/event-bus";
 import type { IdGenerator } from "@xom/core/ports/id";
 import type { Db } from "@xom/db";
+import { apiPath } from "@xom/protocol";
 import {
   cancelMeetup,
   cancelMeetupOccurrence,
   createMeetup,
+  getCalendarFeedToken,
   getMeetup,
   listAttendance,
   listMeetups,
   listRsvps,
+  renderCalendarFeed,
+  rotateCalendarFeedToken,
+  type ServiceConfig,
   setRsvp,
   updateMeetup,
   updateMeetupOccurrence,
 } from "@xom/services";
-import type { Request } from "express";
-import { CLOCK, DB, EVENT_BUS, IDS } from "#src/config/tokens.ts";
+import type { Request, Response } from "express";
+import type { ApiConfig } from "#src/config/config.ts";
+import { CLOCK, CONFIG, DB, EVENT_BUS, IDS, SERVICE_CONFIG } from "#src/config/tokens.ts";
 import { AuthUserId } from "#src/shared/auth.guard.ts";
 import { contract } from "#src/shared/contract.ts";
 
@@ -27,7 +33,44 @@ export class CalendarController {
     @Inject(CLOCK) private clock: Clock,
     @Inject(IDS) private ids: IdGenerator,
     @Inject(EVENT_BUS) private eventBus: EventBus,
+    @Inject(CONFIG) private apiConfig: ApiConfig,
+    @Inject(SERVICE_CONFIG) private config: ServiceConfig,
   ) {}
+
+  private feedUrl(token: string): string {
+    return new URL(apiPath(`/calendar-feeds/${token}`), this.apiConfig.apiOrigin).toString();
+  }
+
+  @Get("me/calendar-feed")
+  async feed(@AuthUserId() actor: string) {
+    const token = await getCalendarFeedToken(
+      { db: this.db, clock: this.clock, ids: this.ids, config: this.config },
+      actor,
+    );
+    return contract("getCalendarFeed").response({ url: this.feedUrl(token) });
+  }
+
+  @Post("me/calendar-feed/rotate")
+  @HttpCode(200)
+  async rotateFeed(@AuthUserId() actor: string) {
+    const token = await rotateCalendarFeedToken(
+      { db: this.db, clock: this.clock, ids: this.ids, config: this.config },
+      actor,
+    );
+    return contract("rotateCalendarFeed").response({ url: this.feedUrl(token) });
+  }
+
+  @Get("calendar-feeds/:feedToken")
+  async downloadFeed(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const { feedToken } = contract("downloadCalendarFeed").params(req.params);
+    const calendar = await renderCalendarFeed(
+      { db: this.db, clock: this.clock, config: this.config },
+      feedToken,
+    );
+    res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+    res.setHeader("Cache-Control", "private, no-store");
+    return contract("downloadCalendarFeed").response(calendar);
+  }
 
   @Get("spaces/:spaceId/meetups")
   async list(@Req() req: Request, @AuthUserId() actor: string) {

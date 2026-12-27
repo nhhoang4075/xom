@@ -91,10 +91,14 @@ export function seriesBounds(row: SeriesRow): { seriesStartsAt: Date | null; ser
   };
 }
 
+export function seriesEndsFrom(from: Date): SQL {
+  return gte(sql`coalesce(${meetups.seriesEndsAt}, ${meetups.endsAt})`, from.toISOString());
+}
+
 export function seriesTouches(from: Date, to: Date): SQL | undefined {
   return and(
     lte(sql`coalesce(${meetups.seriesStartsAt}, ${meetups.startsAt})`, to.toISOString()),
-    gte(sql`coalesce(${meetups.seriesEndsAt}, ${meetups.endsAt})`, from.toISOString()),
+    seriesEndsFrom(from),
   );
 }
 

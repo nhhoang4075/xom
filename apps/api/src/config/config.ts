@@ -5,6 +5,7 @@ export interface ApiConfig {
   databaseUrl: string;
   port: number;
   webOrigin: string;
+  apiOrigin: string;
   worldUrl: string;
   version: string;
   trustCfConnectingIp: boolean;
@@ -22,6 +23,14 @@ function optionalBoolean(env: Env, name: string, fallback: boolean): boolean {
   if (value === "true") return true;
   if (value === "false") return false;
   throw new Error(`${name} must be true or false`);
+}
+
+function apiOriginOf(env: Env, kind: AppEnv): string {
+  if (kind !== "production") return env.API_ORIGIN || "http://localhost:3001";
+  const origin = need(env, "API_ORIGIN");
+  if (new URL(origin).protocol !== "https:")
+    throw new Error("API_ORIGIN must be https when APP_ENV=production");
+  return origin;
 }
 
 export function loadConfig(env: Env): ApiConfig {
@@ -52,6 +61,7 @@ export function loadConfig(env: Env): ApiConfig {
     databaseUrl: need(env, "DATABASE_URL"),
     port,
     webOrigin,
+    apiOrigin: apiOriginOf(env, kind),
     worldUrl,
     version: env.APP_VERSION || "dev",
     trustCfConnectingIp: optionalBoolean(env, "TRUST_CF_CONNECTING_IP", false),
