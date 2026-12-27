@@ -342,18 +342,25 @@ test("placed purchases fill the item slots of the level while storage stays open
   expect((await getFund(deps, owner, spaceId)).balance).toBe(880);
 });
 
-test("a floor item without collision shapes cannot be bought at a position and is not charged", async () => {
-  const { owner, spaceId } = await fundedOffice("shop_no_shape", 1000);
+test("decor with collision shapes can be bought at a position and is charged once each", async () => {
+  const { owner, spaceId } = await fundedOffice("shop_decor", 1000);
+  const decor = [
+    { itemKey: "potted_plant", price: 30, name: "Chậu cây", tx: 28 },
+    { itemKey: "floor_lamp", price: 60, name: "Đèn cây", tx: 30 },
+    { itemKey: "big_plant", price: 70, name: "Cây lớn", tx: 32 },
+    { itemKey: "bench", price: 50, name: "Ghế dài", tx: 34 },
+    { itemKey: "sofa", price: 80, name: "Sofa", tx: 37 },
+  ];
   await deps.db
     .insert(items)
-    .values({ itemKey: "sofa", kind: "furniture", price: 80, name: "Sofa" })
+    .values(decor.map(({ itemKey, price, name }) => ({ itemKey, kind: "furniture" as const, price, name })))
     .onConflictDoNothing();
-  await expect(
-    createSpacePurchase(deps, owner, spaceId, "test-sofa-placed", {
-      itemKey: "sofa",
-      placement: { tx: 30, ty: 15, dir: "down" },
-    }),
-  ).rejects.toMatchObject({ code: "validation_failed" });
-  expect((await getFund(deps, owner, spaceId)).balance).toBe(1000);
-  expect(await purchasedItems(spaceId)).toHaveLength(0);
+  for (const { itemKey, tx } of decor) {
+    const bought = await createSpacePurchase(deps, owner, spaceId, `test-decor-${itemKey}`, {
+      itemKey,
+      placement: { tx, ty: 15, dir: "down" },
+    });
+    expect(bought.spaceItem).toMatchObject({ itemKey, tx, ty: 15, stored: false });
+  }
+  expect((await getFund(deps, owner, spaceId)).balance).toBe(710);
 });

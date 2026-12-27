@@ -29,13 +29,24 @@ export function templateItemPlacement(templateKey: string): ItemPlacementGeometr
   return templateKey === "team_office" ? teamOfficePlacement : undefined;
 }
 
+const ONE_TILE_DECOR: readonly CollisionShape[] = [{ type: "rect", x: 2, y: 4, w: 28, h: 20 }];
+const TWO_TILE_DECOR: readonly CollisionShape[] = [{ type: "rect", x: 2, y: 4, w: 60, h: 20 }];
+
+const DECOR_COLLIDERS: Partial<Record<string, readonly CollisionShape[]>> = {
+  potted_plant: ONE_TILE_DECOR,
+  floor_lamp: ONE_TILE_DECOR,
+  big_plant: ONE_TILE_DECOR,
+  bench: TWO_TILE_DECOR,
+  sofa: TWO_TILE_DECOR,
+};
+
 export function placementColliders(item: FurnitureItem): readonly CollisionShape[] | undefined {
   if (item.placement === "wall" || item.itemKey === "rug" || item.itemKey === "mascot_cat") return [];
   if (item.itemKey === "radio") {
     return TEAM_OFFICE_DATA.items.find((placed) => placed.templateObjectKey === "pantry-radio")?.colliders
       .default;
   }
-  return undefined;
+  return DECOR_COLLIDERS[item.itemKey];
 }
 
 const WALL_ITEM_HEIGHT: Partial<Record<string, number>> = {

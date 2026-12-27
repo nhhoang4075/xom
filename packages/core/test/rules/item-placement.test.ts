@@ -8,6 +8,7 @@ import {
   templateItemPlacement,
 } from "#src/rules/item-placement.ts";
 import { createMap, type MapData, TILE_PX } from "#src/sim/map.ts";
+import { placeShapes } from "#src/sim/shapes.ts";
 import { templateMap } from "#src/sim/template-map.ts";
 
 function furniture(key: string): FurnitureItem {
@@ -162,6 +163,36 @@ test("the generated team office data matches the server map with real placement 
     expect(allowsPlacement).toBe(true);
   }
   expect(placementColliders(furniture("radio"))).toEqual([]);
-  expect(placementColliders(furniture("potted_plant"))).toBeUndefined();
+  expect(placementColliders(furniture("shelf"))).toBeUndefined();
   expect(templateItemPlacement("club_house")).toBeUndefined();
 });
+
+test.each(["potted_plant", "floor_lamp", "big_plant", "bench", "sofa"])(
+  "%s has a collision shape inside its footprint and a place in team_office",
+  (key) => {
+    const item = furniture(key);
+    const shapes = placementColliders(item);
+    expect(shapes).toHaveLength(1);
+    for (const shape of shapes ?? []) {
+      if (shape.type !== "rect") throw new Error("Expected a rectangle.");
+      expect(shape.x).toBeGreaterThanOrEqual(0);
+      expect(shape.y).toBeGreaterThanOrEqual(0);
+      expect(shape.x + shape.w).toBeLessThanOrEqual(item.footprint.w * TILE_PX);
+      expect(shape.y + shape.h).toBeLessThanOrEqual(item.footprint.h * TILE_PX);
+    }
+    const map = createMap(templateMap("team_office"));
+    const geometry = templateItemPlacement("team_office");
+    if (!geometry) throw new Error("Team office placement geometry is missing.");
+    const colliders = placeShapes(shapes ?? [], { x: 30 * TILE_PX, y: 16 * TILE_PX });
+    expect(
+      checkItemPlacement({
+        ...base,
+        map,
+        geometry,
+        item,
+        position: { tx: 30, ty: 15, dir: "down" },
+        colliders,
+      }),
+    ).toMatchObject({ ok: true });
+  },
+);
