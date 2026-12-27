@@ -7,7 +7,6 @@ import type { Deps } from "#src/shared/deps.ts";
 
 export const FILE_CLEANUP_BATCH = 100;
 const UPLOAD_URL_SETTLED_MS = HOUR_MS;
-const UPLOAD_KEY_SWEEP_WINDOW_MS = 48 * HOUR_MS;
 
 export type FileCleanupResult = { trashed: number; abandoned: number };
 type CleanupDeps = Pick<Deps, "db" | "clock" | "objectStore">;
@@ -53,17 +52,27 @@ async function purgeAll(deps: CleanupDeps, expired: SQL): Promise<number> {
 }
 
 async function clearSettledUploadKeys(deps: CleanupDeps, nowMs: number): Promise<void> {
-  const rows = await deps.db
-    .select({ objectKey: files.objectKey })
-    .from(files)
-    .where(
-      and(
-        lt(files.createdAt, new Date(nowMs - UPLOAD_URL_SETTLED_MS)),
-        gt(files.createdAt, new Date(nowMs - UPLOAD_KEY_SWEEP_WINDOW_MS)),
-        or(isNotNull(files.completedAt), isNotNull(files.deletedAt)),
-      ),
-    );
-  for (const row of rows) await deps.objectStore.delete(fileUploadKey(row.objectKey));
+  const expiredBefore = new Date(nowMs - UPLOAD_URL_SETTLED_MS);
+  let cursorId: string | undefined;
+  for (;;) {
+    const rows = await deps.db
+      .select({ id: files.id, objectKey: files.objectKey })
+      .from(files)
+      .where(
+        and(
+          lt(files.createdAt, expiredBefore),
+          or(isNotNull(files.completedAt), isNotNull(files.deletedAt)),
+          cursorId ? gt(files.id, cursorId) : undefined,
+        ),
+      )
+      .orderBy(asc(files.id))
+      .limit(FILE_CLEANUP_BATCH);
+    for (const row of rows) await deps.objectStore.delete(fileUploadKey(row.objectKey));
+    if (rows.length < FILE_CLEANUP_BATCH) return;
+    const lastRow = rows[rows.length - 1];
+    if (!lastRow) return;
+    cursorId = lastRow.id;
+  }
 }
 
 export async function purgeExpiredFiles(deps: CleanupDeps): Promise<FileCleanupResult> {

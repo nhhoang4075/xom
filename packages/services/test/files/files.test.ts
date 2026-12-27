@@ -5,6 +5,7 @@ import type { EventBus } from "@xom/core/ports/event-bus";
 import { schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol";
 import { and, eq, inArray } from "drizzle-orm";
+import { fileUploadKey } from "#src/files/file-access.ts";
 import {
   canAttachChatImage,
   canAttachChatImages,
@@ -613,6 +614,55 @@ describe("purgeExpiredFiles", () => {
     await purgeExpiredFiles(deps);
     expect(await rowOf(refused.fileId)).toBeNull();
     expect(await rowOf(done.fileId)).not.toBeNull();
+  });
+
+  test("sweeps upload keys older than 48 hours in batches and keeps fresh and served keys", async () => {
+    const { spaceId, memberId } = await seed();
+    const now = clock.now();
+    const oldCreatedAt = new Date(now.getTime() - 48 * 60 * 60 * 1000 - 1);
+    const oldIds = Array.from({ length: FILE_CLEANUP_BATCH + 5 }, () => Bun.randomUUIDv7());
+    const freshId = Bun.randomUUIDv7();
+    const oldObjectKeys = oldIds.map((id) => `spaces/${spaceId}/files/${id}`);
+    const freshObjectKey = `spaces/${spaceId}/files/${freshId}`;
+    await deps.db.insert(schema.files).values([
+      ...oldIds.map((id) => ({
+        id,
+        spaceId,
+        name: "old.pdf",
+        objectKey: `spaces/${spaceId}/files/${id}`,
+        sizeBytes: 1,
+        mime: "application/pdf",
+        uploadedBy: memberId,
+        completedAt: oldCreatedAt,
+        createdAt: oldCreatedAt,
+        updatedAt: oldCreatedAt,
+      })),
+      {
+        id: freshId,
+        spaceId,
+        name: "fresh.pdf",
+        objectKey: freshObjectKey,
+        sizeBytes: 1,
+        mime: "application/pdf",
+        uploadedBy: memberId,
+        completedAt: now,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]);
+    for (const objectKey of [...oldObjectKeys, freshObjectKey]) {
+      putObject(objectKey, PDF);
+      putObject(fileUploadKey(objectKey), PDF);
+    }
+
+    await purgeExpiredFiles(deps);
+
+    for (const objectKey of oldObjectKeys) {
+      expect(objectExists(fileUploadKey(objectKey))).toBe(false);
+      expect(objectExists(objectKey)).toBe(true);
+    }
+    expect(objectExists(fileUploadKey(freshObjectKey))).toBe(true);
+    expect(objectExists(freshObjectKey)).toBe(true);
   });
 
   test("an upload left pending for more than 24 hours loses its object and its row", async () => {
