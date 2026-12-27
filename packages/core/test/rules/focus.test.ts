@@ -5,6 +5,8 @@ import {
   focusApply,
   focusMinutesByDay,
   focusNextDeadline,
+  focusStatsByDay,
+  focusStatsFirstDay,
   FOCUS_CHECK_INTERVAL_MS as H,
   rhythmPhaseAt,
   startFocus,
@@ -211,5 +213,46 @@ describe("focus reward work by local day", () => {
         timeZoneAt: () => "UTC",
       }).map(({ minutes }) => minutes),
     ).toEqual([5]);
+  });
+});
+
+describe("focus time board", () => {
+  const monday = Date.parse("2026-12-21") / 86_400_000;
+  const wednesday = monday + 2;
+
+  test("lists every day up to today and sums the week from Monday", () => {
+    const stats = focusStatsByDay(
+      [
+        { day: monday - 1, minutes: 90 },
+        { day: monday, minutes: 30 },
+        { day: wednesday, minutes: 10 },
+        { day: wednesday, minutes: 15 },
+      ],
+      wednesday,
+      4,
+    );
+    expect(stats).toEqual({
+      todayMinutes: 25,
+      weekMinutes: 55,
+      daily: [
+        { day: monday - 1, minutes: 90 },
+        { day: monday, minutes: 30 },
+        { day: monday + 1, minutes: 0 },
+        { day: wednesday, minutes: 25 },
+      ],
+    });
+  });
+
+  test("the week is complete even when fewer days are asked for", () => {
+    expect(focusStatsFirstDay(wednesday, 1)).toBe(monday);
+    expect(focusStatsFirstDay(wednesday, 7)).toBe(wednesday - 6);
+    const stats = focusStatsByDay([{ day: monday, minutes: 40 }], wednesday, 1);
+    expect(stats).toEqual({ todayMinutes: 0, weekMinutes: 40, daily: [{ day: wednesday, minutes: 0 }] });
+  });
+
+  test("adds fractions of a minute within a day before rounding down", () => {
+    const parts = [0.1, 0.2, 0.7].map((minutes) => ({ day: wednesday, minutes }));
+    expect(focusStatsByDay(parts, wednesday, 1).todayMinutes).toBe(1);
+    expect(focusStatsByDay([{ day: wednesday, minutes: 1.99 }], wednesday, 1).todayMinutes).toBe(1);
   });
 });

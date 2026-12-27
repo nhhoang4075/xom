@@ -1,5 +1,6 @@
 import { type Rhythm, type RhythmPhase, rhythmPhaseAt } from "@xom/core/rules/focus";
 import type { FocusSessionBrief, ServerMessage, ZoneRhythm } from "@xom/protocol";
+import { focusTotalText } from "#src/lib/focus-board.ts";
 import type { RhythmBreak } from "#src/lib/media/types.ts";
 
 export const RHYTHM_LABELS: Record<Rhythm, string> = {
@@ -120,11 +121,5 @@ export function formatFocusElapsed(elapsedMs: number): string {
 export function focusDurationText(focusedMinutes: number): string {
   const minutes = Math.max(0, Math.floor(focusedMinutes));
   if (minutes === 0) return "chưa đầy 1 phút";
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  const duration =
-    hours > 0
-      ? `${hours} giờ${remainingMinutes > 0 ? ` ${remainingMinutes} phút` : ""}`
-      : `${remainingMinutes} phút`;
-  return duration;
+  return focusTotalText(minutes);
 }

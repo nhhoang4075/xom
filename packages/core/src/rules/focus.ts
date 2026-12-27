@@ -1,5 +1,5 @@
 import type { FOCUS_END_REASONS, RHYTHM_PHASES, RHYTHMS } from "@xom/protocol/enums";
-import { dayIndex, dayStart, HOUR_MS, MINUTE_MS } from "./time.ts";
+import { dayIndex, dayStart, HOUR_MS, MINUTE_MS, weekStartDay } from "./time.ts";
 
 export type Rhythm = (typeof RHYTHMS)[number];
 export type RhythmPhase = (typeof RHYTHM_PHASES)[number];
@@ -90,6 +90,36 @@ export function focusMinutesByDay(
     from = to;
   }
   return [...result.values()].map(({ day, workMs, atMs }) => ({ day, minutes: workMs / MINUTE_MS, atMs }));
+}
+
+export interface FocusStatsByDay {
+  todayMinutes: number;
+  weekMinutes: number;
+  daily: { day: number; minutes: number }[];
+}
+
+export function focusStatsFirstDay(today: number, days: number): number {
+  return Math.min(today - days + 1, weekStartDay(today));
+}
+
+export function focusStatsByDay(
+  slices: readonly { day: number; minutes: number }[],
+  today: number,
+  days: number,
+): FocusStatsByDay {
+  const exact = new Map<number, number>();
+  for (const { day, minutes } of slices) exact.set(day, (exact.get(day) ?? 0) + minutes);
+  const wholeMinutes = (day: number) => Math.floor(Math.round((exact.get(day) ?? 0) * MINUTE_MS) / MINUTE_MS);
+  const range = (first: number) =>
+    Array.from({ length: today - first + 1 }, (_, index) => ({
+      day: first + index,
+      minutes: wholeMinutes(first + index),
+    }));
+  return {
+    todayMinutes: wholeMinutes(today),
+    weekMinutes: range(weekStartDay(today)).reduce((total, { minutes }) => total + minutes, 0),
+    daily: range(today - days + 1),
+  };
 }
 
 export type FocusState =

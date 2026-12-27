@@ -1,33 +1,16 @@
-import {
-  DAY_MS,
-  dayKey,
-  focusMinutesByDay,
-  focusReward,
-  isNewAccount,
-  rewardIdempotencyKey,
-} from "@xom/core/rules";
+import { DAY_MS, dayKey, focusReward, isNewAccount, rewardIdempotencyKey } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { BusEvent } from "@xom/protocol/bus";
 import { and, eq, gt, isNull, lte, ne } from "drizzle-orm";
 import { applyCappedReward, type RewardEngineDeps } from "#src/economy/reward-engine.ts";
 import { readReward } from "#src/economy/rewards.ts";
+import { focusSessionWork } from "#src/users/focus-session-work.ts";
 import { effectiveRewardTimeZone } from "#src/users/reward-time-zone.ts";
 import { mergeUserSettingsWithDefaults } from "#src/users/settings.ts";
 
 const { focusSessions, spaceMembers, users, userSettings } = schema;
 
-type FocusSession = typeof focusSessions.$inferSelect;
 type FocusEnded = Extract<BusEvent, { type: "focus.ended" }>;
-
-function focusSessionWork(row: FocusSession, timeZoneAt: (at: number) => string) {
-  const from = row.startedAt.getTime();
-  return focusMinutesByDay({
-    segments: row.rhythmSegments ?? [{ rhythm: row.rhythm, anchorAt: from, startedAt: from }],
-    from,
-    to: row.endedAt?.getTime() ?? from,
-    timeZoneAt,
-  });
-}
 
 export async function rewardFocusSession(deps: RewardEngineDeps, event: FocusEnded): Promise<void> {
   const { focusSessionId, userId } = event.data;

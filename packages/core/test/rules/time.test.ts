@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { dayIndex, dayKey, dayStart, splitByDay, weekIndex, weekIndexOfDay } from "#src/rules/time.ts";
+import {
+  dayIndex,
+  dayKey,
+  dayKeyOfDay,
+  dayStart,
+  splitByDay,
+  weekIndex,
+  weekIndexOfDay,
+  weekStartDay,
+} from "#src/rules/time.ts";
 
 const at = (iso: string) => Date.parse(iso);
 const HOUR = 3_600_000;
@@ -153,6 +162,12 @@ describe("weeks start on Monday", () => {
     expect(weekIndexOfDay(-3)).toBe(0);
     expect(weekIndexOfDay(-4)).toBe(-1);
     expect(weekIndexOfDay(4)).toBe(1);
+  });
+  test("weekStartDay is the Monday of every day of the week 21/12 to 27/12/2026", () => {
+    const monday = Date.parse("2026-12-21") / 86_400_000;
+    for (let day = monday; day < monday + 7; day++) expect(dayKeyOfDay(weekStartDay(day))).toBe("2026-12-21");
+    expect(dayKeyOfDay(weekStartDay(monday - 1))).toBe("2026-12-14");
+    expect(dayKeyOfDay(weekStartDay(monday + 7))).toBe("2026-12-28");
   });
   test("New_York: Sunday 23:59:59 EDT is still the previous week; Monday 00:00 EDT starts the new week (09/03/2026)", () => {
     const sun = at("2026-03-09T03:59:59Z");

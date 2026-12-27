@@ -24,6 +24,8 @@ Purpose: endpoints for the signed-in person: profile, photo upload request, acco
 | `POST /v1/push-subscriptions` | Registers this browser; an existing endpoint transfers to the signed-in user. |
 | `DELETE /v1/push-subscriptions` | Deletes this browser's subscription only if it belongs to the signed-in user. |
 | `GET /v1/me/wallets` | Xu, XP, user level, XP of the next level and the Xu earned today (`getMyWallets`). |
+| `GET /v1/me/focus-sessions` | The person's own focus sessions, newest first, signed cursor (`listMyFocusSessions`). |
+| `GET /v1/me/focus-stats` | The person's own focus minutes today, this week and per day, `days` 1 to 365, default 7 (`getMyFocusStats`). |
 | `GET /v1/me/items` | The wearables the person owns, newest first, retired styles included (`listMyItems`). |
 | `GET /v1/me/friends/online` | Friends who are online and let the caller see it, with the xóm name only (`listOnlineFriends`). |
 | `GET /v1/me/ledger` | The person's own ledger, newest first, optional `currency`, signed cursor (`listMyLedger`). |

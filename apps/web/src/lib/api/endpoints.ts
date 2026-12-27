@@ -19,6 +19,7 @@ import type {
   EmailLoginResult,
   FileDto,
   FileQuota,
+  FocusStats,
   Fund,
   FundContributionRequest,
   Invite,
@@ -127,6 +128,7 @@ export const api = {
   updateMe: (patch: UpdateMeRequest) => request<Me>("PATCH", "/me", patch),
   updateLook: (body: UpdateLookRequest) => request<Me>("PUT", "/me/look", body),
   myWallets: () => request<MyWallets>("GET", "/me/wallets"),
+  focusStats: (days: number) => request<FocusStats>("GET", `/me/focus-stats?days=${days}`),
   myItems: () => request<{ items: UserItem[] }>("GET", "/me/items"),
   buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
     request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
