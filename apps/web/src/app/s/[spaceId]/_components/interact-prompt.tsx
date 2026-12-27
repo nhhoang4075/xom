@@ -112,6 +112,7 @@ export function InteractPrompt({
                 className={styles.row}
                 aria-label={`Tương tác: ${label}${hint ? `, ${hint}` : ""}`}
                 disabled={disabled}
+                data-interact-row=""
                 data-first={index === 0 || undefined}
                 data-table-tennis={interactable.function === "table_tennis" || undefined}
                 onClick={() => onInteract(interactable)}
