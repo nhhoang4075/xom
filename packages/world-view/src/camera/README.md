@@ -16,7 +16,9 @@ Purpose: camera zoom and pointer gesture rules for the world view (`spec/12-worl
 
 - Level `near` is zoom 1, which is 32 px per tile on screen.
 - The zoom starts at 1 on every screen size.
-- The presets are 2 and 1 (`near`): whole ratios of the 32 px art, so pixels stay sharp. `MIN_ZOOM` is 1, so the zoom never goes further out (below 1 the art loses pixels unevenly, and smoothing it washes out the tile layers). The zoom never changes continuously: the wheel and the pinch jump one preset at a time.
+- The stops are 2 and 1 (`near`), 0.5 (`mid`) and 0.25 (`far`): whole ratios of the 32 px art. There are three detail levels; the two near stops preserve the existing close zoom step. `MIN_ZOOM` is 0.25.
+- A zoom step animates the camera over 400 ms, within the 300–500 ms range in `spec/10-ui.md` §4.4. Reduced motion cuts directly to the new zoom. Phaser updates the camera and overlays each frame at a 60 FPS target.
+- `+` steps in, `-` steps out, and `0` returns to the near stop (`spec/10-ui.md` §7.1). The same actions are available through `WorldView.zoomIn`, `zoomOut` and `zoomNear`.
 - A mouse wheel notch is 100 delta units (`WHEEL_STEP_DELTA`); smaller trackpad deltas are added up, and a step is followed by a 150 ms pause (`WHEEL_COOLDOWN_MS`) so a flick does not run through every preset. Scrolling up zooms in. A pinch steps when the finger distance changes by 1.25 times (`PINCH_STEP_RATIO`). These three numbers are choices of this code; the spec gives none.
 - The choice is kept on resize. The chosen preset stays on resize.
 - Map indicators (name, label, bubble) are scaled by `1 / zoom`, so they keep the same size on screen at every zoom (`spec/12-world.md` §6).

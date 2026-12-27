@@ -26,6 +26,8 @@ import { WallSprites } from "#src/scene/wall-sprites.ts";
 import { ZoneOverlay } from "#src/scene/zone-overlay.ts";
 import type { AvatarSnapshot, ViewRect, WorldColors, WorldViewSource } from "#src/scene-input.ts";
 
+const ZOOM_ANIMATION_MS = 400;
+
 export interface WorldSceneOptions {
   map: RenderMap;
   collision: MapData;
@@ -53,6 +55,7 @@ export class WorldScene extends Phaser.Scene {
   private collisionDebug: boolean;
   private followed: Phaser.GameObjects.GameObject | undefined;
   private zoomState!: ZoomState;
+  private zoomTween: Phaser.Tweens.Tween | undefined;
   private mapPx!: Size;
   private readonly wheel = new WheelStepper();
   private readonly pinch = new PinchStepper();
@@ -92,7 +95,7 @@ export class WorldScene extends Phaser.Scene {
     this.collisionOverlay = new CollisionOverlay(this, collision, this.doors, map.hitbox);
     this.collisionOverlay.setVisible(this.collisionDebug);
 
-    this.zones = new ZoneOverlay(this, map, colors);
+    this.zones = new ZoneOverlay(this, map, collision.doors ?? [], colors);
     this.eventSigns = new EventSigns(
       this,
       map,
@@ -162,11 +165,32 @@ export class WorldScene extends Phaser.Scene {
     return { width: this.scale.width, height: this.scale.height };
   }
 
-  private applyZoom(): void {
+  private applyZoom(animate = false): void {
     const cam = this.cameras.main;
     const zoom = this.zoomState.zoom();
-    const bounds = cameraBounds(this.mapPx, this.opts.map.pad * TILE_PX, zoom, this.viewport());
-    cam.setZoom(zoom);
+    this.zoomTween?.stop();
+    this.zoomTween = undefined;
+    if (!animate) {
+      cam.setZoom(zoom);
+      this.updateCameraBounds();
+      return;
+    }
+    this.zoomTween = this.tweens.add({
+      targets: cam,
+      zoom,
+      duration: this.opts.source.reducedMotion() ? 1 : ZOOM_ANIMATION_MS,
+      ease: "Sine.easeInOut",
+      onUpdate: () => this.updateCameraBounds(),
+      onComplete: () => {
+        this.zoomTween = undefined;
+        this.updateCameraBounds();
+      },
+    });
+  }
+
+  private updateCameraBounds(): void {
+    const cam = this.cameras.main;
+    const bounds = cameraBounds(this.mapPx, this.opts.map.pad * TILE_PX, cam.zoom, this.viewport());
     cam.setBounds(bounds.x, bounds.y, bounds.width, bounds.height);
   }
 
@@ -178,6 +202,11 @@ export class WorldScene extends Phaser.Scene {
     this.stepZoom(direction);
   }
 
+  zoomNear(): void {
+    this.zoomState.resetNear();
+    this.applyZoom(true);
+  }
+
   viewRect(): ViewRect | null {
     if (!this.zoomState) return null;
     const { x, y, width, height } = this.cameras.main.worldView;
@@ -187,7 +216,7 @@ export class WorldScene extends Phaser.Scene {
   private stepZoom(direction: ZoomDirection | null): void {
     if (!direction) return;
     this.zoomState.step(direction);
-    this.applyZoom();
+    this.applyZoom(true);
   }
 
   private pinchZoom(): void {
@@ -232,10 +261,11 @@ export class WorldScene extends Phaser.Scene {
     const { source } = this.opts;
     const avatars: AvatarSnapshot[] = [...source.avatars(performance.now())];
     this.pinchZoom();
+    const zones = [...source.zones()];
     this.avatars.update(avatars, performance.now(), cam.zoom, this.hoverPoint(cam), source.display());
-    this.zones.update(source.zones(), cam.zoom);
-    this.eventSigns.update(source.zones(), cam.zoom);
-    this.lockSigns.update(source.zones());
+    this.zones.update(zones, avatars, cam.zoom);
+    this.eventSigns.update(zones, cam.zoom);
+    this.lockSigns.update(zones);
     this.path.update(source.path(), cam.zoom, performance.now());
     this.items.update(this.doors);
     this.editGrid?.setVisible(this.opts.source.editing?.() ?? false);

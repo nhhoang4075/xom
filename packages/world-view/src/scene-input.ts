@@ -23,6 +23,7 @@ export interface AvatarSnapshot {
   look: Look;
   walking: boolean;
   presence: string;
+  publishing: boolean;
   activity: AvatarActivity | null;
   zoneId: string | null;
   recording: boolean;
@@ -32,6 +33,7 @@ export interface AvatarSnapshot {
 }
 
 export interface ZoneSnapshot {
+  zoneId: string;
   mapKey: string;
   name: string;
   privacy: string;
@@ -57,6 +59,7 @@ export interface MapDisplaySettings {
 
 export interface WorldViewSource {
   display(): MapDisplaySettings;
+  reducedMotion(): boolean;
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;
