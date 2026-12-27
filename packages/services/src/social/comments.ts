@@ -1,5 +1,5 @@
 import { can } from "@xom/core/rules";
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { Comment, CreateCommentRequest } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
@@ -30,7 +30,7 @@ export function commentTargetId(row: typeof comments.$inferSelect): string {
 }
 
 export async function getCommentTarget(
-  deps: Pick<Deps, "db">,
+  deps: { db: DbOrTx },
   actorId: string | null,
   targetKind: CommentKind,
   targetId: string,
@@ -171,7 +171,7 @@ export async function createComment(
 }
 
 export async function deleteComment(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: { db: DbOrTx } & Pick<Deps, "clock">,
   actorId: string,
   commentId: string,
 ): Promise<void> {

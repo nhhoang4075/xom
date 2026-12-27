@@ -1,4 +1,4 @@
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { ReportTargetPreview } from "@xom/protocol";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { deleteChatMessage, findVisibleChatMessage } from "#src/chat/chat-history.ts";
@@ -61,7 +61,7 @@ export async function findReportTargetSpace(
 }
 
 export async function removeReportTarget(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore">,
+  deps: { db: DbOrTx } & Pick<Deps, "clock" | "ids" | "eventBus" | "objectStore">,
   actorId: string,
   { targetKind, targetId }: ReportTargetRef,
 ): Promise<void> {

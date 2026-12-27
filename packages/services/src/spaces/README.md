@@ -115,7 +115,7 @@ Purpose: spaces, their members, roles, invites, member settings and pinning. A s
 
 - `createReport` finds the target the way the reporter would read it, so content they cannot view is `not_found`. The report belongs to the xóm that holds the content; direct messages, people, xóm and posts outside a xóm have no `space_id`.
 - A file is locked while its open reports are counted (`reportHidesFile` in core), so parallel reports cannot miss the limit. `files.hidden_at` is cleared by the decision.
-- `resolveReport` with `removeTarget` calls the delete use case of the content first, which checks permission and publishes its event. Content that is already gone counts as removed. The decision then closes every open report of the same target.
+- `resolveReport` first locks every open report of the same target, so of two people deciding at once only one acts and the other gets `conflict` (or the same result for the same decision). With `removeTarget` it then calls the delete use case of the content, which checks permission; content that is already gone counts as removed. Removal and decision commit together, and the events of the delete use case are published after the commit; a bus failure is logged and does not fail the request.
 - Guestbook entries cannot be viewed yet, so reporting one is `not_found`.
 
 ## Testing

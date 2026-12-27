@@ -1,6 +1,6 @@
 import { can } from "@xom/core/rules";
 import { isRestorable } from "@xom/core/rules/files";
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { FileDto } from "@xom/protocol";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { FILE_NOT_FOUND, fileWithRole } from "#src/files/file-access.ts";
@@ -12,7 +12,7 @@ import { conflict, forbidden, notFound } from "#src/shared/errors.ts";
 const { files } = schema;
 
 export async function deleteFile(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore">,
+  deps: { db: DbOrTx } & Pick<Deps, "clock" | "ids" | "eventBus" | "objectStore">,
   actorId: string,
   fileId: string,
 ): Promise<void> {

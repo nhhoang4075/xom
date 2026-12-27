@@ -28,7 +28,7 @@ const { meetups, meetupRsvps, spaceBans, spaceMembers, users } = schema;
 type MeetupRow = typeof meetups.$inferSelect;
 type OccurrenceView = MeetupRow & { occurrence: string };
 
-async function requireMeetupMember(deps: Pick<Deps, "db">, spaceId: string, actorId: string) {
+async function requireMeetupMember(deps: { db: DbOrTx }, spaceId: string, actorId: string) {
   const membership = await requireMember(deps, spaceId, actorId);
   const [ban] = await deps.db
     .select({ userId: spaceBans.userId })
@@ -185,7 +185,7 @@ export async function hydrateOne(
 }
 
 export async function getVisibleMeetupRow(
-  deps: Pick<Deps, "db">,
+  deps: { db: DbOrTx },
   actorId: string,
   meetupId: string,
 ): Promise<{

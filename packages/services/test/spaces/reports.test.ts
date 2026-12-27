@@ -225,6 +225,68 @@ describe("resolveReport", () => {
     expect((await resolveReport(deps, f.owner, late.reportId, decision)).state).toBe("resolved");
   });
 
+  test("removal waits for a decision in progress and keeps the content when that one dismissed it", async () => {
+    const f = await fixture();
+    const events: BusEvent[] = [];
+    const eventBus = {
+      subscribe: deps.eventBus.subscribe.bind(deps.eventBus),
+      publish: async (event: BusEvent) => void events.push(event),
+    };
+    const targetId = await addMessage(f);
+    const { reportId } = await createReport(deps, f.guest, {
+      targetKind: "chat_message",
+      targetId,
+      reason: "spam",
+    });
+    const deletedAt = async () =>
+      (await deps.db.select().from(chatMessages).where(eq(chatMessages.id, targetId)))[0]?.deletedAt;
+    const locked = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+    const dismissal = deps.db.transaction(async (tx) => {
+      await tx.select().from(reports).where(eq(reports.id, reportId)).for("update");
+      locked.resolve();
+      await release.promise;
+      await tx
+        .update(reports)
+        .set({ state: "dismissed", resolvedBy: f.owner, resolvedAt: clock.now() })
+        .where(eq(reports.id, reportId));
+    });
+    await locked.promise;
+    const removal = codeOf(
+      resolveReport({ ...deps, eventBus }, f.admin, reportId, { state: "resolved", removeTarget: true }),
+    );
+    await Bun.sleep(300);
+    expect(await deletedAt()).toBeNull();
+    release.resolve();
+    await dismissal;
+    expect(await removal).toBe("conflict");
+    expect(await deletedAt()).toBeNull();
+    expect(events).toHaveLength(0);
+  });
+
+  test("two people deciding at once on reports of the same content leave one consistent result", async () => {
+    const f = await fixture();
+    for (let round = 0; round < 5; round++) {
+      const targetId = await addMessage(f);
+      const report = (userId: string) =>
+        createReport(deps, userId, { targetKind: "chat_message", targetId, reason: "spam" });
+      const first = await report(f.guest);
+      const second = await report(f.second);
+      const [dismissing, removing] = await Promise.all([
+        codeOf(resolveReport(deps, f.owner, first.reportId, { state: "dismissed", removeTarget: false })),
+        codeOf(resolveReport(deps, f.admin, second.reportId, { state: "resolved", removeTarget: true })),
+      ]);
+      expect([dismissing, removing].sort()).toEqual(["conflict", "no error"]);
+      const [message] = await deps.db.select().from(chatMessages).where(eq(chatMessages.id, targetId));
+      const rows = await deps.db.select().from(reports).where(eq(reports.targetId, targetId));
+      const removed = removing === "no error";
+      expect(message?.deletedAt != null).toBe(removed);
+      expect(rows.map((row) => row.state)).toEqual(
+        removed ? ["resolved", "resolved"] : ["dismissed", "dismissed"],
+      );
+    }
+  });
+
   test("only owner and admin of the xóm that holds the content decide", async () => {
     const f = await fixture();
     const other = await fixture();

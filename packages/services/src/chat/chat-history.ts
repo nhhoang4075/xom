@@ -1,5 +1,5 @@
 import { can, canEnterPrivateZone, type Role } from "@xom/core/rules";
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { ChatMessageV2Dto, DmThreadV2 } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, asc, desc, eq, exists, inArray, isNull, notExists, or, sql } from "drizzle-orm";
@@ -374,7 +374,7 @@ export async function listDmMessages(
 }
 
 export async function deleteChatMessage(
-  deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus">,
+  deps: { db: DbOrTx } & Pick<Deps, "clock" | "ids" | "eventBus">,
   actorId: string,
   chatMessageId: string,
 ): Promise<void> {

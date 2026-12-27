@@ -2,7 +2,8 @@ import { can } from "@xom/core/rules";
 import { reportHidesFile } from "@xom/core/rules/files";
 import { schema } from "@xom/db";
 import type { CreateReportRequest, EndpointMap, Report, ResolveReportRequest } from "@xom/protocol";
-import { and, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import type { BusEvent } from "@xom/protocol/bus";
+import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
@@ -143,9 +144,20 @@ export async function resolveReport(
   if (removeTarget && state !== "resolved")
     throw new AppError("validation_failed", "Báo cáo bị bỏ qua thì không gỡ nội dung.");
 
-  if (report.state === "open") {
-    if (removeTarget) await removeReportTarget(deps, actorId, report);
-    await deps.db.transaction(async (tx) => {
+  const events: BusEvent[] = [];
+  const saved = await deps.db.transaction(async (tx) => {
+    const open = await tx
+      .select({ id: reports.id })
+      .from(reports)
+      .where(openReportsOf(report))
+      .orderBy(asc(reports.id))
+      .for("update");
+    if (open.some((row) => row.id === reportId)) {
+      const eventBus = {
+        subscribe: deps.eventBus.subscribe.bind(deps.eventBus),
+        publish: async (event: BusEvent) => void events.push(event),
+      };
+      if (removeTarget) await removeReportTarget({ ...deps, db: tx, eventBus }, actorId, report);
       const now = deps.clock.now();
       if (report.targetKind === "file")
         await tx.update(files).set({ hiddenAt: null, updatedAt: now }).where(eq(files.id, report.targetId));
@@ -153,10 +165,18 @@ export async function resolveReport(
         .update(reports)
         .set({ state, resolvedBy: actorId, resolvedAt: now })
         .where(openReportsOf(report));
-    });
-  }
-  const [saved] = await deps.db.select().from(reports).where(byId);
+    }
+    const [row] = await tx.select().from(reports).where(byId);
+    return row;
+  });
   if (!saved) throw notFound("Không tìm thấy báo cáo.");
   if (saved.state !== state) throw conflict("Báo cáo này đã được xử lý.");
+  for (const event of events) {
+    try {
+      await deps.eventBus.publish(event);
+    } catch (err) {
+      console.error(`[services] ${event.type} after report ${reportId} was not published`, err);
+    }
+  }
   return toReport(deps, saved);
 }

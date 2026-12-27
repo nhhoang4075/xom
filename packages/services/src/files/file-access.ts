@@ -4,7 +4,6 @@ import { type DbOrTx, schema } from "@xom/db";
 import { and, eq, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { readSpaceLevel } from "#src/economy/space-level.ts";
 import type { FileRow } from "#src/files/file-dto.ts";
-import type { Deps } from "#src/shared/deps.ts";
 import { AppError, notFound } from "#src/shared/errors.ts";
 import { getRole } from "#src/spaces/spaces.ts";
 
@@ -25,7 +24,7 @@ export async function findFile(deps: { db: DbOrTx }, fileId: string): Promise<Fi
 }
 
 export async function fileWithRole(
-  deps: Pick<Deps, "db">,
+  deps: { db: DbOrTx },
   actorId: string,
   fileId: string,
 ): Promise<{ file: FileRow; role: Role }> {
