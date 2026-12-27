@@ -165,7 +165,7 @@ export function TurnstileWidget({
 
   return (
     <>
-      <div ref={containerRef} />
+      <div ref={containerRef} className={styles.widget} />
       {failed ? (
         <div className={styles.failure} role="alert">
           <p className={styles.message}>Xác minh thất bại</p>
