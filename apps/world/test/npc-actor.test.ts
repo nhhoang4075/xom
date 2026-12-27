@@ -134,7 +134,7 @@ test("Mây rests again when the last one talking leaves without owning it", () =
   expect(actor.act(peer, "talk")).toBe(true);
   expect(actor.act(member, "cancel")).toBe(true);
   expect(actor.status()).toBe("talking");
-  actor.receive({ type: "avatar:left", userId: peer });
+  actor.receive({ type: "avatar:left", userId: peer, shortId: 2, t: now() });
   expect(actor.status()).toBe("idle");
 });
 
