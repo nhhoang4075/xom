@@ -9,6 +9,7 @@ import { ASSETS_URL } from "#src/lib/world/assets-url.ts";
 import { emoteImageUrl } from "#src/lib/world/emote-art.ts";
 import type { MapPoint } from "#src/lib/world/map-ping.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
+import { supportsWebGl } from "#src/lib/world/webgl-support.ts";
 import { readWorldColors } from "#src/lib/world/world-colors.ts";
 import { MapTextAlternative } from "./map-text-alternative.tsx";
 import "./world-map.css";
@@ -23,6 +24,7 @@ export function WorldMap({
   canvasRef,
   viewRef,
   onMapTap,
+  onFail,
   pingArmed,
 }: {
   model: WorldModel;
@@ -32,6 +34,7 @@ export function WorldMap({
   canvasRef: React.RefObject<HTMLCanvasElement | null>;
   viewRef: React.RefObject<WorldView | null>;
   onMapTap: (point: MapPoint) => void;
+  onFail: (kind: "unsupported_browser" | "load_failed") => void;
   pingArmed: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -45,31 +48,42 @@ export function WorldMap({
   myLookNow.current = myLook;
   const onMapTapNow = useRef(onMapTap);
   onMapTapNow.current = onMapTap;
+  const onFailNow = useRef(onFail);
+  onFailNow.current = onFail;
 
   useEffect(() => {
     if (templateKey === undefined || !host.current) return;
     const parent = host.current;
+    if (!supportsWebGl()) {
+      onFailNow.current("unsupported_browser");
+      return;
+    }
     let cancelled = false;
-    import("@xom/world-view").then(({ createWorldView, renderMapFor }) => {
-      if (cancelled) return;
-      const v = createWorldView({
-        parent,
-        map: renderMapFor(templateKey),
-        source,
-        colors: readWorldColors(),
-        assetsUrl: ASSETS_URL,
-        emoteImageUrl,
-        collisionDebug: collisionDebugNow.current,
-        onTap: (point) => onMapTapNow.current(point),
+    import("@xom/world-view")
+      .then(({ createWorldView, renderMapFor }) => {
+        if (cancelled) return;
+        const v = createWorldView({
+          parent,
+          map: renderMapFor(templateKey),
+          source,
+          colors: readWorldColors(),
+          assetsUrl: ASSETS_URL,
+          emoteImageUrl,
+          collisionDebug: collisionDebugNow.current,
+          onTap: (point) => onMapTapNow.current(point),
+        });
+        const canvas = v.canvas;
+        canvas.tabIndex = 0;
+        canvas.setAttribute("role", "application");
+        canvas.setAttribute("aria-label", label.current);
+        canvasRef.current = canvas;
+        viewRef.current = v;
+        if (myLookNow.current) v.preloadLook(myLookNow.current);
+      })
+      .catch((error: unknown) => {
+        console.error("world map failed to start", error);
+        if (!cancelled) onFailNow.current("load_failed");
       });
-      const canvas = v.canvas;
-      canvas.tabIndex = 0;
-      canvas.setAttribute("role", "application");
-      canvas.setAttribute("aria-label", label.current);
-      canvasRef.current = canvas;
-      viewRef.current = v;
-      if (myLookNow.current) v.preloadLook(myLookNow.current);
-    });
     return () => {
       cancelled = true;
       viewRef.current?.destroy();
