@@ -43,7 +43,7 @@ function findFirstFocusTarget(content: HTMLElement): HTMLElement | undefined {
   });
 }
 
-export type DialogSize = "md" | "wide";
+export type DialogSize = "md" | "wide" | "full";
 
 export type DialogProps = {
   title: string;

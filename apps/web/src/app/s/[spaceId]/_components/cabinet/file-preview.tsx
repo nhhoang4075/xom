@@ -1,5 +1,6 @@
 import type { FileDto, FilePreview as FilePreviewDto } from "@xom/protocol";
-import { Dialog, Lightbox } from "@xom/ui";
+import { Dialog, Icon, Lightbox, Tooltip } from "@xom/ui";
+import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "#src/lib/api/endpoints.ts";
 import type { PreviewKind } from "#src/lib/files/preview-kind.ts";
@@ -41,16 +42,35 @@ export function FilePreview({
     return <Lightbox src={loaded.url} alt={file.name} open onOpenChange={onOpenChange} />;
 
   return (
-    <Dialog title={file.name} size="wide" open onOpenChange={onOpenChange}>
+    <Dialog
+      title={file.name}
+      size="full"
+      headerAction={
+        loaded.url ? (
+          <Tooltip content="Mở trong tab mới">
+            <a
+              className="xom-btn"
+              data-variant="icon"
+              data-size="sm"
+              href={loaded.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Mở trong tab mới"
+            >
+              <span className="xom-btn-content">
+                <Icon icon={ExternalLink} size={16} />
+              </span>
+            </a>
+          </Tooltip>
+        ) : null
+      }
+      open
+      onOpenChange={onOpenChange}
+    >
       {loaded.failed ? <p role="alert">Không xem trước được tài liệu này.</p> : null}
       {!loaded.failed && !loaded.url && !loaded.document ? <p role="status">Đang tải…</p> : null}
       {loaded.url ? (
-        <>
-          <iframe className={styles.frame} src={loaded.url} title={file.name} referrerPolicy="no-referrer" />
-          <a href={loaded.url} target="_blank" rel="noopener noreferrer">
-            Mở trong tab mới
-          </a>
-        </>
+        <iframe className={styles.frame} src={loaded.url} title={file.name} referrerPolicy="no-referrer" />
       ) : null}
       {loaded.document ? (
         <>
