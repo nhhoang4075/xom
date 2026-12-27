@@ -20,6 +20,7 @@ Next.js App Router tree of the Xóm web app. Each folder with a `page.tsx` is a 
 | `/` | `page.tsx` |
 | `/login` | `login/` |
 | `/auth/verify` | `auth/verify/` |
+| `/onboarding` | `onboarding/` |
 | `/home` | `home/` |
 | `/spaces` | `spaces/` |
 | `/notifications` | `notifications/` |

@@ -1,0 +1,19 @@
+.progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--xom-space-2);
+}
+
+.step {
+  padding-top: var(--xom-space-2);
+  border-top: 4px solid var(--xom-color-border);
+  color: var(--xom-color-text-muted);
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-text-sm-lh);
+}
+
+.step[data-reached] {
+  border-color: var(--xom-color-accent);
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-medium);
+}

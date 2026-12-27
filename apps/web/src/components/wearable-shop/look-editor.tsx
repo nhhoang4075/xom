@@ -2,7 +2,7 @@
 
 import type { Look } from "@xom/protocol";
 import { Button, EmptyState, Icon, Tabs } from "@xom/ui";
-import { Scissors, Shirt, ShoppingBag, Smile } from "lucide-react";
+import { ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { useMyCoins, useOwnedWearables } from "#src/hooks/use-wearable-shop.ts";
 import { api } from "#src/lib/api/endpoints.ts";
@@ -18,14 +18,10 @@ import { useToast } from "#src/providers/toast.tsx";
 import { BuyAction } from "./buy-action.tsx";
 import { LayerPicker } from "./layer-picker.tsx";
 import styles from "./look-editor.module.css";
+import { ALL_LAYERS, PAID_LAYERS } from "./look-layers.ts";
 import { LookPreview } from "./look-preview.tsx";
 
 type EditorTab = "owned" | "shop";
-
-const HAIR = { value: "hair", label: "Tóc", icon: Scissors } as const;
-const OUTFIT = { value: "outfit", label: "Trang phục", icon: Shirt } as const;
-const ALL_LAYERS = [{ value: "body", label: "Tông da", icon: Smile }, HAIR, OUTFIT] as const;
-const PAID_LAYERS = [HAIR, OUTFIT] as const;
 
 export function LookEditor({ saved, embedded = false }: { saved: Look; embedded?: boolean }) {
   const { setMe } = useAuth();

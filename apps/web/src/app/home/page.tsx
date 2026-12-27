@@ -1,6 +1,8 @@
 "use client";
 
 import { Button, Dialog } from "@xom/ui";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { OutsideFrame } from "#src/components/outside-frame.tsx";
 import page from "#src/components/page.module.css";
 import { usePhone } from "#src/hooks/use-media-query.ts";
@@ -13,8 +15,14 @@ import styles from "./page.module.css";
 export default function HomePage() {
   const me = useRequireMe();
   const phone = usePhone();
+  const router = useRouter();
+  const needsOnboarding = me?.needsOnboarding ?? false;
 
-  if (!me) return <main className={page.loading}>Đang tải…</main>;
+  useEffect(() => {
+    if (needsOnboarding) router.replace("/onboarding");
+  }, [needsOnboarding, router]);
+
+  if (!me || needsOnboarding) return <main className={page.loading}>Đang tải…</main>;
 
   return (
     <OutsideFrame>

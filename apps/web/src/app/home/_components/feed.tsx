@@ -11,6 +11,7 @@ import { countNewPosts } from "#src/lib/feed.ts";
 import styles from "./feed.module.css";
 import { PostCard } from "./post-card.tsx";
 import { PostComposer } from "./post-composer.tsx";
+import { StartCards } from "./start-cards.tsx";
 
 export const NEW_POSTS_POLL_MS = 3000;
 
@@ -46,6 +47,7 @@ export function Feed({ me }: { me: Me }) {
 
   return (
     <section className={styles.feed} aria-label="Bảng tin">
+      {spaces.data?.items.length === 0 ? <StartCards /> : null}
       <PostComposer
         me={me}
         feedKey={feedKey}

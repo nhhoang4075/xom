@@ -7,6 +7,7 @@
 | `space-list.tsx` | `SpaceList`: "Xóm của tôi" from `GET /me/spaces`, pinned first, with loading, empty and error states. The number is the member count. |
 | `invite-entry.tsx` | `InviteEntry`: "Tham gia xóm" row of the side list; a dialog takes the code or link and opens `/invite/<code>`. |
 | `feed.tsx` | `Feed`: the post list from `GET /feed` with cursor paging, the "Có n bài mới" bar (polls the first page every 3 s), loading, empty, error and end states. |
+| `start-cards.tsx` | `StartCards`: "Tạo xóm đầu tiên" and "Khám phá xóm", above the feed while the user has no xóm (S3). |
 | `post-composer.tsx` | `PostComposer`: a one-line entry that opens the "Tạo bài đăng" dialog: personal page or a xóm, text and up to four photos; the draft stays when the dialog closes. |
 | `post-card.tsx` | `PostCard`: one post with reactions, comments toggle, and edit/delete for its author. |
 | `reaction-icon.tsx` | `ReactionIcon`: the in-xóm emote image for a reaction emoji, the emoji itself for any other. |
