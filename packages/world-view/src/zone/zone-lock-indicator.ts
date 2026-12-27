@@ -3,7 +3,11 @@ import type { SignPoint, SignPoints } from "#src/zone/event-sign.ts";
 
 export const LOCK_INDICATOR_OFFSET_PX = 12;
 
-export function lockIndicatorPoints(locked: boolean, level: ZoomLevel, points: SignPoints): readonly SignPoint[] {
+export function lockIndicatorPoints(
+  locked: boolean,
+  level: ZoomLevel,
+  points: SignPoints,
+): readonly SignPoint[] {
   if (!locked) return [];
   const candidates = level === "near" ? [points.door, points.label] : [points.label];
   return candidates.filter(

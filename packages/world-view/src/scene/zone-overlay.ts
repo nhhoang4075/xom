@@ -6,7 +6,7 @@ import { DEPTH } from "#src/scene/depth.ts";
 import type { AvatarSnapshot, WorldColors, ZoneSnapshot } from "#src/scene-input.ts";
 import { signPointsOf } from "#src/zone/event-sign.ts";
 import { publishingCountInZone } from "#src/zone/publishing-count.ts";
-import { lockIndicatorPoints, LOCK_INDICATOR_OFFSET_PX } from "#src/zone/zone-lock-indicator.ts";
+import { LOCK_INDICATOR_OFFSET_PX, lockIndicatorPoints } from "#src/zone/zone-lock-indicator.ts";
 
 const MEETING_CHIP_FONT_SIZE = 13;
 const MEETING_CHIP_PADDING_X = 6;
