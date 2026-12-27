@@ -1,6 +1,6 @@
 # Auth feature
 
-Purpose: sign-in by email magic link or Google, session refresh, logout, and the public keys other services use to check access tokens. Spec: `spec/05-api.md` §2 and §8 (auth group).
+Purpose: guest entry, sign-in by email magic link or Google, session refresh, logout, and the public keys other services use to check access tokens. Spec: `spec/05-api.md` §2 and §8 (auth group).
 
 ## Files
 
@@ -14,6 +14,7 @@ Purpose: sign-in by email magic link or Google, session refresh, logout, and the
 
 | Route | Behaviour |
 | --- | --- |
+| `POST /v1/auth/guest` | Creates a no-email temporary User, enters the requested public xóm with role `guest`, sets the refresh cookie and returns the standard auth result. 60/minute/IP. |
 | `POST /v1/auth/email/start` | Sends a magic link and always answers 202, so nobody can learn whether an address exists. Over the per-address limit it still answers 202 but sends no mail. |
 | `POST /v1/auth/email/verify` | Exchanges the magic-link token for a session: sets the refresh cookie and returns the auth result (access token and user) plus `redirectPath`. |
 | `GET /v1/auth/google/start` | Stores the `nonce` in `xom_oauth` (10 minutes, path `/v1/auth/google`) and redirects with 302 to Google. |
@@ -21,7 +22,7 @@ Purpose: sign-in by email magic link or Google, session refresh, logout, and the
 | `POST /v1/auth/refresh` | Rotates the refresh cookie and returns a new access token. Reusing a rotated token inside the grace window gets the next token; reuse after the grace window revokes the whole chain (spec/05 §2). |
 | `POST /v1/auth/logout` | Revokes the whole refresh chain, clears the cookie and answers 204. |
 
-The `refresh` and `logout` checks (the exact `Origin` and the `xom_rt` cookie) are done by `AuthGuard` before the handler runs.
+The `refresh` and `logout` checks (the exact `Origin` and the `xom_rt` cookie) are done by `AuthGuard` before the handler runs. Expired guest AccessTokens and RefreshTokens are refused.
 
 ## Notes
 
@@ -31,4 +32,4 @@ The `refresh` and `logout` checks (the exact `Origin` and the `xom_rt` cookie) a
 
 ## Testing
 
-`test/api.test.ts` covers the magic-link flow, the redirect filter, the cooldown, the Google flow with a foreign state, the cookie attributes, and an EdDSA token verified against the JWKS.
+`test/api.test.ts` covers the magic-link flow, the redirect filter, the cooldown, the Google flow with a foreign state, the cookie attributes, and an EdDSA token verified against the JWKS. Guest service behavior is covered in `packages/services/test/auth/guest.test.ts`.

@@ -21,6 +21,7 @@ function start() {
   const hooks = boardAuthentication(async ({ token }) => ({
     ...people[token as keyof typeof people],
     spaceId: SPACE,
+    guestExpiresAt: null,
   }));
   const collab = startCollab({ port: 0, hooks });
   cleanups.push(() => collab.shutdown());

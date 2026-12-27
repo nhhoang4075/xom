@@ -12,10 +12,10 @@ export default function RootPage() {
   const router = useRouter();
 
   useEffect(() => {
-    if (me) router.replace("/home");
+    if (me?.email) router.replace("/home");
   }, [me, router]);
 
-  if (me !== null) return <main className={page.loading}>Đang tải…</main>;
+  if (me === undefined || me?.email) return <main className={page.loading}>Đang tải…</main>;
 
   return (
     <OutsideFrame>

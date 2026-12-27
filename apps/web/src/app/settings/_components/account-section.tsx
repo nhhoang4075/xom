@@ -17,7 +17,7 @@ export function AccountSection() {
         <AvatarEditor />
         <ProfileForm />
       </div>
-      <SettingRow title="Email" {...(me ? { hint: me.email } : {})} control="action" />
+      <SettingRow title="Email" {...(me?.email ? { hint: me.email } : {})} control="action" />
       <SettingRow title="Tải dữ liệu của tôi" hint="Nhận một bản sao dữ liệu tài khoản." control="action">
         <Soon>
           <Button disabled>Tải về</Button>

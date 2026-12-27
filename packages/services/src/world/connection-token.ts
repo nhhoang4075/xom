@@ -1,4 +1,4 @@
-import type { Role } from "@xom/core/rules";
+import { isGuestExpired, type Role } from "@xom/core/rules";
 import { schema } from "@xom/db";
 import type { ConnectionTokenResponse } from "@xom/protocol";
 import { and, eq, gt, isNull } from "drizzle-orm";
@@ -8,7 +8,7 @@ import { sha256Hex } from "#src/shared/hash.ts";
 import { addSeconds } from "#src/shared/time.ts";
 import { getRole, requireMember } from "#src/spaces/spaces.ts";
 
-const { connectionTokens, spaceBans } = schema;
+const { connectionTokens, spaceBans, users } = schema;
 
 export async function issueConnectionToken(
   deps: Pick<Deps, "db" | "clock" | "ids" | "config">,
@@ -32,6 +32,7 @@ export interface VerifiedConnection {
   userId: string;
   spaceId: string;
   role: Role;
+  guestExpiresAt: Date | null;
 }
 
 export async function verifyConnectionToken(deps: WorldDeps, token: string): Promise<VerifiedConnection> {
@@ -50,11 +51,17 @@ export async function verifyConnectionToken(deps: WorldDeps, token: string): Pro
   if (!row) throw unauthenticated("Token kết nối không hợp lệ hoặc đã hết hạn.");
   const role = await getRole(deps, row.spaceId, row.userId);
   if (!role) throw unauthenticated("Bạn không còn là thành viên của xóm này.");
+  const [user] = await deps.db
+    .select({ guestExpiresAt: users.guestExpiresAt })
+    .from(users)
+    .where(eq(users.id, row.userId))
+    .limit(1);
+  if (!user || isGuestExpired(user.guestExpiresAt, now)) throw unauthenticated();
   const [ban] = await deps.db
     .select({ userId: spaceBans.userId })
     .from(spaceBans)
     .where(and(eq(spaceBans.spaceId, row.spaceId), eq(spaceBans.userId, row.userId)))
     .limit(1);
   if (ban) throw unauthenticated("Bạn đã bị cấm khỏi xóm này.");
-  return { userId: row.userId, spaceId: row.spaceId, role };
+  return { userId: row.userId, spaceId: row.spaceId, role, guestExpiresAt: user.guestExpiresAt };
 }

@@ -44,7 +44,7 @@ Common frame of pages outside a xóm (S4–S8, S12, S14, S16–S19): a floating 
 ### S1 · Landing
 
 - **Purpose**: understand Xóm in 10 seconds, try it without an account.
-- **Components**: floating bar; large heading ("Một góc chung cho cả nhóm" (A shared corner for the whole group) (proposed)) + serif lead paragraph; buttons "Thử ngay với tư cách khách" (Try now as a guest) (accent) + "Tạo xóm" (Create a xóm) (secondary); an animation of a real map with characters walking around; 3 cards in a tray: walk up and talk · work together on the whiteboard · build the xóm together with Xu; list of busy public xóms (card: map thumbnail, name, number of people online).
+- **Components**: floating bar; large heading ("Một góc chung cho cả nhóm" (A shared corner for the whole group) (proposed)) + serif lead paragraph; buttons "Thử ngay với tư cách khách" (Try now as a guest) (accent) + "Tạo xóm" (Create a xóm) (secondary); an animation of a real map with characters walking around; 3 cards in a tray: walk up and talk · work together on the whiteboard · build the xóm together with Xu; list of busy public xóms (card: map thumbnail, name, number of people online). The guest button opens a chooser of public xóms; choosing a xóm creates a guest User and enters it. A card in the busy list can enter that xóm directly as a guest.
 - **States**: no busy public xóm → hide the section, do not show it empty.
 
 ### S2 · Sign in / sign up
@@ -440,3 +440,4 @@ In “Người”, select the pin by An, Mực or Mây to walk towards the NPC. 
 | 27/12/2026 | 3.3 | Shop: the fund-bought tab reads "Đồ vật" (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.4 | Edit items: the bar reads "Đã sử dụng n/m" and storage opens as the "Kho đồ" side panel (project owner decided, see `_decisions.md`) |
 | 27/12/2026 | 3.3 | S5 and S18 show and edit the F-SOC-01 profile fields, XP bar and streak; S18 shows the next handle change date (project owner decided, see `_decisions.md`) |
+| 27/12/2026 | 3.3 | S1 guest button and busy public xóm cards enter a selected xóm through the approved guest flow (F-ACC-02, see `_decisions.md`) |

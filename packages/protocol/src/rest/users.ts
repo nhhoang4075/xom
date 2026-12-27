@@ -43,7 +43,7 @@ export const Me = named(
     skills: z.array(z.string().min(1).max(24)).max(8),
     handleChangedAt: IsoDateTime.nullable(),
     look: Look,
-    email: z.email(),
+    email: z.email().nullable(),
     userLevel: z.int().min(1),
     createdAt: IsoDateTime,
     needsOnboarding: z.boolean(),
@@ -79,6 +79,9 @@ export const EmailVerifyRequest = named(
   z.object({ token: z.string().min(16).max(512) }),
 );
 export type EmailVerifyRequest = z.input<typeof EmailVerifyRequest>;
+
+export const GuestEntryRequest = named("GuestEntryRequest", z.object({ spaceId: Id }));
+export type GuestEntryRequest = z.input<typeof GuestEntryRequest>;
 
 export const Jwks = named(
   "Jwks",
@@ -362,6 +365,20 @@ const tagAuth = "auth";
 const tagMe = "me";
 const tagUsers = "users";
 export const usersEndpoints = [
+  defineEndpoint({
+    operationId: "enterAsGuest",
+    method: "POST",
+    path: "/auth/guest",
+    tag: tagAuth,
+    summary: "Enter a public xóm as a guest",
+    auth: "public",
+    permission: "public xóm",
+    body: GuestEntryRequest,
+    response: AuthResult,
+    rateLimit: [{ limit: 60, window: "minute", scope: "ip" }],
+    notes:
+      "Creates a guest User with no email, displayName Khách, automatic handle and a guest membership. guest_expires_at is 24 hours after creation. An approval xóm returns 403 forbidden; a full xóm returns 409 quota_exceeded. Sets the RefreshToken cookie.",
+  }),
   defineEndpoint({
     operationId: "startEmailLogin",
     method: "POST",

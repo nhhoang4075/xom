@@ -1,6 +1,6 @@
 # Auth use cases
 
-Purpose: sign-in and session use cases: Google login, magic link, refresh-token rotation, access tokens and logout. Nothing here knows HTTP; the api app sets and reads the cookies.
+Purpose: sign-in and session use cases: Google login, magic link, guest entry, refresh-token rotation, access tokens and logout. Nothing here knows HTTP; the api app sets and reads the cookies.
 
 ## Files
 
@@ -8,6 +8,7 @@ Purpose: sign-in and session use cases: Google login, magic link, refresh-token 
 | --- | --- | --- |
 | `access-tokens.ts` | `issueAccessToken`, `verifyAccessToken`, `authResult`, `ACCESS_TOKEN_AUDIENCE` | Signs and checks AccessTokens. |
 | `google.ts` | `startGoogleLogin`, `finishGoogleLogin`, `OAUTH_STATE_AUDIENCE` | Google OAuth start and callback. |
+| `guest.ts` | `enterAsGuest`, `GuestEntryOutcome` | Creates a no-email temporary User and `guest` membership in a public xóm, then starts the standard session. |
 | `human-check.ts` | `assertHuman` | Refuses a missing or rejected bot-check token with `human_check_failed`. |
 | `login.ts` | `upsertUser`, `finishLogin`, `LoginOutcome` | Shared end of every login: find or create the user, then start a session. |
 | `logout.ts` | `logout` | Revokes the session of the cookie. |
@@ -20,6 +21,7 @@ Purpose: sign-in and session use cases: Google login, magic link, refresh-token 
 - A JWT signed with EdDSA. Claims: `sub` (user id), `iat`, `exp` = `iat` + `accessTokenTtlSeconds`, `iss`, `aud: "xom"`; the header has `kid`. The token carries no role (`spec/05` §2).
 - The audience is `ACCESS_TOKEN_AUDIENCE`. Other server-signed tokens (OAuth state, cursors) use other audiences, so they cannot be used as an AccessToken.
 - Expired: `token_expired`. The client refreshes once and retries (`spec/05` §3). Every other failure is `unauthenticated`.
+- A guest AccessToken is refused at or after `users.guest_expires_at`, even when its JWT has not expired yet.
 
 ## Google login
 
@@ -49,6 +51,7 @@ Purpose: sign-in and session use cases: Google login, magic link, refresh-token 
   - a rotated token reused within `refreshTokenGraceSeconds` (30 seconds) after `rotated_at`: returns the **same** next token. No new token is issued and the chain does not branch;
   - a rotated token reused after the grace period: treated as stolen, the whole family is revoked;
   - an unknown, revoked or expired token, or a deleted user: `unauthenticated`.
+  - an expired guest User: `unauthenticated`; the refresh chain is revoked.
 - The step runs in one transaction that locks the token row (`FOR UPDATE`). Two parallel calls with the same token queue up; the second sees `rotated_at` and gets the same next token.
 - `revokeSession` revokes the whole family of the token. An unknown token is ignored, without error.
 - `logout` revokes the family of the session cookie, if there is one.

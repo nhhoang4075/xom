@@ -22,7 +22,7 @@ const hooks = {
   ...boardStorage(boardStoreOf({ db, clock: wallClock }), undefined, {
     onContributionsSaved: contributions.notify,
   }),
-  ...boardAuthentication((input) => authenticateBoardConnection({ db, signer }, input)),
+  ...boardAuthentication((input) => authenticateBoardConnection({ db, clock: wallClock, signer }, input)),
 };
 let collabServer: ReturnType<typeof startCollab> | undefined;
 const internal = internalRoutes(config.internalSecret, {
@@ -37,7 +37,7 @@ const internal = internalRoutes(config.internalSecret, {
     ),
   remove: (input) => deleteBoardState({ db }, input),
 });
-const collab = startCollab({ port: config.port, hooks, internal });
+const collab = startCollab({ port: config.port, hooks, internal, now: () => wallClock.now().getTime() });
 collabServer = collab;
 const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);

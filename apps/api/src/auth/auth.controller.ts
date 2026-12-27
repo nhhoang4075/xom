@@ -11,6 +11,7 @@ import {
   AppError,
   assertHuman,
   consumeMagicLink,
+  enterAsGuest,
   finishGoogleLogin,
   logout,
   refreshSession,
@@ -49,6 +50,19 @@ export class AuthController {
     @Inject(SERVICE_CONFIG) private serviceConfig: ServiceConfig,
     @Inject(CONFIG) private config: ApiConfig,
   ) {}
+
+  @Post("guest")
+  @HttpCode(200)
+  async guest(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const body = contract("enterAsGuest").body(req.body);
+    const out = await enterAsGuest(
+      { db: this.db, clock: this.clock, ids: this.ids, config: this.serviceConfig, signer: this.signer },
+      body,
+      req.headers["user-agent"],
+    );
+    setRefreshCookie(res, out.session.token, out.session.expiresAt);
+    return contract("enterAsGuest").response(out.auth);
+  }
 
   @Post("email/start")
   @HttpCode(202)

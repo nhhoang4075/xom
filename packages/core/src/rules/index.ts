@@ -11,6 +11,7 @@ export * from "./files.ts";
 export * from "./focus.ts";
 export * from "./gathering.ts";
 export * from "./handle-change.ts";
+export * from "./guest.ts";
 export * from "./join-request.ts";
 export * from "./limits.ts";
 export * from "./look.ts";

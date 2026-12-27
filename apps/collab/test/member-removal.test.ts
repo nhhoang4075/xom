@@ -69,6 +69,7 @@ async function rig() {
       name: token,
       spaceId,
       access: "edit" as const,
+      guestExpiresAt: null,
     })),
   });
   const handle = await evictMembersOnChange(bus, "test", collab.closeUser, collab.closeSpace);

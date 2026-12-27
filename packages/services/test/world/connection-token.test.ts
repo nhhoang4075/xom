@@ -30,7 +30,7 @@ describe("connection token", () => {
     expect(t.worldUrl).toBe("ws://world.test/ws");
     expect(new Date(t.expiresAt).getTime() - clock.now().getTime()).toBe(30_000);
     const ok = await verifyConnectionToken({ db: deps.db, clock }, t.connectionToken);
-    expect(ok).toEqual({ userId: o.user.id, spaceId: s.spaceId, role: "owner" });
+    expect(ok).toEqual({ userId: o.user.id, spaceId: s.spaceId, role: "owner", guestExpiresAt: null });
     expect(await codeOf(verifyConnectionToken(deps, t.connectionToken))).toBe("unauthenticated");
   });
 

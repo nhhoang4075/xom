@@ -18,6 +18,7 @@ export const users = pgTable(
     affiliation: text("affiliation"),
     skills: text("skills").array().notNull().default(sql`'{}'::text[]`),
     look: jsonb<LookJson>("look").notNull().default(sql`'{}'::jsonb`),
+    guestExpiresAt: tstz("guest_expires_at"),
     deletionRequestedAt: tstz("deletion_requested_at"),
     deletedAt: tstz("deleted_at"),
     ...timestamps(),
@@ -27,7 +28,11 @@ export const users = pgTable(
     uniqueIndex("users_email_key").on(t.email),
     check("users_handle_format", sql`${t.handle} ~ '^[a-z0-9_]{3,30}$'`),
     check("users_email_lower", sql`${t.email} IS NULL OR ${t.email} = lower(${t.email})`),
-    check("users_email_present", sql`${t.deletedAt} IS NOT NULL OR ${t.email} IS NOT NULL`),
+    check(
+      "users_email_present",
+      sql`${t.deletedAt} IS NOT NULL OR ${t.guestExpiresAt} IS NOT NULL OR ${t.email} IS NOT NULL`,
+    ),
+    check("users_guest_email_absent", sql`${t.guestExpiresAt} IS NULL OR ${t.email} IS NULL`),
     check("users_display_name_len", sql`char_length(${t.displayName}) BETWEEN 1 AND 50`),
     check("users_bio_len", sql`${t.bio} IS NULL OR char_length(${t.bio}) <= 500`),
     check(
