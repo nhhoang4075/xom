@@ -7,6 +7,8 @@ Purpose: the Phaser scene of the world view: floor and over layers, y-sorted wal
 | File | What it does |
 |---|---|
 | `world-scene.ts` | The one scene: builds the layers, walls, items, zone overlay and avatars, follows the viewer's avatar with the camera, zooms by preset (wheel, pinch), updates doors, overlay and the occlusion copy each frame |
+| `area-fireworks.ts` | `AreaFireworks` draws a burst sequence in each viewer's map viewport on a live area unlock, even when the area is off screen. It ignores snapshots and releases its graphics after the last burst. The existing `area_unlocked` notification supplies the toast independently. |
+| `reduced-motion.ts` | `prefersReducedMotion` reads the account override or the system preference for fireworks and the walk destination marker. |
 | `tile-layers.ts` | Loads the tilesets; adds the floor and shadows layers as `TilemapGPULayer`s and the optional `over` layer as a `TilemapLayer`; builds the flat fallback tileset (`ensureTileset`) |
 | `wall-sprites.ts` | `WallSprites`: one image per wall tile, cut from the walls tileset, at depth `1000 + sort line` |
 | `occlusion-ghosts.ts` | `OcclusionGhosts`: up to 3 tinted copies of avatars whose body meets the `over` layer, at depth 100001 |

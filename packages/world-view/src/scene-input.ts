@@ -57,6 +57,7 @@ export interface MapDisplaySettings {
 
 export interface WorldViewSource {
   display(): MapDisplaySettings;
+  areaUnlockedAt(): number | null;
   avatars(now: number): Iterable<AvatarSnapshot>;
   zones(): Iterable<ZoneSnapshot>;
   doorOpen(doorKey: string): boolean;

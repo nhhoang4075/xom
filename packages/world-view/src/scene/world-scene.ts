@@ -9,6 +9,7 @@ import type { Size, ZoomDirection } from "#src/camera/zoom-presets.ts";
 import { ZoomState } from "#src/camera/zoom-state.ts";
 import { DoorStates } from "#src/items/door-states.ts";
 import type { RenderMap } from "#src/maps/render-map.ts";
+import { AreaFireworks } from "#src/scene/area-fireworks.ts";
 import { AvatarSprites } from "#src/scene/avatar-sprites.ts";
 import { CollisionOverlay } from "#src/scene/collision-overlay.ts";
 import { DEPTH, floorDepth } from "#src/scene/depth.ts";
@@ -40,6 +41,7 @@ export interface WorldSceneOptions {
 const EDIT_GRID_COLOR = 0x3a3a50;
 
 export class WorldScene extends Phaser.Scene {
+  private readonly fireworks = new AreaFireworks(this);
   private zones!: ZoneOverlay;
   private eventSigns!: EventSigns;
   private avatars!: AvatarSprites;
@@ -236,6 +238,7 @@ export class WorldScene extends Phaser.Scene {
     this.zones.update(source.zones(), cam.zoom);
     this.eventSigns.update(source.zones(), cam.zoom);
     this.lockSigns.update(source.zones());
+    this.fireworks.update(source.areaUnlockedAt(), performance.now());
     this.path.update(source.path(), cam.zoom, performance.now());
     this.items.update(this.doors);
     this.editGrid?.setVisible(this.opts.source.editing?.() ?? false);

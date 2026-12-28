@@ -13,6 +13,7 @@ export function worldViewSource(
 ): WorldViewSource {
   return {
     display: () => display() ?? DEFAULT_DISPLAY,
+    areaUnlockedAt: () => model.areaUnlockedAt,
     doorOpen: (doorKey) => model.isDoorOpen(doorKey),
     spaceItems: () => {
       const items = Array.from(model.placedPurchases.values()).filter(

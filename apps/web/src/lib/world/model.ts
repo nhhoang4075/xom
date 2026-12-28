@@ -277,6 +277,7 @@ export class WorldModel {
   }
   private readonly admitted = new Map<string, number>();
   private areas: Extract<ServerMessage, { type: "space:snapshot" }>["areas"] = [];
+  areaUnlockedAt: number | null = null;
   zoneAccess: readonly string[] | null = null;
   private doorGates: readonly DoorGate<ClientDoorSubject>[] = [];
   doorHooks: DoorHooks = {};
@@ -648,7 +649,8 @@ export class WorldModel {
         this.ready = true;
         this.admitted.clear();
         this.localNow = now;
-        this.areas = msg.areas;
+        this.areas = msg.areas.map((area) => ({ ...area }));
+        this.areaUnlockedAt = null;
         this.zoneAccess = msg.zoneAccess ?? null;
         this.syncAreas();
         const me = this.self;
@@ -790,8 +792,9 @@ export class WorldModel {
       }
       case "area:unlocked": {
         const area = this.areas.find((x) => x.areaKey === msg.areaKey);
-        if (area) area.state = "unlocked";
-        else this.areas = [...this.areas, { areaKey: msg.areaKey, state: "unlocked" }];
+        if (!area || area.state === "unlocked") return "none";
+        area.state = "unlocked";
+        this.areaUnlockedAt = now;
         this.syncAreas();
         return "state";
       }

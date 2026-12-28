@@ -56,6 +56,7 @@ export function OfficeTour({
           assetsUrl: ASSETS_URL,
           emoteImageUrl,
           source: {
+            areaUnlockedAt: () => null,
             display: () => ({ showChatBubbles: true }),
             doorOpen: () => false,
             spaceItems: () => [],
