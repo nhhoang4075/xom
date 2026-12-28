@@ -15,6 +15,7 @@ import {
   WorldModel,
 } from "#src/lib/world/model.ts";
 import { bindBfcacheLifecycle, bindIdleActivity, presenceToResend } from "#src/lib/world/page-lifecycle.ts";
+import { type SentMove, TickRunner } from "#src/lib/world/tick-runner.ts";
 
 const ME = "0198a000-0000-7000-8000-0000000000a1";
 const YOU = "0198a000-0000-7000-8000-0000000000b2";
@@ -116,6 +117,43 @@ describe("input", () => {
 });
 
 describe("world model", () => {
+  test("movement resumes on the new timeline after World restarts at a lower tick", () => {
+    const model = new WorldModel();
+    const message = snapshot();
+    if (message.type !== "space:snapshot") throw new Error("Expected a snapshot");
+    const sent: SentMove[] = [];
+    const keys = new HeldKeys();
+    const runner = new TickRunner({
+      clock: model.clock,
+      lead: model.lead,
+      intent: () => keys.intent(),
+      send: (move) => {
+        sent.push(move);
+        return true;
+      },
+      record: () => {},
+    });
+    model.apply({ ...message, t: 60_000, tick: 750 }, 0);
+    model.recordPong({ clientT: 0, t: 60_000, tick: 750, late: 1 }, 0);
+    keys.press("arrowright");
+    runner.run(10);
+    expect(sent).toEqual([{ tick: 754, dx: 1, dy: 0 }]);
+
+    model.apply({ ...message, t: 64_000, tick: 15 }, 4000);
+    runner.resync();
+    runner.run(4010);
+    expect(sent).toHaveLength(1);
+    model.recordPong({ clientT: 4190, t: 64_200, tick: 18, late: 0 }, 4210);
+    runner.run(4220);
+    runner.run(4290);
+    expect(sent.slice(1)).toEqual([
+      { tick: 21, dx: 1, dy: 0 },
+      { tick: 22, dx: 1, dy: 0 },
+    ]);
+    model.apply({ type: "avatars:delta", t: 64_410, tick: 21, avatars: [] }, 4420);
+    expect(model.clock.tickTime(0)).toBeCloseTo(63_003, 6);
+  });
+
   test("snapshot fills avatars and zones", () => {
     const m = new WorldModel();
     expect(m.apply(snapshot(), 0)).toBe("state");

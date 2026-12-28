@@ -2,6 +2,17 @@ import { describe, expect, test } from "bun:test";
 import { ClockSync, LeadController, TICK_MS } from "#src/sim/index.ts";
 
 describe("ClockSync", () => {
+  test("reset takes the snapshot phase and waits for a fresh offset even after a faster old pong", () => {
+    const clock = new ClockSync();
+    clock.recordPong({ clientT: 0, t: 50_000, tick: 750 }, 0);
+    clock.reset(55_000, 15);
+    expect(clock.hasOffset).toBe(false);
+    expect(clock.tickTime(0)).toBeCloseTo(54_000, 6);
+    clock.recordPong({ clientT: 5000, t: 55_210, tick: 18 }, 5100);
+    expect(clock.serverNow(5100)).toBeCloseTo(55_260, 6);
+    expect(clock.tickTime(0)).toBeCloseTo(54_003, 6);
+  });
+
   test("spec example: RTT 100, sample 3980, then 4020 gives offset 3992", () => {
     const clock = new ClockSync();
     clock.recordPong({ clientT: 1000, t: 5030, tick: 0 }, 1100);
@@ -43,6 +54,18 @@ describe("ClockSync", () => {
 });
 
 describe("LeadController", () => {
+  test("reset discards the previous connection's late count and slack window", () => {
+    const lead = new LeadController();
+    lead.recordPong({ late: 2 });
+    for (let i = 0; i < 9; i++) lead.recordPong({ late: 2, slackMs: 3 * TICK_MS + 1 });
+    lead.reset();
+    expect(lead.lead).toBe(3);
+    expect(lead.recordPong({ late: 0, slackMs: 3 * TICK_MS + 1 })).toBe(3);
+    lead.recordPong({ late: 2 });
+    lead.reset();
+    expect(lead.recordPong({ late: 1 })).toBe(4);
+  });
+
   test("starts at 3 and goes up by one when late increases", () => {
     const lead = new LeadController();
     expect(lead.lead).toBe(3);

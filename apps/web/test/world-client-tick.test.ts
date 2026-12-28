@@ -172,6 +172,20 @@ describe("WorldClient tick tagging and clock sync (spec/04 §2, §3)", () => {
     expect(client.unstuck()).toBe(false);
   });
 
+  test("a reconnect socket discards movement from before its snapshot", async () => {
+    const first = await joinWithSnapshot();
+    first.readyState = 3;
+    first.onclose?.();
+    await waitForSocket(2);
+    const second = FakeSocket.instances[1];
+    if (!second) throw new Error("reconnect socket missing");
+    second.readyState = FakeSocket.OPEN;
+    second.onopen?.();
+    expect(client?.move(754, 1, 0)).toBe(false);
+    second.onmessage?.({ data: serverFrame(snapshot()) });
+    expect(sentMessages(second).some((message) => message.type === "avatar:move")).toBe(false);
+  });
+
   test("unstuck sends server intent with a client message id", async () => {
     const ws = await joinWithSnapshot();
     expect(client?.unstuck()).toBe(true);

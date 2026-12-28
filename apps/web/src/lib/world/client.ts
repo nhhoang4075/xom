@@ -102,6 +102,7 @@ export class WorldClient {
   }
 
   move(tick: number, dx: -1 | 0 | 1, dy: -1 | 0 | 1): boolean {
+    if (!this.joined) return false;
     return this.send({ type: "avatar:move", tick, dx, dy });
   }
 

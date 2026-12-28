@@ -146,6 +146,16 @@ describe("tick runner", () => {
     expect(h.state.sent[0]?.tick).toBe(SERVER_TICK_AT_CLIENT_ZERO + Math.floor(h.state.now / TICK_MS) + 3);
   });
 
+  test("a snapshot discards stop repeats from the previous timeline", () => {
+    const h = harness();
+    h.state.intent = RIGHT;
+    h.runFor(10);
+    h.state.intent = STILL;
+    h.runner.resync();
+    h.runFor(300);
+    expect(h.state.sent).toHaveLength(1);
+  });
+
   test("the predictor records exactly what was sent, null when nothing was sent", () => {
     const h = harness();
     h.runFor(100);

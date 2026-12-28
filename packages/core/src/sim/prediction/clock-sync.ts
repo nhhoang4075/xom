@@ -31,6 +31,12 @@ export class ClockSync {
     return this.offset !== null && this.tickPhase !== null;
   }
 
+  reset(t: number, tick: number): void {
+    this.samples = [];
+    this.offset = null;
+    this.tickPhase = t - tick * TICK_MS;
+  }
+
   recordPong(pong: PongReading, clientRecvTime: number): void {
     const rtt = clientRecvTime - pong.clientT;
     this.samples.push({ rtt, offset: pong.t + rtt / 2 - clientRecvTime });
