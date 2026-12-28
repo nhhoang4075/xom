@@ -240,7 +240,7 @@ export class WorldScene extends Phaser.Scene {
     this.items.update(this.doors);
     this.editGrid?.setVisible(this.opts.source.editing?.() ?? false);
     this.spaceItems.update(source.spaceItems(), performance.now());
-    this.collisionOverlay.update(avatars);
+    this.collisionOverlay.update(avatars, source.debugShapes?.bind(source));
     const self = this.avatars.selfSprite();
     this.ghosts.update(self ? [self] : []);
     if (self !== this.followed) {

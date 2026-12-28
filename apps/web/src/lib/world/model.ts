@@ -522,6 +522,16 @@ export class WorldModel {
     return this.map?.isDoorOpen(doorKey) ?? false;
   }
 
+  placedItemShapes() {
+    const items = [...this.placedPurchases.values()].filter((item) => item.spaceItemId !== this.liftedItemId);
+    return {
+      blocking: items.flatMap(placedItemColliders),
+      triggers: [...items, ...this.builtinNoteBoards].flatMap((item) =>
+        spaceItemInteractables(item).flatMap((interactable) => interactable.shapes),
+      ),
+    };
+  }
+
   nearbyInteractables(now: number): NearbyInteractable[] {
     const me = this.self;
     if (!this.map || !me) return [];

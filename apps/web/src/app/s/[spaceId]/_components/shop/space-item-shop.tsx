@@ -5,7 +5,7 @@ import { getFurniture } from "@xom/core/catalog/items";
 import { placementColliders } from "@xom/core/rules/item-placement";
 import { requiresVote } from "@xom/core/rules/purchase";
 import type { Item, Space } from "@xom/protocol";
-import { Button, ConfirmDialog, EmptyState, Icon, Skeleton } from "@xom/ui";
+import { Button, EmptyState, Icon, Skeleton } from "@xom/ui";
 import { PackageOpen } from "lucide-react";
 import { useState } from "react";
 import { XuCoin } from "#src/components/xu-coin.tsx";
@@ -44,7 +44,6 @@ export function SpaceItemShop({
   onShowVotes: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
-  const [chosen, setChosen] = useState<Item | null>(null);
   const catalog = useQuery({ queryKey: ["items", "furniture"], queryFn: api.furniture });
   const fund = useQuery({ queryKey: walletQueryKeys.fund(spaceId), queryFn: () => api.fund(spaceId) });
   const canBuy = myRole === "owner" || myRole === "admin";
@@ -101,7 +100,8 @@ export function SpaceItemShop({
                 <ItemConditions itemKey={item.itemKey} />
                 <span className={styles.price}>
                   <XuCoin size={14} />
-                  {formatCoins(item.price)} Xu
+                  {formatCoins(item.price)}
+                  <span className="xom-visually-hidden">Xu</span>
                 </span>
                 {requiresVote(item.price ?? 0) ? (
                   member ? (
@@ -123,14 +123,14 @@ export function SpaceItemShop({
                     variant="accent"
                     size="sm"
                     disabled={short > 0 || locked}
-                    onClick={() => setChosen(item)}
+                    onClick={() => onBuy(item)}
                   >
                     {locked ? (
                       `Cần cấp ${item.minSpaceLevel}`
                     ) : short > 0 ? (
                       <XuShortage short={short} />
                     ) : (
-                      "Mua bằng quỹ"
+                      "Mua"
                     )}
                   </Button>
                 ) : null}
@@ -144,20 +144,6 @@ export function SpaceItemShop({
         item={proposed}
         onClose={() => setProposed(null)}
         onOpened={onShowVotes}
-      />
-      <ConfirmDialog
-        open={chosen !== null}
-        onOpenChange={(open) => {
-          if (!open) setChosen(null);
-        }}
-        title={chosen ? `Mua ${chosen.name} bằng ${formatCoins(chosen.price)} Xu từ quỹ?` : ""}
-        description="Lựa chọn vị trí đặt đồ vật phù hợp"
-        confirmLabel="Đồng ý"
-        cancelLabel="Huỷ"
-        onConfirm={() => {
-          if (chosen) onBuy(chosen);
-          setChosen(null);
-        }}
       />
     </div>
   );

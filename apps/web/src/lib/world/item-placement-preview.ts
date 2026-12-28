@@ -1,7 +1,7 @@
 import { getFurniture } from "@xom/core/catalog/items";
 import {
   checkItemPlacement,
-  itemFootprint,
+  occupiedRect,
   type PlacementFailure,
   placedItemColliders,
   placementColliders,
@@ -50,7 +50,7 @@ export function placementPreviewAt(
   const existingItems = placed.flatMap((other) => {
     const definition = getFurniture(other.itemKey);
     if (!definition || other.tx === null || other.ty === null) return [];
-    return [itemFootprint(definition, { tx: other.tx, ty: other.ty })];
+    return [occupiedRect(definition, { tx: other.tx, ty: other.ty })];
   });
   const result = checkItemPlacement({
     map,

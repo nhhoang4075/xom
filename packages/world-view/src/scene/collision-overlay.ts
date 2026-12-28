@@ -4,6 +4,7 @@ import type Phaser from "phaser";
 import type { DoorStates } from "#src/items/door-states.ts";
 import type { WorldPoint } from "#src/items/item-geometry.ts";
 import { DEPTH } from "#src/scene/depth.ts";
+import type { DebugShapes } from "#src/scene-input.ts";
 
 const BLOCKING = { color: 0xff3b3b, fill: 0.3, line: 0.95 } as const;
 const TRIGGER = { color: 0x2fcf6a, fill: 0.08, line: 0.9 } as const;
@@ -83,7 +84,7 @@ export class CollisionOverlay {
     }
   }
 
-  update(avatars: readonly DebugAvatar[]): void {
+  update(avatars: readonly DebugAvatar[], items?: () => DebugShapes): void {
     if (!this.shown) return;
     const signature = this.doors.signature();
     if (signature !== this.signature) {
@@ -91,6 +92,9 @@ export class CollisionOverlay {
       this.redrawLayout();
     }
     this.feet.clear();
+    const placed = items?.();
+    for (const shape of placed?.blocking ?? []) drawShape(this.feet, shape, BLOCKING);
+    for (const shape of placed?.triggers ?? []) drawShape(this.feet, shape, TRIGGER);
     const self = avatars.find((avatar) => avatar.isSelf);
     if (self) this.drawMediaRange(self);
     for (const p of avatars)

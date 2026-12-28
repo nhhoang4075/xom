@@ -1,3 +1,4 @@
+import type { PlacedShape } from "@xom/core/sim";
 import type { DIRS, Look } from "@xom/protocol";
 import type { AvatarActivity } from "#src/avatar/focus-icon.ts";
 
@@ -62,6 +63,12 @@ export interface WorldViewSource {
   spaceItems(): readonly SpaceItemSnapshot[];
   editing?(): boolean;
   path(): readonly { x: number; y: number }[];
+  debugShapes?(): DebugShapes;
+}
+
+export interface DebugShapes {
+  blocking: readonly PlacedShape[];
+  triggers: readonly PlacedShape[];
 }
 
 export interface PresenceColors {
