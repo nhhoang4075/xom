@@ -1,6 +1,6 @@
 import type { Meetup } from "@xom/protocol";
 import { Button, Icon } from "@xom/ui";
-import { Clock, Footprints, MapPin, Repeat, UserRound } from "lucide-react";
+import { Clock, MapPin, Navigation, Repeat, UserRound } from "lucide-react";
 import { dateLabel, repeatLabel, timeRange } from "#src/lib/calendar/week.ts";
 import styles from "./calendar-view.module.css";
 
@@ -42,7 +42,7 @@ export function MeetupFacts({
               title="Đi tới"
               onClick={onGoTo}
             >
-              <Icon icon={Footprints} size={16} />
+              <Icon icon={Navigation} size={16} />
             </Button>
           ) : null}
         </li>
