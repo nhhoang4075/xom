@@ -26,6 +26,7 @@ export * from "./quest.ts";
 export * from "./recorder.ts";
 export * from "./space-timezone.ts";
 export * from "./streak.ts";
+export * from "./table-tennis-standings.ts";
 export * from "./time.ts";
 export * from "./unstuck.ts";
 export * from "./zone.ts";

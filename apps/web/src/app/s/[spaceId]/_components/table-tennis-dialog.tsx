@@ -7,10 +7,12 @@ import { CircleHelp, Hourglass, LogOut, Pause, Play, RotateCcw, Trophy, WifiOff 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
 import type { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
+import { TableTennisCheers } from "./table-tennis-cheers.tsx";
 import type { CourtStatus } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
 import { TableTennisScoreboard } from "./table-tennis-scoreboard.tsx";
+import type { Cheer } from "./use-table-tennis-cheers.ts";
 
 const AIM_INTERVAL_MS = 50;
 
@@ -47,6 +49,7 @@ export function TableTennisDialog({
   onLeave,
   onRematch,
   onGuide,
+  cheers = [],
 }: {
   match: TableTennisMatch;
   motion: TableTennisMotion;
@@ -57,6 +60,7 @@ export function TableTennisDialog({
   onLeave: () => void;
   onRematch: (matchId: string) => void;
   onGuide?: () => void;
+  cheers?: readonly Cheer[];
 }) {
   const seat = match.north?.userId === userId ? "north" : "south";
   const self = match[seat];
@@ -139,6 +143,7 @@ export function TableTennisDialog({
         />
 
         <div className={styles.tray}>
+          <TableTennisCheers cheers={cheers} />
           <TableTennisPad
             controls={controls}
             active={active}

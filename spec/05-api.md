@@ -314,6 +314,7 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 | POST | `/spaces/:spaceId/photo-uploads` | Bearer | owner/admin (per 02-domain) | `PhotoUploadRequest` | `PhotoUploadResponse` | Requests a five-minute upload URL for `image/webp` or `image/jpeg` up to 2 MB. The key is `spaces/{spaceId}/photo/{uuidv7}.webp` or `.jpg`, matching the content type; after the PUT, call PATCH `/spaces/:spaceId` with `photoKey`. 201 |
 | DELETE | `/spaces/:spaceId` | Bearer | owner (per 02-domain) | — | — | Deletes a space. 204. Cancels every pending `JoinRequest` and emits `join.resolved` for each |
 | GET | `/spaces/:spaceId/world` | Bearer | member/guest (per 02-domain) | — | `World` | Map, zones, areas, items for preloading |
+| GET | `/spaces/:spaceId/table-tennis/standings` | Bearer | member | — | `TableTennisStandings` | Wins and losses of current members, ordered by wins, then win rate. |
 | GET | `/spaces/:spaceId/stats` | Bearer | owner/admin (per 02-domain) | query | `SpaceStats` | Activity statistics |
 
 #### members

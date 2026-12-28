@@ -3,11 +3,12 @@
 import { can } from "@xom/core/rules";
 import type { Space } from "@xom/protocol";
 import { Icon, Menu, type MenuItem } from "@xom/ui";
-import { Bug, ChevronDown, House, Link2, Shield } from "lucide-react";
+import { Bug, ChevronDown, House, Link2, Shield, Trophy } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCollisionDebug } from "#src/hooks/use-collision-debug.ts";
 import { useLeaveGuard } from "#src/providers/leave-guard.tsx";
+import { TableTennisStandingsDialog } from "../table-tennis-standings-dialog.tsx";
 import { FundChip } from "./fund-chip.tsx";
 import surface from "./hud-surface.module.css";
 import { InviteDialog } from "./invite-dialog.tsx";
@@ -61,11 +62,18 @@ export function SpaceCard({
   const guardLeave = useLeaveGuard();
   const collisionDebug = useCollisionDebug();
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [standingsOpen, setStandingsOpen] = useState(false);
   const name = space?.name;
   const stars = space ? Math.min(MAX_STARS, Math.max(1, Math.round(space.stars.total))) : 0;
 
   const items: MenuItem[] = [
     { key: "invite", label: "Mời vào xóm", icon: Link2, onSelect: () => setInviteOpen(true) },
+    {
+      key: "table-tennis",
+      label: "Xếp hạng bóng bàn",
+      icon: Trophy,
+      onSelect: () => setStandingsOpen(true),
+    },
     ...(space?.myRole && can(space.myRole, "space.update")
       ? [
           {
@@ -114,6 +122,7 @@ export function SpaceCard({
         {space ? <span className={surface.muted}>Cấp {space.spaceLevel}</span> : null}
       </div>
       <InviteDialog spaceId={spaceId} open={inviteOpen} onOpenChange={setInviteOpen} />
+      <TableTennisStandingsDialog spaceId={spaceId} open={standingsOpen} onOpenChange={setStandingsOpen} />
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { TABLE_TENNIS_MAX_SPECTATORS, type TableTennisMatch } from "@xom/protoco
 import { type Conn, isDead } from "./connection.ts";
 
 type Snapshot = Extract<ServerMessage, { type: "table_tennis:spectator_state" }>;
-type Table = { snapshot: Snapshot; viewers: Set<Conn> };
+type Table = { snapshot: Snapshot; viewers: Set<Conn>; playerIds: string[] };
 
 function paddle({ name, x, score, swingSeq }: NonNullable<TableTennisMatch["north"]>) {
   return { name, x, score, swingSeq };
@@ -48,6 +48,17 @@ export class TableTennisSpectators {
     if (bytes) this.sendBytes(conn, bytes);
   }
 
+  cheer(conn: Conn, tableKey: string, name: string, text: string): readonly string[] {
+    const table = this.tables.get(tableKey);
+    if (!table || this.watching.get(conn) !== tableKey) return [];
+    const bytes = this.encode({ type: "table_tennis:cheered", tableKey, name, text });
+    if (!bytes) return [];
+    for (const viewer of table.viewers) {
+      if (!isDead(viewer)) this.sendBytes(viewer, bytes);
+    }
+    return table.playerIds;
+  }
+
   update(match: TableTennisMatch) {
     const { tableKey, phase, north, south } = match;
     const table = this.tables.get(tableKey);
@@ -67,7 +78,7 @@ export class TableTennisSpectators {
       match: { ...match, phase, north: paddle(north), south: paddle(south) },
     };
     const viewers = this.tables.get(tableKey)?.viewers ?? new Set<Conn>();
-    this.tables.set(tableKey, { snapshot, viewers });
+    this.tables.set(tableKey, { snapshot, viewers, playerIds: [north.userId, south.userId] });
     if (!viewers.size) return;
     const bytes = this.encode(snapshot);
     if (!bytes) return;

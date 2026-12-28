@@ -247,6 +247,7 @@ describe("migrations", () => {
       "votes",
       "vote_ballots",
       "focus_sessions",
+      "table_tennis_results",
       "zone_visits",
       "gathering_checks",
       "gatherings",

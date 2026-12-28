@@ -136,6 +136,7 @@
 }
 
 .tray {
+  position: relative;
   display: grid;
   justify-items: center;
   padding: var(--xom-space-3) var(--xom-space-4);

@@ -62,6 +62,7 @@ import type {
   Space,
   SpaceItem,
   SpacePurchaseRequest,
+  TableTennisStandings,
   UpdateLookRequest,
   UpdateMeetupRequest,
   UpdateMemberRequest,
@@ -149,6 +150,8 @@ export const api = {
   focusStats: (days: number) => request<FocusStats>("GET", `/me/focus-stats?days=${days}`),
   myItems: () => request<{ items: UserItem[] }>("GET", "/me/items"),
   onlineFriends: () => request<ListOnlineFriendsResponse>("GET", "/me/friends/online"),
+  tableTennisStandings: (spaceId: string) =>
+    request<TableTennisStandings>("GET", `/spaces/${spaceId}/table-tennis/standings`),
   buyWearable: (body: UserPurchaseRequest, idempotencyKey: string) =>
     request<Purchase>("POST", "/me/purchases", body, { headers: { "Idempotency-Key": idempotencyKey } }),
   postPhotoUrl: (photoKey: string) => request<{ url: string }>("GET", `/post-photo-urls/${photoKey}`),

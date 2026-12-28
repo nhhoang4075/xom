@@ -14,6 +14,7 @@ import {
   loadZoneReservations,
   type QueuedFact,
   readSpaceLevel,
+  recordTableTennisResult,
   refreshCoffeeRadioPlaylist,
 } from "@xom/services";
 import { createResident } from "#src/npc/resident.ts";
@@ -31,6 +32,7 @@ type PersistedSimFact = Exclude<SimFact, RecordingFact>;
 export interface SpaceRuntime {
   residents: Map<NpcKey, Awaited<ReturnType<typeof createResident>>>;
   residentUserIds: Set<string>;
+  savedMatches: Set<string>;
   spaceId: string;
   sim: SpaceSim;
   spectators: TableTennisSpectators;
@@ -177,6 +179,29 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
     }
   };
 
+  const saveResult = (rt: SpaceRuntime, match: TableTennisMatch, at: number) => {
+    const { matchId, phase, winner, north, south } = match;
+    if (phase !== "result" || !winner || !north || !south || rt.savedMatches.has(matchId)) return;
+    const [won, lost] = winner === "north" ? [north, south] : [south, north];
+    if (rt.residentUserIds.has(won.userId) || rt.residentUserIds.has(lost.userId)) return;
+    rt.savedMatches.add(matchId);
+    recordTableTennisResult(
+      { db },
+      {
+        id: matchId,
+        spaceId: rt.spaceId,
+        winnerId: won.userId,
+        loserId: lost.userId,
+        winnerScore: won.score,
+        loserScore: lost.score,
+        finishedAt: new Date(at),
+      },
+    ).catch((err) => {
+      rt.savedMatches.delete(matchId);
+      log.error("failed to save table tennis result", err);
+    });
+  };
+
   const emit = (rt: SpaceRuntime, res: SimResult, at: number, replyTo?: Conn) => {
     let lastMatch: TableTennisMatch | undefined;
     const liveBefore = rt.spectators.liveTableKeys().join();
@@ -187,6 +212,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       if (m.type === "table_tennis:state" && m.match && m.match !== lastMatch) {
         lastMatch = m.match;
         rt.spectators.update(m.match);
+        saveResult(rt, m.match, at);
       }
       if (m.type === "message:acked" && o.to.kind === "users" && o.to.userIds[0])
         dedup.set(o.to.userIds[0], m, at);
@@ -280,6 +306,7 @@ export function createSpaceRuntimes(d: SpaceRuntimesDeps) {
       radioId: coffeeRadio?.spaceItemId,
       residents: new Map(),
       residentUserIds: new Set(),
+      savedMatches: new Set(),
     };
     if (d.npcSpaces?.has("*") || d.npcSpaces?.has(spaceId)) {
       for (const profile of NPC_PROFILES) {

@@ -156,6 +156,7 @@ export const clientExamples: ByType<ClientMessage> = {
   "thanks:send": { type: "thanks:send", clientMsgId: "c-0013-thanks", toUserId: ids.minh, fileId: ids.file },
   "table_tennis:watch": { type: "table_tennis:watch", tableKey: "pantry-table-tennis" },
   "table_tennis:unwatch": { type: "table_tennis:unwatch", tableKey: "pantry-table-tennis" },
+  "table_tennis:cheer": { type: "table_tennis:cheer", tableKey: "pantry-table-tennis", text: "Cố lên!" },
   "table_tennis:join": { type: "table_tennis:join", tableKey: "pantry-table-tennis" },
   "table_tennis:aim": { type: "table_tennis:aim", matchId: ids.gathering, x: 500 },
   "table_tennis:swing": { type: "table_tennis:swing", matchId: ids.gathering, spin: 0.4 },
@@ -393,6 +394,12 @@ export const serverExamples: ByType<ServerMessage> = {
   },
   "table_tennis:tables_changed": { type: "table_tennis:tables_changed", tableKeys: ["pantry-table-tennis"] },
   "table_tennis:watch_ended": { type: "table_tennis:watch_ended", tableKey: "pantry-table-tennis" },
+  "table_tennis:cheered": {
+    type: "table_tennis:cheered",
+    tableKey: "pantry-table-tennis",
+    name: "An",
+    text: "Cố lên!",
+  },
   "table_tennis:spectator_state": {
     type: "table_tennis:spectator_state",
     match: {
