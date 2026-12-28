@@ -165,7 +165,7 @@ function ProfileItems({ userId, me, look }: Props) {
                 crop={wearable.layer === "outfit" ? FULL_CROP : HEAD_CROP}
                 className={styles.itemFigure}
               />
-              <span className={styles.itemName}>{wearable.name}</span>
+              <span className="xom-visually-hidden">{wearable.name}</span>
             </Card>
           ))}
         </div>

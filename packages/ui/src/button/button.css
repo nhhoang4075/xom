@@ -84,6 +84,12 @@
   background: var(--xom-color-surface-hover);
 }
 
+.xom-btn[data-variant="secondary"][aria-expanded="true"],
+.xom-btn[data-variant="ghost"][aria-expanded="true"],
+.xom-btn[data-variant="icon"][aria-expanded="true"] {
+  background: var(--xom-color-surface-hover);
+}
+
 .xom-btn[data-variant="secondary"]:active:not(:disabled),
 .xom-btn[data-variant="ghost"]:active:not(:disabled),
 .xom-btn[data-variant="icon"]:active:not(:disabled) {

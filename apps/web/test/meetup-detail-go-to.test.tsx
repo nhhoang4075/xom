@@ -38,7 +38,7 @@ const render = (m: Meetup, onGoTo?: () => boolean) =>
   );
 
 test("an upcoming meetup in a room offers Đi tới next to the room", () => {
-  expect(render(meetup(HOUR), () => true)).toMatch(/Phòng họp A<\/span><button[^>]*>.*Đi tới/);
+  expect(render(meetup(HOUR), () => true)).toMatch(/Phòng họp A<\/span><button[^>]*aria-label="Đi tới"/);
 });
 
 test("Đi tới is left out without a way to walk or once the meetup has ended", () => {

@@ -65,11 +65,6 @@
   image-rendering: pixelated;
 }
 
-.itemName {
-  color: var(--xom-color-text-muted);
-  font-size: var(--xom-text-sm);
-}
-
 .spaceGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));

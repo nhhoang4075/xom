@@ -302,8 +302,16 @@
 }
 
 .zoneName {
-  flex: 1;
   min-width: 0;
+}
+
+.fact > .goTo {
+  margin-block: calc(-1 * var(--xom-space-1_5));
+}
+
+.fact > .goTo svg {
+  margin-top: 0;
+  color: var(--xom-color-text);
 }
 
 .fact svg {

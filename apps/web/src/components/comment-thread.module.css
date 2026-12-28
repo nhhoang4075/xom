@@ -54,10 +54,6 @@
   }
 }
 
-.actions > :global(.xom-btn)[aria-expanded="true"] {
-  background: var(--xom-color-surface-hover);
-}
-
 .menu:global(.xom-menu) {
   min-width: 0;
 }
