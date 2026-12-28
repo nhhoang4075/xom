@@ -1,6 +1,5 @@
 import type { UserSettings } from "@xom/protocol";
 import { Select, Switch } from "@xom/ui";
-import { Soon } from "#src/components/soon.tsx";
 import type { SaveSettingChange } from "#src/hooks/use-account-settings.ts";
 import { SettingRow } from "./setting-row.tsx";
 
@@ -58,13 +57,16 @@ export function PrivacySection({
         />
       </SettingRow>
       <SettingRow
-        title="Xuất hiện trong bản tổng kết"
-        hint="Tên bạn có trong tổng kết tuần của xóm."
+        title="Xuất hiện trong bản tóm tắt"
+        hint="Bài tóm tắt của người khác nêu tên bạn và hiện trên trang của bạn."
         control="switch"
       >
-        <Soon>
-          <Switch label="Xuất hiện trong bản tổng kết" hideLabel checked={false} disabled />
-        </Soon>
+        <Switch
+          label="Xuất hiện trong bản tóm tắt"
+          hideLabel
+          checked={settings.privacy.appearInRecaps}
+          onCheckedChange={(appearInRecaps) => saveSettingChange({ privacy: { appearInRecaps } })}
+        />
       </SettingRow>
     </>
   );

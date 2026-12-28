@@ -10,6 +10,8 @@ Tests of the web app that need no browser. `onboarding.test.ts` and `onboarding-
 
 `meetup-minutes.test.tsx` covers the minutes section of an event before, at and after its start, and the overlay name; `meetup-dialog-minutes.test.tsx` covers the switch in the event dialog (F-COL-03).
 
+`recap.test.ts` covers the link of a recap and its notification; `recap-dialog.test.tsx` covers editing and posting a draft, the recap someone else posted, and the button of a finished event (F-SOC-05).
+
 `push/web-push.test.ts` covers Web Push support, browser state and VAPID key conversion.
 
 `npc-dialog-proposal.test.tsx` closes and reopens the NPC dialog: a calendar proposal card stays, and a confirmed one stays confirmed.

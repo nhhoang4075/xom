@@ -23,7 +23,9 @@ function failureMessage(error: unknown, action: FileAction): string {
   return "Không thể khôi phục tài liệu";
 }
 
-function openFileUrl(url: string, file: FileDto) {
+type DownloadableFile = Pick<FileDto, "fileId" | "contentType">;
+
+function openFileUrl(url: string, file: DownloadableFile) {
   const anchor = document.createElement("a");
   anchor.href = url;
   if (file.contentType === "application/pdf" || file.contentType.startsWith("image/")) {
@@ -62,7 +64,7 @@ export function useFileActions({ onChanged }: UseFileActionsOptions = {}) {
   }, [onChanged, toast]);
 
   const download = useCallback(
-    async (file: FileDto) => {
+    async (file: DownloadableFile) => {
       if (pendingFileIds.has(file.fileId)) return;
       begin(file.fileId);
       try {

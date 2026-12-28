@@ -16,6 +16,7 @@ Purpose: check the worker consumer registry, bus dispatch, chat mention notifica
 ## Notes
 
 - `consumer.test.ts` uses a fake `Logger` and a dummy `db`. Notification tests run migrations against their named `xom_test_*` database and drop it after the suite.
+| `jobs/meetup-recaps.test.ts` | Attendees hear about their recap within 30 seconds after the end, once with several workers. |
 | `consumers/notification-push-notifier.test.ts` | Push settings, focus check-in settings and IDs, own-action exclusion, `muteSpace`, matching web display text and targets, 404/410 cleanup, failed sends and replay payload ids. |
 
 ## Notes

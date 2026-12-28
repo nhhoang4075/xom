@@ -52,6 +52,7 @@ function ProfilePosts({ userId, me }: Props) {
           <PostCard key={post.postId} post={post} me={me} feedKey={key} />
         ) : (
           <Card key={post.postId}>
+            {post.author.userId === userId ? null : <strong>{post.author.displayName}</strong>}
             <p className={styles.postText}>{post.text}</p>
             {post.photoKeys.length > 0 ? (
               <PhotoGrid count={post.photoKeys.length}>

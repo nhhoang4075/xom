@@ -162,16 +162,20 @@ export function notificationPushPayload(event: PushEvent, actorDisplayName?: str
   const zoneId = stringData(data, "zoneId");
   const meetupId = stringData(data, "meetupId");
   const startsAt = data.startsAt;
+  const sourceKind = stringData(data, "sourceKind");
+  const sourceId = stringData(data, "sourceId");
   const url =
     spacePath === null
       ? "/notifications"
-      : kind === "mention" && chatMessageId
-        ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}`
-        : kind === "meetup_starting" && zoneId && meetupId && typeof startsAt === "number"
-          ? `${spacePath}?goToMeetup=${encodeURIComponent(meetupId)}&startsAt=${startsAt}`
-          : kind === "join.requested"
-            ? `${spacePath}/admin?tab=join-requests`
-            : spacePath;
+      : kind === "recap_ready" && sourceKind && sourceId
+        ? `/home?recap=${encodeURIComponent(`${sourceKind}:${sourceId}`)}`
+        : kind === "mention" && chatMessageId
+          ? `${spacePath}?chatMessageId=${encodeURIComponent(chatMessageId)}`
+          : kind === "meetup_starting" && zoneId && meetupId && typeof startsAt === "number"
+            ? `${spacePath}?goToMeetup=${encodeURIComponent(meetupId)}&startsAt=${startsAt}`
+            : kind === "join.requested"
+              ? `${spacePath}/admin?tab=join-requests`
+              : spacePath;
 
   return { title: "Xóm", body, url, pushDeliveryId, kind, data };
 }
@@ -250,8 +254,10 @@ function notificationText(
       return `${actor} đã mời bạn vào xóm`;
     case "member_joined":
       return `${actor} đã tham gia xóm`;
-    case "recap_ready":
-      return "Bản tổng kết đã sẵn sàng";
+    case "recap_ready": {
+      const title = stringData(data, "title");
+      return title ? `Bản tóm tắt “${title}” đã sẵn sàng` : "Bản tóm tắt đã sẵn sàng";
+    }
     case "streak_at_risk":
       return "Chuỗi ngày của bạn sắp mất";
     case "focus_check":

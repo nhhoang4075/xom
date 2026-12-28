@@ -1170,6 +1170,7 @@ describe("api over HTTP", () => {
         dmFrom: "shared_spaces",
         presenceVisibleTo: "friends",
         showFocusing: true,
+        appearInRecaps: true,
       },
       focus: {
         defaultRhythm: "free",
@@ -1198,6 +1199,7 @@ describe("api over HTTP", () => {
       dmFrom: "everyone",
       presenceVisibleTo: "friends",
       showFocusing: true,
+      appearInRecaps: true,
     });
 
     const badJoin = await user.http("/me/settings", {
@@ -1218,6 +1220,7 @@ describe("api over HTTP", () => {
       dmFrom: "everyone",
       presenceVisibleTo: "friends",
       showFocusing: false,
+      appearInRecaps: true,
     });
 
     // Subsequent GET returns latest settings
@@ -3135,5 +3138,46 @@ describe("personal calendar feed (F-CAL-07)", () => {
     expect(denied.status).toBe(429);
     expect(Number(denied.headers.get("retry-after"))).toBeGreaterThan(0);
     expect((await download(other)).status).toBe(200);
+  });
+});
+
+describe("recaps (F-SOC-05)", () => {
+  test("a focus session is drafted, posted once and leaves the list", async () => {
+    expect((await client()("/me/recaps")).status).toBe(401);
+    const me = await login("recap@ex.vn");
+    const other = await login("recap-other@ex.vn");
+    const space = await me.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "recap-space-659" },
+      json: { name: "Xóm tóm tắt", templateKey: "team_office", visibility: "private" },
+    });
+    const endedAt = new Date();
+    const [session] = await deps.db
+      .insert(schema.focusSessions)
+      .values({
+        userId: me.auth.user.userId,
+        spaceId: space.body.spaceId,
+        startedAt: new Date(endedAt.getTime() - 90 * 60_000),
+        endedAt,
+        endReason: "stopped",
+        focusedSeconds: 90 * 60,
+      })
+      .returning();
+    const source = { kind: "focus_session", id: session!.id };
+    const path = `/recap-drafts/${source.kind}/${source.id}`;
+    const listed = await me.http("/me/recaps");
+    expect(listed.body.items).toMatchObject([{ source, title: "Phiên tập trung", postedPostId: null }]);
+    expect((await me.http(path)).body).toEqual(listed.body.items[0]);
+    expect((await other.http(path)).status).toBe(404);
+    expect((await me.http(`/recap-drafts/party/${source.id}`)).status).toBe(400);
+
+    const json = { text: "Tập trung được 90 phút", recapSource: source };
+    const post = await me.http("/posts", { method: "POST", json });
+    expect(post.status).toBe(201);
+    expect(post.body).toMatchObject({ kind: "recap", recapSource: source, spaceId: space.body.spaceId });
+    const again = await me.http("/posts", { method: "POST", json });
+    expect(again.status).toBe(409);
+    expect(again.body.error).toMatchObject({ code: "conflict", details: { postId: post.body.postId } });
+    expect((await me.http("/me/recaps")).body).toEqual({ items: [], nextCursor: null });
   });
 });

@@ -20,5 +20,6 @@
   "required": [
     "kind",
     "id"
-  ]
+  ],
+  "description": "The session a recap is about. For a meetup, `id` is the id of one occurrence: the meetupId with its last 8 digits replaced by the date of the occurrence, YYYYMMDD."
 }

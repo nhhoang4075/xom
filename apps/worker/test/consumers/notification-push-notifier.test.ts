@@ -146,6 +146,11 @@ describe("notification push delivery", () => {
       body: "Workshop Git bắt đầu sau 10 phút · Sân khấu",
       url: `/s/${spaceId}?goToMeetup=${notificationId}&startsAt=${reminder.t + 10 * 60_000}`,
     });
+    const recap = { spaceId, sourceKind: "gathering", sourceId: notificationId, title: "Workshop Git" };
+    expect(notificationPushPayload(notificationEvent("recap_ready", recap))).toMatchObject({
+      body: "Bản tóm tắt “Workshop Git” đã sẵn sàng",
+      url: `/home?recap=gathering%3A${notificationId}`,
+    });
     const focusCheck = FocusCheck.parse({
       type: "focus:check",
       focusSessionId,

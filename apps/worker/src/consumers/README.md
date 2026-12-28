@@ -16,6 +16,7 @@ Purpose: one file per consumer that the worker runs. `index.ts` exports the list
 | `join-request-notifier.ts` | Consumes `join.requested` and `join.resolved` and notifies the Owner/Admins or the requester. |
 | `meetup-reminder-scheduler.ts` | Consumes `meetup.created`, `meetup.updated` and `meetup.cancelled`, reads the current event and adds or removes one reminder job per occurrence. An event created or moved to less than 10 minutes ahead (30 s tolerance) gets no reminder. The recovery scan in `jobs/meetup-reminder.ts` follows the same rule by reading when the event was last saved. |
 | `notification-push-notifier.ts` | Consumes `notification.created` and `notification.push_requested`, checks account, member, and available per-space presence settings, and sends each eligible push through `Notifier`. |
+| `recap-notifier.ts` | Consumes `gathering.ended`, `focus.ended` and `meetup.ended` and sends `recap_ready` to the people who were present. For an event it repeats what `jobs/meetup-recaps.ts` sent sooner, which the dedupe key drops. |
 | `focus-check-notifier.ts` | Consumes `focus.check_requested` and notifies the person of the focus check-in. |
 
 ## Adding a consumer

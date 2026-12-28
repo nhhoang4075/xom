@@ -1,18 +1,21 @@
 import { schema } from "@xom/db";
-import type { CreatePostRequest, Post, UpdatePostRequest } from "@xom/protocol";
+import type { CreatePostRequest, Post, RecapSource, UpdatePostRequest } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
-import { and, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { decodeCursor, encodeCursor } from "#src/shared/cursor.ts";
 import type { Deps } from "#src/shared/deps.ts";
-import { AppError, forbidden, notFound } from "#src/shared/errors.ts";
+import { AppError, conflict, forbidden, isUniqueViolation, notFound } from "#src/shared/errors.ts";
 import { feedPage, visiblePostCondition } from "#src/social/feed.ts";
 import { requireUploadedPostPhotos } from "#src/social/post-photos.ts";
 import { emptyReactions, reactionsByTarget } from "#src/social/reaction-summaries.ts";
+import { findRecapPost } from "#src/social/recap-drafts.ts";
+import { namedInPostCondition, participantsByPost, recapPeople } from "#src/social/recap-people.ts";
+import { type RecapSession, requireRecapSession } from "#src/social/recap-sessions.ts";
 import { findSpace, getRole, requireMember } from "#src/spaces/spaces.ts";
 import { getUserById, toUserSummary } from "#src/users/profile.ts";
 
-const { comments, posts, users } = schema;
+const { comments, postParticipants, posts, users } = schema;
 
 type PostRow = typeof posts.$inferSelect;
 type PageQuery = { cursor?: string; limit?: number };
@@ -33,6 +36,10 @@ async function toPosts(deps: Pick<Deps, "db">, rows: PostRow[], viewerId: string
     .where(and(inArray(comments.postId, postIds), isNull(comments.deletedAt)))
     .groupBy(comments.postId);
   const reactions = await reactionsByTarget(deps, "post", postIds, viewerId);
+  const participants = await participantsByPost(
+    deps,
+    rows.filter((row) => row.kind === "recap").map((row) => row.id),
+  );
 
   const authorById = new Map(authors.map((author) => [author.id, author]));
   const commentsByPost = new Map(commentCounts.map((row) => [row.postId, row.total]));
@@ -49,8 +56,9 @@ async function toPosts(deps: Pick<Deps, "db">, rows: PostRow[], viewerId: string
       photoKeys: row.media.map((photo) => photo.photoKey),
       recapSource:
         row.recapRefKind && row.recapRefId
-          ? { kind: row.recapRefKind as "gathering" | "meetup" | "focus_session", id: row.recapRefId }
+          ? { kind: row.recapRefKind as RecapSource["kind"], id: row.recapRefId }
           : null,
+      participants: participants.get(row.id) ?? [],
       commentCount: commentsByPost.get(row.id) ?? 0,
       ...(reactions.get(row.id) ?? emptyReactions()),
       createdAt: row.createdAt.toISOString(),
@@ -90,32 +98,62 @@ async function audienceFor(
   return audience;
 }
 
+async function recapTaken(deps: Pick<Deps, "db">, source: RecapSource) {
+  return conflict("Buổi này đã có bài tóm tắt.", { postId: await findRecapPost(deps, source) });
+}
+
+async function insertPost(
+  deps: Pick<Deps, "db">,
+  values: typeof posts.$inferInsert,
+  session: RecapSession | null,
+): Promise<PostRow> {
+  const people = session ? await recapPeople(deps, session.attendeeIds, null) : [];
+  const others = people.filter(({ userId }) => userId !== values.authorId);
+  try {
+    return await deps.db.transaction(async (tx) => {
+      const [row] = await tx.insert(posts).values(values).returning();
+      if (!row) throw new AppError("internal", "Không thể đăng bài.");
+      if (others.length > 0) {
+        await tx.insert(postParticipants).values(others.map(({ userId }) => ({ postId: row.id, userId })));
+      }
+      return row;
+    });
+  } catch (error) {
+    if (session && isUniqueViolation(error)) throw await recapTaken(deps, session.source);
+    throw error;
+  }
+}
+
 export async function createPost(
   deps: Pick<Deps, "db" | "clock" | "ids" | "eventBus" | "objectStore">,
   authorId: string,
   input: z.output<typeof CreatePostRequest>,
 ): Promise<Post> {
-  // TODO(spec/01 F-SOC-05): recap posts
-  if (input.recapSource) throw invalid("Chưa đăng được recap.");
+  const session = input.recapSource ? await requireRecapSession(deps, authorId, input.recapSource) : null;
+  if (session && input.spaceId !== undefined && input.spaceId !== session.spaceId) {
+    throw invalid("Bài tóm tắt chỉ đăng được trong xóm của buổi đó.");
+  }
+  if (session && (await findRecapPost(deps, session.source))) throw await recapTaken(deps, session.source);
 
-  const spaceId = input.spaceId ?? null;
+  const spaceId = session?.spaceId ?? input.spaceId ?? null;
   if (spaceId !== null) await requireWriter(deps, spaceId, authorId);
   const audience = await audienceFor(deps, spaceId, input.audience);
   await requireUploadedPostPhotos(deps, authorId, input.photoKeys);
   const now = deps.clock.now();
-  const [row] = await deps.db
-    .insert(posts)
-    .values({
+  const row = await insertPost(
+    deps,
+    {
       authorId,
       spaceId,
       audience,
       body: input.text,
       media: input.photoKeys.map((photoKey) => ({ photoKey })),
+      ...(session ? { kind: "recap", recapRefKind: session.source.kind, recapRefId: session.source.id } : {}),
       createdAt: now,
       updatedAt: now,
-    })
-    .returning();
-  if (!row) throw new AppError("internal", "Không thể đăng bài.");
+    },
+    session,
+  );
   await deps.eventBus.publish({
     busEventId: deps.ids.uuid(),
     type: "post.created",
@@ -199,7 +237,7 @@ async function postList(
   deps: Pick<Deps, "db" | "config">,
   viewerId: string | null,
   kind: "userPosts" | "spacePosts",
-  scope: SQL,
+  scope: SQL | undefined,
   query: PageQuery,
 ): Promise<PostPage> {
   const limit = Math.min(Math.max(query.limit ?? 20, 1), 50);
@@ -244,7 +282,8 @@ export async function listUserPosts(
   query: PageQuery,
 ): Promise<PostPage> {
   if (!(await getUserById(deps, userId))) throw notFound("Không tìm thấy người dùng.");
-  return postList(deps, viewerId, "userPosts", eq(posts.authorId, userId), query);
+  const named = await namedInPostCondition(deps, userId);
+  return postList(deps, viewerId, "userPosts", or(eq(posts.authorId, userId), named), query);
 }
 
 export async function listSpacePosts(

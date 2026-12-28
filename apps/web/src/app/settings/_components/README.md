@@ -16,7 +16,7 @@ Parts of the settings screens (S18). Account sections save through the optimisti
 | `profile-form.tsx` | `ProfileForm`: display name, handle, and bio, saved with a button; shows the handle change window and next eligible date. |
 | `appearance-section.tsx` | `AppearanceSection`: theme, language, time zone and reduced motion. |
 | `notifications-section.tsx` | `NotificationsSection`: the kind x channel table of switches, including browser Web Push setup. |
-| `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, "đang tập trung" and recaps ("Sắp có"). |
+| `privacy-section.tsx` | `PrivacySection`: who may send direct messages, who sees online status, "đang tập trung" and recaps. |
 | `focus-section.tsx` | `FocusSection`: default rhythm, replies by push and joining a shared rhythm (`focus.autoJoinZoneRhythm`). |
 | `focus-board.tsx` | `FocusBoard`: the user's own focus time by day or week from `GET /me/focus-stats` (F-FOC-05); no ranking and no other people. |
 | `display-section.tsx` | `DisplaySection`: chat bubbles and character names on the map. |

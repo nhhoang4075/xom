@@ -96,6 +96,9 @@
         },
         "showFocusing": {
           "type": "boolean"
+        },
+        "appearInRecaps": {
+          "type": "boolean"
         }
       }
     },

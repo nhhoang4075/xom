@@ -24,7 +24,7 @@
 | S13 | Create / edit event | dialog inside the xóm | Members (depending on permission) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08, F-COL-03 | Full |
 | S14 | Xóm administration | `/s/:spaceId/admin` | Owner, admins | F-ADM-02…08, F-WLD-06 | View + simple actions |
 | S15 | Map editor (P1) | No route yet | Owner, admins | F-WLD-14 | No |
-| S16 | Recap draft | Opened from its notification or source; no web route yet | Participants; public once posted | F-SOC-05, F-SOC-06, F-COL-04 | Full |
+| S16 | Recap draft | dialog: `/home?recap={kind}:{id}` from its notification, or from the finished event | Participants; public once posted | F-SOC-05, F-SOC-06, F-COL-04 | Full |
 | S17 | Notifications | `/notifications` | Users | F-NTF-01, F-NTF-02 | Full |
 | S18 | Settings | `/settings`, `/settings/appearance`, `/settings/notifications`, `/settings/privacy`, `/settings/focus`, `/settings/display`, `/settings/spaces`, `/settings/devices` | Users | F-ACC-03…11 | Full |
 | S19 | Look (my items) | `/me/look` | Users | F-WLD-17, F-ECO-07 | Full |
@@ -76,7 +76,7 @@ End: if coming from an invite → go straight to the **device check** of that x�
 └──────────────┴────────────────────────────────┴──────────────────┘
 ```
 
-- **Components**: post composer (text + photos); `text` and `recap` posts; a "Có n bài mới" (There are n new posts) bar (does not insert and push content by itself); right column: friends who are online and which xóm they are in when privacy allows it, upcoming events with quick reply. Open the xóm when a visible `spaceId` is available; otherwise open the friend's profile.
+- **Components**: post composer (text + photos); a card "Bản tóm tắt chờ bạn đăng" (Recaps waiting for you to post) with up to 3 drafts and "Xem và đăng" (View and post), only when there are any; `text` and `recap` posts, a recap with its kind and "cùng với" (together with) the people it names; a "Có n bài mới" (There are n new posts) bar (does not insert and push content by itself); right column: friends who are online and which xóm they are in when privacy allows it, upcoming events with quick reply. Open the xóm when a visible `spaceId` is available; otherwise open the friend's profile.
 - **States**: empty ("Theo dõi bạn bè hoặc một xóm để thấy bài ở đây" (Follow friends or a xóm to see posts here) + "Khám phá xóm" (Explore xóms)); no xóm in the left column: "Chưa có xóm" (No xóm yet) with the same "+ Tạo xóm" (Create a xóm) row as when there are xóms; loading: 3 skeleton cards; error: error card + "Thử lại" (Retry); no more posts: "Bạn đã xem hết" (You have seen everything).
 - **Responsive**: < 1024 the right column is hidden (becomes a horizontal section at the top); < 768 the left column becomes a drawer.
 
@@ -220,7 +220,7 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 ### S12 · Event (view)
 
-Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Minutes, when the host turned them on: "Mở khi sự kiện bắt đầu" (Opens when the event starts), then the button "Mở biên bản" (Open the minutes) from the start on, without a reload. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (in the document cabinet), attendance list.
+Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Minutes, when the host turned them on: "Mở khi sự kiện bắt đầu" (Opens when the event starts), then the button "Mở biên bản" (Open the minutes) from the start on, without a reload. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (in the document cabinet), attendance list, and for the people who attended "Viết bản tóm tắt" (Write the recap) or "Xem bài tóm tắt" (View the recap), which open S16.
 
 ### S13 · Create / edit event
 
@@ -236,7 +236,7 @@ Planned full screen: map in the middle, left toolbar (select, place items, draw 
 
 ### S16 · Recap
 
-A recap draft is generated after a gathering, an event or a focus session of at least 60 minutes; the user edits it before posting. Content: title, duration, participants, room, whiteboard picture, note link and documents; buttons "Đăng lên bảng tin" (Post to feed) and "Tạo thẻ chia sẻ" (Create share card). Drafts are visible only to participants and are never posted automatically.
+A recap draft is generated after a gathering, an event or a focus session of at least 60 minutes; the user edits it before posting. Content: title, duration, participants, room, whiteboard picture, note link and documents; buttons "Đăng lên bảng tin" (Post to feed) and "Tạo thẻ chia sẻ" (Create share card). Drafts are visible only to participants and are never posted automatically. Once someone has posted the recap, the others see that post here instead of the draft. Someone who was not present sees "Chỉ người có mặt trong buổi này mới mở được bản tóm tắt." (Only people who were present can open this recap.)
 
 ### S17 · Notifications
 

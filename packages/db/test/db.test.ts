@@ -222,6 +222,7 @@ describe("migrations", () => {
       "connection_tokens",
       "idempotency_keys",
       "follows",
+      "post_participants",
       "posts",
       "comments",
       "reactions",

@@ -15,6 +15,10 @@ const { meetupAttendance, meetupRsvps, meetups, users, zoneVisits } = schema;
 const SETTLE_MS = 60_000;
 const LOOKBACK_MS = 7 * DAY_MS;
 
+export const visitEnd = sql<Date>`coalesce(${zoneVisits.leftAt}, ${zoneVisits.lastSeenAt})`.mapWith(
+  zoneVisits.lastSeenAt,
+);
+
 export interface EndedOccurrence {
   meetupId: string;
   zoneId: string;
@@ -106,13 +110,10 @@ export async function loadMeetupVisits(
   deps: Pick<Deps, "db">,
   { meetupId, zoneId, startsAt, endsAt }: EndedOccurrence,
 ): Promise<{ byUser: Map<string, PresenceInterval[]>; saidYes: Set<string> }> {
-  const until = sql<Date>`coalesce(${zoneVisits.leftAt}, ${zoneVisits.lastSeenAt})`.mapWith(
-    zoneVisits.lastSeenAt,
-  );
   const windowStart = new Date(arrivalWindowStart(startsAt.getTime()));
   const [visits, yesRows] = await Promise.all([
     deps.db
-      .select({ userId: zoneVisits.userId, enteredAt: zoneVisits.enteredAt, until })
+      .select({ userId: zoneVisits.userId, enteredAt: zoneVisits.enteredAt, until: visitEnd })
       .from(zoneVisits)
       .where(
         and(

@@ -229,6 +229,7 @@ export const UserSettings = named(
       dmFrom: z.enum(DM_AUDIENCES),
       presenceVisibleTo: z.enum(PRESENCE_AUDIENCES),
       showFocusing: z.boolean(),
+      appearInRecaps: z.boolean(),
     }),
     focus: z.object({
       defaultRhythm: Rhythm,

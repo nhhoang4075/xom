@@ -7717,6 +7717,10 @@ components:
           anyOf:
             - $ref: "#/components/schemas/RecapSource"
             - type: "null"
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserSummary"
         commentCount:
           type: integer
           minimum: 0
@@ -7759,6 +7763,7 @@ components:
         - text
         - photoKeys
         - recapSource
+        - participants
         - commentCount
         - reactions
         - reactionSummary
@@ -8663,6 +8668,55 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/UserSummary"
+        zoneName:
+          type:
+            - string
+            - "null"
+        noteId:
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            - type: "null"
+        boardPageIds:
+          maxItems: 4
+          type: array
+          items:
+            type: string
+            format: uuid
+            pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+        files:
+          maxItems: 10
+          type: array
+          items:
+            type: object
+            properties:
+              fileId:
+                type: string
+                format: uuid
+                pattern: "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+              name:
+                type: string
+                minLength: 1
+                maxLength: 200
+              contentType:
+                type: string
+                enum:
+                  - application/pdf
+                  - image/png
+                  - image/jpeg
+                  - image/webp
+                  - image/gif
+                  - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+                  - application/vnd.openxmlformats-officedocument.presentationml.presentation
+                  - application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                  - text/plain
+                  - text/markdown
+                  - application/zip
+            required:
+              - fileId
+              - name
+              - contentType
         suggestedText:
           type: string
           maxLength: 5000
@@ -8686,6 +8740,10 @@ components:
         - startedAt
         - endedAt
         - participants
+        - zoneName
+        - noteId
+        - boardPageIds
+        - files
         - suggestedText
         - photoKeys
         - postedPostId
@@ -8705,6 +8763,7 @@ components:
       required:
         - kind
         - id
+      description: "The session a recap is about. For a meetup, `id` is the id of one occurrence: the meetupId with its last 8 digits replaced by the date of the occurrence, YYYYMMDD."
     RecorderConsentMessage:
       type: object
       properties:
@@ -11180,6 +11239,8 @@ components:
                 - nobody
             showFocusing:
               type: boolean
+            appearInRecaps:
+              type: boolean
         focus:
           type: object
           properties:
@@ -11393,10 +11454,13 @@ components:
                 - nobody
             showFocusing:
               type: boolean
+            appearInRecaps:
+              type: boolean
           required:
             - dmFrom
             - presenceVisibleTo
             - showFocusing
+            - appearInRecaps
         focus:
           type: object
           properties:

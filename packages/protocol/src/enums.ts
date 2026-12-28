@@ -225,6 +225,7 @@ export const FILE_SOURCES = ["upload", "chat"] as const;
 export const CHAT_CHANNELS = ["space", "zone", "dm"] as const;
 /** Hằng số: loại bài đăng (Post.kind): `text` (bài thường), `recap` (tóm tắt tự sinh, người dùng sửa rồi mới đăng). */
 export const POST_KINDS = ["text", "recap"] as const;
+export const RECAP_SOURCE_KINDS = ["gathering", "meetup", "focus_session"] as const;
 /**
  * Hằng số: ai xem được một bài (PostAudience), xem spec/02 §5.1.
  * - `members`: thành viên xóm (mặc định với bài trong xóm)

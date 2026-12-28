@@ -9,6 +9,7 @@ import { joinRequestNotifier } from "#src/consumers/join-request-notifier.ts";
 import { meetupReminderScheduler } from "#src/consumers/meetup-reminder-scheduler.ts";
 import { meetupRewardsConsumer } from "#src/consumers/meetup-rewards.ts";
 import { notificationPushNotifier } from "#src/consumers/notification-push-notifier.ts";
+import { recapNotifier } from "#src/consumers/recap-notifier.ts";
 import { socialNotificationsConsumer } from "#src/consumers/social-notifications.ts";
 import { spaceEventNotifier } from "#src/consumers/space-event-notifier.ts";
 
@@ -23,5 +24,6 @@ export const consumers: readonly AnyConsumer[] = [
   spaceEventNotifier,
   joinRequestNotifier,
   meetupReminderScheduler,
+  recapNotifier,
   notificationPushNotifier,
 ];

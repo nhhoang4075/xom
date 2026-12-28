@@ -170,6 +170,9 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `Mascot` | linh vật | A SpaceItem with `function: 'mascot'` (a cat by default), whose mood follows how busy the space is | pet, cat (in code) |
 | `Guestbook` | sổ lưu bút | Notes that guests leave in a public space | |
 | `Recap` | tóm tắt | A post generated automatically after a gathering, an event or a long focus session; the user edits it before posting | session summary |
+| `RecapSource` | — | The session a recap is about: `kind` is `gathering`, `meetup` or `focus_session`. For a meetup, `id` names one occurrence, in the same form as the id of its `Minutes` | |
+| `RecapDraft` | bản tóm tắt | The recap of one `RecapSource`, built for a person who was present and not stored until it is posted (`02-domain.md` §4.12) | |
+| `participants` (of a recap `Post`) | cùng với | The other people who were present and appear in recaps (`privacy.appearInRecaps`), saved in `post_participants` when the recap is posted | tagged users |
 | `Wrapped` | Xóm Wrapped | The end-of-term summary of a user and a space | |
 
 
@@ -271,7 +274,7 @@ The table names are official; column details are in `packages/db`, business deta
 | Group | Tables (Postgres) | Notes |
 |---|---|---|
 | Identity | `users`, `user_settings`, `auth_identities`, `refresh_tokens`, `login_tokens`, `connection_tokens`, `idempotency_keys` | The profile lives directly in `users` (handle, display_name, photo_key, bio, look) |
-| Social | `follows`, `posts`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
+| Social | `follows`, `posts`, `post_participants`, `comments`, `reactions`, `notifications` | `follows.target_kind`: `user` · `space` |
 | Space | `spaces`, `space_members` (with a `settings` jsonb column), `space_invites`, `join_requests`, `space_areas`, `zones`, `zone_access` | `zones` stores the settings of a zone per space (the zone is drawn in the template) |
 | Items | `items`, `space_items`, `user_items` | `items` is the catalog, seeded from the repo |
 | Economy | `wallets`, `ledger_entries`, `wallet_changes`, `item_purchase_publications`, `reward_examinations`, `votes`, `vote_ballots`, `radio_discs`, `radio_disc_unlocks` | |

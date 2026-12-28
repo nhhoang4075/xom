@@ -133,12 +133,16 @@
         },
         "showFocusing": {
           "type": "boolean"
+        },
+        "appearInRecaps": {
+          "type": "boolean"
         }
       },
       "required": [
         "dmFrom",
         "presenceVisibleTo",
-        "showFocusing"
+        "showFocusing",
+        "appearInRecaps"
       ]
     },
     "focus": {

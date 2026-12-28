@@ -10,6 +10,7 @@ import { CopyMeetupLinkButton } from "#src/app/s/[spaceId]/_components/calendar/
 import { MeetupAttendance } from "#src/app/s/[spaceId]/_components/calendar/meetup-attendance.tsx";
 import { MeetupFacts } from "#src/app/s/[spaceId]/_components/calendar/meetup-facts.tsx";
 import { MeetupMinutes } from "#src/app/s/[spaceId]/_components/calendar/meetup-minutes.tsx";
+import { MeetupRecap } from "#src/app/s/[spaceId]/_components/calendar/meetup-recap.tsx";
 import { MeetupReplies } from "#src/app/s/[spaceId]/_components/calendar/meetup-replies.tsx";
 import { RsvpButtons } from "#src/app/s/[spaceId]/_components/calendar/rsvp-buttons.tsx";
 import styles from "#src/app/s/[spaceId]/meetups/page.module.css";
@@ -135,6 +136,7 @@ export default function MeetupDetailPage() {
                 onOpen={(noteId) => router.push(`/s/${encodeURIComponent(spaceId)}?note=${noteId}`)}
               />
               <MeetupAttendance meetup={meetup} />
+              <MeetupRecap meetup={meetup} me={me} />
             </Card>
 
             <Card className={styles.detail}>

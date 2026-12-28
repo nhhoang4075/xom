@@ -11,6 +11,7 @@ import { countNewPosts } from "#src/lib/feed.ts";
 import styles from "./feed.module.css";
 import { PostCard } from "./post-card.tsx";
 import { PostComposer } from "./post-composer.tsx";
+import { RecapDrafts } from "./recap-drafts.tsx";
 import { StartCards } from "./start-cards.tsx";
 
 export const NEW_POSTS_POLL_MS = 3000;
@@ -55,6 +56,7 @@ export function Feed({ me }: { me: Me }) {
           spaces.data?.items.map(({ space }) => space).filter((space) => space.myRole !== "guest") ?? []
         }
       />
+      <RecapDrafts me={me} />
       {fresh > 0 ? (
         <Button
           variant="primary"

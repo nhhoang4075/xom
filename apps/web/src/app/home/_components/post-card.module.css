@@ -23,6 +23,24 @@
   text-decoration: none;
 }
 
+.companions {
+  overflow-wrap: anywhere;
+}
+
+.others {
+  padding: 0;
+  border: 0;
+  color: var(--xom-color-text);
+  background: none;
+  font: inherit;
+  font-weight: var(--xom-font-weight-semibold);
+  cursor: pointer;
+}
+
+.others:hover {
+  text-decoration: underline;
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;

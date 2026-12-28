@@ -5,6 +5,7 @@ import {
   POST_AUDIENCES,
   POST_KINDS,
   REACTION_TARGETS,
+  RECAP_SOURCE_KINDS,
   REPORT_REASONS,
   REPORT_STATES,
   REPORT_TARGETS,
@@ -22,11 +23,13 @@ import {
   UserSummary,
 } from "#src/primitives.ts";
 import { named } from "#src/registry.ts";
+import { FILE_CONTENT_TYPES } from "./activity.ts";
 import { defineEndpoint } from "./define.ts";
 
 export const RecapSource = named(
   "RecapSource",
-  z.object({ kind: z.enum(["gathering", "meetup", "focus_session"]), id: Id }),
+  z.object({ kind: z.enum(RECAP_SOURCE_KINDS), id: Id }),
+  "The session a recap is about. For a meetup, `id` is the id of one occurrence: the meetupId with its last 8 digits replaced by the date of the occurrence, YYYYMMDD.",
 );
 export type RecapSource = z.output<typeof RecapSource>;
 
@@ -54,6 +57,7 @@ export const Post = named(
     text: z.string().max(5000),
     photoKeys: z.array(PhotoKey).max(4),
     recapSource: RecapSource.nullable(),
+    participants: z.array(UserSummary),
     commentCount: z.int().nonnegative(),
     reactions: z.array(ReactionCount),
     reactionSummary: ReactionSummary,
@@ -82,6 +86,18 @@ export const RecapDraft = named(
     startedAt: IsoDateTime,
     endedAt: IsoDateTime,
     participants: z.array(UserSummary),
+    zoneName: z.string().nullable(),
+    noteId: Id.nullable(),
+    boardPageIds: z.array(Id).max(4),
+    files: z
+      .array(
+        z.object({
+          fileId: Id,
+          name: z.string().min(1).max(200),
+          contentType: z.enum(FILE_CONTENT_TYPES),
+        }),
+      )
+      .max(10),
     suggestedText: z.string().max(5000),
     photoKeys: z.array(PhotoKey).max(4),
     postedPostId: Id.nullable(),
@@ -242,6 +258,8 @@ export const socialEndpoints = [
     response: Post,
     status: 201,
     rateLimit: [{ limit: 10, window: "hour", scope: "user" }],
+    notes:
+      "A recap is posted in the space of its source by someone who attended it. A source that already has a recap post gives 409 conflict with `postId` in details. `participants` names the other people who were present and allow `privacy.appearInRecaps`; it is empty for a text post.",
   }),
   defineEndpoint({
     operationId: "getPost",
@@ -283,7 +301,7 @@ export const socialEndpoints = [
     method: "GET",
     path: "/users/:userId/posts",
     tag,
-    summary: "A user's posts",
+    summary: "A user's posts, and the recaps that name them",
     auth: "optional",
     permission: "anyone can view (posts in private spaces are filtered out)",
     params: z.object({ userId: Id }),
@@ -322,8 +340,10 @@ export const socialEndpoints = [
     summary: "Build the recap draft of one source",
     auth: "user",
     permission: "someone who attended that source",
-    params: z.object({ sourceKind: z.enum(["gathering", "meetup", "focus_session"]), sourceId: Id }),
+    params: z.object({ sourceKind: z.enum(RECAP_SOURCE_KINDS), sourceId: Id }),
     response: RecapDraft,
+    notes:
+      "Not stored: built from the session on every call. `boardPageIds` are the whiteboard pages drawn on during the session and not changed since, so the client can add their picture. Someone who was not present gets 404.",
   }),
   defineEndpoint({
     operationId: "listComments",

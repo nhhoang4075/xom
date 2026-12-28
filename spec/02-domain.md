@@ -454,6 +454,19 @@ The public `Profile.streak` is `{ current, alive }`. `current` is the displayed 
 | `offline` | No connection left after a 30-second reconnect grace period |
 | `activity` | `focusing`, `in_meetup`, `sharing_screen`; hidden if the user turns off "Hiện đang tập trung" (Show that I am focusing) |
 
+### 4.12 Recaps (`rules/recap.ts`)
+
+| Rule | Value |
+|---|---|
+| Sources (`RecapSource`) | A closed gathering (§4.5) · an ended occurrence of a meetup that reserved a zone, because attendance is not counted without one (§4.4) · a focus session that lasted at least 60 minutes from start to end |
+| Who gets the draft | The people who were present: the counted members of the gathering, the attendees of the meetup, the person who focused. They must still be members (not guests) of the xóm, and allowed to see the meetup. Everyone else gets 404, or 403 for a guest |
+| When | `recap_ready` goes to each of them once, when the gathering is closed, when the focus session ends, or at most 30 seconds after the `endsAt` of the meetup. Drafts wait on the feed for 7 days |
+| Draft (`RecapDraft`) | Built when it is read, never stored and never posted by itself. Title, duration, people, room, the documents they uploaded to the Cabinet during the session, the minutes of the meetup or the note edited in the room during the session, and a suggested text |
+| Whiteboard picture | Boards drawn on during the session and not changed since. The client draws the picture and adds it to the photos of the post; the user can remove it |
+| Posting | In the xóm of the source, with the audience rules of §5.1 (default `members`). A source has at most one recap post; the next person gets that post instead. Deleting the post frees the source |
+| "cùng với" | The recap names the other people who were present, and appears on their profiles to whoever may read it |
+| `privacy.appearInRecaps` off | The person is not named in the drafts of others or in posts, and recaps do not appear on their profile. Turning it off also hides them from recaps posted before; turning it on does not add them to recaps posted while it was off. They still get their own drafts |
+
 ## 5. Moderation, privacy, account deletion
 
 | Item | Rule |
@@ -513,18 +526,13 @@ Keys and values exactly follow the contract `UserSettings` in `packages/protocol
 | Privacy | `privacy.dmFrom` | `everyone` · `shared_spaces` · `following` · `nobody` | `shared_spaces` |
 | | `privacy.presenceVisibleTo` | `everyone` · `friends` · `shared_spaces` · `nobody` | `friends` |
 | | `privacy.showFocusing` | bool | `true` |
+| | `privacy.appearInRecaps` | bool | `true`. Recaps (§4.12) |
 | Focus | `focus.defaultRhythm` | `free` · `25_5` · `50_10` | `free` |
 | | `focus.checkViaPush` | bool | `true` |
 | | `focus.autoJoinZoneRhythm` | `ask` · `always` · `never` | `ask`. Read only by the web, on entering a zone with a rhythm (§4.2) |
 | Notifications | `notifications[kind][channel]` | bool; `kind` belongs to `NOTIFICATION_KINDS`, `channel` is `in_app` · `push` · `email` | table 6.4 |
 
 There are also `version` (schema version, `USER_SETTINGS_VERSION`), `revision` (increments on every save, is column `user_settings.version` in the DB) and `updatedAt`.
-
-**Additional account setting:**
-
-| Key | Values | Default | Feature |
-|---|---|---|---|
-| `privacy.appearInRecaps` | bool | `true` | Recaps (F-SOC-05, F-ACC-06) |
 
 ### 6.2 Settings within a xóm (`MemberSettings`, column `space_members.settings`)
 
@@ -578,6 +586,7 @@ Additional device settings:
 | Invite into a xóm | ✅ | ✅ | ✅ |
 | New follow, comment, reaction | ✅ | ❌ | ❌ |
 | New vote, vote result | ✅ | ❌ | ❌ |
+| Recap draft ready | ✅ | ❌ | ❌ |
 | Xóm level up, area opened | ✅ | ❌ | ❌ |
 | Streak about to break (20:00 user's time if not achieved today) | ✅ | ✅ | ❌ |
 | Weekly xóm summary | ❌ | ❌ | ✅ |
@@ -659,6 +668,7 @@ Sizes in tiles (32 px). "Limit": `perSpace` / `perZone`. Prices, utility/scenery
 | Gatherings | `rules/gathering.ts`: `detectGatherings`, `GATHERING_DEFAULTS` |
 | Zone entry, lock, asking to enter | `rules/zone.ts`: `decideZoneEntry`, `knockStatus`, `canKnock`, `KNOCK_TTL_MS`, `lockSurvives` |
 | Meetups | `rules/meetup.ts`: `meetupStatus`, `reminderAt`, `validDuration`, `overlaps`, `isAttendee`, `isOnTime` |
+| Recaps | `rules/recap.ts`: `RECAP`, `focusEarnsRecap`, `recapDuration`, `recapText` |
 | Permissions | `rules/permissions.ts`: `can`, `PERMISSION_ACTIONS`, `outranks` |
 | Backoff | `rules/backoff.ts`: `fullJitterDelay(attempt, {baseMs, capMs, random?})` (WebSocket reconnection, EventBus event redelivery) |
 | Limits | `rules/limits.ts`: `CHAT`, `FILES`, `MEETUP`, `INVITE`, `PRESENCE_AWAY_AFTER_MS`, `chatAllowed` |

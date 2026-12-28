@@ -24,7 +24,7 @@ export function usePostPhotos(kept = 0) {
     };
   }, []);
 
-  async function add(files: File[]) {
+  async function add(files: Blob[]) {
     if (processing) return;
     if (kept + photos.length + files.length > MAX_POST_PHOTOS) {
       toast.error("Mỗi bài đăng tối đa 4 ảnh.");
@@ -51,6 +51,7 @@ export function usePostPhotos(kept = 0) {
   return {
     photos,
     processing,
+    add,
     full: kept + photos.length >= MAX_POST_PHOTOS || processing,
     pick(event: ChangeEvent<HTMLInputElement>) {
       const files = Array.from(event.currentTarget.files ?? []);

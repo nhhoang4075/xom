@@ -28,6 +28,7 @@ export function MeetupDetail({
   onGoTo,
   onEdit,
   onOpenMinutes,
+  recap,
   comments,
 }: {
   meetup: Meetup;
@@ -40,6 +41,7 @@ export function MeetupDetail({
   onGoTo?: () => boolean;
   onEdit?: (meetup: Meetup, scope: MeetupEditScope) => Promise<void>;
   onOpenMinutes: (noteId: string, title: string) => void;
+  recap?: ReactNode;
   comments?: (composer: HTMLElement | null) => ReactNode;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
@@ -138,6 +140,7 @@ export function MeetupDetail({
         <MeetupReplies rsvps={rsvps} />
         <MeetupMinutes meetup={meetup} onOpen={(noteId) => onOpenMinutes(noteId, meetup.title)} />
         <MeetupAttendance meetup={meetup} />
+        {recap}
         {comments ? (
           <div className={styles.detailSection}>
             <span className={styles.section}>Bình luận</span>

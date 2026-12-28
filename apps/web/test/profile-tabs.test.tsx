@@ -45,6 +45,7 @@ test("anonymous profile shows posts returned by the authorized endpoint", async 
         text: "Bài thử",
         photoKeys: ["posts/fixture/one.webp"],
         recapSource: null,
+        participants: [],
         commentCount: 0,
         reactions: [],
         reactionSummary: { displayNames: [], total: 0 },

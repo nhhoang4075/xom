@@ -51,6 +51,7 @@ export const DEFAULT_USER_SETTINGS: Omit<UserSettings, "revision" | "updatedAt">
     dmFrom: "shared_spaces",
     presenceVisibleTo: DEFAULT_PRESENCE_AUDIENCE,
     showFocusing: true,
+    appearInRecaps: true,
   },
   focus: {
     defaultRhythm: "free",
@@ -112,6 +113,10 @@ export function mergeUserSettingsWithDefaults(
         typeof sPrivacy.showFocusing === "boolean"
           ? sPrivacy.showFocusing
           : DEFAULT_USER_SETTINGS.privacy.showFocusing,
+      appearInRecaps:
+        typeof sPrivacy.appearInRecaps === "boolean"
+          ? sPrivacy.appearInRecaps
+          : DEFAULT_USER_SETTINGS.privacy.appearInRecaps,
     },
     focus: {
       defaultRhythm:

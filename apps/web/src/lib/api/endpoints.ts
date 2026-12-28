@@ -54,6 +54,8 @@ import type {
   RadioTrack,
   RadioTrackStream,
   ReactionRequest,
+  RecapDraft,
+  RecapSource,
   RecordingDto,
   RenameBoardPageRequest,
   ResolveJoinRequestRequest,
@@ -426,6 +428,10 @@ export const api = {
   updatePost: (postId: string, body: UpdatePostRequest) =>
     request<Post>("PATCH", `/posts/${seg(postId)}`, body),
   deletePost: (postId: string) => request<void>("DELETE", `/posts/${seg(postId)}`),
+  myRecapDrafts: (limit: number) =>
+    request<{ items: RecapDraft[]; nextCursor: string | null }>("GET", `/me/recaps?limit=${limit}`),
+  recapDraft: ({ kind, id }: RecapSource) =>
+    request<RecapDraft>("GET", `/recap-drafts/${seg(kind)}/${seg(id)}`),
   addReaction: (body: ReactionRequest) => request<void>("PUT", "/reactions", body),
   removeReaction: ({ targetKind, targetId, emoji }: ReactionRequest) =>
     request<void>("DELETE", `/reactions?${new URLSearchParams({ targetKind, targetId, emoji })}`),

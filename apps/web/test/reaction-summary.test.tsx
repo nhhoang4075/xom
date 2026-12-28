@@ -20,6 +20,7 @@ const post = (reactionSummary: Post["reactionSummary"]) =>
     author,
     text: "Chào cả xóm",
     photoKeys: [],
+    participants: [],
     commentCount: 0,
     reactions: [{ emoji: "👍", count: 1, mine: false }],
     reactionSummary,

@@ -30,6 +30,7 @@ import { CalendarFeedDialog } from "./calendar-feed-dialog.tsx";
 import styles from "./calendar-view.module.css";
 import { MeetupDetail } from "./meetup-detail.tsx";
 import { MeetupDialog, type MeetupEdit } from "./meetup-dialog.tsx";
+import { MeetupRecap } from "./meetup-recap.tsx";
 import { MonthGrid } from "./month-grid.tsx";
 
 const SERIES_LOOKAHEAD_MS = 100 * 24 * 60 * 60 * 1000;
@@ -187,6 +188,7 @@ export function CalendarView({
           rsvpRevision={rsvpUpdates.get(selected.meetupId)?.revision ?? 0}
           zoneName={zoneName(selected.zoneId)}
           canManage={manages(selected)}
+          recap={<MeetupRecap meetup={selected} me={me} />}
           comments={(composer) => (
             <CommentThread
               composerTarget={composer}

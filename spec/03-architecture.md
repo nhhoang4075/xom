@@ -78,7 +78,7 @@ Each table has one owning app except the explicit column or retention exceptions
 
 | App | Tables and write scope |
 |---|---|
-| api | users, user_settings, auth_identities, refresh_tokens, login_tokens, connection_tokens (INSERT), idempotency_keys (INSERT/UPDATE response), follows, posts, comments, reactions, spaces, space_members, join_requests, space_invites, space_bans, zones, zone_access, items (catalog seed), space_items (except state), user_items, votes, vote_ballots, files, file_opens, chat_images, board_pages, whiteboard_libraries, meetups, meetup_rsvps, calendar_feeds, guestbook_entries, reports, push_subscriptions, radio_tracks, radio_discs (catalog seed), radio_disc_unlocks, wallet_changes, item_purchase_publications |
+| api | users, user_settings, auth_identities, refresh_tokens, login_tokens, connection_tokens (INSERT), idempotency_keys (INSERT/UPDATE response), follows, posts, post_participants, comments, reactions, spaces, space_members, join_requests, space_invites, space_bans, zones, zone_access, items (catalog seed), space_items (except state), user_items, votes, vote_ballots, files, file_opens, chat_images, board_pages, whiteboard_libraries, meetups, meetup_rsvps, calendar_feeds, guestbook_entries, reports, push_subscriptions, radio_tracks, radio_discs (catalog seed), radio_disc_unlocks, wallet_changes, item_purchase_publications |
 | world | zone_visits, chat_messages, chat_message_files, chat_message_images, focus_sessions, thanks, recordings and npc_turns, npc_events, npc_memories |
 | collab | collab_docs and collab_reward_updates |
 | worker | gatherings, gathering_members, gathering_checks, reward_examinations, streaks, quests, quest_progress, quest_participants, space_areas, trees and meetup_attendance |

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, pgTable, primaryKey, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, jsonb, timestamps, tstz } from "./_common.ts";
 import { meetups } from "./calendar.ts";
 import { files } from "./collab.ts";
@@ -73,6 +73,22 @@ export const posts = pgTable(
       sql`(${t.spaceId} IS NOT NULL AND ${t.audience} IN ('members', 'public'))
        OR (${t.spaceId} IS NULL AND ${t.audience} IN ('followers', 'friends', 'public'))`,
     ),
+  ],
+);
+
+export const postParticipants = pgTable(
+  "post_participants",
+  {
+    postId: uuid("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.postId, t.userId] }),
+    index("post_participants_user_idx").on(t.userId, t.postId),
   ],
 );
 

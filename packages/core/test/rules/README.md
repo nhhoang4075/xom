@@ -19,6 +19,7 @@ Tests of the rule modules in `packages/core/src/rules/`: one file for each modul
 | `look.test.ts` | `fnv1a` matches the published 32-bit FNV-1a vectors; a default look only uses free styles. |
 | `media.test.ts` | `MEDIA_TOKEN_TTL_SECONDS` is 3600; `canPublishInZone` for talk, quiet and stage; `isCameraBackgroundTooSlow` around 24 FPS. |
 | `meetup.test.ts` | Meetup status, 10-minute reminder, duration and overlapping times. |
+| `recap.test.ts` | When a focus session earns a recap, durations and the suggested text. |
 | `meetup-minutes.test.ts` | The id of an occurrence and when it has minutes. |
 | `permissions.test.ts` | `can`: every action returns a boolean for every role. |
 | `posts.test.ts` | `canReadPost`: the author always reads their own post. |

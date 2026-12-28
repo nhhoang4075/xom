@@ -23,6 +23,7 @@ import {
 import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { goToHref } from "#src/lib/go-to-route.ts";
 import type { NotificationView } from "#src/lib/notifications/notification-view.ts";
+import { recapHref, recapSourceFrom } from "#src/lib/recap.ts";
 import { relativeTime } from "#src/lib/relative-date.ts";
 
 type NotificationKind = NotificationView["kind"];
@@ -72,7 +73,13 @@ const NOTIFICATION_META: Record<NotificationKind, NotificationMeta> = {
   meetup_commented: { icon: MessageCircle, text: (item) => `${actorText(item)} đã bình luận về sự kiện` },
   space_invited: { icon: House, text: (item) => `${actorText(item)} đã mời bạn vào xóm` },
   member_joined: { icon: UserPlus, text: (item) => `${actorText(item)} đã tham gia xóm` },
-  recap_ready: { icon: FileText, text: () => "Bản tổng kết đã sẵn sàng" },
+  recap_ready: {
+    icon: FileText,
+    text: (item) => {
+      const title = dataId(item, "title");
+      return title ? `Bản tóm tắt “${title}” đã sẵn sàng` : "Bản tóm tắt đã sẵn sàng";
+    },
+  },
   streak_at_risk: { icon: Flame, text: () => "Chuỗi ngày của bạn sắp mất" },
   focus_check: { icon: Zap, text: () => "Đã đến lúc xác nhận phiên tập trung" },
   chat_dm: { icon: MessageCircle, text: (item) => `${actorText(item)} đã nhắn tin cho bạn` },
@@ -123,6 +130,10 @@ export function notificationTarget(notification: NotificationView): string | nul
   if (notification.kind === "followed")
     return notification.actor ? `/u/${encodeURIComponent(notification.actor.handle)}` : null;
   if (notification.kind === "post_commented" || notification.kind === "post_reacted") return "/home";
+  if (notification.kind === "recap_ready") {
+    const source = recapSourceFrom(notification.data.sourceKind, notification.data.sourceId);
+    return source ? recapHref(source) : "/home";
+  }
   const spaceId = dataId(notification, "spaceId") ?? notification.spaceId ?? null;
   if (notification.kind === "chat_dm") {
     const senderId = dataId(notification, "senderId");

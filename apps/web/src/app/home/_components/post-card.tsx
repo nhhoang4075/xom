@@ -20,9 +20,11 @@ import {
   removePost,
   withReaction,
 } from "#src/lib/feed.ts";
+import { RECAP_LABELS } from "#src/lib/recap.ts";
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-card.module.css";
+import { PostCompanions } from "./post-companions.tsx";
 import { PostEditForm } from "./post-edit-form.tsx";
 import { ReactionIcon } from "./reaction-icon.tsx";
 
@@ -92,10 +94,14 @@ export function PostCard({
             size={40}
           />
           <div className={styles.who}>
-            <Link href={`/u/${post.author.handle}`} className={styles.name}>
-              {post.author.displayName}
-            </Link>
+            <span>
+              <Link href={`/u/${post.author.handle}`} className={styles.name}>
+                {post.author.displayName}
+              </Link>
+              <PostCompanions people={post.participants} />
+            </span>
             <span className={styles.meta}>
+              {post.recapSource ? <span>{RECAP_LABELS[post.recapSource.kind]}</span> : null}
               {spaceName ? <span>{spaceName}</span> : null}
               <time dateTime={post.createdAt}>{formatRelativeDate(post.createdAt)}</time>
             </span>

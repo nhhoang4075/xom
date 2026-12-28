@@ -273,14 +273,14 @@ Every `Post` and `Comment` includes `reactionSummary` (F-SOC-04). Its `total` co
 | Method | Path | Auth | Minimum permission | Request | Response | Notes |
 |---|---|---|---|---|---|---|
 | GET | `/feed` | Bearer | signed in | query | `GetFeedResponse` | Feed: posts from followed users/spaces, newest first |
-| POST | `/posts` | Bearer | signed in; with spaceId must be a member (per 02-domain) | `CreatePostRequest` | `Post` | Creates a post. 201; 10/hour/user. With `recapSource` it is posted as a recap: must have been present at the source; if the source already has a recap post, 409 `conflict` with `postId` |
+| POST | `/posts` | Bearer | signed in; with spaceId must be a member (per 02-domain) | `CreatePostRequest` | `Post` | Creates a post. 201; 10/hour/user. With `recapSource` it is posted as a recap: must have been present at the source, and it goes to the xóm of the source (`02-domain.md` §4.12); if the source already has a recap post, 409 `conflict` with `postId`. `participants` names the other people who were present |
 | GET | `/posts/:postId` | optional | per the post's `audience` (02-domain §5.1) | — | `Post` | Views one post |
 | PATCH | `/posts/:postId` | Bearer | author | `UpdatePostRequest` | `Post` | Edits a post |
 | DELETE | `/posts/:postId` | Bearer | author or owner/admin of the space (per 02-domain) | — | — | Deletes a post. 204 |
-| GET | `/users/:userId/posts` | optional | anyone can call; only returns posts the viewer can read (02-domain §5.1) | query | `ListUserPostsResponse` | Posts of a user |
+| GET | `/users/:userId/posts` | optional | anyone can call; only returns posts the viewer can read (02-domain §5.1) | query | `ListUserPostsResponse` | Posts of a user, and the recaps that name them |
 | GET | `/spaces/:spaceId/posts` | optional | member: all posts; outsiders: only `public` posts of a non-`private` xóm | query | `ListSpacePostsResponse` | Posts in a space |
 | GET | `/me/recaps` | Bearer | oneself | query | `ListMyRecapDraftsResponse` | Recap drafts waiting for me to post (sources I was present at, nobody posted yet, within the last 7 days) |
-| GET | `/recap-drafts/:sourceKind/:sourceId` | Bearer | people present at that source | — | `RecapDraft` | Builds the recap draft of a source (not stored) |
+| GET | `/recap-drafts/:sourceKind/:sourceId` | Bearer | people present at that source | — | `RecapDraft` | Builds the recap draft of a source (not stored). `postedPostId` is the recap post when someone has posted it |
 | GET | `/comments` | optional | per the permission to view the object | query | `ListCommentsResponse` | Comments of a post, meetup or file (oldest first) |
 | POST | `/comments` | Bearer | can view the object (meetup/file: member) (per 02-domain) | `CreateCommentRequest` | `Comment` | Comments. 201; 30/hour/user |
 | DELETE | `/comments/:commentId` | Bearer | author, object owner or owner/admin (per 02-domain) | — | — | Deletes a comment. 204 |

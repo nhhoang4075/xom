@@ -10,7 +10,10 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 | `follows.ts` | `areFriends`, `follow`, `unfollow`, `listFollowers`, `listFollowing` | Mutual Follow lookup, follow and unfollow, and the follower and following lists. |
 | `online-friends.ts` | `listOnlineFriends` | Mutual follows with a presence record, filtered by `privacy.presenceVisibleTo`. |
 | `post-photos.ts` | `createPostPhotoUpload`, `parsePostPhotoKey`, `requireUploadedPostPhotos`, `requireReadablePostPhoto` | Upload tickets for post photos, the checks before a post takes a key, and who may read a photo. |
-| `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. A post takes at most 4 photos; recaps are not accepted yet. |
+| `posts.ts` | `createPost`, `getPost`, `updatePost`, `deletePost`, `listFeed`, `listUserPosts`, `listSpacePosts` | Posts with authors, comment counts and reaction counts; audience and delete rules of `spec/02` §5.1. A post takes at most 4 photos. A recap goes to the xóm of its source, once per source. |
+| `recap-sessions.ts` | `findRecapSession`, `requireRecapSession`, `listAttendedSources`, `listMeetupsEndedSince`, `recapSourceOfEvent` | The gathering, event occurrence or focus session behind a `RecapSource`: who was present, where and when (`spec/02` §4.12). |
+| `recap-drafts.ts` | `getRecapDraft`, `listMyRecapDrafts`, `findRecapPost` | Builds a draft from the session, its note, boards and documents. Nothing is stored. |
+| `recap-people.ts` | `recapPeople`, `participantsByPost`, `namedInPostCondition` | The people a recap may name, by `privacy.appearInRecaps`. |
 | `reactions.ts` | `addReaction`, `removeReaction` | Idempotent reactions on posts and comments; whoever can read the target can react. |
 | `reaction-summaries.ts` | `reactionsByTarget`, `emptyReactions` | Load per-emoji counts and distinct users for a page of readable posts or comments. Show the two most recent reactors, breaking ties by user ID. |
 | `comments.ts` | `listComments`, `createComment`, `deleteComment` | Readable comments, creation events and soft deletion. |
@@ -20,6 +23,13 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 
 - A key is `users/{userId}/posts/{uuidv7}.webp` or `.jpg`, at most 2 MB. A post takes only the author's own uploaded keys, without repeats.
 - The uploader always reads the photo. Anyone else reads it only through a post of the uploader that is not deleted, holds the key and is visible to them (`spec/05` §8).
+
+## Recaps
+
+- Presence comes from its owner: `gathering_members`, the visits of the reserved room with the rule of `meetup_attendance`, or the focus session itself. An event is read from the visits, so its draft does not wait for the attendance list.
+- The people who allow it are saved in `post_participants` with the post. Lists filter by the current setting again, so turning it off hides older recaps too.
+- Two people posting at once meet at `posts_recap_source_uniq`; the second gets `conflict` with the `postId` of the first.
+- A board is offered only when its last save is not later than the end of the session, plus the longest save delay of `apps/collab`.
 
 ## Comments
 
@@ -61,6 +71,7 @@ Purpose: the feed, follows and comments on posts, meetups and files.
 
 - `test/social/online-friends.test.ts`: the audience of each setting, stored and default values, hidden names, several xóms and expiry.
 
+- `test/social/recaps.test.ts`: drafts of the three kinds of session, who may see them, the one-post rule, profiles and `privacy.appearInRecaps`.
 - `test/social/feed.test.ts`: the read matrix of the predicate, with the core rule as the reference.
 - `test/social/follows.test.ts`: the cases above, mutual-Follow friend lookup, paging, and a tampered cursor.
 - `test/social/comments.test.ts`: meetup comments, guest permissions, soft deletion, and private-event visibility.
