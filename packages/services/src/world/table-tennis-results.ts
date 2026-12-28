@@ -4,6 +4,7 @@ import type { TableTennisStandings } from "@xom/protocol";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Deps } from "#src/shared/deps.ts";
 import { requireMember } from "#src/spaces/spaces.ts";
+import { lookOf } from "#src/users/look.ts";
 import { toUserSummary } from "#src/users/profile.ts";
 import { currentMembers } from "./members.ts";
 
@@ -40,7 +41,9 @@ export async function listTableTennisStandings(
   return {
     items: ranked.flatMap(({ userId, wins, losses }) => {
       const user = byId.get(userId);
-      return user && members.has(userId) ? [{ user: toUserSummary(user), wins, losses }] : [];
+      return user && members.has(userId)
+        ? [{ user: toUserSummary(user), look: lookOf(userId, user.look), wins, losses }]
+        : [];
     }),
   };
 }

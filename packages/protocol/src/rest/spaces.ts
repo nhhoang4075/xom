@@ -20,6 +20,7 @@ import {
   ItemFunction,
   ItemKind,
   LedgerReason,
+  Look,
   MapKey,
   PhotoKey,
   page,
@@ -493,7 +494,7 @@ export type BuildContributionRequest = z.input<typeof BuildContributionRequest>;
 /** Thống kê hoạt động của xóm trong 7 hoặc 30 ngày: thành viên hoạt động, phút tập trung, tụ họp, sự kiện, file chia sẻ, Xu kiếm được và số liệu theo ngày. */
 export const TableTennisStanding = named(
   "TableTennisStanding",
-  z.object({ user: UserSummary, wins: z.int().nonnegative(), losses: z.int().nonnegative() }),
+  z.object({ user: UserSummary, look: Look, wins: z.int().nonnegative(), losses: z.int().nonnegative() }),
 );
 export type TableTennisStanding = z.infer<typeof TableTennisStanding>;
 

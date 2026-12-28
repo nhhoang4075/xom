@@ -6,6 +6,9 @@
     "user": {
       "$ref": "UserSummary.json"
     },
+    "look": {
+      "$ref": "Look.json"
+    },
     "wins": {
       "type": "integer",
       "minimum": 0,
@@ -19,6 +22,7 @@
   },
   "required": [
     "user",
+    "look",
     "wins",
     "losses"
   ]

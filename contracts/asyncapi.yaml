@@ -10678,6 +10678,8 @@ components:
       properties:
         user:
           $ref: "#/components/schemas/UserSummary"
+        look:
+          $ref: "#/components/schemas/Look"
         wins:
           type: integer
           minimum: 0
@@ -10688,6 +10690,7 @@ components:
           maximum: 9007199254740991
       required:
         - user
+        - look
         - wins
         - losses
     TableTennisStandings:

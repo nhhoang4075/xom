@@ -49,8 +49,10 @@ export function TableTennisDialog({
   onLeave,
   onRematch,
   onGuide,
+  onStandings,
   cheers = [],
 }: {
+  onStandings?: () => void;
   match: TableTennisMatch;
   motion: TableTennisMotion;
   userId: string;
@@ -123,9 +125,21 @@ export function TableTennisDialog({
       scrim="plain"
       headerAction={
         canOpenGuide ? (
-          <Button variant="icon" size="sm" shape="pill" aria-label="Hướng dẫn và tập thử" onClick={onGuide}>
-            <Icon icon={CircleHelp} size={16} />
-          </Button>
+          <>
+            <Button variant="icon" size="sm" shape="pill" aria-label="Hướng dẫn và tập thử" onClick={onGuide}>
+              <Icon icon={CircleHelp} size={16} />
+            </Button>
+            <Button
+              variant="icon"
+              size="sm"
+              shape="pill"
+              aria-label="Bảng xếp hạng"
+              title="Bảng xếp hạng"
+              onClick={onStandings}
+            >
+              <Icon icon={Trophy} size={16} />
+            </Button>
+          </>
         ) : undefined
       }
       onOpenChange={(open) => {

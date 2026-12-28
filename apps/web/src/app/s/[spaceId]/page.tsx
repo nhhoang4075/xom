@@ -134,6 +134,7 @@ import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { TableTennisGuide } from "./_components/table-tennis-guide.tsx";
 import { TableTennisSpectatorDialog } from "./_components/table-tennis-spectator-dialog.tsx";
+import { TableTennisStandingsDialog } from "./_components/table-tennis-standings-dialog.tsx";
 import { useCollabRoute } from "./_components/use-collab-route.ts";
 import { useDirectMessageQuery } from "./_components/use-direct-message-query.ts";
 import { useTableTennisCheers } from "./_components/use-table-tennis-cheers.ts";
@@ -492,6 +493,7 @@ export default function SpacePage() {
     [goToZone],
   );
   const spectator = useTableTennisSpectator({ send: sendWorld, toast: toastRef, onClosed: focusMapSoon });
+  const [standingsOpen, setStandingsOpen] = useState(false);
   const { cheers, handle: handleCheer } = useTableTennisCheers();
   const spectatorRef = useRef(spectator);
   spectatorRef.current = spectator;
@@ -1341,6 +1343,7 @@ export default function SpacePage() {
               onLeave={leaveTableTennis}
               onRematch={(matchId) => clientRef.current?.send({ type: "table_tennis:rematch", matchId })}
               onGuide={() => setTableTennisGuide({ tableKey: null })}
+              onStandings={() => setStandingsOpen(true)}
             />
           ) : null}
           {spectator.view && !tableTennis ? (
@@ -1350,12 +1353,18 @@ export default function SpacePage() {
               connected={status === "open"}
               onClose={spectator.stop}
               cheers={cheers}
+              onStandings={() => setStandingsOpen(true)}
               onCheer={(text) => {
                 const tableKey = spectator.view?.tableKey;
                 if (tableKey) sendWorld({ type: "table_tennis:cheer", tableKey, text });
               }}
             />
           ) : null}
+          <TableTennisStandingsDialog
+            spaceId={spaceId}
+            open={standingsOpen}
+            onOpenChange={setStandingsOpen}
+          />
           {tableTennisGuide ? (
             <TableTennisGuide
               onClose={() => closeTableTennisGuide(false)}
