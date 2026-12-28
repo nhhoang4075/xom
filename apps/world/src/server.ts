@@ -53,6 +53,7 @@ import { createMessageHandler } from "./message-handler.ts";
 import { createNotificationSync, WORLD_NOTIFICATION_GROUP } from "./notification-sync.ts";
 import { createPresenceWriter, startPresenceRefresh } from "./presence-writer.ts";
 import { createPrivacySync } from "./privacy-sync.ts";
+import { createQuestProgressSync } from "./quest-progress-sync.ts";
 import { createRecordingBusPublisher } from "./recording-bus.ts";
 import { createRecordingEgressCheck } from "./recording-egress-check.ts";
 import { createRecordingEgressFinisher, createRecordingEgressSync } from "./recording-egress-sync.ts";
@@ -277,6 +278,13 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
   const checkRecordingEgress = () => recordingEgressCheck?.run() ?? Promise.resolve(0);
   if (recordingEgressCheck) await checkRecordingEgress();
   const walletSync = createWalletSync({ db, runtimes, userConns, now, encode, sendBytes });
+  const questProgress = createQuestProgressSync({
+    connections: (spaceId) => runtimes.ready.get(spaceId)?.conns,
+    now,
+    encode,
+    sendBytes,
+    timers: opts.timers,
+  });
   writer.onWritten = async (written) => {
     await emitFocusBusEvents(opts.bus, newId, log, written, { clock, retrySleep, random }, (focusSessionId) =>
       markFocusEndEventPublished({ db }, focusSessionId),
@@ -426,6 +434,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
 
   const tickOnce = (at: number = now()) => {
     runtimes.tick(at);
+    questProgress.tick(at);
     if (at - lastHousekeeping >= 1000) {
       lastHousekeeping = at;
       for (const c of allConns) {
@@ -580,6 +589,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
           "look.changed",
           "privacy.changed",
           "wallet.changed",
+          "quest.progressed",
           "item.purchased",
           "item.moved",
           "item.removed",
@@ -595,6 +605,10 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
         ],
       },
       async (busEvent) => {
+        if (busEvent.type === "quest.progressed") {
+          questProgress.handle(busEvent);
+          return;
+        }
         if (busEvent.type === "wallet.changed") {
           await walletSync.handle(busEvent);
           return;
@@ -725,6 +739,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     if (shuttingDown) return;
     shuttingDown = true;
     await Promise.all([busHandle?.stop(), notificationBusHandle?.stop()]);
+    questProgress.stop();
     tickScheduler.stop();
     clearInterval(flushTimer);
     clearInterval(touchTimer);
