@@ -71,38 +71,43 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--xom-space-2);
   height: var(--xom-size-control-sm);
-  overflow: hidden;
+  font-size: var(--xom-text-sm);
+  line-height: var(--xom-space-5);
   white-space: nowrap;
 }
 
 .tick {
   display: inline-flex;
-  align-items: center;
-  gap: var(--xom-space-1);
-  min-width: 0;
-  padding: 0 var(--xom-space-2);
-  border: 1px solid var(--xom-color-border);
-  border-radius: var(--xom-radius-full);
-  font-size: var(--xom-text-sm);
+  align-items: baseline;
+  gap: var(--xom-space-2);
+  max-width: 100%;
   animation: cheer-in var(--xom-duration-base) var(--xom-ease-out);
 }
 
-.tick > .who {
-  min-width: 0;
+.sender {
   overflow: hidden;
+  color: var(--xom-color-text-muted);
   text-overflow: ellipsis;
 }
 
-.tick > :last-child {
+.message {
   flex: none;
+  color: var(--xom-color-text);
+  font-weight: var(--xom-font-weight-semibold);
+}
+
+.message img {
+  display: inline-block;
+  width: var(--xom-space-4);
+  height: var(--xom-space-4);
+  vertical-align: text-bottom;
 }
 
 @keyframes cheer-in {
   from {
     opacity: 0;
-    transform: scale(0.7);
+    transform: translateY(var(--xom-space-1));
   }
 }
 

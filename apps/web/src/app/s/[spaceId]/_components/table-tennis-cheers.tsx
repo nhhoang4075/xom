@@ -12,7 +12,6 @@ const EMOTES = [
   { emoji: "🎉", art: "party", label: "Ăn mừng" },
   { emoji: "😂", art: "laugh", label: "Cười" },
 ];
-const TICKER_SHOWN = 2;
 const LANES = 5;
 const TONES = 4;
 
@@ -43,16 +42,17 @@ export function TableTennisCheers({ cheers }: { cheers: readonly Cheer[] }) {
 }
 
 export function TableTennisCheerTicker({ cheers }: { cheers: readonly Cheer[] }) {
+  const latest = cheers.at(-1);
   return (
     <div className={styles.ticker} aria-live="polite">
-      {cheers.slice(-TICKER_SHOWN).map((cheer) => (
-        <span key={cheer.id} className={styles.tick}>
-          <span className={styles.who}>{cheer.name}</span>
-          <span>
-            <CheerText text={cheer.text} />
+      {latest ? (
+        <span key={latest.id} className={styles.tick}>
+          <span className={styles.sender}>{latest.name}</span>
+          <span className={styles.message}>
+            <CheerText text={latest.text} />
           </span>
         </span>
-      ))}
+      ) : null}
     </div>
   );
 }
