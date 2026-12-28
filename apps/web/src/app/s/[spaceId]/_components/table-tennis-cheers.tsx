@@ -1,13 +1,26 @@
 import { TABLE_TENNIS_CHEER_MAX } from "@xom/protocol/realtime";
 import { Button, Icon } from "@xom/ui";
-import { SendHorizontal } from "lucide-react";
+import { ArrowUp } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { emoteImageUrl } from "#src/lib/world/emote-art.ts";
 import styles from "./table-tennis-cheers.module.css";
 import type { Cheer } from "./use-table-tennis-cheers.ts";
 
-const SHOUTS = ["Cố lên!", "Hay quá!", "Ôi trời!", "👏👏👏", "🔥🔥🔥"];
+const SHOUTS = ["Cố lên!", "Hay quá!"];
+const EMOTES = [
+  { emoji: "🔥", art: "fire", label: "Bùng cháy" },
+  { emoji: "🎉", art: "party", label: "Ăn mừng" },
+  { emoji: "😂", art: "laugh", label: "Cười" },
+];
+const TICKER_SHOWN = 3;
 const LANES = 5;
 const TONES = 4;
+
+function CheerText({ text }: { text: string }) {
+  const emote = EMOTES.find((entry) => entry.emoji === text);
+  if (!emote) return text;
+  return <img src={emoteImageUrl(emote.art)} alt={emote.label} width={20} height={20} />;
+}
 
 export function TableTennisCheers({ cheers }: { cheers: readonly Cheer[] }) {
   return (
@@ -20,8 +33,23 @@ export function TableTennisCheers({ cheers }: { cheers: readonly Cheer[] }) {
           data-tone={cheer.id % TONES}
         >
           <span className={styles.who}>{cheer.name}</span>
-          <span className={styles.shout}>{cheer.text}</span>
+          <span className={styles.shout}>
+            <CheerText text={cheer.text} />
+          </span>
         </p>
+      ))}
+    </div>
+  );
+}
+
+export function TableTennisCheerTicker({ cheers }: { cheers: readonly Cheer[] }) {
+  return (
+    <div className={styles.ticker} aria-live="polite">
+      {cheers.slice(-TICKER_SHOWN).map((cheer) => (
+        <span key={cheer.id} className={styles.tick}>
+          <span className={styles.who}>{cheer.name}</span>
+          <CheerText text={cheer.text} />
+        </span>
       ))}
     </div>
   );
@@ -41,6 +69,19 @@ export function TableTennisCheerBar({ onCheer }: { onCheer: (text: string) => vo
   return (
     <div className={styles.bar}>
       <div className={styles.shouts}>
+        {EMOTES.map(({ emoji, label }) => (
+          <Button
+            key={emoji}
+            size="sm"
+            shape="pill"
+            variant="secondary"
+            aria-label={label}
+            title={label}
+            onClick={() => onCheer(emoji)}
+          >
+            <CheerText text={emoji} />
+          </Button>
+        ))}
         {SHOUTS.map((shout) => (
           <Button key={shout} size="sm" shape="pill" variant="secondary" onClick={() => onCheer(shout)}>
             {shout}
@@ -56,8 +97,15 @@ export function TableTennisCheerBar({ onCheer }: { onCheer: (text: string) => vo
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
         />
-        <Button type="submit" variant="icon" aria-label="Gửi lời cổ vũ" disabled={!draft.trim()}>
-          <Icon icon={SendHorizontal} />
+        <Button
+          type="submit"
+          variant="primary"
+          shape="pill"
+          className={styles.send}
+          aria-label="Gửi lời cổ vũ"
+          disabled={!draft.trim()}
+        >
+          <Icon icon={ArrowUp} size={16} />
         </Button>
       </form>
     </div>

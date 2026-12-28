@@ -67,6 +67,37 @@
   border-color: var(--xom-color-text);
 }
 
+.ticker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--xom-space-2);
+  height: var(--xom-size-control-sm);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--xom-space-1);
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 var(--xom-space-2);
+  border: 1px solid var(--xom-color-border);
+  border-radius: var(--xom-radius-full);
+  font-size: var(--xom-text-sm);
+  text-overflow: ellipsis;
+  animation: cheer-in var(--xom-duration-base) var(--xom-ease-out);
+}
+
+@keyframes cheer-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
 .bar {
   display: grid;
   gap: var(--xom-space-2);
@@ -83,6 +114,12 @@
   display: flex;
   align-items: center;
   gap: var(--xom-space-2);
+}
+
+.form > .send {
+  flex: none;
+  width: var(--xom-size-control-md);
+  padding: 0;
 }
 
 .input {

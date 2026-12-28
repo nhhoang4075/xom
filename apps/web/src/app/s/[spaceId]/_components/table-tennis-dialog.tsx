@@ -7,7 +7,7 @@ import { CircleHelp, Hourglass, LogOut, Pause, Play, RotateCcw, Trophy, WifiOff 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
 import type { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
-import { TableTennisCheers } from "./table-tennis-cheers.tsx";
+import { TableTennisCheerTicker } from "./table-tennis-cheers.tsx";
 import type { CourtStatus } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
@@ -142,8 +142,9 @@ export function TableTennisDialog({
           }}
         />
 
+        <TableTennisCheerTicker cheers={cheers} />
+
         <div className={styles.tray}>
-          <TableTennisCheers cheers={cheers} />
           <TableTennisPad
             controls={controls}
             active={active}
