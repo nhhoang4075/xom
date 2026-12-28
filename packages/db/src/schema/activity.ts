@@ -345,3 +345,26 @@ export const guestbookEntries = pgTable(
     check("guestbook_entries_body_len", sql`char_length(${t.body}) BETWEEN 1 AND 500`),
   ],
 );
+
+export const tableTennisResults = pgTable(
+  "table_tennis_results",
+  {
+    id: id(),
+    spaceId: uuid("space_id")
+      .notNull()
+      .references(() => spaces.id, { onDelete: "cascade" }),
+    winnerId: uuid("winner_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    loserId: uuid("loser_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    winnerScore: smallint("winner_score").notNull(),
+    loserScore: smallint("loser_score").notNull(),
+    finishedAt: tstz("finished_at").notNull(),
+  },
+  (t) => [
+    index("table_tennis_results_space_idx").on(t.spaceId),
+    check("table_tennis_results_two_players", sql`${t.winnerId} <> ${t.loserId}`),
+  ],
+);

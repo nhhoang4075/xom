@@ -107,6 +107,7 @@ export * from "#src/world/focus-sessions.ts";
 export * from "#src/world/members.ts";
 export * from "#src/world/space-items.ts";
 export * from "#src/world/space-map.ts";
+export * from "#src/world/table-tennis-results.ts";
 export * from "#src/world/thanks.ts";
 export * from "#src/world/wallets.ts";
 export * from "#src/world/zone-visits.ts";

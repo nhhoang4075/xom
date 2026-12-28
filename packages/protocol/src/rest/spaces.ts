@@ -20,6 +20,7 @@ import {
   ItemFunction,
   ItemKind,
   LedgerReason,
+  Look,
   MapKey,
   PhotoKey,
   page,
@@ -491,6 +492,18 @@ export const BuildContributionRequest = named(
 /** Kiểu của {@link BuildContributionRequest}. */
 export type BuildContributionRequest = z.input<typeof BuildContributionRequest>;
 /** Thống kê hoạt động của xóm trong 7 hoặc 30 ngày: thành viên hoạt động, phút tập trung, tụ họp, sự kiện, file chia sẻ, Xu kiếm được và số liệu theo ngày. */
+export const TableTennisStanding = named(
+  "TableTennisStanding",
+  z.object({ user: UserSummary, look: Look, wins: z.int().nonnegative(), losses: z.int().nonnegative() }),
+);
+export type TableTennisStanding = z.infer<typeof TableTennisStanding>;
+
+export const TableTennisStandings = named(
+  "TableTennisStandings",
+  z.object({ items: z.array(TableTennisStanding) }),
+);
+export type TableTennisStandings = z.infer<typeof TableTennisStandings>;
+
 export const SpaceStats = named(
   "SpaceStats",
   z.object({
@@ -632,6 +645,17 @@ export const spacesEndpoints = [
     permission: "member/guest",
     params: SpaceParams,
     response: World,
+  }),
+  defineEndpoint({
+    operationId: "listTableTennisStandings",
+    method: "GET",
+    path: "/spaces/:spaceId/table-tennis/standings",
+    tag,
+    summary: "Bảng xếp hạng bóng bàn của xóm",
+    auth: "user",
+    permission: "member",
+    params: SpaceParams,
+    response: TableTennisStandings,
   }),
   defineEndpoint({
     operationId: "getSpaceStats",

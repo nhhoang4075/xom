@@ -9,7 +9,7 @@
 |---|---|---|
 | 1 | The server decides | Permissions, positions, Xu and rewards are computed by the server; the client sends intent. Rewards are computed by the worker from `BusEvent`, and "I got +10" is never accepted from a client |
 | 2 | Do not punish users | No keyboard/mouse measuring, no requirement for the tab to be visible. Anti-cheating through caps, diminishing returns, idempotency, low caps for new accounts |
-| 3 | Cooperation first, competition later | The biggest reward belongs to the xóm. No system-wide personal leaderboard |
+| 3 | Cooperation first, competition later | The biggest reward belongs to the xóm. No system-wide personal leaderboard; table tennis has a ranking inside each xóm, with no reward |
 | 4 | The core is free | Proximity, zones, whiteboard, notes, chat, Cabinet, calendar, focus sessions never need Xu |
 | 5 | A day = that person's time zone | The "day" and "week" (weeks start on Monday) of personal rules are computed in the user's effective time zone (`UserSettings.timeZone`, §6.1); rules of the whole xóm use the xóm's time zone (`spaces.timezone`, §6.5). Default `Asia/Ho_Chi_Minh`. Pure functions take the time zone as a parameter (`rules/time.ts`) |
 

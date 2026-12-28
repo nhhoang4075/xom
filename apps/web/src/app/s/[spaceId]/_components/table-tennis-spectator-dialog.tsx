@@ -1,13 +1,15 @@
 "use client";
 
 import type { ServerMessage } from "@xom/protocol/realtime";
-import { Dialog } from "@xom/ui";
+import { Button, Dialog, Icon } from "@xom/ui";
 import { Pause, Play, Trophy, WifiOff } from "lucide-react";
 import type { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
+import { TableTennisCheerBar, TableTennisCheers } from "./table-tennis-cheers.tsx";
 import type { CourtStatus } from "./table-tennis-court.tsx";
 import { TableTennisCourt } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisScoreboard } from "./table-tennis-scoreboard.tsx";
+import type { Cheer } from "./use-table-tennis-cheers.ts";
 
 export type TableTennisSpectatorMatch = Extract<
   ServerMessage,
@@ -35,11 +37,17 @@ export function TableTennisSpectatorDialog({
   motion,
   connected,
   onClose,
+  cheers,
+  onCheer,
+  onStandings,
 }: {
   match: TableTennisSpectatorMatch;
   motion: TableTennisMotion;
   connected: boolean;
   onClose: () => void;
+  cheers: readonly Cheer[];
+  onCheer: (text: string) => void;
+  onStandings?: () => void;
 }) {
   const live = connected && (match.phase === "serve" || match.phase === "playing");
   return (
@@ -49,6 +57,18 @@ export function TableTennisSpectatorDialog({
       closeLabel="Đóng"
       closeButtonSize="lg"
       scrim="plain"
+      headerAction={
+        <Button
+          variant="icon"
+          size="sm"
+          shape="pill"
+          aria-label="Bảng xếp hạng"
+          title="Bảng xếp hạng"
+          onClick={onStandings}
+        >
+          <Icon icon={Trophy} size={16} />
+        </Button>
+      }
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
@@ -67,6 +87,7 @@ export function TableTennisSpectatorDialog({
           }}
         />
         <div className={styles.tray}>
+          <TableTennisCheers cheers={cheers} />
           <div className={styles.playArea}>
             <div className={styles.surface}>
               <TableTennisCourt
@@ -81,6 +102,7 @@ export function TableTennisSpectatorDialog({
             </div>
           </div>
         </div>
+        <TableTennisCheerBar onCheer={onCheer} />
       </div>
     </Dialog>
   );

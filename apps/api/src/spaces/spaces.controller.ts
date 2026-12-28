@@ -16,6 +16,7 @@ import {
   listInvites,
   listMembers,
   listSpaces,
+  listTableTennisStandings,
   listTemplates,
   listZones,
   previewInvite,
@@ -69,6 +70,14 @@ export class SpacesController {
         viewer,
         query,
       ),
+    );
+  }
+
+  @Get("spaces/:spaceId/table-tennis/standings")
+  async tableTennisStandings(@Req() req: Request, @AuthUserId() userId: string) {
+    const { spaceId } = contract("listTableTennisStandings").params(req.params);
+    return contract("listTableTennisStandings").response(
+      await listTableTennisStandings({ db: this.db }, userId, spaceId),
     );
   }
 

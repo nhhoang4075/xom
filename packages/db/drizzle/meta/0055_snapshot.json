@@ -1,5 +1,5 @@
 {
-  "id": "6c2f6e3f-1cc9-4c5f-ba57-7d1343d371fb",
+  "id": "2771c278-7f05-48ee-91c4-4ad89f9e2ece",
   "prevId": "85772cd9-dada-4df8-852d-aeef45a6741f",
   "version": "7",
   "dialect": "postgresql",
@@ -7694,6 +7694,123 @@
       },
       "isRLSEnabled": false
     },
+    "public.table_tennis_results": {
+      "name": "table_tennis_results",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "space_id": {
+          "name": "space_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "winner_id": {
+          "name": "winner_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "loser_id": {
+          "name": "loser_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "winner_score": {
+          "name": "winner_score",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "loser_score": {
+          "name": "loser_score",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "table_tennis_results_space_idx": {
+          "name": "table_tennis_results_space_idx",
+          "columns": [
+            {
+              "expression": "space_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "table_tennis_results_space_id_spaces_id_fk": {
+          "name": "table_tennis_results_space_id_spaces_id_fk",
+          "tableFrom": "table_tennis_results",
+          "tableTo": "spaces",
+          "columnsFrom": [
+            "space_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "table_tennis_results_winner_id_users_id_fk": {
+          "name": "table_tennis_results_winner_id_users_id_fk",
+          "tableFrom": "table_tennis_results",
+          "tableTo": "users",
+          "columnsFrom": [
+            "winner_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "table_tennis_results_loser_id_users_id_fk": {
+          "name": "table_tennis_results_loser_id_users_id_fk",
+          "tableFrom": "table_tennis_results",
+          "tableTo": "users",
+          "columnsFrom": [
+            "loser_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "table_tennis_results_two_players": {
+          "name": "table_tennis_results_two_players",
+          "value": "\"table_tennis_results\".\"winner_id\" <> \"table_tennis_results\".\"loser_id\""
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.thanks": {
       "name": "thanks",
       "schema": "",
@@ -7728,19 +7845,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "zone_id": {
-          "name": "zone_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "bus_pending": {
-          "name": "bus_pending",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         },
         "note": {
           "name": "note",
