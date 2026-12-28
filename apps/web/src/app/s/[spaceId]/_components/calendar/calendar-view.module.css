@@ -160,6 +160,10 @@
   overflow-wrap: anywhere;
 }
 
+.meta[data-invalid] {
+  color: var(--xom-color-danger-text);
+}
+
 .text .meta {
   grid-column: 1 / -1;
 }
