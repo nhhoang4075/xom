@@ -3,7 +3,7 @@ import {
   checkItemPlacement,
   type ItemPlacementPosition,
   isEditableItem,
-  itemFootprint,
+  occupiedRect,
   placementColliders,
   templateItemPlacement,
 } from "@xom/core/rules/item-placement";
@@ -79,7 +79,7 @@ export async function validateItemPlacement(
     if (!definition || placed.tx === null || placed.ty === null)
       throw new AppError("unavailable", "Existing placement geometry is unavailable.");
     const at = { tx: placed.tx, ty: placed.ty };
-    existingItems.push(itemFootprint(definition, at));
+    existingItems.push(occupiedRect(definition, at));
     if (isEditableItem(placed)) {
       const colliders = placementColliders(definition);
       if (!colliders)

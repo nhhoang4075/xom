@@ -7,8 +7,10 @@ import type { PlacementFailure } from "@xom/core/rules/item-placement";
 import { Badge, Button, Icon } from "@xom/ui";
 import { Archive, Check, type LucideIcon, X } from "lucide-react";
 import type { MouseEvent } from "react";
+import { XuCoin } from "#src/components/xu-coin.tsx";
 import { api } from "#src/lib/api/endpoints.ts";
 import { walletQueryKeys } from "#src/lib/economy/wallet-cache.ts";
+import { formatCoins } from "#src/lib/look/coins.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
 import styles from "./placement-bar.module.css";
 import { type ItemPlacementControl, storedItemsKey, targetName } from "./use-item-placement.ts";
@@ -87,7 +89,17 @@ function BarButton({
 function ConfirmBar({ placement }: { placement: ItemPlacementControl }) {
   const { target, preview, saving } = placement;
   if (!target) return null;
-  const hint = preview && !preview.valid ? BLOCKED_TEXT[preview.blockedBy ?? "floor"] : "Xác nhận đặt đồ vật";
+  const price = target.kind === "buy" ? target.item.price : null;
+  const ready =
+    price === null ? (
+      "Xác nhận đặt đồ vật"
+    ) : (
+      <>
+        Đặt thử, mua {formatCoins(price)} <XuCoin size={14} className={styles.coin} />
+        <span className="xom-visually-hidden">Xu</span> từ quỹ
+      </>
+    );
+  const hint = preview && !preview.valid ? BLOCKED_TEXT[preview.blockedBy ?? "floor"] : ready;
   const storable = target.kind === "move" && !target.spaceItem.builtin && !target.spaceItem.stored;
   return (
     <fieldset className={styles.bar} aria-label={`Đặt ${targetName(target)}`}>
@@ -107,7 +119,7 @@ function ConfirmBar({ placement }: { placement: ItemPlacementControl }) {
       <BarButton
         tone="confirm"
         icon={Check}
-        label="Xong"
+        label={price === null ? "Xong" : `Mua ${formatCoins(price)} Xu`}
         disabled={!preview?.valid}
         loading={saving}
         onClick={placement.confirm}

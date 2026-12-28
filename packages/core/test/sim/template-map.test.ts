@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { FURNITURE_ITEMS, getFurniture } from "#src/catalog/items.ts";
-import { checkItemPlacement, itemFootprint, templateItemPlacement } from "#src/rules/item-placement.ts";
+import { checkItemPlacement, occupiedRect, templateItemPlacement } from "#src/rules/item-placement.ts";
 import {
   createMap,
   TEAM_OFFICE_MAP_DATA,
@@ -97,7 +97,7 @@ test("the team office note board hangs in meeting room B on a tile the placement
     .filter((other) => other !== board)
     .flatMap((other) => {
       const definition = getFurniture(other.itemKey);
-      return definition ? [itemFootprint(definition, other)] : [];
+      return definition ? [occupiedRect(definition, other)] : [];
     });
   expect(
     checkItemPlacement({

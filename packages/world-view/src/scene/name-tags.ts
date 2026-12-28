@@ -104,6 +104,7 @@ export class NameTags {
       Object.assign(this.layer.style, {
         position: "absolute",
         inset: "0",
+        zIndex: "0",
         overflow: "hidden",
         pointerEvents: "none",
       });

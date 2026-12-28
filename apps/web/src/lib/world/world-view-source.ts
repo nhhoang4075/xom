@@ -45,6 +45,7 @@ export function worldViewSource(
       return shown;
     },
     editing: () => model.editingItems,
+    debugShapes: () => model.placedItemShapes(),
     path: () => model.autoWalk.route(),
     avatars: (now) => {
       model.advance(now);

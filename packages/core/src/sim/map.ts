@@ -103,7 +103,12 @@ export interface SimMap {
   unlockArea(areaKey: string): boolean;
   readonly doors: readonly MapDoor[];
   readonly interactables: readonly MapInteractable[];
-  overlapsObstacle(box: Box, doorOpen?: (doorKey: string) => boolean, elevation?: number): boolean;
+  overlapsObstacle(
+    box: Box,
+    doorOpen?: (doorKey: string) => boolean,
+    elevation?: number,
+    withPlaced?: boolean,
+  ): boolean;
   setDoorOpen(doorKey: string, open: boolean): boolean;
   addColliders(id: string, shapes: readonly PlacedShape[]): void;
   clearColliders(): void;
@@ -236,8 +241,8 @@ export function createMap(data: MapData): SimMap {
     },
     doors: data.doors ?? [],
     interactables: data.interactables ?? [],
-    overlapsObstacle(box, doorOpen = isDoorOpen, elevation = GROUND_ELEVATION) {
-      if (elevation === GROUND_ELEVATION && overlapsPlaced(box)) return true;
+    overlapsObstacle(box, doorOpen = isDoorOpen, elevation = GROUND_ELEVATION, withPlaced = true) {
+      if (withPlaced && elevation === GROUND_ELEVATION && overlapsPlaced(box)) return true;
       if (obstacles.length === 0) return false;
       const tx0 = clampTx(Math.floor(box.left / TILE_PX));
       const tx1 = clampTx(Math.floor(box.right / TILE_PX));

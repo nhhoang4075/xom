@@ -72,7 +72,9 @@ describe("checkItemPlacement", () => {
       ok: false,
       reason: "overlap",
     });
-    expect(checkItemPlacement({ ...base, existingItems: [{ tx: 3, ty: 2, tw: 1, th: 1 }] })).toEqual({
+    expect(
+      checkItemPlacement({ ...base, existingItems: [{ tx: 3, ty: 2, tw: 1, th: 1, onWall: false }] }),
+    ).toEqual({
       ok: false,
       reason: "overlap",
     });
@@ -88,6 +90,24 @@ describe("checkItemPlacement", () => {
         reason: "door",
       });
     }
+  });
+
+  test("keeps wall items and floor items out of each other's way", () => {
+    const under = { tx: 3, ty: 2, tw: 1, th: 1 };
+    const painting = {
+      ...base,
+      item: furniture("painting"),
+      colliders: [],
+      geometry: { ...geometry, wallDecor: [], doors: [] },
+      position: { ...base.position, ty: 1 },
+    };
+    const below = { ...under, ty: 1 };
+    expect(checkItemPlacement({ ...painting, existingItems: [{ ...below, onWall: false }] }).ok).toBe(true);
+    expect(checkItemPlacement({ ...painting, existingItems: [{ ...below, onWall: true }] })).toEqual({
+      ok: false,
+      reason: "overlap",
+    });
+    expect(checkItemPlacement({ ...base, existingItems: [{ ...under, onWall: true }] }).ok).toBe(true);
   });
 
   test("requires a wall face and refuses to overlap wall decorations", () => {

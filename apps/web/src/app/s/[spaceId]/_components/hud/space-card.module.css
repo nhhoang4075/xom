@@ -38,6 +38,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
+  gap: 3px;
 }
 
 .bottom {

@@ -112,6 +112,17 @@ export function itemFootprint(
   return { tx: position.tx, ty: position.ty - h + 1, tw: w, th: h };
 }
 
+export interface OccupiedRect extends TileRect {
+  onWall: boolean;
+}
+
+export function occupiedRect(
+  item: Pick<FurnitureItem, "footprint" | "placement">,
+  position: Pick<ItemPlacementPosition, "tx" | "ty">,
+): OccupiedRect {
+  return { ...itemFootprint(item, position), onWall: item.placement === "wall" };
+}
+
 function overlaps(a: TileRect, b: TileRect): boolean {
   return a.tx < b.tx + b.tw && a.tx + a.tw > b.tx && a.ty < b.ty + b.th && a.ty + a.th > b.ty;
 }
@@ -181,7 +192,7 @@ export function checkItemPlacement(input: {
   geometry: ItemPlacementGeometry;
   item: FurnitureItem;
   position: ItemPlacementPosition;
-  existingItems: readonly TileRect[];
+  existingItems: readonly OccupiedRect[];
   existingColliders: readonly PlacedShape[];
   colliders: readonly PlacedShape[];
 }): { ok: true; zoneId: string | null } | { ok: false; reason: PlacementFailure } {
@@ -194,9 +205,10 @@ export function checkItemPlacement(input: {
   )
     return { ok: false, reason: "door" };
 
+  const onWall = item.placement === "wall";
   if (
     geometry.items.some((rect) => overlaps(footprint, rect)) ||
-    existingItems.some((rect) => overlaps(footprint, rect))
+    existingItems.some((rect) => rect.onWall === onWall && overlaps(footprint, rect))
   )
     return { ok: false, reason: "overlap" };
 
@@ -212,15 +224,15 @@ export function checkItemPlacement(input: {
       if (
         geometry.floor[ty]?.[tx] !== "." ||
         map.isBlockedTile(tx, ty) ||
-        map.overlapsObstacle(tile, () => false) ||
-        existingColliders.some((shape) => boxOverlapsShape(tile, shape))
+        map.overlapsObstacle(tile, () => false, undefined, !onWall) ||
+        (!onWall && existingColliders.some((shape) => boxOverlapsShape(tile, shape)))
       )
         return { ok: false, reason: "floor" };
       zoneIds.add(map.zoneIdAt(tx, ty));
     }
   }
 
-  if (item.placement === "wall") {
+  if (onWall) {
     const height = WALL_ITEM_HEIGHT[item.itemKey];
     if (
       height === undefined ||

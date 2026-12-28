@@ -289,3 +289,5 @@ The owner requested a skip control on S9 so returning members can opt out direct
 ### Explore page: name search only, no guest button (project owner, 27/12/2026)
 - S6 has a search box by xóm name only. The three filters and the "Vào xem" button are removed, because guest access is dropped and disabled controls made the page look unfinished. Lives in `11-screens.md` S6.
 
+### Wall items and floor items do not block each other (project owner, 28/12/2026)
+- A wall item can hang above a floor item and a floor item can stand under a wall item; overlap is checked only between items of the same placement. Built-in template furniture and wall decor still block. Rule in `packages/core/src/rules/item-placement.ts`.

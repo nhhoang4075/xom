@@ -278,7 +278,6 @@ export function NpcDialog({
     onOpenChange(false);
     setTravel(false);
     setError("");
-    setDraft("");
     channel.cancel(profile.key);
     focusMap();
   }
@@ -402,6 +401,8 @@ export function NpcDialog({
       if (version !== requestVersion.current) {
         if (input.action === "radio_confirm")
           toast.error(cause instanceof Error ? cause.message : "Không điều khiển được radio.");
+        if (optimisticId) setLines((prev) => prev.filter((line) => line.id !== optimisticId));
+        if (input.action === "chat") setDraft((current) => current || input.text);
         return;
       }
       if (optimisticId) setLines((prev) => prev.filter((line) => line.id !== optimisticId));
