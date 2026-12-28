@@ -24,6 +24,8 @@
   margin-left: var(--xom-space-1);
 }
 
+.bell[aria-expanded="true"],
+.account[aria-expanded="true"],
 .bell:hover,
 .account:hover {
   background: var(--xom-color-surface-hover);

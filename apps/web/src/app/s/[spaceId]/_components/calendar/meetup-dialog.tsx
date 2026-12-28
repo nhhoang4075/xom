@@ -7,6 +7,7 @@ import { type FormEvent, useRef, useState } from "react";
 import { useDelayedLoading } from "#src/hooks/use-delayed-loading.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { type MeetupEditScope, meetupChanges } from "#src/lib/calendar/meetup-changes.ts";
+import { shiftedEnd, spanSummary } from "#src/lib/calendar/time-span.ts";
 import { type Repeat, repeatOf, rruleOf } from "#src/lib/calendar/week.ts";
 import { meetupEnd, zonedInstant, zonedParts } from "#src/lib/calendar/zoned-time.ts";
 import type { WorldModel } from "#src/lib/world/model.ts";
@@ -66,6 +67,13 @@ export function MeetupDialog({
   const createAttempt = useRef<{ body: string; idempotencyKey: string } | null>(null);
   const showLoading = useDelayedLoading(busy);
   const [error, setError] = useState<string | null>(null);
+  const span = spanSummary(from, to);
+
+  function changeFrom(next: string) {
+    setTo(shiftedEnd(from, to, next));
+    setFrom(next);
+  }
+
   const heading = !edit
     ? "Tạo sự kiện"
     : edit.scope === "occurrence"
@@ -168,10 +176,12 @@ export function MeetupDialog({
           onChange={(e) => setDate(e.target.value)}
         />
         <div className={styles.pair}>
-          <MeetupTime label="Từ" value={from} onChange={setFrom} />
+          <MeetupTime label="Từ" value={from} onChange={changeFrom} />
           <MeetupTime label="Đến" value={to} onChange={setTo} />
         </div>
-        {to <= from ? <span className={styles.meta}>Kết thúc vào hôm sau</span> : null}
+        <span className={styles.meta} data-invalid={!span.allowed || undefined}>
+          {span.text}
+        </span>
         <span className={styles.meta}>Giờ theo múi giờ của xóm: {timeZone}</span>
         {edit?.scope === "occurrence" ? null : (
           <Select

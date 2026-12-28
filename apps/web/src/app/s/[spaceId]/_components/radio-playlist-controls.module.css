@@ -660,6 +660,7 @@
   cursor: pointer;
 }
 
+.trackMenuButton[aria-expanded="true"],
 .trackMenuButton:hover {
   color: var(--xom-color-text);
   background: var(--xom-color-surface-pressed);
