@@ -9,6 +9,7 @@
   min-width: 0;
   overflow: hidden;
   aspect-ratio: 1;
+  border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-md);
   background: var(--xom-color-surface-sunken);
 }
@@ -21,6 +22,12 @@
   height: 100%;
   object-fit: cover;
   border-radius: 0;
+}
+
+.grid:not([data-count="1"]) > * > * {
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
 }
 
 .grid[data-count="1"] > * {
