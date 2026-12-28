@@ -112,3 +112,14 @@ describe("emote pictures", () => {
     }
   });
 });
+
+test("a received thanks event shows hearts on both avatars", () => {
+  const m = new WorldModel();
+  m.apply(snapshot(), 0);
+  m.apply(
+    { type: "thanks:given", thanksId: Bun.randomUUIDv7(), fromUserId: ME, toUserId: YOU, fileId: null, t: 1 },
+    123,
+  );
+  expect(emoteOf(m, ME)).toEqual({ key: "heart", at: 123 });
+  expect(emoteOf(m, YOU)).toEqual({ key: "heart", at: 123 });
+});

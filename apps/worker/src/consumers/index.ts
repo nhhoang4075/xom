@@ -12,6 +12,8 @@ import { notificationPushNotifier } from "#src/consumers/notification-push-notif
 import { socialNotificationsConsumer } from "#src/consumers/social-notifications.ts";
 import { spaceEventNotifier } from "#src/consumers/space-event-notifier.ts";
 
+import { thanksRewardsConsumer } from "#src/consumers/thanks-rewards.ts";
+
 export const consumers: readonly AnyConsumer[] = [
   gatheringRewardsConsumer,
   focusRewardsConsumer,
@@ -19,6 +21,7 @@ export const consumers: readonly AnyConsumer[] = [
   collabRewardsConsumer,
   meetupRewardsConsumer,
   chatMentionNotifier,
+  thanksRewardsConsumer,
   socialNotificationsConsumer,
   spaceEventNotifier,
   joinRequestNotifier,

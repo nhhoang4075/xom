@@ -176,6 +176,8 @@ export const thanks = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     fileId: uuid("file_id").references(() => files.id, { onDelete: "set null" }),
+    zoneId: uuid("zone_id"),
+    busPending: boolean("bus_pending").notNull().default(false),
     note: text("note"),
     createdAt: createdAt(),
   },

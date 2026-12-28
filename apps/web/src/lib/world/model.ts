@@ -860,6 +860,11 @@ export class WorldModel {
           this.admitted.set(msg.zoneId, now + KNOCK_ADMIT_TTL_MS);
         return "state";
       }
+      case "thanks:given": {
+        this.emotes.set(msg.fromUserId, { key: "heart", at: now });
+        this.emotes.set(msg.toUserId, { key: "heart", at: now });
+        return "none";
+      }
       case "emote:shown": {
         if (isEmoteKey(msg.emoteKey)) this.emotes.set(msg.userId, { key: msg.emoteKey, at: now });
         return "none";

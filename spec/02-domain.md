@@ -111,7 +111,7 @@ Constants: `REWARD_RULES` in `rules/economy.ts`.
 |---|---|---|---|---|---|
 | `focus` | by minutes (§3.2) | — | The focus session has ended; counted minutes | ✅ | `focus:{focusSessionId}:{userId}` (+`:{day}` when it runs overnight) |
 | `gathering` | 15 | 3/day | Present ≥ 30 minutes in the gathering (§4.5) | ✅ | `gathering:{gatheringId}:{userId}` |
-| `thanks` | 3 (receiver) | Receive 10/day (new accounts 5), give 5/day, each pair A→B 2/day | In the same zone within the last 5 minutes; no thanking yourself | ✅ | `thanks:{thanksId}:{toUserId}` |
+| `thanks` | 3 (receiver; no fund split) | Receive 10/day (new accounts 5), give 5/day, each pair A→B 2/day | In the same zone within the last 5 minutes; no thanking yourself | ✅ | `thanks:{thanksId}:{toUserId}` |
 | `collab_contribution` | 5 | 1/gathering | Edit the whiteboard or note in the gathering's zone, during the gathering, with ≥ 20 Yjs updates | ✅ | `collab_contribution:{gatheringId}:{userId}` |
 | `file_shared` | 5 | 3/week | ≥ 3 other people open the file within 7 days from upload | ✅ | `file_shared:{fileId}:{userId}` |
 | `meetup_hosted` | 30 | 2/week | ≥ 5 people attended, not counting the host | ✅ | `meetup_hosted:{meetupId}:{occurrence}:{userId}` |
@@ -153,14 +153,14 @@ Estimate: a diligent person active ~3 hours/day gets 80–130 Xu; a group of 6 c
 
 | Rule | Value |
 |---|---|
-| Share going into the xóm fund | `fundShare(x) = ⌊(20x + 50)/100⌋` (20%, rounding half up): 1→0, 2→0, 3→1, 5→1, 15→3, 30→6, 48→10 |
+| Share going into the xóm fund | Except `thanks` (recipient receives all Xu), `fundShare(x) = ⌊(20x + 50)/100⌋` (20%, rounding half up): 1→0, 2→0, 3→1, 5→1, 15→3, 30→6, 48→10 |
 | Which fund | The space where the activity happened (`spaceId` of the `BusEvent`). Streak: the space of the activity that made the day count. Not tied to a space (rare) means no split |
-| User wallet | `x − fundShare(x)` |
+| User wallet | `x − fundShare(x)`; for `thanks`, `x` |
 | XP | = `x` (the whole combined Xu, the fund share is not subtracted). Cannot be spent, never decreases |
 | Extra contribution | A member moves personal Xu into the fund (`fund_contribution`, ≥ 1 Xu). Counts toward total contributions (xóm level) |
 | Total contributions (`totalContributed`) | Σ `fund_share` + Σ `fund_contribution` of the space. Spending the fund and refunds do not reduce it |
 
-Three ledger entries per reward: user wallet (`reason`), fund (`fund_share`, key `…:fund`), XP (`reason`, `currency: xp`, key `…:xp`).
+Up to three ledger entries per reward (the fund entry is omitted when there is no fund share): user wallet (`reason`), fund (`fund_share`, key `…:fund`), XP (`reason`, `currency: xp`, key `…:xp`).
 
 ### 3.5 User level
 
