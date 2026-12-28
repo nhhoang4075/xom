@@ -4,22 +4,45 @@
   flex-direction: column;
   gap: var(--xom-space-1);
   max-height: 320px;
-  margin: var(--xom-space-2) 0 0;
-  padding: 0;
+  margin: var(--xom-space-2) calc(-1 * var(--xom-space-2)) 0;
+  padding: 0 var(--xom-space-2);
   list-style: none;
 }
 
 .friend {
   display: flex;
   align-items: center;
-  gap: var(--xom-space-2);
-  min-height: 44px;
+  gap: var(--xom-space-3);
+  min-height: 56px;
+  padding: var(--xom-space-2);
+  border-radius: var(--xom-radius-md);
   color: var(--xom-color-text);
   text-decoration: none;
 }
 
-.friend:hover strong {
-  text-decoration: underline;
+.friend:hover {
+  background: var(--xom-color-surface-hover);
+}
+
+.avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.dot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--xom-color-surface-raised);
+  border-radius: 50%;
+  background: var(--xom-color-success);
+}
+
+.name {
+  font-weight: var(--xom-font-weight-semibold);
 }
 
 .text {

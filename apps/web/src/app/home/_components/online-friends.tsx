@@ -35,9 +35,17 @@ export function OnlineFriends({ userId }: { userId: string }) {
       {query.data.items.map(({ user, spaceId, spaceName }) => (
         <li key={user.userId}>
           <Link href={spaceId ? `/s/${spaceId}` : `/u/${user.handle}`} className={styles.friend}>
-            <Avatar userId={user.userId} photoKey={user.photoKey} displayName={user.displayName} size={32} />
+            <span className={styles.avatar}>
+              <Avatar
+                userId={user.userId}
+                photoKey={user.photoKey}
+                displayName={user.displayName}
+                size={40}
+              />
+              <span className={styles.dot} aria-hidden="true" />
+            </span>
             <span className={styles.text}>
-              <strong className={styles.line}>{user.displayName}</strong>
+              <span className={`${styles.line} ${styles.name}`}>{user.displayName}</span>
               {spaceName ? (
                 <span className={`${styles.line} ${page.small} ${page.muted}`}>Đang ở {spaceName}</span>
               ) : null}
