@@ -1,0 +1,16 @@
+.edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--xom-space-3);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--xom-space-2);
+}
+
+.actions .attach {
+  margin-right: auto;
+}

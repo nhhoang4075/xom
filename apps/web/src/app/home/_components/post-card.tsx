@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Post } from "@xom/protocol";
-import { Button, Card, ConfirmDialog, Icon, Menu, Popover, TextareaField } from "@xom/ui";
+import { Button, Card, ConfirmDialog, Icon, Menu, Popover } from "@xom/ui";
 import { Ellipsis, MessageCircle, Pencil, SmilePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -23,6 +23,7 @@ import {
 import { formatRelativeDate } from "#src/lib/relative-date.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-card.module.css";
+import { PostEditForm } from "./post-edit-form.tsx";
 import { ReactionIcon } from "./reaction-icon.tsx";
 
 type Reaction = { emoji: string; mine: boolean };
@@ -42,7 +43,7 @@ export function PostCard({
   const { toast } = useToast();
   const [showComments, setShowComments] = useState(false);
   const [picking, setPicking] = useState(false);
-  const [draft, setDraft] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const change = (next: (post: Post) => Post) =>
     queryClient.setQueryData<FeedData>(feedKey, (data) => data && mapPost(data, post.postId, next));
@@ -67,14 +68,6 @@ export function PostCard({
         return;
       }
     },
-  });
-  const edit = useMutation({
-    mutationFn: (text: string) => api.updatePost(post.postId, { text }),
-    onSuccess: (updated) => {
-      change(() => updated);
-      setDraft(null);
-    },
-    onError: () => toast.error("Không sửa được bài"),
   });
   const remove = useMutation({
     mutationFn: () => api.deletePost(post.postId),
@@ -116,7 +109,7 @@ export function PostCard({
                 </Button>
               }
               items={[
-                { key: "edit", label: "Sửa", icon: Pencil, onSelect: () => setDraft(post.text) },
+                { key: "edit", label: "Sửa", icon: Pencil, onSelect: () => setEditing(true) },
                 {
                   key: "delete",
                   label: "Xoá",
@@ -128,34 +121,19 @@ export function PostCard({
             />
           ) : null}
         </header>
-        {draft === null ? (
-          <p className={styles.text}>{post.text}</p>
-        ) : (
-          <form
-            className={styles.edit}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (draft.trim()) edit.mutate(draft.trim());
+        {editing ? (
+          <PostEditForm
+            post={post}
+            onCancel={() => setEditing(false)}
+            onSaved={(updated) => {
+              change(() => updated);
+              setEditing(false);
             }}
-          >
-            <TextareaField
-              label="Sửa bài đăng"
-              hideLabel
-              maxLength={5000}
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-            />
-            <div className={styles.editActions}>
-              <Button variant="ghost" onClick={() => setDraft(null)}>
-                Huỷ
-              </Button>
-              <Button type="submit" variant="primary" loading={edit.isPending} disabled={!draft.trim()}>
-                {edit.isPending ? "Đang lưu…" : "Lưu"}
-              </Button>
-            </div>
-          </form>
+          />
+        ) : (
+          <p className={styles.text}>{post.text}</p>
         )}
-        {post.photoKeys.length > 0 ? (
+        {!editing && post.photoKeys.length > 0 ? (
           <PhotoGrid count={post.photoKeys.length}>
             {post.photoKeys.map((photoKey, index) => (
               <div key={photoKey}>

@@ -100,7 +100,8 @@ export function CommentThread({
   const actions = (commentId: string) =>
     readOnly ? null : (
       <Menu
-        align="end"
+        align="start"
+        className={styles.menu}
         trigger={
           <Button variant="icon" size="sm" shape="pill" aria-label="Thao tác với bình luận">
             <Icon icon={Ellipsis} size={16} />

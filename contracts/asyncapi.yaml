@@ -7975,6 +7975,10 @@ components:
           type:
             - boolean
             - "null"
+        followsMe:
+          type:
+            - boolean
+            - "null"
         createdAt:
           type: string
           format: date-time
@@ -8016,6 +8020,7 @@ components:
         - followerCount
         - followingCount
         - followedByMe
+        - followsMe
         - createdAt
         - sharedSpaces
     Purchase:

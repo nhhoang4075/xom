@@ -16,6 +16,13 @@
   min-width: 0;
 }
 
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--xom-space-2);
+}
+
 .name {
   margin: 0;
   font-size: var(--xom-text-3xl);

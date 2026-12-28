@@ -82,7 +82,7 @@ End: if coming from an invite → go straight to the **device check** of that x�
 
 ### S5 · Profile
 
-Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), "Theo dõi" (Follow), "Bạn bè" (Friends, opens the friends list), and a status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) when allowed by privacy settings. Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Collection). The whole character (head to toe, no frame) stands at the right side of the header card. Does **not** show a ranking of total focus hours. Direct messages remain inside a xóm.
+Photo 96, name, `@handle`, bio, level + XP bar, streak (flame + number of days), "Theo dõi" (Follow), "Bạn bè" (Friends, opens the friends list), a "Bạn bè" badge next to the name when you and that person follow each other, and a status line "Đang ở Nhóm CTDL · Phòng họp A" (In Nhóm CTDL · meeting room) when allowed by privacy settings. Tabs: Bài đăng (Posts) · Xóm (Xóms) · Bộ sưu tập (Collection). The whole character (head to toe, no frame) stands at the right side of the header card. Does **not** show a ranking of total focus hours. Direct messages remain inside a xóm.
 
 ### S6 · Explore xóms
 

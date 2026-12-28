@@ -91,6 +91,12 @@
         "null"
       ]
     },
+    "followsMe": {
+      "type": [
+        "boolean",
+        "null"
+      ]
+    },
     "createdAt": {
       "type": "string",
       "format": "date-time",
@@ -146,6 +152,7 @@
     "followerCount",
     "followingCount",
     "followedByMe",
+    "followsMe",
     "createdAt",
     "sharedSpaces"
   ]

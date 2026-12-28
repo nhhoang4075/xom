@@ -66,6 +66,7 @@ export default function UserProfilePage() {
       <ProfileHeader
         profile={profile}
         isMe={isMe}
+        friend={!isMe && currentFollowed && profile.followsMe === true}
         followerCount={displayFollowerCount}
         onFollowChange={setIsFollowed}
         onOpenFollowList={setDialogType}

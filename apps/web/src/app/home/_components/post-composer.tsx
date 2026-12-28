@@ -4,15 +4,15 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Me, Space } from "@xom/protocol";
 import { Button, Card, Dialog, Icon, Menu, TextareaField } from "@xom/ui";
 import { ChevronDown, House, ImagePlus, UserRound, X } from "lucide-react";
-import { type ChangeEvent, type ClipboardEvent, type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
-import { imageFilesFrom } from "#src/lib/clipboard-images.ts";
 import { type FeedData, prependPost } from "#src/lib/feed.ts";
-import { compressPostPhoto, uploadPostPhoto } from "#src/lib/photo.ts";
+import { uploadPostPhoto } from "#src/lib/photo.ts";
 import { useToast } from "#src/providers/toast.tsx";
 import styles from "./post-composer.module.css";
+import { usePostPhotos } from "./use-post-photos.ts";
 
 const PERSONAL = "personal";
 
@@ -21,65 +21,10 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
   const { toast } = useToast();
   const [text, setText] = useState("");
   const [target, setTarget] = useState(PERSONAL);
-  const [photos, setPhotos] = useState<Awaited<ReturnType<typeof compressPostPhoto>>[]>([]);
-  const [processing, setProcessing] = useState(false);
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const urls = useRef(new Set<string>());
-  const mounted = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      for (const url of urls.current) URL.revokeObjectURL(url);
-      urls.current.clear();
-    };
-  }, []);
-
-  function removePhoto(index: number) {
-    const photo = photos[index];
-    if (!photo) return;
-    URL.revokeObjectURL(photo.previewUrl);
-    urls.current.delete(photo.previewUrl);
-    setPhotos((current) => current.filter((_, i) => i !== index));
-  }
-
-  function pickPhotos(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.currentTarget.files ?? []);
-    event.currentTarget.value = "";
-    return addPhotos(files);
-  }
-
-  function pastePhotos(event: ClipboardEvent<HTMLTextAreaElement>) {
-    const files = imageFilesFrom(event.clipboardData.files);
-    if (!files.length) return;
-    event.preventDefault();
-    void addPhotos(files);
-  }
-
-  async function addPhotos(files: File[]) {
-    if (processing || create.isPending) return;
-    if (photos.length + files.length > 4) {
-      toast.error("Mỗi bài đăng tối đa 4 ảnh.");
-      return;
-    }
-    setProcessing(true);
-    try {
-      for (const file of files) {
-        const photo = await compressPostPhoto(file);
-        if (!mounted.current) {
-          URL.revokeObjectURL(photo.previewUrl);
-          return;
-        }
-        urls.current.add(photo.previewUrl);
-        setPhotos((current) => [...current, photo]);
-      }
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Không thể xử lý ảnh.");
-    } finally {
-      setProcessing(false);
-    }
-  }
+  const added = usePostPhotos();
+  const { photos, processing } = added;
 
   const create = useMutation({
     mutationFn: async (body: { text: string; spaceId?: string }) => {
@@ -91,9 +36,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
     onSuccess: (post) => {
       queryClient.setQueryData<FeedData>(feedKey, (data) => data && prependPost(data, post));
       setText("");
-      for (const url of urls.current) URL.revokeObjectURL(url);
-      urls.current.clear();
-      setPhotos([]);
+      added.clear();
       setOpen(false);
     },
     onError: (error) => toast.error(error instanceof ApiError ? error.message : "Không đăng được bài"),
@@ -110,7 +53,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
     { value: PERSONAL, label: "Trang cá nhân" },
     ...spaces.map((space) => ({ value: space.spaceId, label: space.name })),
   ];
-  const full = photos.length >= 4 || create.isPending || processing;
+  const full = added.full || create.isPending;
   const addPhoto = (
     <Button
       variant="ghost"
@@ -133,7 +76,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
         accept="image/*"
         multiple
         hidden
-        onChange={(event) => void pickPhotos(event)}
+        onChange={(event) => void added.pick(event)}
       />
       <div className={styles.entry}>
         <Avatar photoKey={me.photoKey} displayName={me.displayName} userId={me.userId} size={40} />
@@ -192,7 +135,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
             value={text}
             disabled={create.isPending}
             onChange={(event) => setText(event.target.value)}
-            onPaste={pastePhotos}
+            onPaste={added.paste}
           />
           {photos.length > 0 ? (
             <div className={styles.previews}>
@@ -205,7 +148,7 @@ export function PostComposer({ me, feedKey, spaces }: { me: Me; feedKey: string[
                     className={styles.remove}
                     aria-label={`Gỡ ảnh ${index + 1}`}
                     disabled={create.isPending || processing}
-                    onClick={() => removePhoto(index)}
+                    onClick={() => added.remove(index)}
                   >
                     <Icon icon={X} size={16} />
                   </Button>
