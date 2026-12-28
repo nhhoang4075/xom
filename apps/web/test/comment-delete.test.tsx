@@ -72,7 +72,7 @@ async function withThread(
   browser.document.body.appendChild(host);
   const root = createRoot(host as unknown as Element);
   const buttons = (label: string) =>
-    [...browser.document.body.querySelectorAll("button")].filter(
+    [...browser.document.body.querySelectorAll('button, [role="menuitem"]')].filter(
       (button) => (button.getAttribute("aria-label") ?? button.textContent) === label,
     ) as unknown as HTMLButtonElement[];
   try {
@@ -91,7 +91,11 @@ async function withThread(
         const button = buttons(label)[0];
         if (!button) throw new Error(`No button ${label}`);
         await act(async () => {
-          button.click();
+          if (button.getAttribute("aria-haspopup") === "menu")
+            button.dispatchEvent(
+              new browser.KeyboardEvent("keydown", { key: "Enter", bubbles: true }) as unknown as Event,
+            );
+          else button.click();
           await new Promise((resolve) => setTimeout(resolve, 10));
         });
       },
@@ -113,8 +117,9 @@ test("only my own comment can be deleted, after a confirmation", async () => {
   await withThread(
     async (commentId) => void calls.push(commentId),
     async (page) => {
-      expect(page.buttons("Xoá bình luận")).toHaveLength(1);
-      await page.click("Xoá bình luận");
+      expect(page.buttons("Thao tác với bình luận")).toHaveLength(1);
+      await page.click("Thao tác với bình luận");
+      await page.click("Xoá");
       expect(calls).toEqual([]);
       await page.click("Xoá");
       expect(calls).toEqual(["mine"]);
@@ -131,7 +136,8 @@ test("a failed delete keeps the comment and says so", async () => {
       throw new Error("offline");
     },
     async (page) => {
-      await page.click("Xoá bình luận");
+      await page.click("Thao tác với bình luận");
+      await page.click("Xoá");
       await page.click("Xoá");
       expect(page.text()).toContain("Của tôi");
       expect(page.text()).toContain("Không xoá được bình luận");

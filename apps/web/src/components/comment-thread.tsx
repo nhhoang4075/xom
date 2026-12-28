@@ -2,8 +2,8 @@
 
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import type { Comment, Me } from "@xom/protocol";
-import { Button, ConfirmDialog, Field, Icon, Skeleton } from "@xom/ui";
-import { ArrowUp } from "lucide-react";
+import { Button, ConfirmDialog, Field, Icon, Menu, Skeleton } from "@xom/ui";
+import { ArrowUp, Ellipsis, Trash2 } from "lucide-react";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "#src/components/avatar.tsx";
@@ -97,11 +97,24 @@ export function CommentThread({
     }
   }
 
-  const removeButton = (commentId: string) =>
+  const actions = (commentId: string) =>
     readOnly ? null : (
-      <Button variant="ghost" size="sm" aria-label="Xoá bình luận" onClick={() => setConfirming(commentId)}>
-        Xoá
-      </Button>
+      <Menu
+        align="end"
+        trigger={
+          <Button variant="icon" size="sm" shape="pill" aria-label="Thao tác với bình luận">
+            <Icon icon={Ellipsis} size={16} />
+          </Button>
+        }
+        items={[
+          {
+            key: "delete",
+            label: "Xoá",
+            icon: Trash2,
+            onSelect: () => setConfirming(commentId),
+          },
+        ]}
+      />
     );
 
   const end = useRef<HTMLDivElement>(null);
@@ -177,10 +190,14 @@ export function CommentThread({
       {loaded.map((comment) => {
         const reactedBy = reactionSummaryLabel(comment.reactionSummary);
         return (
-          <Line key={comment.commentId} author={comment.author} text={comment.text}>
+          <Line
+            key={comment.commentId}
+            author={comment.author}
+            text={comment.text}
+            actions={comment.author.userId === me.userId ? actions(comment.commentId) : null}
+          >
             <span>{formatRelativeDate(comment.createdAt)}</span>
             {reactedBy ? <span>Cảm xúc: {reactedBy}</span> : null}
-            {comment.author.userId === me.userId ? removeButton(comment.commentId) : null}
           </Line>
         );
       })}
@@ -188,16 +205,19 @@ export function CommentThread({
       {outgoing
         .filter((item) => !item.saved || !loadedIds.has(item.saved.commentId))
         .map((item) => (
-          <Line key={item.localId} author={me} text={item.text} pending={!item.saved}>
+          <Line
+            key={item.localId}
+            author={me}
+            text={item.text}
+            pending={!item.saved}
+            actions={item.saved ? actions(item.saved.commentId) : null}
+          >
             {item.failed ? (
               <Button variant="ghost" size="sm" onClick={() => void send(item.localId, item.text)}>
                 Chưa gửi được · Gửi lại
               </Button>
             ) : item.saved ? (
-              <>
-                <span>{formatRelativeDate(item.saved.createdAt)}</span>
-                {removeButton(item.saved.commentId)}
-              </>
+              <span>{formatRelativeDate(item.saved.createdAt)}</span>
             ) : (
               "Đang gửi"
             )}
@@ -229,20 +249,25 @@ function Line({
   author,
   text,
   pending,
+  actions,
   children,
 }: {
   author: Comment["author"] | Me;
   text: string;
   pending?: boolean;
+  actions?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div className={styles.line} data-pending={pending || undefined}>
       <Avatar userId={author.userId} displayName={author.displayName} photoKey={author.photoKey} size={24} />
       <div className={styles.body}>
-        <div className={styles.bubble}>
-          <strong>{author.displayName}</strong>
-          <span className={styles.text}>{text}</span>
+        <div className={styles.row}>
+          <div className={styles.bubble}>
+            <strong>{author.displayName}</strong>
+            <span className={styles.text}>{text}</span>
+          </div>
+          {actions ? <span className={styles.actions}>{actions}</span> : null}
         </div>
         <span className={styles.meta}>{children}</span>
       </div>
