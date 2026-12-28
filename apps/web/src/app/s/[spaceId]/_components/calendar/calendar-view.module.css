@@ -307,6 +307,7 @@
 
 .fact > .goTo {
   margin-block: calc(-1 * var(--xom-space-1_5));
+  margin-left: auto;
   border: 1px solid var(--xom-color-border-strong);
 }
 
