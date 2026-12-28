@@ -55,7 +55,7 @@ export function CalendarFeedDialog({
   return (
     <>
       <Dialog
-        title="Liên kết .ics"
+        title="Thêm vào lịch của bạn"
         description="Thêm liên kết này vào Google Calendar hoặc Apple Calendar để xem sự kiện của mọi xóm bạn tham gia. Ai có liên kết đều xem được, nên đừng chia sẻ."
         open={open}
         onOpenChange={onOpenChange}
