@@ -26,9 +26,9 @@
 
 .bubble {
   padding: var(--xom-space-2) var(--xom-space-3);
-  border: 1px solid var(--xom-color-border);
+  border: 1px solid var(--comment-bubble-border, transparent);
   border-radius: var(--xom-radius-md);
-  background: var(--xom-color-surface-raised);
+  background: var(--comment-bubble-bg, var(--xom-color-bg-subtle));
 }
 
 .row {

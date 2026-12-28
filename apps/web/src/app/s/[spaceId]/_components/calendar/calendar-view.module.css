@@ -229,6 +229,9 @@
 }
 
 .detailFrame {
+  --comment-bubble-bg: var(--xom-color-surface-raised);
+  --comment-bubble-border: var(--xom-color-border);
+
   display: flex;
   flex-direction: column;
   flex: 1;
