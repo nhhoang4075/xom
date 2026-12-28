@@ -32,6 +32,8 @@ Shared UI components of the web app that are not tied to one route.
 | `form-message.tsx` | `FormError` and `Hint` text. |
 | `join-request-action.tsx` | `JoinRequestAction`: asks to join an `approval` xóm, or shows the pending request with its age and "Huỷ yêu cầu"; waits for the server (F-ADM-03). |
 | `join-request-action.module.css` | Its styles. |
+| `report-dialog.tsx` | `ReportDialog`: asks for a reason and an optional note, then sends a report of a post, message or file; waits for the server (F-ADM-05). |
+| `report-dialog.module.css` | Its styles. |
 | `system-message.tsx` | `SystemMessage`: layout of the not-found and error screens (S20). |
 | `*.module.css` | Styles of the component with the same name. |
 | `space-pinned-badge.tsx` | `SpacePinnedBadge`: the "Đã ghim" badge next to a space name when the member pinned it (renders nothing when not pinned). |

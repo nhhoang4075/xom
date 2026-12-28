@@ -45,6 +45,7 @@ export async function toFileDtos(deps: { db: DbOrTx }, rows: FileRow[]): Promise
       pinned: row.pinned,
       openCount: openCount.get(row.id) ?? 0,
       thanksCount: thanksCount.get(row.id) ?? 0,
+      hiddenAt: row.hiddenAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
     };
   });

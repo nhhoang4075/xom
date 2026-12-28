@@ -160,18 +160,18 @@ export async function acceptInvite(
       .where(and(eq(schema.spaces.id, i.spaceId), isNull(schema.spaces.deletedAt)))
       .for("update");
     if (!space) throw notFound("Không tìm thấy lời mời.");
-    const [existing] = await tx
-      .select({ role: spaceMembers.role })
-      .from(spaceMembers)
-      .where(and(eq(spaceMembers.spaceId, i.spaceId), eq(spaceMembers.userId, userId)))
-      .limit(1);
-    if (existing) return { spaceId: i.spaceId, cancelled: [] };
     const [ban] = await tx
       .select({ userId: spaceBans.userId })
       .from(spaceBans)
       .where(and(eq(spaceBans.spaceId, i.spaceId), eq(spaceBans.userId, userId)))
       .limit(1);
     if (ban) throw forbidden("Bạn đã bị cấm khỏi xóm này.");
+    const [existing] = await tx
+      .select({ role: spaceMembers.role })
+      .from(spaceMembers)
+      .where(and(eq(spaceMembers.spaceId, i.spaceId), eq(spaceMembers.userId, userId)))
+      .limit(1);
+    if (existing) return { spaceId: i.spaceId, cancelled: [] };
     if (!inviteUsable(i, now)) throw gone("Lời mời đã hết hạn, bị thu hồi hoặc hết lượt dùng.");
     const [total] = await tx
       .select({ value: count() })

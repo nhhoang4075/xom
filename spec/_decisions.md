@@ -294,3 +294,12 @@ The owner requested a skip control on S9 so returning members can opt out direct
 
 ### The profile shows when two people are friends (project owner, 28/12/2026)
 - `Profile` carries `followsMe`; S5 shows a "Bạn bè" badge when both follow each other. Lives in `05-api.md` and `11-screens.md` S5.
+
+### Bans and reports (project owner, 27/12/2026)
+- F-ADM-05 is built now. The owner left the three open points of #113 to the implementer, within the current spec and with one writer per table.
+- `GET /spaces/:spaceId/bans` returns `SpaceBan`, because a banned person is no longer a member and unbanning needs a list. A ban also works on a person who is not a member, so that it can cancel a pending `JoinRequest`.
+- Removing a reported message uses the existing message deletion of api, which publishes `chat.removed` to world. There is no new writer of `chat_messages`.
+- `files.hidden_at` is written only by api. Three open reports from three people, or one from an Owner/Admin, set it; the decision clears it. A hidden file is 404 for everyone except the Owner/Admin.
+- `Report.targetPreview` shows the reported content in the queue. `ResolveReportRequest` has no note, because no column stores one and no screen shows it.
+- Reports without a xóm (direct messages, people, xóm, posts outside a xóm) are stored for system administration, which has no screen yet.
+- Spec: `spec/02-domain.md` §§4.9, 5; `spec/05-api.md` §8; `spec/06-data.md` §9; `spec/11-screens.md` S14.

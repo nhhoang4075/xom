@@ -1,5 +1,5 @@
 import { can } from "@xom/core/rules";
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { Comment, CreateCommentRequest } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
@@ -30,7 +30,7 @@ export function commentTargetId(row: typeof comments.$inferSelect): string {
 }
 
 export async function getCommentTarget(
-  deps: Pick<Deps, "db">,
+  deps: { db: DbOrTx },
   actorId: string | null,
   targetKind: CommentKind,
   targetId: string,
@@ -61,6 +61,7 @@ export async function getCommentTarget(
   if (!file.completedAt || file.deletedAt || file.zoneId !== null || !file.uploadedBy) {
     throw notFound("Không tìm thấy nội dung.");
   }
+  if (file.hiddenAt && !can(role, "file.hide")) throw notFound("Không tìm thấy nội dung.");
   if (!can(role, "file.view")) throw forbidden("Bạn không xem được file này.");
   if (intent === "comment" && !can(role, "file.upload")) {
     throw forbidden("Chỉ thành viên mới có thể bình luận.");
@@ -170,7 +171,7 @@ export async function createComment(
 }
 
 export async function deleteComment(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: { db: DbOrTx } & Pick<Deps, "clock">,
   actorId: string,
   commentId: string,
 ): Promise<void> {

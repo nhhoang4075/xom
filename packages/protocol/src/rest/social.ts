@@ -179,6 +179,11 @@ export const SearchResult = named(
 );
 export type SearchResult = z.output<typeof SearchResult>;
 
+export const ReportTargetPreview = named(
+  "ReportTargetPreview",
+  z.object({ author: UserSummary, text: z.string().max(300) }),
+);
+export type ReportTargetPreview = z.output<typeof ReportTargetPreview>;
 export const Report = named(
   "Report",
   z.object({
@@ -188,6 +193,7 @@ export const Report = named(
     spaceId: Id.nullable(),
     reason: z.enum(REPORT_REASONS),
     note: z.string().max(1000).nullable(),
+    targetPreview: ReportTargetPreview.nullable(),
     reporter: UserSummary,
     state: z.enum(REPORT_STATES),
     createdAt: IsoDateTime,
@@ -210,7 +216,6 @@ export const ResolveReportRequest = named(
   z.object({
     state: z.enum(["resolved", "dismissed"]),
     removeTarget: z.boolean().default(false),
-    note: z.string().max(1000).optional(),
   }),
 );
 export type ResolveReportRequest = z.input<typeof ResolveReportRequest>;
@@ -471,6 +476,8 @@ export const socialEndpoints = [
     response: Report,
     status: 201,
     rateLimit: [{ limit: 10, window: "hour", scope: "user" }],
+    notes:
+      "One report per person and target: 409 conflict. spaceId is the space that contains the file, post, comment or message, otherwise null (system administration). A file is hidden (File.hiddenAt) by a report from its owner/admin, or by open reports from 3 people.",
   }),
   defineEndpoint({
     operationId: "listSpaceReports",
@@ -495,5 +502,7 @@ export const socialEndpoints = [
     params: z.object({ reportId: Id }),
     body: ResolveReportRequest,
     response: Report,
+    notes:
+      "The decision applies to every open report of the same target and shows a hidden file again. removeTarget deletes the content first and needs state resolved. The same decision again returns the report; another decision: 409 conflict.",
   }),
 ];

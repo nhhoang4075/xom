@@ -215,6 +215,8 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `weekly_digest` | tóm tắt tuần | Weekly summary of the xóm's activity, sent by email (`02-domain.md` §6.4) | |
 | `PushSubscription` | — | The Web Push subscription of one browser | |
 | `Report` | báo cáo | A violation report on a user, message, post, file… `ReportState`: `open` · `resolved` · `dismissed` | flag, complaint |
+| `ReportTargetPreview` | — | The author and the first 300 characters of the reported content, shown to the people who decide on a `Report`; null once the content is gone | |
+| `hiddenAt` (`File`) | đang ẩn | When reports hid the file pending review; only the Owner/Admin still see it. Cleared by the decision on the report | deleted, removed |
 | `SpaceBan` | cấm khỏi xóm | A user banned from a space by the Owner/Admin; cannot come back with an invite | kick (that is removal, and the person can come back) |
 
 ### UI parts (details: `10-ui.md`, `11-screens.md`)

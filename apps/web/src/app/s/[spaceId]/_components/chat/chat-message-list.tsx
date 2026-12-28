@@ -1,9 +1,10 @@
 "use client";
 
 import { Button, Icon } from "@xom/ui";
-import { MessageCircle, Trash2 } from "lucide-react";
+import { Flag, MessageCircle, Trash2 } from "lucide-react";
 import { Fragment, type ReactNode, useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
+import { ReportDialog } from "#src/components/report-dialog.tsx";
 import type { ChatListMessage } from "#src/lib/chat/chat-list-types.ts";
 import { formatChatTime } from "#src/lib/chat/format-chat-time.ts";
 import { groupMessages } from "#src/lib/chat/group-messages.ts";
@@ -40,6 +41,7 @@ export function ChatMessageList({
   dividerAfterId?: string | undefined;
 }): ReactNode {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
   const grouped = groupMessages(messages);
 
   return (
@@ -127,6 +129,19 @@ export function ChatMessageList({
                       </span>
                     </div>
                   )}
+                  {!mine && !message.deleted && !message.sendStatus ? (
+                    <Button
+                      type="button"
+                      variant="icon"
+                      size="sm"
+                      className={styles.action}
+                      aria-label="Báo cáo tin nhắn"
+                      tooltip="Báo cáo tin nhắn"
+                      onClick={() => setReporting(message.id)}
+                    >
+                      <Icon icon={Flag} size={16} />
+                    </Button>
+                  ) : null}
                   {removable ? (
                     <Button
                       type="button"
@@ -167,6 +182,9 @@ export function ChatMessageList({
           setPendingDelete(null);
         }}
       />
+      {reporting ? (
+        <ReportDialog targetKind="chat_message" targetId={reporting} onClose={() => setReporting(null)} />
+      ) : null}
     </ChatScrollArea>
   );
 }

@@ -2798,6 +2798,12 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        hiddenAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+            - type: "null"
         createdAt:
           type: string
           format: date-time
@@ -2815,6 +2821,7 @@ components:
         - pinned
         - openCount
         - thanksCount
+        - hiddenAt
         - createdAt
     FileAddedBusEvent:
       type: object
@@ -5359,6 +5366,22 @@ components:
             $ref: "#/components/schemas/MeetupRsvp"
       required:
         - items
+    ListSpaceBansResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpaceBan"
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
     ListSpaceChatResponse:
       type: object
       properties:
@@ -9211,6 +9234,10 @@ components:
             - type: string
               maxLength: 1000
             - type: "null"
+        targetPreview:
+          anyOf:
+            - $ref: "#/components/schemas/ReportTargetPreview"
+            - type: "null"
         reporter:
           $ref: "#/components/schemas/UserSummary"
         state:
@@ -9236,10 +9263,22 @@ components:
         - spaceId
         - reason
         - note
+        - targetPreview
         - reporter
         - state
         - createdAt
         - resolvedAt
+    ReportTargetPreview:
+      type: object
+      properties:
+        author:
+          $ref: "#/components/schemas/UserSummary"
+        text:
+          type: string
+          maxLength: 300
+      required:
+        - author
+        - text
     ResolveJoinRequestRequest:
       type: object
       properties:
@@ -9262,9 +9301,6 @@ components:
         removeTarget:
           default: false
           type: boolean
-        note:
-          type: string
-          maxLength: 1000
       required:
         - state
     RewardGrantedBusEvent:
@@ -9792,6 +9828,29 @@ components:
         - memberCount
         - onlineCount
         - myRole
+        - createdAt
+    SpaceBan:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/UserSummary"
+        bannedBy:
+          anyOf:
+            - $ref: "#/components/schemas/UserSummary"
+            - type: "null"
+        reason:
+          anyOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+      required:
+        - user
+        - bannedBy
+        - reason
         - createdAt
     SpaceDeletedBusEvent:
       type: object

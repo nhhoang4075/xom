@@ -1,4 +1,4 @@
-import { schema } from "@xom/db";
+import { type DbOrTx, schema } from "@xom/db";
 import type { CreatePostRequest, Post, UpdatePostRequest } from "@xom/protocol";
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, count, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
@@ -127,7 +127,7 @@ export async function createPost(
   return toPost(deps, row, authorId);
 }
 
-async function findPost(deps: Pick<Deps, "db">, viewerId: string | null, postId: string): Promise<PostRow> {
+async function findPost(deps: { db: DbOrTx }, viewerId: string | null, postId: string): Promise<PostRow> {
   const [row] = await deps.db
     .select()
     .from(posts)
@@ -171,7 +171,7 @@ export async function updatePost(
 }
 
 export async function deletePost(
-  deps: Pick<Deps, "db" | "clock">,
+  deps: { db: DbOrTx } & Pick<Deps, "clock">,
   actorId: string,
   postId: string,
 ): Promise<void> {

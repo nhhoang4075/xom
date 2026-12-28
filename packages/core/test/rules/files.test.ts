@@ -8,6 +8,7 @@ import {
   isRestorable,
   matchesMagicBytes,
   maxSpaceBytes,
+  reportHidesFile,
 } from "#src/rules/files.ts";
 
 const GB = 1024 ** 3;
@@ -99,5 +100,15 @@ describe("content disposition", () => {
     expect(fileContentDisposition("application/zip", 'Bài "1".zip')).toBe(
       `attachment; filename="B_i _1_.zip"; filename*=UTF-8''B%C3%A0i%20%221%22.zip`,
     );
+  });
+});
+
+describe("reported files", () => {
+  test("three open reports, or one from owner or admin, hide a file", () => {
+    expect(reportHidesFile(2, "member")).toBe(false);
+    expect(reportHidesFile(3, "guest")).toBe(true);
+    expect(reportHidesFile(1, "member")).toBe(false);
+    expect(reportHidesFile(1, "admin")).toBe(true);
+    expect(reportHidesFile(1, "owner")).toBe(true);
   });
 });

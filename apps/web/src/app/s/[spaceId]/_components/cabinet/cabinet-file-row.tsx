@@ -47,7 +47,8 @@ function ChatImageRow({ file, actions, trailing, description }: { file: FileDto 
 }
 
 function fileDescription(file: FileDto): string {
-  return `${formatFileSize(file.sizeBytes)} · ${file.uploader.displayName} · ${formatRelativeDate(file.createdAt)}`;
+  const hidden = file.hiddenAt ? "Đang ẩn chờ xử lý báo cáo · " : "";
+  return `${hidden}${formatFileSize(file.sizeBytes)} · ${file.uploader.displayName} · ${formatRelativeDate(file.createdAt)}`;
 }
 
 export function CabinetFileRow({

@@ -116,6 +116,7 @@ export const files = pgTable(
     pinned: boolean("pinned").notNull().default(false),
     uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     completedAt: tstz("completed_at"),
+    hiddenAt: tstz("hidden_at"),
     deletedAt: tstz("deleted_at"),
     deletedBy: uuid("deleted_by").references(() => users.id, { onDelete: "set null" }),
     ...timestamps(),

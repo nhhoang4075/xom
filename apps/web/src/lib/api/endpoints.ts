@@ -1,4 +1,5 @@
 import type {
+  BanRequest,
   BoardPage,
   CalendarFeed,
   ChatMessageV2Dto,
@@ -14,6 +15,7 @@ import type {
   CreateMeetupRequest,
   CreatePostRequest,
   CreateRadioTrackRequest,
+  CreateReportRequest,
   CreateSpaceRequest,
   DmThreadV2,
   DownloadUrl,
@@ -56,10 +58,13 @@ import type {
   ReactionRequest,
   RecordingDto,
   RenameBoardPageRequest,
+  Report,
   ResolveJoinRequestRequest,
+  ResolveReportRequest,
   SearchResult,
   ShowBoardPageRequest,
   Space,
+  SpaceBan,
   SpaceItem,
   SpacePurchaseRequest,
   UpdateLookRequest,
@@ -278,6 +283,23 @@ export const api = {
     request<Member>("PATCH", `/spaces/${seg(spaceId)}/members/${seg(userId)}`, body),
   removeMember: (spaceId: string, userId: string) =>
     request<void>("DELETE", `/spaces/${seg(spaceId)}/members/${seg(userId)}`),
+  spaceBans: (spaceId: string, cursor?: string) =>
+    request<{ items: SpaceBan[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/bans?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    ),
+  banMember: (spaceId: string, body: BanRequest) =>
+    request<void>("POST", `/spaces/${seg(spaceId)}/bans`, body),
+  unbanMember: (spaceId: string, userId: string) =>
+    request<void>("DELETE", `/spaces/${seg(spaceId)}/bans/${seg(userId)}`),
+  createReport: (body: CreateReportRequest) => request<Report>("POST", "/reports", body),
+  openReports: (spaceId: string, cursor?: string) =>
+    request<{ items: Report[]; nextCursor: string | null }>(
+      "GET",
+      `/spaces/${seg(spaceId)}/reports?state=open&limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+    ),
+  resolveReport: (reportId: string, body: ResolveReportRequest) =>
+    request<Report>("PATCH", `/reports/${seg(reportId)}`, body),
   invites: (spaceId: string) => request<{ items: Invite[] }>("GET", `/spaces/${seg(spaceId)}/invites`),
   createInvite: (spaceId: string, body: CreateInviteRequest = {}) =>
     request<Invite>("POST", `/spaces/${seg(spaceId)}/invites`, body),

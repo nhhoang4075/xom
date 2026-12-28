@@ -11,9 +11,11 @@ import page from "#src/components/page.module.css";
 import { ApiError } from "#src/lib/api/client.ts";
 import { api } from "#src/lib/api/endpoints.ts";
 import { useRequireMe } from "#src/providers/auth.tsx";
+import { AdminBans } from "./admin-bans.tsx";
 import { AdminInvites } from "./admin-invites.tsx";
 import { AdminJoinRequests } from "./admin-join-requests.tsx";
 import { AdminMembers } from "./admin-members.tsx";
+import { AdminReports } from "./admin-reports.tsx";
 import { AdminRooms } from "./admin-rooms.tsx";
 import { AdminSpaceSettings } from "./admin-space-settings.tsx";
 import { AdminDate, AdminLoadError, visibilityLabels } from "./admin-view.tsx";
@@ -150,9 +152,12 @@ export function SpaceAdmin({ spaceId, tab }: { spaceId: string; tab?: string }) 
         )}
         {active.id === "rooms" && <AdminRooms spaceId={spaceId} queryKey={[...key, "rooms"]} />}
         {active.id === "moderation" && (
-          <div className={styles.surface}>
-            <EmptyState illustration={<Icon icon={Flag} size={24} />} message="Kiểm duyệt chưa khả dụng." />
-          </div>
+          <>
+            <h2 className={page.title2xl}>Báo cáo đang chờ</h2>
+            <AdminReports spaceId={spaceId} queryKey={[...key, "reports"]} />
+            <h2 className={page.title2xl}>Người bị cấm</h2>
+            <AdminBans spaceId={spaceId} queryKey={[...key, "bans"]} />
+          </>
         )}
         {active.id === "space" && (
           <>

@@ -423,7 +423,7 @@ The public `Profile.streak` is `{ current, alive }`. `current` is the displayed 
 | Download | A GET URL signed for 5 minutes after the permission check; PDF and images use inline disposition, other files use attachment disposition; domain `files.xom.app` |
 | Preview and opening a file | PDF and images open inline. TXT, MD, DOCX, PPTX, XLSX and ZIP files have a text preview endpoint, limited to 30 requests per minute per user. Plain text previews read at most 400 KiB; Office and ZIP previews read the file. A preview or download writes `file_opens (file_id, user_id)` the first time; duplicate opens do not count and the uploader does not count |
 | Deletion | Soft (`deleted_at`) for 30 days, Owner/Admin can restore; a job cleans R2 after 30 days. Owner/Admin can also delete a file in the trash permanently before then (object and row removed, quota freed at once). Owner/Admin see a thumbnail of a trashed chat image |
-| Reports | Owner/Admin hide immediately; 3 reports from 3 different people hide a file automatically pending review |
+| Reports | Owner/Admin hide immediately; 3 reports from 3 different people hide a file automatically pending review. An Owner/Admin hides a file by reporting it. A hidden file is visible only to Owner/Admin, until a decision on the report shows it again or deletes it |
 
 ### 4.10 Chat
 
@@ -457,9 +457,9 @@ The public `Profile.streak` is `{ current, alive }`. `current` is the displayed 
 | Item | Rule |
 |---|---|
 | Remove (kick) | Leaves the xóm immediately; can come back with a still-valid invite. Wallet and wearables are kept |
-| Ban from the xóm (ban) | Cannot come back until unbanned; removed from `zone_access` |
+| Ban from the xóm (ban) | Cannot come back until unbanned; removed from `zone_access`. Also works on a person who is not a member, so someone asking to join can be banned. Owner/Admin see the list of banned people with the reason and who banned them |
 | Mute | The muted person can unmute themselves |
-| Report | People, posts, comments, files, chat messages; into the queue of the xóm's Owner/Admin (content inside a xóm) or of system administration (public posts, profiles) |
+| Report | People, posts, comments, files, chat messages; into the queue of the xóm's Owner/Admin (content inside a xóm) or of system administration (public posts, profiles, direct messages). One person reports the same content once; a decision closes every open report of that content |
 | Block a user | Two-way: no DM, cannot see each other's posts, cannot follow; avatars are still visible if in the same xóm (position cannot be hidden in a shared space) |
 | Visibility privacy | Who sees that I am online or which xóm I am in: everyone · friends (mutual follows) · shared_spaces (people who share a xóm with me) · nobody; default friends. Enforced on the server |
 | Camera focus measurement | Opt-in, stores only a number of seconds, no images |

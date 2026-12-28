@@ -603,6 +603,54 @@ describe("api over HTTP", () => {
     expect((await asker.http(path, { method: "POST" })).status).toBe(409);
   });
 
+  test("bans and reports over HTTP (F-ADM-05)", async () => {
+    const owner = await login("ban-owner@ex.vn");
+    const member = await login("ban-member@ex.vn");
+    const created = await owner.http("/spaces", {
+      method: "POST",
+      headers: { "Idempotency-Key": "ban-space-113" },
+      json: { name: "Xóm kiểm duyệt", templateKey: "team_office" },
+    });
+    const spaceId = created.body.spaceId as string;
+    const invite = await owner.http(`/spaces/${spaceId}/invites`, { method: "POST", json: {} });
+    const acceptPath = `/invites/${invite.body.code}/accept`;
+    const joined = await member.http(acceptPath, { method: "POST" });
+    const userId = joined.body.user.userId as string;
+
+    const post = await owner.http("/posts", { method: "POST", json: { text: "Bài đăng", spaceId } });
+    const report = { targetKind: "post", targetId: post.body.postId, reason: "spam" };
+    expect((await client()("/reports", { method: "POST", json: report })).status).toBe(401);
+    const reported = await member.http("/reports", { method: "POST", json: report });
+    expect(reported.status).toBe(201);
+    expect((await member.http("/reports", { method: "POST", json: report })).status).toBe(409);
+    const reportsPath = `/spaces/${spaceId}/reports`;
+    expect((await member.http(reportsPath)).status).toBe(403);
+    const listed = await owner.http(`${reportsPath}?state=open`);
+    expect(listed.status).toBe(200);
+    expect(listed.body.items[0].reportId).toBe(reported.body.reportId);
+    expect((await owner.http(`${reportsPath}?state=invalid`)).status).toBe(400);
+    const reportPath = `/reports/${reported.body.reportId}`;
+    const dismiss = { method: "PATCH", json: { state: "dismissed" } };
+    expect((await member.http(reportPath, dismiss)).status).toBe(403);
+    expect((await owner.http(reportPath, dismiss)).body.state).toBe("dismissed");
+
+    const bansPath = `/spaces/${spaceId}/bans`;
+    expect((await client()(bansPath, { method: "POST", json: { userId } })).status).toBe(401);
+    expect((await member.http(bansPath, { method: "POST", json: { userId } })).status).toBe(403);
+    expect((await member.http(bansPath)).status).toBe(403);
+    expect(
+      (await owner.http(bansPath, { method: "POST", json: { userId, reason: "x".repeat(501) } })).status,
+    ).toBe(400);
+    expect((await owner.http(bansPath, { method: "POST", json: { userId, reason: "Spam" } })).status).toBe(
+      204,
+    );
+    expect((await owner.http(bansPath)).body.items).toMatchObject([{ user: { userId }, reason: "Spam" }]);
+    expect((await member.http(`/spaces/${spaceId}`)).status).toBe(404);
+    expect((await member.http(acceptPath, { method: "POST" })).status).toBe(403);
+    expect((await owner.http(`${bansPath}/${userId}`, { method: "DELETE" })).status).toBe(204);
+    expect((await member.http(acceptPath, { method: "POST" })).status).toBe(201);
+  });
+
   test("login, me, space, invite, members, connection token, logout", async () => {
     const owner = await login("owner@ex.vn");
     expect(owner.auth.user.email).toBe("owner@ex.vn");

@@ -71,6 +71,7 @@ export async function listSpaceFiles(
     isNotNull(files.completedAt),
     isNotNull(files.uploadedBy),
     trash ? gt(files.deletedAt, retentionStart) : isNull(files.deletedAt),
+    can(role, "file.hide") ? undefined : isNull(files.hiddenAt),
     query.source ? eq(files.source, query.source) : undefined,
     query.pinned === undefined ? undefined : eq(files.pinned, query.pinned),
     query.q ? sql`${files.name} ilike ${namePattern(query.q)} escape '\\'` : undefined,
@@ -124,6 +125,7 @@ export async function viewableFile(deps: Pick<Deps, "db">, actorId: string, file
   const { file, role } = await fileWithRole(deps, actorId, fileId);
   if (!file.completedAt || file.deletedAt || file.zoneId !== null || !file.uploadedBy)
     throw notFound(FILE_NOT_FOUND);
+  if (file.hiddenAt && !can(role, "file.hide")) throw notFound(FILE_NOT_FOUND);
   if (!can(role, "file.view")) throw forbidden("Bạn không xem được file này.");
   return file;
 }
