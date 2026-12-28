@@ -1,0 +1,1 @@
+ALTER TABLE "meetups" ADD COLUMN "create_notes" boolean DEFAULT false NOT NULL;

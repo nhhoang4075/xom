@@ -72,6 +72,7 @@ test("the reply list updates when the live event arrives before the answer is sa
       canManage={false}
       onChange={() => {}}
       onCancelled={() => {}}
+      onOpenMinutes={() => {}}
     />
   );
   try {

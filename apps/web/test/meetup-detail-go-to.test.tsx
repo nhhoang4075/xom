@@ -33,6 +33,7 @@ const render = (m: Meetup, onGoTo?: () => boolean) =>
       canManage={false}
       onChange={() => {}}
       onCancelled={() => {}}
+      onOpenMinutes={() => {}}
       {...(onGoTo ? { onGoTo } : {})}
     />,
   );

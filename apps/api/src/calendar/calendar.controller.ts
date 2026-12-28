@@ -76,7 +76,9 @@ export class CalendarController {
   async list(@Req() req: Request, @AuthUserId() actor: string) {
     const { spaceId } = contract("listMeetups").params(req.params);
     const query = contract("listMeetups").query(req.query);
-    return contract("listMeetups").response(await listMeetups({ db: this.db }, actor, spaceId, query));
+    return contract("listMeetups").response(
+      await listMeetups({ db: this.db, clock: this.clock }, actor, spaceId, query),
+    );
   }
 
   @Post("spaces/:spaceId/meetups")
@@ -98,7 +100,9 @@ export class CalendarController {
   async get(@Req() req: Request, @AuthUserId() actor: string) {
     const { meetupId } = contract("getMeetup").params(req.params);
     const { occurrence } = contract("getMeetup").query(req.query);
-    return contract("getMeetup").response(await getMeetup({ db: this.db }, actor, meetupId, occurrence));
+    return contract("getMeetup").response(
+      await getMeetup({ db: this.db, clock: this.clock }, actor, meetupId, occurrence),
+    );
   }
 
   @Patch("meetups/:meetupId")

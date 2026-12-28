@@ -16,6 +16,7 @@ export * from "./limits.ts";
 export * from "./look.ts";
 export * from "./media.ts";
 export * from "./meetup.ts";
+export * from "./meetup-minutes.ts";
 export * from "./permissions.ts";
 export * from "./posts.ts";
 export * from "./presence.ts";

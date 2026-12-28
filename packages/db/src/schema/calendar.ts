@@ -42,6 +42,7 @@ export const meetups = pgTable(
     reserveZone: boolean("reserve_zone").notNull().default(false),
     timeSetAt: tstz("time_set_at"),
     notesDocName: text("notes_doc_name"),
+    createNotes: boolean("create_notes").notNull().default(false),
     cancelledAt: tstz("cancelled_at"),
     ...timestamps(),
   },

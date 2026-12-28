@@ -20,7 +20,7 @@ export async function getNpcSchedule(db: Db, spaceId: string, userId: string, no
   const day = dayIndex(now, timeZone);
   const start = dayStart(day, timeZone);
   const end = dayStart(day + 1, timeZone);
-  const { items } = await listMeetups({ db }, userId, spaceId, {
+  const { items } = await listMeetups({ db, clock: { now: () => new Date(now) } }, userId, spaceId, {
     from: new Date(start).toISOString(),
     to: new Date(end).toISOString(),
   });

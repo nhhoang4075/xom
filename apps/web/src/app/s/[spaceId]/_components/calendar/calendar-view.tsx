@@ -49,6 +49,7 @@ export function CalendarView({
   rsvpUpdates,
   meetupRevision,
   onGoTo,
+  onOpenMinutes,
 }: {
   spaceId: string;
   timeZone: string;
@@ -63,6 +64,7 @@ export function CalendarView({
   rsvpUpdates: ReadonlyMap<string, { counts: MeetupRsvpCounts; revision: number }>;
   meetupRevision: number;
   onGoTo: (zoneId: string) => boolean;
+  onOpenMinutes: (noteId: string, title: string) => void;
 }) {
   const [mode, setMode] = useState<"week" | "month">("week");
   const [cursor, setCursor] = useState<string | null>(null);
@@ -207,6 +209,7 @@ export function CalendarView({
             void reload();
           }}
           onEdit={openEditor}
+          onOpenMinutes={onOpenMinutes}
         />
         {editor}
       </div>

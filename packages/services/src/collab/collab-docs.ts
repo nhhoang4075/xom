@@ -1,6 +1,7 @@
-import { boardDocName, parseCollabDocName } from "@xom/core/rules/collab-doc-name";
+import { boardDocName, type CollabDocName, parseCollabDocName } from "@xom/core/rules/collab-doc-name";
 import { schema } from "@xom/db";
 import { and, desc, eq, isNull } from "drizzle-orm";
+import { findMinutesNote } from "#src/collab/minutes-note.ts";
 import type { Deps } from "#src/shared/deps.ts";
 import { notFound } from "#src/shared/errors.ts";
 
@@ -19,7 +20,15 @@ export interface SaveCollabDocStateInput {
   }[];
 }
 
-export async function findCollabDoc(deps: Pick<Deps, "db">, name: string) {
+export interface FoundCollabDoc extends CollabDocName {
+  zoneId: string | null;
+  meetupId?: string;
+}
+
+export async function findCollabDoc(
+  deps: Pick<Deps, "db" | "clock">,
+  name: string,
+): Promise<FoundCollabDoc | null> {
   const parsed = parseCollabDocName(name);
   if (!parsed) return null;
   if (parsed.kind === "note") {
@@ -36,7 +45,9 @@ export async function findCollabDoc(deps: Pick<Deps, "db">, name: string) {
           isNull(spaces.deletedAt),
         ),
       );
-    return noteBoard ? { ...parsed, zoneId: noteBoard.zoneId } : null;
+    if (noteBoard) return { ...parsed, zoneId: noteBoard.zoneId };
+    const minutes = await findMinutesNote(deps, parsed.spaceId, parsed.collabDocId);
+    return minutes ? { ...parsed, ...minutes } : null;
   }
   const [page] = await deps.db
     .select({ zoneId: spaceItems.zoneId })

@@ -22,6 +22,9 @@ export function meetupChanges(
     ...(scope === "series" && repeatOf(body.rrule ?? null) !== repeatOf(meetup.rrule)
       ? { rrule: body.rrule }
       : {}),
+    ...(scope === "series" && body.createNotes !== undefined && body.createNotes !== meetup.createNotes
+      ? { createNotes: body.createNotes }
+      : {}),
   };
   return Object.keys(changes).length > 0 ? changes : null;
 }

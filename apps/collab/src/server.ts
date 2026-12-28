@@ -1,4 +1,6 @@
 import { type Configuration, Hocuspocus } from "@hocuspocus/server";
+import { meetupOccurrencePrefix } from "@xom/core/rules";
+import { noteDocName } from "@xom/core/rules/collab-doc-name";
 import bunAdapter from "crossws/adapters/bun";
 import * as Y from "yjs";
 
@@ -73,6 +75,17 @@ export function startCollab({
       return new Response("ok");
     },
   });
+  const closeDocuments = (prefix: string, reason: string): number => {
+    let closed = 0;
+    for (const [name, document] of hocuspocus.documents) {
+      if (!name.startsWith(prefix)) continue;
+      for (const connection of document.getConnections()) {
+        connection.close({ code: 4403, reason });
+        closed++;
+      }
+    }
+    return closed;
+  };
   let shutdown: Promise<void> | undefined;
   return {
     port: server.port ?? 0,
@@ -87,18 +100,9 @@ export function startCollab({
       const document = hocuspocus.documents.get(documentName);
       return document ? Y.encodeStateAsUpdate(document) : null;
     },
-    closeSpace(spaceId: string, reason: string): number {
-      const prefix = `space/${spaceId}/`;
-      let closed = 0;
-      for (const [name, document] of hocuspocus.documents) {
-        if (!name.startsWith(prefix)) continue;
-        for (const connection of document.getConnections()) {
-          connection.close({ code: 4403, reason });
-          closed++;
-        }
-      }
-      return closed;
-    },
+    closeSpace: (spaceId: string, reason: string) => closeDocuments(`space/${spaceId}/`, reason),
+    closeMinutes: (spaceId: string, meetupId: string, reason: string) =>
+      closeDocuments(noteDocName(spaceId, meetupOccurrencePrefix(meetupId)), reason),
     closeUser(spaceId: string, userId: string, reason: string): number {
       const prefix = `space/${spaceId}/`;
       let closed = 0;

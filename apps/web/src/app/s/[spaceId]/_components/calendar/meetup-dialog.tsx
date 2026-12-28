@@ -62,6 +62,7 @@ export function MeetupDialog({
   const zoneId =
     selectedZone === meetup?.zoneId || model.isZoneAreaOpen(selectedZone) ? selectedZone : NO_ZONE;
   const [reserveZone, setReserveZone] = useState(meetup?.reserveZone ?? false);
+  const [createNotes, setCreateNotes] = useState(meetup?.createNotes ?? false);
   const [description, setDescription] = useState(meetup?.description ?? "");
   const [busy, setBusy] = useState(false);
   const createAttempt = useRef<{ body: string; idempotencyKey: string } | null>(null);
@@ -121,6 +122,7 @@ export function MeetupDialog({
       startsAt: startsAt.toISOString(),
       endsAt: endsAt.toISOString(),
       rrule: rruleOf(repeat),
+      createNotes,
     };
     try {
       const saved = await save(body);
@@ -214,6 +216,9 @@ export function MeetupDialog({
           disabled={zoneId === NO_ZONE}
           onCheckedChange={setReserveZone}
         />
+        {edit?.scope === "occurrence" ? null : (
+          <Switch label="Tự mở ghi chú làm biên bản" checked={createNotes} onCheckedChange={setCreateNotes} />
+        )}
         <TextareaField
           label="Mô tả"
           maxLength={5000}

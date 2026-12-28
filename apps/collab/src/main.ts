@@ -22,7 +22,7 @@ const hooks = {
   ...collabStorage(collabStoreOf({ db, clock: wallClock }), undefined, {
     onContributionsSaved: contributions.notify,
   }),
-  ...collabAuthentication((input) => authenticateCollabConnection({ db, signer }, input)),
+  ...collabAuthentication((input) => authenticateCollabConnection({ db, signer, clock: wallClock }, input)),
 };
 let collabServer: ReturnType<typeof startCollab> | undefined;
 const internal = internalRoutes(config.internalSecret, {
@@ -39,7 +39,13 @@ const internal = internalRoutes(config.internalSecret, {
 });
 const collab = startCollab({ port: config.port, hooks, internal });
 collabServer = collab;
-const eviction = await evictMembersOnChange(bus, config.instance, collab.closeUser, collab.closeSpace);
+const eviction = await evictMembersOnChange(
+  bus,
+  config.instance,
+  collab.closeUser,
+  collab.closeSpace,
+  collab.closeMinutes,
+);
 console.log(`collab listening on :${collab.port} (APP_ENV=${config.appEnv})`);
 
 process.on("unhandledRejection", (err) => console.error("[collab] unhandled rejection", err));

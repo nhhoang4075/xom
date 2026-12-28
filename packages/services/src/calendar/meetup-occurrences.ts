@@ -18,6 +18,7 @@ type SeriesRow = Pick<
   | "kind"
   | "zoneId"
   | "reserveZone"
+  | "createNotes"
   | "startsAt"
   | "endsAt"
   | "rrule"

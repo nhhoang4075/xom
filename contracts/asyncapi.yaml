@@ -6046,6 +6046,8 @@ components:
                 - 25_5
                 - 50_10
             - type: "null"
+        createNotes:
+          type: boolean
         notesCollabDocId:
           anyOf:
             - type: string
@@ -6088,6 +6090,7 @@ components:
         - occurrence
         - timezone
         - autoRhythm
+        - createNotes
         - notesCollabDocId
         - rsvpCounts
         - myRsvp

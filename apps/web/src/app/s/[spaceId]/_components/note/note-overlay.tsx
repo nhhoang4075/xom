@@ -17,21 +17,20 @@ const NoteEditor = dynamic(() => import("./note-editor.tsx"), { ssr: false });
 export function NoteOverlay({
   me,
   spaceId,
-  spaceItemId,
-  roomName,
+  noteId,
+  title,
   onClose,
 }: {
   me: Me;
   spaceId: string;
-  spaceItemId: string;
-  roomName: string | undefined;
+  noteId: string;
+  title: string;
   onClose: () => void;
 }) {
-  const { session, status, people } = useCollabSession(noteDocName(spaceId, spaceItemId));
+  const { session, status, people } = useCollabSession(noteDocName(spaceId, noteId));
   const phone = usePhone();
   const viewOnly = status.readOnly || phone;
   const user = useMemo(() => ({ userId: me.userId, name: me.displayName }), [me.userId, me.displayName]);
-  const title = roomName ? `Ghi chú · ${roomName}` : "Ghi chú";
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

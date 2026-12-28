@@ -20,8 +20,8 @@
 | S10 | **Inside a xóm** | `/s/:spaceId` | Members, guests | F-WLD-*, F-MED-*, F-CHT-*, F-FIL-*, F-FOC-*, F-ECO-*, F-GAM-* | Reduced (§4) |
 | S11 | Whiteboard / note (overlay) | `/s/:spaceId?board=:id` or `?note=:id` | People in a room that has the item | F-COL-01, F-COL-02, F-COL-03 | View only |
 | S11b | Video meeting (video grid overlay) | overlay on `/s/:spaceId`, no route of its own | People connected to a room or to people nearby | F-MED-* | Full |
-| S12 | Event (view) | panel inside the xóm + `/s/:spaceId/meetups/:meetupId` | Members | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06 | Full |
-| S13 | Create / edit event | dialog inside the xóm | Members (depending on permission) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08 | Full |
+| S12 | Event (view) | panel inside the xóm + `/s/:spaceId/meetups/:meetupId` | Members | F-CAL-01, F-CAL-03, F-CAL-05, F-CAL-06, F-COL-03 | Full |
+| S13 | Create / edit event | dialog inside the xóm | Members (depending on permission) | F-CAL-01, F-CAL-02, F-CAL-05, F-CAL-08, F-COL-03 | Full |
 | S14 | Xóm administration | `/s/:spaceId/admin` | Owner, admins | F-ADM-02…08, F-WLD-06 | View + simple actions |
 | S15 | Map editor (P1) | No route yet | Owner, admins | F-WLD-14 | No |
 | S16 | Recap draft | Opened from its notification or source; no web route yet | Participants; public once posted | F-SOC-05, F-SOC-06, F-COL-04 | Full |
@@ -203,9 +203,9 @@ When a panel opens (for example chat), the panel is a floating card on the right
 ### S11 · Whiteboard and note (overlay)
 
 - Opens when pressing E next to a whiteboard item or a note board. A near-full-screen overlay (16 px from the edges, radius `xl`), the map blurred behind.
-- Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room) or "Ghi chú · Phòng họp B" (Note · meeting room)), photos of the people editing, "Đã lưu" (Saved), a close icon button (X, tooltip "Đóng" with the key Esc, no text label). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
+- Top bar: name ("Bảng trắng · Phòng họp A" (Whiteboard · meeting room) , "Ghi chú · Phòng họp B" (Note · meeting room) or "Biên bản · Họp nhóm" (Minutes · event name)), photos of the people editing, "Đã lưu" (Saved), a close icon button (X, tooltip "Đóng" with the key Esc, no text label). The video strip shrinks into a column in the right corner, the dock stays (mic, camera).
 - **Page picker** (whiteboard only, F-COL-07): a button in the top bar shows the name of the page on this board ("Chưa có trang" (No page) when none) and opens a popover "Trang" (Pages) with the count "n/30" and a "+" icon button ("Tạo trang mới" (New page)). One row per page: a status icon (filled dot "Đang dùng ở bảng này", lock and link "Đang bận" for another board, faint dot "Không gắn"; the full sentence is the tooltip), the name, "Đang bận" when another board has it (also its tooltip), and a "…" menu. Clicking the row of a page nobody has open shows it on this board ("Dùng ở bảng này"): Đổi tên (Rename), Tạo bản sao (Duplicate), Xoá (Delete, asks first in an app dialog, disabled while the page is in use). A guest or a view-only phone sees the list without the actions. Failures (409 limit or in use, 503 copy failed) show as an app toast in Vietnamese.
-- The whiteboard uses the Excalidraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide, with a formatting bar on top (hidden when view only). Each note board has one note.
+- The whiteboard uses the Excalidraw UI, themed from tokens; each person's cursor has a name and colour. Notes use Tiptap, text `lg`, at most 680 wide, with a formatting bar on top (hidden when view only). Each note board has one note. The minutes of an event open from its view (S12) in the same overlay.
 - **States**: syncing; offline ("Đang làm ngoại tuyến, sẽ đồng bộ khi có mạng" (Working offline, will sync when back online)); view only (guests or phones).
 
 ### S11b · Video meeting (video grid overlay)
@@ -220,11 +220,11 @@ When a panel opens (for example chat), the panel is a floating card on the right
 
 ### S12 · Event (view)
 
-Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (in the document cabinet), attendance list.
+Panel inside the xóm or a separate page: kind chip (meeting / work / fun / other), name, time, repetition, hosting room ("Đi tới" (Go to)), host, description, reply (Tham gia · Có thể · Không (Attending · Maybe · No)), list of replies, comments. Minutes, when the host turned them on: "Mở khi sự kiện bắt đầu" (Opens when the event starts), then the button "Mở biên bản" (Open the minutes) from the start on, without a reload. Ongoing: label "Đang diễn ra" (Ongoing) + number of people present. Finished: minutes (note), attached documents (in the document cabinet), attendance list.
 
 ### S13 · Create / edit event
 
-Dialog 560: name, kind (segmented with icons), date, start–end time in the xóm's time zone, repeat (none / daily / weekly / monthly), hosting room, reserve the room (switch), visibility, invitees, description, turn on the shared rhythm automatically, and open a note automatically as minutes. For a repeating event, edit or cancel this occurrence or the whole series; whole-series changes apply to upcoming occurrences. Button "Tạo sự kiện" (Create event). Time conflict error: "Phòng họp A đã có lịch 20:00–21:00" (The meeting room is already booked for that time).
+Dialog 560: name, kind (segmented with icons), date, start–end time in the xóm's time zone, repeat (none / daily / weekly / monthly), hosting room, reserve the room (switch), visibility, invitees, description, turn on the shared rhythm automatically, and the switch "Tự mở ghi chú làm biên bản" (Open a note automatically as minutes, for the whole event). For a repeating event, edit or cancel this occurrence or the whole series; whole-series changes apply to upcoming occurrences. Button "Tạo sự kiện" (Create event). Time conflict error: "Phòng họp A đã có lịch 20:00–21:00" (The meeting room is already booked for that time).
 
 ### S14 · Xóm administration
 

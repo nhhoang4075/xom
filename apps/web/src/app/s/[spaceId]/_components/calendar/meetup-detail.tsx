@@ -12,6 +12,7 @@ import { CancelMeetupButton } from "./cancel-meetup-button.tsx";
 import { CopyMeetupLinkButton } from "./copy-meetup-link-button.tsx";
 import { MeetupAttendance } from "./meetup-attendance.tsx";
 import { MeetupFacts } from "./meetup-facts.tsx";
+import { MeetupMinutes } from "./meetup-minutes.tsx";
 import { MeetupReplies } from "./meetup-replies.tsx";
 import { MeetupScopeButton } from "./meetup-scope-button.tsx";
 import { RsvpButtons } from "./rsvp-buttons.tsx";
@@ -26,6 +27,7 @@ export function MeetupDetail({
   onCancelled,
   onGoTo,
   onEdit,
+  onOpenMinutes,
   comments,
 }: {
   meetup: Meetup;
@@ -37,6 +39,7 @@ export function MeetupDetail({
   onCancelled: (meetupId: string, scope: MeetupEditScope) => void;
   onGoTo?: () => boolean;
   onEdit?: (meetup: Meetup, scope: MeetupEditScope) => Promise<void>;
+  onOpenMinutes: (noteId: string, title: string) => void;
   comments?: (composer: HTMLElement | null) => ReactNode;
 }) {
   const [rsvps, setRsvps] = useState<MeetupRsvp[]>([]);
@@ -133,6 +136,7 @@ export function MeetupDetail({
           </div>
         )}
         <MeetupReplies rsvps={rsvps} />
+        <MeetupMinutes meetup={meetup} onOpen={(noteId) => onOpenMinutes(noteId, meetup.title)} />
         <MeetupAttendance meetup={meetup} />
         {comments ? (
           <div className={styles.detailSection}>

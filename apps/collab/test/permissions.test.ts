@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { HocuspocusProvider } from "@hocuspocus/provider";
 import { MemoryEventBus } from "@xom/adapters";
+import { meetupOccurrenceId, noteDocName } from "@xom/core/rules";
 import * as Y from "yjs";
 import { collabAuthentication } from "#src/authentication.ts";
 import { evictMembersOnChange } from "#src/member-eviction.ts";
@@ -32,7 +33,8 @@ function start() {
   return collab;
 }
 
-function connect(port: number, token: string, document = new Y.Doc()) {
+function connect(port: number, token: string, name = `space/${SPACE}/board/${BOARD}`) {
+  const document = new Y.Doc();
   return new Promise<{
     provider: HocuspocusProvider;
     document: Y.Doc;
@@ -42,7 +44,7 @@ function connect(port: number, token: string, document = new Y.Doc()) {
     let closed = false;
     const provider: HocuspocusProvider = new HocuspocusProvider({
       url: `ws://localhost:${port}`,
-      name: `space/${SPACE}/board/${BOARD}`,
+      name,
       document,
       token,
       onSynced: () => resolve({ provider, document, closed: () => closed }),
@@ -93,7 +95,13 @@ describe("closing connections when membership changes", () => {
   ) {
     const collab = start();
     const bus = new MemoryEventBus();
-    const handle = await evictMembersOnChange(bus, "test", collab.closeUser, collab.closeSpace);
+    const handle = await evictMembersOnChange(
+      bus,
+      "test",
+      collab.closeUser,
+      collab.closeSpace,
+      collab.closeMinutes,
+    );
     cleanups.push(() => handle.stop());
     const member = await connect(collab.port, "member");
     const other = await connect(collab.port, "other");
@@ -117,6 +125,35 @@ describe("closing connections when membership changes", () => {
     const { member, other } = await run("space.deleted", {});
     expect(member.closed()).toBe(true);
     expect(other.closed()).toBe(true);
+  });
+
+  test("meetup.updated closes the minutes of that event only, so access is checked again", async () => {
+    const collab = start();
+    const bus = new MemoryEventBus();
+    const handle = await evictMembersOnChange(
+      bus,
+      "test",
+      collab.closeUser,
+      collab.closeSpace,
+      collab.closeMinutes,
+    );
+    cleanups.push(() => handle.stop());
+    const meetupId = Bun.randomUUIDv7();
+    const minutesOf = (id: string) => noteDocName(SPACE, meetupOccurrenceId(id, "2026-12-28"));
+    const minutes = await connect(collab.port, "member", minutesOf(meetupId));
+    const others = await connect(collab.port, "member", minutesOf(Bun.randomUUIDv7()));
+    const board = await connect(collab.port, "member");
+    const data = { meetupId, zoneId: null, startsAt: 1, endsAt: 2 };
+    await bus.publish({
+      busEventId: Bun.randomUUIDv7(),
+      type: "meetup.updated",
+      v: 1,
+      t: Date.now(),
+      spaceId: SPACE,
+      data,
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect([minutes.closed(), others.closed(), board.closed()]).toEqual([true, false, false]);
   });
 
   test("an event of another space leaves the connection open", async () => {

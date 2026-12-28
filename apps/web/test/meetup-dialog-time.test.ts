@@ -48,6 +48,7 @@ const body: CreateMeetupRequest = {
   startsAt: "2026-12-16T13:00:00.000Z",
   endsAt: "2026-12-16T14:00:00.000Z",
   rrule: "FREQ=WEEKLY",
+  createNotes: false,
 };
 const meetup = { ...body, rrule: "FREQ=WEEKLY;BYDAY=WE;COUNT=4" } as Meetup;
 
@@ -55,6 +56,8 @@ test("an edit sends only what changed and keeps a rule the dialog cannot show", 
   expect(meetupChanges(meetup, body, "series")).toBeNull();
   expect(meetupChanges(meetup, { ...body, title: "Mới" }, "series")).toEqual({ title: "Mới" });
   expect(meetupChanges(meetup, { ...body, rrule: null }, "series")).toEqual({ rrule: null });
+  expect(meetupChanges(meetup, { ...body, createNotes: true }, "series")).toEqual({ createNotes: true });
+  expect(meetupChanges(meetup, { ...body, createNotes: true }, "occurrence")).toBeNull();
   expect(meetupChanges(meetup, { ...body, endsAt: "2026-12-16T15:00:00.000Z" }, "series")).toEqual({
     startsAt: body.startsAt,
     endsAt: "2026-12-16T15:00:00.000Z",

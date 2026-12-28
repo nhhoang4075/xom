@@ -616,6 +616,7 @@ describe("calendar meetups", () => {
         kind: "fun" as const,
         zoneId: null,
         reserveZone: false,
+        createNotes: false,
         startsAt: new Date(now - HOUR_MS / 2),
         endsAt: new Date(now + HOUR_MS / 2),
         rrule: "FREQ=DAILY;COUNT=3",
@@ -771,13 +772,10 @@ describe("calendar meetups", () => {
     expect(saved).toMatchObject({ ...other, description: "Mang laptop" });
   });
 
-  test("deferred rhythm and notes options are rejected instead of ignored", async () => {
+  test("the deferred rhythm option is rejected instead of ignored", async () => {
     const s = await setup();
     const member = await s.join("member");
     expect(await codeOf(createMeetup(deps, member, s.spaceId, input({ autoRhythm: "25_5" })))).toBe(
-      "validation_failed",
-    );
-    expect(await codeOf(createMeetup(deps, member, s.spaceId, input({ createNotes: true })))).toBe(
       "validation_failed",
     );
   });

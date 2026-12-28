@@ -44,6 +44,7 @@ const detail = (overrides: Partial<Meetup>, handlers: Handlers = {}) => (
     canManage
     onChange={() => {}}
     onCancelled={handlers.onCancelled ?? (() => {})}
+    onOpenMinutes={() => {}}
     onEdit={handlers.onEdit ?? (async () => {})}
   />
 );

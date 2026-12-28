@@ -1,6 +1,6 @@
 # Note overlay (S11, F-COL-02)
 
-Opened with E next to a note board, or by the route state `/s/:spaceId?note=:spaceItemId`. Each `note_board` SpaceItem has one Note, so the doc name is `space/{spaceId}/note/{spaceItemId}`.
+Opened with E next to a note board, or by the route state `/s/:spaceId?note=:spaceItemId`. Each `note_board` SpaceItem has one Note, so the doc name is `space/{spaceId}/note/{spaceItemId}`. The minutes of an event (F-COL-03) open in the same overlay from the event view, with `notesCollabDocId` in place of the SpaceItem id.
 
 | File | Does |
 | --- | --- |

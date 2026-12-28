@@ -2472,7 +2472,7 @@ paths:
       tags:
         - meetups
       summary: Meetups within a time range (recurrences expanded)
-      description: "Minimum permission: member/guest (invited meetups: the invitees).\n\nA repeating meetup returns one item per occurrence in the range: the same `meetupId`, `rrule` and RSVPs, with the `startsAt` and `endsAt` of that occurrence and the changes made to it alone. `occurrence` is its start date in `timezone` before any change, and names it in `updateMeetup` and `cancelMeetup`. An occurrence cancelled on its own carries `cancelledAt`; after the series is cancelled only occurrences that had not ended carry it."
+      description: "Minimum permission: member/guest (invited meetups: the invitees).\n\nA repeating meetup returns one item per occurrence in the range: the same `meetupId`, `rrule` and RSVPs, with the `startsAt` and `endsAt` of that occurrence and the changes made to it alone. `occurrence` is its start date in `timezone` before any change, and names it in `updateMeetup` and `cancelMeetup`. An occurrence cancelled on its own carries `cancelledAt`; after the series is cancelled only occurrences that had not ended carry it. `notesCollabDocId` is the minutes note of that occurrence, null until it starts."
       x-xom-auth: user
       security:
         - bearer: []
@@ -13180,6 +13180,8 @@ components:
                 - 25_5
                 - 50_10
             - type: "null"
+        createNotes:
+          type: boolean
         notesCollabDocId:
           anyOf:
             - type: string
@@ -13222,6 +13224,7 @@ components:
         - occurrence
         - timezone
         - autoRhythm
+        - createNotes
         - notesCollabDocId
         - rsvpCounts
         - myRsvp

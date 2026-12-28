@@ -34,6 +34,7 @@ import {
 import { meetupStartingText } from "#src/lib/calendar/meetup-starting.ts";
 import { calendarTimeZone } from "#src/lib/calendar/zoned-time.ts";
 import { boardForItem } from "#src/lib/collab/boards.ts";
+import { noteTitle } from "#src/lib/collab/note-title.ts";
 import { cacheWalletChanged } from "#src/lib/economy/wallet-cache.ts";
 import { currentMeetupZone, goToHref, readGoToRoute } from "#src/lib/go-to-route.ts";
 import { stopCameraBackground } from "#src/lib/media/camera-background.ts";
@@ -296,6 +297,15 @@ export default function SpacePage() {
   const changePositionCooldownUntilMsRef = useRef(0);
   const { boardId, noteId, openCollabItem, closeCollabItem } = useCollabRoute();
   const overlayItemId = boardId ?? noteId;
+  const [minutes, setMinutes] = useState<{ noteId: string; title: string } | null>(null);
+  const openMinutes = useCallback(
+    (openedNoteId: string, title: string) => {
+      setGridOpen(false);
+      setMinutes({ noteId: openedNoteId, title });
+      openCollabItem("note", openedNoteId);
+    },
+    [openCollabItem],
+  );
   const dmRoute = useDirectMessageQuery(spaceId);
   const queryClient = useQueryClient();
 
@@ -1180,6 +1190,7 @@ export default function SpacePage() {
   const serverNow = model.estimatedServerNow(performance.now(), now);
   const zoneId = model.selfZoneId;
   const zone = zoneId ? model.zones.get(zoneId) : undefined;
+  const noteItem = noteId ? model.spaceItemOf(noteId) : undefined;
   const blocked = model.blocked && performance.now() - model.blocked.at < 4000 ? model.blocked : null;
   const blockedZone = blocked ? model.zones.get(blocked.zoneId) : undefined;
   const focusZoneRhythm =
@@ -1438,8 +1449,12 @@ export default function SpacePage() {
                   key={noteId}
                   me={me}
                   spaceId={spaceId}
-                  spaceItemId={noteId}
-                  roomName={model.zones.get(model.spaceItemOf(noteId)?.zoneId ?? "")?.name}
+                  noteId={noteId}
+                  title={noteTitle({
+                    roomName: model.zones.get(noteItem?.zoneId ?? "")?.name,
+                    isMinutes: minutes?.noteId === noteId || (model.ready && !noteItem),
+                    eventTitle: minutes?.noteId === noteId ? minutes.title : null,
+                  })}
                   onClose={closeCollabItem}
                 />
               ) : gridOpen ? (
@@ -1708,6 +1723,7 @@ export default function SpacePage() {
                     rsvpUpdates={meetupRsvpUpdates}
                     meetupRevision={npcMeetupRevision}
                     onGoTo={goToZone}
+                    onOpenMinutes={openMinutes}
                   />
                 }
                 fund={

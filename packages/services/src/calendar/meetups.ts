@@ -1,4 +1,11 @@
-import { can, type EffectiveOccurrence, hasOverlap, validDuration, validRepeat } from "@xom/core/rules";
+import {
+  can,
+  type EffectiveOccurrence,
+  hasOverlap,
+  meetupOccurrenceId,
+  validDuration,
+  validRepeat,
+} from "@xom/core/rules";
 import { type DbOrTx, schema } from "@xom/db";
 import type {
   CreateMeetupRequest,
@@ -10,6 +17,7 @@ import type {
 import { BUS_EVENT_VERSION } from "@xom/protocol/bus";
 import { and, asc, desc, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import type { z } from "zod";
+import { minutesNoteIds } from "#src/calendar/meetup-minutes.ts";
 import {
   keepStartedOccurrences,
   meetupOccurrences,
@@ -65,13 +73,10 @@ async function meetupTimezone(
   return effectiveSpaceTimezone(space, deps.clock.now().getTime()) ?? (await creatorTimezone(deps, hostId));
 }
 
-function rejectDeferredMeetupFeatures(input: {
-  autoRhythm?: "25_5" | "50_10" | null;
-  createNotes?: boolean;
-}): void {
-  // TODO(spec/11 S13): implement automatic rhythm and minutes-note creation when their features are available.
-  if (input.autoRhythm != null || input.createNotes === true) {
-    throw new AppError("validation_failed", "Nhịp chung tự động và ghi chú biên bản chưa được hỗ trợ.");
+function rejectDeferredMeetupFeatures(input: { autoRhythm?: "25_5" | "50_10" | null }): void {
+  // TODO(spec/11 S13): implement automatic rhythm when its feature is available.
+  if (input.autoRhythm != null) {
+    throw new AppError("validation_failed", "Nhịp chung tự động chưa được hỗ trợ.");
   }
 }
 
@@ -93,7 +98,7 @@ async function ensureInviteesAreMembers(
 }
 
 async function hydrateMeetups(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   rows: OccurrenceView[],
   actorId: string,
 ): Promise<Meetup[]> {
@@ -102,9 +107,10 @@ async function hydrateMeetups(
   const hostIds = [...new Set(rows.map((r) => r.hostId))];
   const meetupIds = rows.map((r) => r.id);
 
-  const [hostRows, rsvpRows] = await Promise.all([
+  const [hostRows, rsvpRows, minutes] = await Promise.all([
     deps.db.select().from(users).where(inArray(users.id, hostIds)),
     deps.db.select().from(meetupRsvps).where(inArray(meetupRsvps.meetupId, meetupIds)),
+    minutesNoteIds(deps, rows),
   ]);
 
   const hosts = new Map(hostRows.map((u) => [u.id, toUserSummary(u)]));
@@ -123,6 +129,7 @@ async function hydrateMeetups(
   return rows.map((row) => {
     const host = hosts.get(row.hostId);
     if (!host) throw notFound("Không tìm thấy người tổ chức.");
+    const occurrenceId = meetupOccurrenceId(row.id, row.occurrence);
     return {
       meetupId: row.id,
       spaceId: row.spaceId,
@@ -139,7 +146,8 @@ async function hydrateMeetups(
       occurrence: row.occurrence,
       timezone: row.timezone,
       autoRhythm: null,
-      notesCollabDocId: null,
+      createNotes: row.createNotes,
+      notesCollabDocId: minutes.has(occurrenceId) ? occurrenceId : null,
       rsvpCounts: counts.get(row.id) ?? { yes: 0, maybe: 0, no: 0 },
       myRsvp: myRsvps.get(row.id) ?? null,
       cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
@@ -175,7 +183,7 @@ export function occurrenceView(row: MeetupRow, occurrence: EffectiveOccurrence):
 }
 
 export async function hydrateOne(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   row: OccurrenceView,
   actorId: string,
 ): Promise<Meetup> {
@@ -222,7 +230,7 @@ export function occurrenceViews(row: MeetupRow): OccurrenceView[] {
 }
 
 export async function listMeetups(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   actorId: string,
   spaceId: string,
   query: { from: string; to: string },
@@ -296,13 +304,14 @@ export async function createMeetup(
     input.visibility === "invited" ? await ensureInviteesAreMembers(deps.db, spaceId, input.inviteeIds) : [];
 
   const now = deps.clock.now();
-  const { title, description, kind, zoneId, reserveZone, rrule } = input;
+  const { title, description, kind, zoneId, reserveZone, createNotes, rrule } = input;
   const series = {
     title,
     description,
     kind,
     zoneId,
     reserveZone,
+    createNotes,
     startsAt,
     endsAt,
     rrule,
@@ -370,7 +379,7 @@ export function findOccurrence(row: MeetupRow, occurrence: string): EffectiveOcc
 }
 
 export async function getMeetup(
-  deps: Pick<Deps, "db">,
+  deps: Pick<Deps, "db" | "clock">,
   actorId: string,
   meetupId: string,
   occurrence?: string,
@@ -428,6 +437,7 @@ export async function updateMeetup(
       kind: input.kind ?? locked.kind,
       zoneId,
       reserveZone,
+      createNotes: input.createNotes ?? locked.createNotes,
       ...root,
       exceptions:
         rrule === null

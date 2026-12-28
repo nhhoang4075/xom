@@ -68,6 +68,7 @@ export async function reception(
   args: Record<string, unknown>,
 ) {
   const { db, id, spaceId, now, tz, rooms, reply } = ctx;
+  const calendar = { db, clock: { now: () => new Date(now) } };
   if (name === "get_space_fund") return { content: JSON.stringify(await getFund({ db }, id, spaceId)) };
   if (name === "get_events" || name === "find_available_room") {
     const today = dayIndex(now, tz);
@@ -79,7 +80,7 @@ export async function reception(
       const busy = await reservedNpcRooms(db, spaceId, id, begin, end);
       return { content: JSON.stringify(rooms.filter((room) => room.available && !busy.has(room.roomId))) };
     }
-    const { items } = await listMeetups({ db }, id, spaceId, {
+    const { items } = await listMeetups(calendar, id, spaceId, {
       from: begin.toISOString(),
       to: end.toISOString(),
     });
@@ -116,7 +117,7 @@ export async function reception(
     } as Record<string, string>
   )[name];
   if (!action) throw new Error("Unknown event operation");
-  const existing = action === "create" ? undefined : await getMeetup({ db }, id, String(args.meetupId));
+  const existing = action === "create" ? undefined : await getMeetup(calendar, id, String(args.meetupId));
   if (existing && (existing.spaceId !== spaceId || existing.cancelledAt))
     return { content: "Sự kiện không khả dụng.", done: true };
   if (action === "details" && existing) {

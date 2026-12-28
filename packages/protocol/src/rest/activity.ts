@@ -300,6 +300,7 @@ export const Meetup = named(
     occurrence: IsoDate,
     timezone: TimeZone,
     autoRhythm: z.enum(["25_5", "50_10"]).nullable(),
+    createNotes: z.boolean(),
     notesCollabDocId: Id.nullable(),
     rsvpCounts: MeetupRsvpCounts,
     myRsvp: z.enum(RSVP_ANSWERS).nullable(),
@@ -870,7 +871,7 @@ export const activityEndpoints = [
     query: z.object({ from: IsoDateTime, to: IsoDateTime }),
     response: z.object({ items: z.array(Meetup) }),
     notes:
-      "A repeating meetup returns one item per occurrence in the range: the same `meetupId`, `rrule` and RSVPs, with the `startsAt` and `endsAt` of that occurrence and the changes made to it alone. `occurrence` is its start date in `timezone` before any change, and names it in `updateMeetup` and `cancelMeetup`. An occurrence cancelled on its own carries `cancelledAt`; after the series is cancelled only occurrences that had not ended carry it.",
+      "A repeating meetup returns one item per occurrence in the range: the same `meetupId`, `rrule` and RSVPs, with the `startsAt` and `endsAt` of that occurrence and the changes made to it alone. `occurrence` is its start date in `timezone` before any change, and names it in `updateMeetup` and `cancelMeetup`. An occurrence cancelled on its own carries `cancelledAt`; after the series is cancelled only occurrences that had not ended carry it. `notesCollabDocId` is the minutes note of that occurrence, null until it starts.",
   }),
   defineEndpoint({
     operationId: "createMeetup",

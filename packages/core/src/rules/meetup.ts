@@ -89,6 +89,7 @@ export interface MeetupDetails {
   kind: (typeof MEETUP_KINDS)[number];
   zoneId: string | null;
   reserveZone: boolean;
+  createNotes: boolean;
 }
 
 export interface MeetupException extends Partial<MeetupDetails> {
@@ -197,10 +198,10 @@ export function applyExceptions(
   details: MeetupDetails,
   exceptions: readonly MeetupException[],
 ): EffectiveOccurrence[] {
-  const { title, description, kind, zoneId, reserveZone } = details;
+  const { title, description, kind, zoneId, reserveZone, createNotes } = details;
   const byOccurrence = new Map(exceptions.map((exception) => [exception.occurrence, exception]));
   const dates = new Set(occurrences.map((occurrence) => occurrence.occurrence));
-  const shared = { title, description, kind, zoneId, reserveZone, cancelledAt: null };
+  const shared = { title, description, kind, zoneId, reserveZone, createNotes, cancelledAt: null };
   const effective = occurrences
     .filter((occurrence) => !byOccurrence.get(occurrence.occurrence)?.skipped)
     .map((occurrence) => {

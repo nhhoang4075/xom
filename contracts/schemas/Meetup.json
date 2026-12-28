@@ -99,6 +99,9 @@
         }
       ]
     },
+    "createNotes": {
+      "type": "boolean"
+    },
     "notesCollabDocId": {
       "anyOf": [
         {
@@ -163,6 +166,7 @@
     "occurrence",
     "timezone",
     "autoRhythm",
+    "createNotes",
     "notesCollabDocId",
     "rsvpCounts",
     "myRsvp",

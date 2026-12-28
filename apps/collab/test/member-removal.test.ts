@@ -71,7 +71,13 @@ async function rig() {
       access: "edit" as const,
     })),
   });
-  const handle = await evictMembersOnChange(bus, "test", collab.closeUser, collab.closeSpace);
+  const handle = await evictMembersOnChange(
+    bus,
+    "test",
+    collab.closeUser,
+    collab.closeSpace,
+    collab.closeMinutes,
+  );
   cleanups.push(() => handle.stop());
   cleanups.push(() => collab.shutdown());
   const name = `space/${spaceId}/board/${Bun.randomUUIDv7()}`;

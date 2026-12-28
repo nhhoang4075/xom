@@ -81,7 +81,7 @@ The world checks in order and stops at the first rule that blocks:
 | 5 | Otherwise | Enter |
 
 - `zone_access` is stored per user (Owner/Admin can always enter). Nobody is moved out of a zone they are already in: when access or a role is removed, or the zone turns `private`, the person stays until they leave and cannot come back without permission.
-- A space member may open a note attached to a private zone without a `zone_access` check. Reading the note does not grant entry to the zone.
+- A space member may open a note attached to a private zone without a `zone_access` check. Reading the note does not grant entry to the zone. The minutes of an `invited` meetup also need `meetup.view` (§4.4).
 - A `members` meetup with a zone reservation: only shows "Đang có lịch: …" (Booked now: …), blocks nobody.
 
 While a zone is locked, approaching its door does not let a person inside pass through it. A person inside may move and stay in the zone, but must send `zone:unlock` before leaving. Owner/Admin may also unlock a zone from outside by sending `zone:unlock` with its `zoneId`; without `zoneId`, the message targets the zone the sender is standing in. The lock door gate preserves accepted-request and meetup-pass entry, and the shared door stays open while any avatar's foot box overlaps its closed collider, then closes after all overlapping avatars clear.
@@ -347,6 +347,8 @@ The state is derived from time and is not stored separately: `upcoming` before `
 | Zone reservation | Optional; two meetups reserving the same zone may not overlap in time; the zone shows "Đang có lịch: <tên>" (Booked now, with the name) while `live` |
 | Reminder | A job at `startsAt − 10 minutes` (30-second scheduling tolerance) for people who answered "Tham gia/Có thể" (Attending/Maybe) and invitees who have not answered, with an "Đi tới" (Go to) button |
 | While `live` | A sign on the map, visible at both camera presets; optionally turns on a shared rhythm by itself; optionally opens a minutes note by itself |
+| Minutes (`Minutes`) | The host turns them on for the whole event (`createNotes`, off by default). Each occurrence has its own note, open from its `startsAt`, never before. Turning them on or off follows the rule for editing a series: occurrences that have started do not change. A cancelled occurrence opens no note. Minutes with content stay with the event after it ends, is cancelled, or has them turned off |
+| Who opens the minutes | Whoever may see the event (`meetup.view`); a guest reads only |
 | Attendance (`Attendance`) | In the hosting zone for at least min(10 minutes, 50% of the duration) during the meetup time; without a zone reservation attendance is not counted |
 | On time | Answered "Tham gia" (Attending) and first entered the zone within [−10 minutes, +5 minutes] around `startsAt` → +5 Xu |
 | Host reward | ≥ 5 people attended not counting the host → +30 Xu, 2 times/week |

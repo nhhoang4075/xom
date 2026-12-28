@@ -158,7 +158,14 @@ test("unsupported repeat rules are invalid", () => {
   }
 });
 test("an exception changes only its own occurrence and keeps its date as the key", () => {
-  const root = { title: "Họp", description: "", kind: "meeting", zoneId: "a", reserveZone: true } as const;
+  const root = {
+    title: "Họp",
+    description: "",
+    kind: "meeting",
+    zoneId: "a",
+    reserveZone: true,
+    createNotes: true,
+  } as const;
   const [first, second, third] = series("2026-12-07T02:00:00Z", "FREQ=DAILY;COUNT=3");
   const moved = { startsAt: second!.startsAt + 5 * HOUR, endsAt: second!.endsAt + 5 * HOUR };
   expect(
@@ -176,6 +183,7 @@ test("an exception changes only its own occurrence and keeps its date as the key
       kind: "meeting",
       zoneId: null,
       reserveZone: false,
+      createNotes: true,
       ...moved,
       cancelledAt: null,
     },

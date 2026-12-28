@@ -90,7 +90,7 @@ Priority describes product importance: P0 is core, P1 is next, and P2 is later. 
 |---|---|---|---|---|---|
 | F-COL-01 | Built | P0 | Whiteboard (Excalidraw) attached to a `whiteboard` item, cursors with name and colour | 10 people drawing at once, strokes appear on other machines ≤ 300 ms; drawing still works without network, and merges by itself without losing strokes when the network returns; reopening the next day it is unchanged | F-WLD-09 |
 | F-COL-02 | Planned | P0 | Rich text notes (Tiptap) attached to a `note_board` | Autosave (debounce 2 s, at most 10 s); edit offline then sync | F-WLD-09 |
-| F-COL-03 | Planned | P1 | Minutes: an ongoing event opens a note by itself as the minutes, attached to the event | The note is created ≤ 5 s after the event starts (if the event host turned it on) | F-CAL-01 |
+| F-COL-03 | Built | P1 | Minutes: an ongoing event opens a note by itself as the minutes, attached to the event | The note is created ≤ 5 s after the event starts (if the event host turned it on) | F-CAL-01 |
 | F-COL-04 | Planned | P1 | History: who entered a zone when, for how long; a whiteboard picture when a gathering ends | Included in the recap; only members can view | F-GAM-02 |
 | F-COL-05 | Planned | P2 | Version history of whiteboard/note, restoring an old version | Keeps the 30 latest versions | F-COL-01 |
 | F-COL-06 | Planned | P2 | Whiteboard timelapse (the cheap alternative to the recorder) | Built from the Yjs history, no video recording | F-COL-05 |
