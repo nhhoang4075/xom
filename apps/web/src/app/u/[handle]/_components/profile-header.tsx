@@ -13,12 +13,14 @@ const WHOLE_FIGURE = { top: 8, height: 56 };
 export function ProfileHeader({
   profile,
   isMe,
+  friend,
   followerCount,
   onFollowChange,
   onOpenFollowList,
 }: {
   profile: Profile;
   isMe: boolean;
+  friend: boolean;
   followerCount: number;
   onFollowChange: (followed: boolean) => void;
   onOpenFollowList: (type: "followers" | "following" | "friends") => void;
@@ -32,7 +34,10 @@ export function ProfileHeader({
         size={96}
       />
       <div className={styles.body}>
-        <h1 className={styles.name}>{profile.displayName}</h1>
+        <div className={styles.title}>
+          <h1 className={styles.name}>{profile.displayName}</h1>
+          {friend ? <Badge tone="accent">Bạn bè</Badge> : null}
+        </div>
         <span className={styles.handle}>@{profile.handle}</span>
         {profile.bio ? <p className={styles.bio}>{profile.bio}</p> : null}
         <div className={styles.levelProgress}>

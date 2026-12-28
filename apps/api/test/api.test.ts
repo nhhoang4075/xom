@@ -1022,6 +1022,7 @@ describe("api over HTTP", () => {
       followerCount: 0,
       followingCount: 0,
       followedByMe: null,
+      followsMe: null,
       userLevel: 1,
     });
     expect(publicProfile.body.email).toBeUndefined();

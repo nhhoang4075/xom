@@ -13,15 +13,21 @@ export type MenuProps = {
   align?: "start" | "center" | "end";
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  className?: string | undefined;
 };
 
-export function Menu({ trigger, items, align = "start", open, onOpenChange }: MenuProps) {
+export function Menu({ trigger, items, align = "start", open, onOpenChange, className }: MenuProps) {
   const layer = useFloatingLayer();
   return (
     <DropdownMenu.Root open={open} onOpenChange={onOpenChange}>
       <DropdownMenu.Trigger asChild>{trigger}</DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content className="xom-menu" align={align} sideOffset={8} data-layer={layer}>
+        <DropdownMenu.Content
+          className={className ? `xom-menu ${className}` : "xom-menu"}
+          align={align}
+          sideOffset={8}
+          data-layer={layer}
+        >
           <MenuEntries items={items} Item={DropdownMenu.Item} Separator={DropdownMenu.Separator} />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>

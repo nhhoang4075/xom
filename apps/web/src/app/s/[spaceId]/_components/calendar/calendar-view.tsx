@@ -329,7 +329,7 @@ export function CalendarView({
       <div className={styles.bar}>
         <Button variant="ghost" size="sm" onClick={() => setFeedOpen(true)}>
           <Icon icon={Link2} size={16} />
-          Liên kết .ics
+          Thêm vào lịch
         </Button>
       </div>
       <CalendarFeedDialog open={feedOpen} onOpenChange={setFeedOpen} />

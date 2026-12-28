@@ -45,22 +45,20 @@ export function MeetupDetail({
   const [composer, setComposer] = useState<HTMLDivElement | null>(null);
   const status = meetupStatus(meetup, Date.now());
   const latestRequest = useRef(0);
-  const latestRsvpRevision = useRef(rsvpRevision);
-  latestRsvpRevision.current = rsvpRevision;
   const loadRsvps = useCallback(async () => {
     const id = ++latestRequest.current;
-    const revision = rsvpRevision;
     try {
       const result = await api.listRsvps(meetup.meetupId);
-      if (id === latestRequest.current && revision === latestRsvpRevision.current) setRsvps(result.items);
+      if (id === latestRequest.current) setRsvps(result.items);
     } catch {
       return;
     }
-  }, [meetup.meetupId, rsvpRevision]);
+  }, [meetup.meetupId]);
 
   useEffect(() => {
+    void rsvpRevision;
     void loadRsvps();
-  }, [loadRsvps]);
+  }, [loadRsvps, rsvpRevision]);
 
   async function edit(scope: MeetupEditScope) {
     setError(null);

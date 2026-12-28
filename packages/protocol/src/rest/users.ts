@@ -121,6 +121,7 @@ export const Profile = named(
     followerCount: z.int().nonnegative(),
     followingCount: z.int().nonnegative(),
     followedByMe: z.boolean().nullable(),
+    followsMe: z.boolean().nullable(),
     createdAt: IsoDateTime,
     sharedSpaces: z.array(
       z.object({

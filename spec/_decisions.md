@@ -291,3 +291,6 @@ The owner requested a skip control on S9 so returning members can opt out direct
 
 ### Wall items and floor items do not block each other (project owner, 28/12/2026)
 - A wall item can hang above a floor item and a floor item can stand under a wall item; overlap is checked only between items of the same placement. Built-in template furniture and wall decor still block. Rule in `packages/core/src/rules/item-placement.ts`.
+
+### The profile shows when two people are friends (project owner, 28/12/2026)
+- `Profile` carries `followsMe`; S5 shows a "Bạn bè" badge when both follow each other. Lives in `05-api.md` and `11-screens.md` S5.

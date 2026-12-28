@@ -26,8 +26,44 @@
 
 .bubble {
   padding: var(--xom-space-2) var(--xom-space-3);
+  border: 1px solid var(--comment-bubble-border, transparent);
   border-radius: var(--xom-radius-md);
-  background: var(--xom-color-bg-subtle);
+  background: var(--comment-bubble-bg, var(--xom-color-bg-subtle));
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--xom-space-1);
+}
+
+.actions {
+  flex: none;
+  opacity: 0;
+}
+
+.line:hover .actions,
+.line:focus-within .actions,
+.actions:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .actions {
+    opacity: 1;
+  }
+}
+
+.actions > :global(.xom-btn)[aria-expanded="true"] {
+  background: var(--xom-color-surface-hover);
+}
+
+.menu:global(.xom-menu) {
+  min-width: 0;
+}
+
+.menu > :global(.xom-menu-item) {
+  padding-right: var(--xom-space-4);
 }
 
 .text {

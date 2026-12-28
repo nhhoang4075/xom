@@ -219,51 +219,72 @@ export async function getProfile(
   if (!u) throw notFound("Không tìm thấy người dùng.");
 
   const now = deps.clock.now();
-  const [followersRows, followingRows, xpRows, streakRows, settings, viewerFollows, sharedSpaceRows] =
-    await Promise.all([
-      deps.db
-        .select({ count: count() })
-        .from(follows)
-        .innerJoin(users, eq(users.id, follows.followerId))
-        .where(and(eq(follows.targetKind, "user"), eq(follows.targetUserId, u.id), isNull(users.deletedAt))),
-      deps.db
-        .select({ count: count() })
-        .from(follows)
-        .innerJoin(users, eq(users.id, follows.targetUserId))
-        .where(and(eq(follows.targetKind, "user"), eq(follows.followerId, u.id), isNull(users.deletedAt))),
-      deps.db
-        .select({ balance: wallets.balance })
-        .from(wallets)
-        .where(and(eq(wallets.userId, u.id), eq(wallets.currency, "xp")))
-        .limit(1),
-      deps.db
-        .select({
-          current: streaks.current,
-          best: streaks.best,
-          lastDay: streaks.lastDay,
-          freezesLeft: streaks.freezesLeft,
-        })
-        .from(streaks)
-        .where(eq(streaks.userId, u.id))
-        .limit(1),
-      getUserSettings(deps, u.id, now.getTime()),
-      viewerUserId
-        ? deps.db
-            .select({ id: follows.id })
-            .from(follows)
-            .where(
-              and(
-                eq(follows.followerId, viewerUserId),
-                eq(follows.targetKind, "user"),
-                eq(follows.targetUserId, u.id),
-              ),
-            )
-            .limit(1)
-        : Promise.resolve([]),
-      viewerUserId && viewerUserId !== u.id
-        ? listSharedSpacesForProfile(deps.db, viewerUserId, u.id)
-        : Promise.resolve([]),
-    ]);
+  const [
+    followersRows,
+    followingRows,
+    xpRows,
+    streakRows,
+    settings,
+    viewerFollows,
+    targetFollows,
+    sharedSpaceRows,
+  ] = await Promise.all([
+    deps.db
+      .select({ count: count() })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.followerId))
+      .where(and(eq(follows.targetKind, "user"), eq(follows.targetUserId, u.id), isNull(users.deletedAt))),
+    deps.db
+      .select({ count: count() })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.targetUserId))
+      .where(and(eq(follows.targetKind, "user"), eq(follows.followerId, u.id), isNull(users.deletedAt))),
+    deps.db
+      .select({ balance: wallets.balance })
+      .from(wallets)
+      .where(and(eq(wallets.userId, u.id), eq(wallets.currency, "xp")))
+      .limit(1),
+    deps.db
+      .select({
+        current: streaks.current,
+        best: streaks.best,
+        lastDay: streaks.lastDay,
+        freezesLeft: streaks.freezesLeft,
+      })
+      .from(streaks)
+      .where(eq(streaks.userId, u.id))
+      .limit(1),
+    getUserSettings(deps, u.id, now.getTime()),
+    viewerUserId
+      ? deps.db
+          .select({ id: follows.id })
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followerId, viewerUserId),
+              eq(follows.targetKind, "user"),
+              eq(follows.targetUserId, u.id),
+            ),
+          )
+          .limit(1)
+      : Promise.resolve([]),
+    viewerUserId
+      ? deps.db
+          .select({ id: follows.id })
+          .from(follows)
+          .where(
+            and(
+              eq(follows.followerId, u.id),
+              eq(follows.targetKind, "user"),
+              eq(follows.targetUserId, viewerUserId),
+            ),
+          )
+          .limit(1)
+      : Promise.resolve([]),
+    viewerUserId && viewerUserId !== u.id
+      ? listSharedSpacesForProfile(deps.db, viewerUserId, u.id)
+      : Promise.resolve([]),
+  ]);
   const followersRes = followersRows[0];
   const followingRes = followingRows[0];
   const xpWallet = xpRows[0];
@@ -284,6 +305,8 @@ export async function getProfile(
   const xpProgress = userXpProgress(xpWallet?.balance ?? 0);
   const followedByMe: boolean | null = viewerUserId ? Boolean(viewerFollows[0]) : null;
 
+  const followsMe: boolean | null = viewerUserId ? Boolean(targetFollows[0]) : null;
+
   // TODO(spec/02-domain §blocks): Filter blocked pairs before returning sharedSpaces when user blocks are implemented.
   const sharedSpaces = sharedSpaceRows.map(({ spaceId, name }) => ({ spaceId, name, lastVisitedAt: null }));
 
@@ -300,6 +323,7 @@ export async function getProfile(
     followerCount: Number(followersRes?.count ?? 0),
     followingCount: Number(followingRes?.count ?? 0),
     followedByMe,
+    followsMe,
     createdAt: u.createdAt.toISOString(),
     sharedSpaces,
   };
