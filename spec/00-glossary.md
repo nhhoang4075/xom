@@ -109,6 +109,9 @@ Internal event and notification kind `join.requested` / `join.resolved`: a new r
 | `TableTennisTable` | bàn bóng bàn | A built-in map item whose stable object key identifies it within a space. | |
 | `TableTennisMatch` | trận bóng bàn | A casual two-person match. A seat is one end of the table (`north` or `south`). | |
 | `TableTennisSpectator` | người xem bóng bàn | A member watching a match in their own space without a seat or control of play. Up to eight per table. Spectators see both players’ display names but receive no player IDs or rematch votes. | extra player |
+| `TableTennisResult` | kết quả bóng bàn | One finished match between two people in a space: winner, loser, both scores and the finish time. | match history |
+| `TableTennisStanding` | xếp hạng bóng bàn | A current member's wins and losses in one space. | global leaderboard |
+| `TableTennisCheer` | lời cổ vũ | A short shout from a spectator, shown over the court and never stored. | comment |
 | `Npc` | NPC | A World-controlled resident. Mây is the first resident. No login, membership, DM, media, rewards or seat furniture. | bot account |
 | `NpcKey` | NPC | Stable resident identifier. `an` (An, reception), `muc` (Mực, librarian), `may` (Mây, entertainment). | display name |
 | `NpcProposal` | xác nhận sự kiện | Private calendar preview subject to regular member confirmation and authorization. | |

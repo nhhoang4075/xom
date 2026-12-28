@@ -127,6 +127,7 @@ describe("world focus and rhythm handlers (without socket loopback)", () => {
       emptySince: null,
       pendingJoins: 0,
       residents: new Map(),
+      savedMatches: new Set(),
       residentUserIds: new Set(),
     };
     runtimes.ready.set(spaceId, runtime);

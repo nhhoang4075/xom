@@ -8,6 +8,7 @@ export const TABLE_TENNIS_LENGTH = 1600;
 export const TABLE_TENNIS_PADDLE_WIDTH = 240;
 export const TABLE_TENNIS_WIN_SCORE = 7;
 export const TABLE_TENNIS_MAX_SPECTATORS = 8;
+export const TABLE_TENNIS_CHEER_MAX = 40;
 export const TABLE_TENNIS_SHOTS = ["normal", "smash", "spin"] as const;
 
 export const TableTennisSeat = named("TableTennisSeat", z.enum(["north", "south"]));
@@ -72,6 +73,16 @@ export const TableTennisUnwatch = defineMessage(
   "table_tennis:unwatch",
   { tableKey: MapKey },
   { ...action, summary: "Stop watching this table without leaving a player seat." },
+);
+
+export const TableTennisCheer = defineMessage(
+  "table_tennis:cheer",
+  { tableKey: MapKey, text: z.string().trim().min(1).max(TABLE_TENNIS_CHEER_MAX) },
+  {
+    direction: "c2s",
+    rate: perSecond(3),
+    summary: "Shout a short cheer for the match being watched. Never stored.",
+  },
 );
 
 const Player = z.object({
@@ -150,5 +161,15 @@ export const TableTennisTablesChanged = defineMessage(
     direction: "s2c",
     summary: "The tables of this space that have a match in progress, so the UI can offer to watch it.",
     audience: "joined space on join and when the set changes",
+  },
+);
+
+export const TableTennisCheered = defineMessage(
+  "table_tennis:cheered",
+  { tableKey: MapKey, name: DisplayName, text: z.string().min(1).max(TABLE_TENNIS_CHEER_MAX) },
+  {
+    direction: "s2c",
+    summary: "A spectator's cheer, shown over the court and then forgotten.",
+    audience: "the players and spectators of this table",
   },
 );

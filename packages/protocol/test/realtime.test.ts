@@ -19,6 +19,7 @@ import {
 const examples: Record<string, Record<string, unknown>> = { ...clientExamples, ...serverExamples };
 
 const IMPERATIVE = new Set([
+  "cheer",
   "ping",
   "join",
   "leave",

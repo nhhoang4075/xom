@@ -138,6 +138,16 @@ export function createMessageHandler({
       if (error) reject(conn, msg.type, error);
       return;
     }
+    if (msg.type === "table_tennis:cheer") {
+      const name = rt.sim.avatarOf(conn.userId)?.displayName;
+      if (!name) return;
+      for (const userId of rt.spectators.cheer(conn, msg.tableKey, name, msg.text)) {
+        const player = rt.conns.get(userId);
+        if (player)
+          sendTo(player, { type: "table_tennis:cheered", tableKey: msg.tableKey, name, text: msg.text });
+      }
+      return;
+    }
     if (msg.type.startsWith("table_tennis:") && rt.spectators.has(conn)) return;
     if (msg.type === "table_tennis:join") {
       for (const other of runtimes.ready.values()) {

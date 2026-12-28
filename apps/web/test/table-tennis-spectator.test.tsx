@@ -106,6 +106,8 @@ test("a spectator sees both named paddles, resumes after reconnect and stops cle
           match={spectator.view}
           motion={spectator.motion}
           connected={connected}
+          cheers={[]}
+          onCheer={() => {}}
           onClose={spectator.stop}
         />
       ) : null;

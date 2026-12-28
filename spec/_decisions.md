@@ -294,3 +294,6 @@ The owner requested a skip control on S9 so returning members can opt out direct
 
 ### The profile shows when two people are friends (project owner, 28/12/2026)
 - `Profile` carries `followsMe`; S5 shows a "Bạn bè" badge when both follow each other. Lives in `05-api.md` and `11-screens.md` S5.
+
+### Table tennis keeps results, ranks a xóm and lets spectators cheer (project owner, 28/12/2026)
+- Finished matches between two people are stored and rank the members of that xóm only; no Xu or XP. Spectator cheers are live and not stored. This is the one exception to "no personal leaderboards". Lives in `04-realtime.md` §10a, `05-api.md`, `10-ui.md`.

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "TableTennisStanding.json",
+  "type": "object",
+  "properties": {
+    "user": {
+      "$ref": "UserSummary.json"
+    },
+    "look": {
+      "$ref": "Look.json"
+    },
+    "wins": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "losses": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    }
+  },
+  "required": [
+    "user",
+    "look",
+    "wins",
+    "losses"
+  ]
+}

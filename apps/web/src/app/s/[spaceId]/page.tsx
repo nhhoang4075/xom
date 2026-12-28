@@ -134,8 +134,10 @@ import { SpaceError, spaceErrorKind } from "./_components/space-error.tsx";
 import { TableTennisDialog } from "./_components/table-tennis-dialog.tsx";
 import { TableTennisGuide } from "./_components/table-tennis-guide.tsx";
 import { TableTennisSpectatorDialog } from "./_components/table-tennis-spectator-dialog.tsx";
+import { TableTennisStandingsDialog } from "./_components/table-tennis-standings-dialog.tsx";
 import { useCollabRoute } from "./_components/use-collab-route.ts";
 import { useDirectMessageQuery } from "./_components/use-direct-message-query.ts";
+import { useTableTennisCheers } from "./_components/use-table-tennis-cheers.ts";
 import { useTableTennisSpectator } from "./_components/use-table-tennis-spectator.ts";
 import { WorldMap } from "./_components/world-map.tsx";
 import styles from "./space-screen.module.css";
@@ -491,6 +493,8 @@ export default function SpacePage() {
     [goToZone],
   );
   const spectator = useTableTennisSpectator({ send: sendWorld, toast: toastRef, onClosed: focusMapSoon });
+  const [standingsOpen, setStandingsOpen] = useState(false);
+  const { cheers, handle: handleCheer } = useTableTennisCheers();
   const spectatorRef = useRef(spectator);
   spectatorRef.current = spectator;
   const tableTennisOverlay = spectator.view !== null || tableTennisGuide !== null;
@@ -718,6 +722,7 @@ export default function SpacePage() {
           updateTableTennis(msg.match);
           return;
         }
+        if (handleCheer(msg)) return;
         if (spectatorRef.current.handle(msg)) return;
         if (msg.type === "message:rejected" && msg.refType === "table_tennis:join") {
           const tableKey = tableTennisJoinKey.current;
@@ -949,6 +954,7 @@ export default function SpacePage() {
   }, [
     router,
     meId,
+    handleCheer,
     spaceId,
     model,
     tickRunner,
@@ -1327,6 +1333,7 @@ export default function SpacePage() {
           {tableTennis && !tableTennisGuide ? (
             <TableTennisDialog
               key={tableTennis.matchId}
+              cheers={cheers}
               match={tableTennis}
               motion={tableTennisMotion}
               userId={me.userId}
@@ -1336,6 +1343,7 @@ export default function SpacePage() {
               onLeave={leaveTableTennis}
               onRematch={(matchId) => clientRef.current?.send({ type: "table_tennis:rematch", matchId })}
               onGuide={() => setTableTennisGuide({ tableKey: null })}
+              onStandings={() => setStandingsOpen(true)}
             />
           ) : null}
           {spectator.view && !tableTennis ? (
@@ -1344,8 +1352,19 @@ export default function SpacePage() {
               motion={spectator.motion}
               connected={status === "open"}
               onClose={spectator.stop}
+              cheers={cheers}
+              onStandings={() => setStandingsOpen(true)}
+              onCheer={(text) => {
+                const tableKey = spectator.view?.tableKey;
+                if (tableKey) sendWorld({ type: "table_tennis:cheer", tableKey, text });
+              }}
             />
           ) : null}
+          <TableTennisStandingsDialog
+            spaceId={spaceId}
+            open={standingsOpen}
+            onOpenChange={setStandingsOpen}
+          />
           {tableTennisGuide ? (
             <TableTennisGuide
               onClose={() => closeTableTennisGuide(false)}

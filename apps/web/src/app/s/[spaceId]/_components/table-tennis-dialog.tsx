@@ -7,10 +7,12 @@ import { CircleHelp, Hourglass, LogOut, Pause, Play, RotateCcw, Trophy, WifiOff 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTableTennisControls } from "#src/hooks/use-table-tennis-controls.ts";
 import type { TableTennisMotion } from "#src/lib/world/table-tennis-track.ts";
+import { TableTennisCheerTicker } from "./table-tennis-cheers.tsx";
 import type { CourtStatus } from "./table-tennis-court.tsx";
 import styles from "./table-tennis-dialog.module.css";
 import { TableTennisPad } from "./table-tennis-pad.tsx";
 import { TableTennisScoreboard } from "./table-tennis-scoreboard.tsx";
+import type { Cheer } from "./use-table-tennis-cheers.ts";
 
 const AIM_INTERVAL_MS = 50;
 
@@ -47,7 +49,10 @@ export function TableTennisDialog({
   onLeave,
   onRematch,
   onGuide,
+  onStandings,
+  cheers = [],
 }: {
+  onStandings?: () => void;
   match: TableTennisMatch;
   motion: TableTennisMotion;
   userId: string;
@@ -57,6 +62,7 @@ export function TableTennisDialog({
   onLeave: () => void;
   onRematch: (matchId: string) => void;
   onGuide?: () => void;
+  cheers?: readonly Cheer[];
 }) {
   const seat = match.north?.userId === userId ? "north" : "south";
   const self = match[seat];
@@ -119,9 +125,21 @@ export function TableTennisDialog({
       scrim="plain"
       headerAction={
         canOpenGuide ? (
-          <Button variant="icon" size="sm" shape="pill" aria-label="Hướng dẫn và tập thử" onClick={onGuide}>
-            <Icon icon={CircleHelp} size={16} />
-          </Button>
+          <>
+            <Button variant="icon" size="sm" shape="pill" aria-label="Hướng dẫn và tập thử" onClick={onGuide}>
+              <Icon icon={CircleHelp} size={16} />
+            </Button>
+            <Button
+              variant="icon"
+              size="sm"
+              shape="pill"
+              aria-label="Bảng xếp hạng"
+              title="Bảng xếp hạng"
+              onClick={onStandings}
+            >
+              <Icon icon={Trophy} size={16} />
+            </Button>
+          </>
         ) : undefined
       }
       onOpenChange={(open) => {
@@ -137,6 +155,8 @@ export function TableTennisDialog({
             serving: active && match.serving !== seat,
           }}
         />
+
+        <TableTennisCheerTicker cheers={cheers} />
 
         <div className={styles.tray}>
           <TableTennisPad

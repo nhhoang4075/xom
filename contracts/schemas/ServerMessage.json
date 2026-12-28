@@ -162,6 +162,9 @@
       "$ref": "TableTennisTablesChangedMessage.json"
     },
     {
+      "$ref": "TableTennisCheeredMessage.json"
+    },
+    {
       "$ref": "RecorderConsentRequestedMessage.json"
     },
     {

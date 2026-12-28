@@ -105,6 +105,9 @@
       "$ref": "TableTennisUnwatchMessage.json"
     },
     {
+      "$ref": "TableTennisCheerMessage.json"
+    },
+    {
       "$ref": "RecorderRequestMessage.json"
     },
     {
