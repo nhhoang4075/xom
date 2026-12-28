@@ -130,7 +130,8 @@ Follow Conventional Commits: `<type>(<scope>): <description>`, in English, conci
 
 ## Done means
 
-- `bun run check` is green.
+- Before opening or updating a PR, `bun run typecheck`, `bun run lint` and the tests of the changed parts pass locally. The full `bun run check` is not required locally.
+- CI’s `check` job runs the full suite and is green before merge.
 - Each related spec requirement has been checked against the code.
 - Contract and spec changes accompany any behaviour change.
 - New business rules have tests in `packages/core` without network access.
