@@ -12,7 +12,7 @@ const EMOTES = [
   { emoji: "🎉", art: "party", label: "Ăn mừng" },
   { emoji: "😂", art: "laugh", label: "Cười" },
 ];
-const TICKER_SHOWN = 3;
+const TICKER_SHOWN = 2;
 const LANES = 5;
 const TONES = 4;
 
@@ -48,7 +48,9 @@ export function TableTennisCheerTicker({ cheers }: { cheers: readonly Cheer[] })
       {cheers.slice(-TICKER_SHOWN).map((cheer) => (
         <span key={cheer.id} className={styles.tick}>
           <span className={styles.who}>{cheer.name}</span>
-          <CheerText text={cheer.text} />
+          <span>
+            <CheerText text={cheer.text} />
+          </span>
         </span>
       ))}
     </div>

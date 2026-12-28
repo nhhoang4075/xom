@@ -82,13 +82,21 @@
   align-items: center;
   gap: var(--xom-space-1);
   min-width: 0;
-  overflow: hidden;
   padding: 0 var(--xom-space-2);
   border: 1px solid var(--xom-color-border);
   border-radius: var(--xom-radius-full);
   font-size: var(--xom-text-sm);
-  text-overflow: ellipsis;
   animation: cheer-in var(--xom-duration-base) var(--xom-ease-out);
+}
+
+.tick > .who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tick > :last-child {
+  flex: none;
 }
 
 @keyframes cheer-in {
