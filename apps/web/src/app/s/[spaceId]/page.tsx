@@ -45,6 +45,7 @@ import { cacheNotificationCreated } from "#src/lib/notifications/notification-ca
 import { notificationGoTo, notificationText } from "#src/lib/notifications/notification-display.ts";
 import { type OpenChat, shouldShowNotificationToast } from "#src/lib/notifications/notification-toast.ts";
 import { notificationViewFromCreated } from "#src/lib/notifications/notification-view.ts";
+import { shouldRefreshCabinet } from "#src/lib/world/cabinet-refresh.ts";
 import {
   changePositionCooldownAfterRetry,
   changePositionCooldownSeconds,
@@ -747,7 +748,7 @@ export default function SpacePage() {
               msg.code === "conflict" ? "Bàn đang có trận đấu" : "Hãy đứng ở một đầu bàn bóng bàn để chơi",
             );
         }
-        if (msg.type === "files:changed" && msg.zoneId === null) {
+        if (shouldRefreshCabinet(msg)) {
           setCabinetRefreshKey((current) => current + 1);
         }
         if (msg.type === "meetup:starting") {
@@ -790,7 +791,6 @@ export default function SpacePage() {
                   : "Không gửi được lời cảm ơn.",
             );
         }
-        if (msg.type === "thanks:given" && msg.fileId) setCabinetRefreshKey((n) => n + 1);
         if (msg.type === "message:rejected" && msg.refType === "recorder:consent")
           toast.error("Không gửi được câu trả lời về việc ghi hình.");
         if (msg.type === "message:rejected" && msg.clientMsgId) {
