@@ -57,6 +57,7 @@ import { createRecordingBusPublisher } from "./recording-bus.ts";
 import { createRecordingEgressCheck } from "./recording-egress-check.ts";
 import { createRecordingEgressFinisher, createRecordingEgressSync } from "./recording-egress-sync.ts";
 import { createSpaceRuntimes } from "./space-registry.ts";
+import { createThanksPublisher } from "./thanks-publisher.ts";
 import { createTickScheduler } from "./tick-scheduler.ts";
 import { createUserTopicConnections } from "./user-topic-connections.ts";
 import { createWalletSync } from "./wallet-sync.ts";
@@ -128,6 +129,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
 
   const writer = new FactWriter(db, log);
   const zoneLeftPublisher = opts.bus && createZoneLeftPublisher({ db, bus: opts.bus, log });
+  const thanksPublisher = opts.bus && createThanksPublisher({ db, bus: opts.bus, log });
   const dedup = new DedupCache();
   const allConns = new Set<Conn>();
   const presenceWriter = createPresenceWriter({ store: presenceStore, log, now });
@@ -331,6 +333,11 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     mediaGrants,
     presenceWriter,
     recorderEnabled: opts.recorder !== undefined,
+    flushFacts: async () => {
+      await writer.flush();
+      if (writer.pending) throw new Error("Pending World facts could not be persisted");
+    },
+    publishThanks: () => thanksPublisher?.flush(),
     sendTo,
     reject,
     closeConn,
@@ -421,6 +428,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
   const flushInBackground = () => {
     void writer.flush().then(() => {
       void zoneLeftPublisher?.flush();
+      void thanksPublisher?.flush();
     });
   };
 
@@ -739,7 +747,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     await runtimes.topicIdle();
     await topicConnections.close();
     await Promise.race([
-      Promise.all([stopped, mediaRemovals.idle(), zoneLeftPublisher?.flush()]),
+      Promise.all([stopped, mediaRemovals.idle(), zoneLeftPublisher?.flush(), thanksPublisher?.flush()]),
       Bun.sleep(3_000),
     ]);
 
@@ -756,6 +764,7 @@ export async function startWorld(opts: WorldOptions, signal?: AbortSignal): Prom
     flush: async () => {
       await writer.flush();
       await zoneLeftPublisher?.flush();
+      await thanksPublisher?.flush();
       await zoneRecorder?.idle();
     },
     recheckMembership: membership.recheck,

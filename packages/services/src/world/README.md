@@ -75,3 +75,5 @@ The world is the only writer of `zone_visits` and of the world-side rows of `cha
 
 - `test/world/connection-token.test.ts`: issue, consume once, expiry, ban and removal between the two writes.
 - `test/world/dm.test.ts`: the DM rules, including the direction of "following": the sender following the recipient does not count, only the recipient following the sender does.
+
+- `thanks.ts`: authorizes shared-zone visits and optional files, serializes daily count checks across spaces, persists the thank and a pending bus publication. Retries return the same record.

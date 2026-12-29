@@ -45,6 +45,7 @@ import { cacheNotificationCreated } from "#src/lib/notifications/notification-ca
 import { notificationGoTo, notificationText } from "#src/lib/notifications/notification-display.ts";
 import { type OpenChat, shouldShowNotificationToast } from "#src/lib/notifications/notification-toast.ts";
 import { notificationViewFromCreated } from "#src/lib/notifications/notification-view.ts";
+import { shouldRefreshCabinet } from "#src/lib/world/cabinet-refresh.ts";
 import {
   changePositionCooldownAfterRetry,
   changePositionCooldownSeconds,
@@ -439,6 +440,18 @@ export default function SpacePage() {
   const { toast } = useToast();
   const voter = space?.myRole === "owner" || space?.myRole === "admin" || space?.myRole === "member";
   useBoughtVoteToast(spaceId, voter);
+  const pendingThanks = useRef(new Set<string>());
+  const sendThanks = (toUserId: string, fileId?: string) => {
+    const clientMsgId = crypto.randomUUID();
+    const client = clientRef.current;
+    if (status !== "open" || !client) {
+      toast.error("Mất kết nối. Hãy thử lại sau khi kết nối.");
+      return;
+    }
+    pendingThanks.current.add(clientMsgId);
+    if (!client.send({ type: "thanks:send", clientMsgId, toUserId, ...(fileId ? { fileId } : {}) }))
+      toast.info("Sẽ gửi lời cảm ơn khi kết nối lại.");
+  };
   const toastRef = useRef(toast);
   toastRef.current = toast;
   const pendingRecorderRequestIds = useMemo(
@@ -735,7 +748,7 @@ export default function SpacePage() {
               msg.code === "conflict" ? "Bàn đang có trận đấu" : "Hãy đứng ở một đầu bàn bóng bàn để chơi",
             );
         }
-        if (msg.type === "files:changed" && msg.zoneId === null) {
+        if (shouldRefreshCabinet(msg)) {
           setCabinetRefreshKey((current) => current + 1);
         }
         if (msg.type === "meetup:starting") {
@@ -762,6 +775,21 @@ export default function SpacePage() {
           setMeetupRsvpUpdates((current) =>
             new Map(current).set(msg.meetupId, { counts: msg.counts, revision }),
           );
+        }
+        if (
+          (msg.type === "message:acked" || msg.type === "message:rejected") &&
+          msg.clientMsgId &&
+          pendingThanks.current.delete(msg.clientMsgId)
+        ) {
+          if (msg.type === "message:acked") toastRef.current.success("Đã gửi lời cảm ơn.");
+          else
+            toastRef.current.error(
+              msg.code === "cap_reached"
+                ? "Đã đạt giới hạn cảm ơn hôm nay."
+                : msg.code === "forbidden"
+                  ? "Chỉ có thể cảm ơn người đã ở cùng phòng trong 5 phút qua."
+                  : "Không gửi được lời cảm ơn.",
+            );
         }
         if (msg.type === "message:rejected" && msg.refType === "recorder:consent")
           toast.error("Không gửi được câu trả lời về việc ghi hình.");
@@ -906,6 +934,7 @@ export default function SpacePage() {
       },
       onPong: (pong, clientRecvTime) => model.recordPong(pong, clientRecvTime),
       onStatus: (s, detail) => {
+        if (s === "closed") pendingThanks.current.clear();
         if (s !== "open") {
           npcChannel.reset();
           model.npcs.clear();
@@ -949,6 +978,7 @@ export default function SpacePage() {
       unbindLifecycle();
       summaryRef.current.cancel();
       client.stop();
+      pendingThanks.current.clear();
       clientRef.current = null;
     };
   }, [
@@ -1700,6 +1730,7 @@ export default function SpacePage() {
                     model={model}
                     members={members}
                     onMessage={startDm}
+                    onThanks={sendThanks}
                     onFindNpc={(npcKey) => {
                       const state = model.npcs.get(npcKey);
                       const npc = state && model.byUser(state.userId);
@@ -1748,6 +1779,7 @@ export default function SpacePage() {
                     role={space?.myRole ?? null}
                     visible={panel === "cabinet"}
                     refreshKey={cabinetRefreshKey}
+                    onThanks={sendThanks}
                   />
                 }
               />

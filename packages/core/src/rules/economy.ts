@@ -97,9 +97,9 @@ export interface RewardSplit {
   xp: number;
 }
 
-export function splitReward(amount: number, hasSpace: boolean): RewardSplit {
+export function splitReward(amount: number, hasSpace: boolean, reason?: RewardReason): RewardSplit {
   const gross = Math.max(0, Math.floor(amount));
-  const fundCoins = hasSpace ? fundShare(gross) : 0;
+  const fundCoins = hasSpace && reason !== "thanks" ? fundShare(gross) : 0;
   return { userCoins: gross - fundCoins, fundCoins, xp: gross };
 }
 
@@ -124,4 +124,36 @@ export function withinCountLimit(reason: RewardReason, usedCount: number, newAcc
 
 export function rewardIdempotencyKey(reason: RewardReason, refId: string, userId: string): string {
   return `${reason}:${refId}:${userId}`;
+}
+
+export function thanksCapReached(
+  given: number,
+  pair: number,
+  received: number,
+  newAccount: boolean,
+): boolean {
+  return (
+    given >= THANKS_GIVE_PER_DAY ||
+    pair >= THANKS_PAIR_PER_DAY ||
+    received >= (newAccount ? THANKS_RECEIVE_PER_DAY_NEW_ACCOUNT : (REWARD_RULES.thanks.limit?.count ?? 0))
+  );
+}
+
+export function thanksCoPresence(
+  a: readonly { zoneId: string; enteredAt: number; leftAt: number | null }[],
+  b: readonly { zoneId: string; enteredAt: number; leftAt: number | null }[],
+  at: number,
+): string | undefined {
+  return a
+    .flatMap((x) =>
+      b
+        .filter((y) => y.zoneId === x.zoneId)
+        .map((y) => ({
+          zoneId: x.zoneId,
+          until: Math.min(at, x.leftAt ?? at, y.leftAt ?? at),
+          from: Math.max(at - THANKS_COPRESENCE_WINDOW_MS, x.enteredAt, y.enteredAt),
+        })),
+    )
+    .filter((x) => x.until >= x.from)
+    .sort((x, y) => y.until - x.until)[0]?.zoneId;
 }

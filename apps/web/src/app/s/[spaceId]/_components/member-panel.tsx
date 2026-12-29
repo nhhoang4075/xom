@@ -2,7 +2,7 @@
 
 import { type Member, NPC_PROFILES, type NpcKey, type Presence, type UserSummary } from "@xom/protocol";
 import { Badge, Button, Field, FOCUSING_LABEL, Icon, List, ListRow, PRESENCE_LABELS } from "@xom/ui";
-import { MapPin, MessageCircle } from "lucide-react";
+import { Heart, MapPin, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "#src/components/avatar.tsx";
 import { LookFigure } from "#src/components/look-figure.tsx";
@@ -36,11 +36,13 @@ export function MemberPanel({
   model,
   members,
   onMessage,
+  onThanks,
   onFindNpc,
 }: {
   model: WorldModel;
   members: Member[];
   onMessage: (user: UserSummary) => void;
+  onThanks?: (userId: string) => void;
   onFindNpc: (npcKey: NpcKey) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -162,16 +164,30 @@ export function MemberPanel({
                   badge={member.role === "member" ? undefined : <RoleBadge role={member.role} />}
                   actions={
                     member.user.userId === model.selfUserId ? undefined : (
-                      <Button
-                        variant="icon"
-                        size="sm"
-                        shape="pill"
-                        aria-label={`Nhắn tin cho ${member.user.displayName}`}
-                        tooltip="Nhắn tin"
-                        onClick={() => onMessage(member.user)}
-                      >
-                        <Icon icon={MessageCircle} />
-                      </Button>
+                      <>
+                        {onThanks && member.role !== "guest" && model.role !== "guest" && (
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            shape="pill"
+                            aria-label={`Cảm ơn ${member.user.displayName}`}
+                            tooltip="Cảm ơn"
+                            onClick={() => onThanks(member.user.userId)}
+                          >
+                            <Icon icon={Heart} />
+                          </Button>
+                        )}
+                        <Button
+                          variant="icon"
+                          size="sm"
+                          shape="pill"
+                          aria-label={`Nhắn tin cho ${member.user.displayName}`}
+                          tooltip="Nhắn tin"
+                          onClick={() => onMessage(member.user)}
+                        >
+                          <Icon icon={MessageCircle} />
+                        </Button>
+                      </>
                     )
                   }
                 />

@@ -2,7 +2,7 @@
 
 import type { FileDto, Space } from "@xom/protocol";
 import { Button, Dialog, Icon, Menu, type MenuItem } from "@xom/ui";
-import { Download, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
+import { Download, Heart, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
 import { useFileActions } from "#src/hooks/use-file-actions.ts";
 import { canDeleteFile, canRestoreFile } from "#src/lib/files/can-delete-file.ts";
 
@@ -11,12 +11,14 @@ export function FileRowActions({
   selfUserId,
   role,
   onChanged,
+  onThanks,
   trash = false,
 }: {
   file: FileDto;
   selfUserId: string;
   role: Space["myRole"];
   onChanged?: () => void | Promise<void>;
+  onThanks?: (userId: string, fileId: string) => void;
   trash?: boolean;
 }) {
   const actions = useFileActions({ onChanged });
@@ -41,6 +43,17 @@ export function FileRowActions({
           disabled: pending,
           onSelect: () => void actions.download(file),
         },
+        ...(onThanks && role && role !== "guest" && file.uploader.userId !== selfUserId
+          ? [
+              {
+                key: "thanks",
+                label: "Cảm ơn",
+                icon: Heart,
+                disabled: pending,
+                onSelect: () => onThanks(file.uploader.userId, file.fileId),
+              },
+            ]
+          : []),
         ...(canDeleteFile(file, selfUserId, role)
           ? [
               {

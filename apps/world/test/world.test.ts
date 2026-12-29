@@ -2816,3 +2816,47 @@ test("two members talk to Mây at once, and only the player can talk during a ga
     await target.shutdown();
   }
 });
+
+test("thanks persist and acknowledge once, broadcast only to the shared zone", async () => {
+  const env = await mkEnv();
+  const a = await enter(env, env.a);
+  const b = await enter(env, env.b);
+  const outside = await enter(env, env.owner);
+  try {
+    const request = { type: "thanks:send", clientMsgId: cid(), toUserId: env.b } as const;
+    a.send(request);
+    expect((await a.waitFor("message:rejected", (m) => m.clientMsgId === request.clientMsgId)).code).toBe(
+      "forbidden",
+    );
+    for (const [client, userId] of [
+      [a, env.a],
+      [b, env.b],
+    ] as const) {
+      await drive(client, 0, 1, () => (client.pos(client.shortId)?.y ?? 0) >= 100);
+      await drive(client, 1, 0, () => client.of("zone:entered").some((m) => m.userId === userId));
+    }
+    const valid = { ...request, clientMsgId: cid() };
+    a.send(valid);
+    const ack = await a.waitFor("message:acked", (m) => m.clientMsgId === valid.clientMsgId);
+    const given = await b.waitFor("thanks:given", (m) => m.thanksId === ack.refId);
+    expect(given.fromUserId).toBe(env.a);
+    expect(given.toUserId).toBe(env.b);
+    a.send(valid);
+    await settle();
+    expect(
+      a
+        .of("message:acked")
+        .filter((m) => m.clientMsgId === valid.clientMsgId)
+        .map((m) => m.refId),
+    ).toEqual([ack.refId, ack.refId]);
+    expect(b.of("thanks:given").filter((m) => m.thanksId === ack.refId)).toHaveLength(1);
+    expect(outside.of("thanks:given")).toHaveLength(0);
+    expect(
+      await deps.db.select().from(schema.thanks).where(eq(schema.thanks.spaceId, env.spaceId)),
+    ).toHaveLength(1);
+  } finally {
+    a.ws.close();
+    b.ws.close();
+    outside.ws.close();
+  }
+});

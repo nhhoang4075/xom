@@ -79,7 +79,7 @@ export async function recordZeroReward(deps: Pick<Deps, "db">, idempotencyKey: s
 }
 
 export async function grantReward(deps: Pick<Deps, "db">, r: RewardInput): Promise<RewardResult> {
-  const { userCoins, fundCoins } = splitReward(r.coins, Boolean(r.spaceId));
+  const { userCoins, fundCoins } = splitReward(r.coins, Boolean(r.spaceId), r.reason);
   const { db } = deps;
   await ensureWallet(deps, { userId: r.userId }, "coin");
   await ensureWallet(deps, { userId: r.userId }, "xp");

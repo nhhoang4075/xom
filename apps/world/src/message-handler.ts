@@ -13,6 +13,7 @@ import {
   loadRecorderItem,
   loadZoneSettings,
   readSpaceLevel,
+  sendThanks,
   setCoffeeRadio,
   storePrivateChatMessage,
 } from "@xom/services";
@@ -23,8 +24,6 @@ import { createMapPingHandler } from "./map-ping.ts";
 import type { MediaGrants } from "./media-grants.ts";
 import type { PresenceWriter } from "./presence-writer.ts";
 import type { SpaceRuntime, SpaceRuntimes } from "./space-registry.ts";
-
-const UNIMPLEMENTED = new Set<string>(["thanks:send"]);
 
 type RejectCode = Extract<ServerMessage, { type: "message:rejected" }>["code"];
 
@@ -37,6 +36,8 @@ export interface MessageHandlerDeps {
   mediaGrants: MediaGrants;
   presenceWriter: PresenceWriter;
   recorderEnabled?: boolean;
+  flushFacts?: () => Promise<void>;
+  publishThanks?: () => Promise<void> | undefined;
   sendTo: (conn: Conn, msg: ServerMessage) => void;
   reject: (
     conn: Conn,
@@ -56,6 +57,8 @@ export function createMessageHandler({
   mediaGrants,
   presenceWriter,
   recorderEnabled = false,
+  flushFacts = async () => {},
+  publishThanks = () => undefined,
   sendTo,
   reject,
   closeConn,
@@ -160,11 +163,64 @@ export function createMessageHandler({
       }
     }
     const clientMsgId = "clientMsgId" in msg ? msg.clientMsgId : undefined;
-    if (UNIMPLEMENTED.has(msg.type))
-      return reject(conn, msg.type, "unavailable", { clientMsgId, detail: "not implemented yet" });
+
     if (clientMsgId !== undefined) {
       const prior = dedup.get(conn.userId, clientMsgId, now());
       if (prior) return sendTo(conn, prior);
+    }
+    if (msg.type === "thanks:send") {
+      const ref = { clientMsgId: msg.clientMsgId };
+      try {
+        await flushFacts();
+        if (isDead(conn) || rt.conns.get(conn.userId) !== conn) return;
+        const t = now();
+        const result = await sendThanks(
+          { db },
+          {
+            spaceId: conn.spaceId,
+            fromUserId: conn.userId,
+            toUserId: msg.toUserId,
+            fileId: msg.fileId,
+            clientMsgId: msg.clientMsgId,
+            at: t,
+            currentZone: (userId) => {
+              const peer = rt.conns.get(userId);
+              return peer && !isDead(peer) && peer.state === "joined"
+                ? (rt.sim.avatarOf(userId)?.zoneId ?? null)
+                : null;
+            },
+          },
+        );
+        if (result.error) return reject(conn, msg.type, result.error, ref);
+        const ack = { type: "message:acked", clientMsgId: msg.clientMsgId, refId: result.id, t } as const;
+        dedup.set(conn.userId, ack, t);
+        sendTo(conn, ack);
+        if (!result.replay && result.zoneId) {
+          const audience = new Set([conn.userId, msg.toUserId, ...rt.sim.occupantsOf(result.zoneId)]);
+          for (const userId of audience) {
+            const peer = rt.conns.get(userId);
+            if (peer && peer.state === "joined" && !isDead(peer))
+              sendTo(peer, {
+                type: "thanks:given",
+                thanksId: result.id,
+                fromUserId: conn.userId,
+                toUserId: msg.toUserId,
+                fileId: msg.fileId ?? null,
+                t,
+              });
+          }
+        }
+        void publishThanks();
+      } catch (error) {
+        log.error("Could not send thanks", error);
+        reject(
+          conn,
+          msg.type,
+          error instanceof AppError && error.code === "not_found" ? "forbidden" : "internal",
+          ref,
+        );
+      }
+      return;
     }
     if (msg.type === "item:set_state") {
       const ref = { clientMsgId: msg.clientMsgId };

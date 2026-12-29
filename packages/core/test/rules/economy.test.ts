@@ -48,6 +48,8 @@ describe("fundShare / splitReward", () => {
   });
   test("XP = total Xu; user + fund = total", () => {
     expect(splitReward(15, true)).toEqual({ userCoins: 12, fundCoins: 3, xp: 15 });
+    expect(splitReward(3, true, "thanks")).toEqual({ userCoins: 3, fundCoins: 0, xp: 3 });
+    expect(splitReward(15, true, "gathering")).toEqual({ userCoins: 12, fundCoins: 3, xp: 15 });
     expect(splitReward(15, false)).toEqual({ userCoins: 15, fundCoins: 0, xp: 15 });
   });
 });

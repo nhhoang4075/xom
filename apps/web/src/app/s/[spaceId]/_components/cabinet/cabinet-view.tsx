@@ -17,12 +17,14 @@ export function CabinetView({
   role,
   visible,
   refreshKey,
+  onThanks,
 }: {
   spaceId: string;
   selfUserId: string;
   role: Space["myRole"];
   visible: boolean;
   refreshKey: number;
+  onThanks?: (userId: string, fileId: string) => void;
 }) {
   const [localKey, setLocalKey] = useState(0);
   const [tab, setTab] = useState<"files" | "trash">("files");
@@ -46,6 +48,7 @@ export function CabinetView({
             file={file}
             selfUserId={selfUserId}
             role={role}
+            onThanks={onThanks}
             onChanged={() => setLocalKey((n) => n + 1)}
           />
         )}

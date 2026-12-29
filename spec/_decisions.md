@@ -2,6 +2,10 @@
 
 This file lists the design decisions that stand today. A design change is recorded here and reflected in the relevant spec in the same change. The spec describes current behavior; this file records the decisions behind it.
 
+## Thanks reward is not split into the xóm fund (2026-12-28)
+
+The project owner confirmed in issue #657 that the recipient receives the entire 3 Xu, with XP = 3; the shared daily cap and existing thanks count limits still apply. The event retains its xóm context. Spec: `spec/02-domain.md` §3.4.
+
 ## Explore card avatars (2026-12-28)
 
 The owner replaced the S6 map thumbnail with the space photo or the first letter of the space name so xóms using the same template are easier to distinguish.

@@ -845,3 +845,24 @@ describe("FocusSummaryCard", () => {
     expect(html).not.toContain("Xu");
   });
 });
+
+test("the people panel offers thanks only to another non-guest member", () => {
+  const model = new WorldModel();
+  const member: Member = {
+    user: {
+      userId: "0198a000-0000-7000-8000-0000000000a1",
+      displayName: "An",
+      handle: "an_1",
+      photoKey: null,
+    },
+    role: "member",
+    joinedAt: "2026-10-18T03:00:00.000Z",
+    lastSeenAt: null,
+  };
+  const render = (m: Member) =>
+    renderToStaticMarkup(
+      <MemberPanel model={model} members={[m]} onMessage={noop} onFindNpc={noop} onThanks={noop} />,
+    );
+  expect(render(member)).toContain('aria-label="Cảm ơn An"');
+  expect(render({ ...member, role: "guest" })).not.toContain('aria-label="Cảm ơn An"');
+});
